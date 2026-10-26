@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+class Hki extends Model
+{
+    use HasFactory;
+    protected $table = 'hki';
+
+    protected $fillable = [
+        'dosen_id',
+        'nama_dosen',
+        'hak_cipta',
+        'tahun',
+        'judul',
+        'jenis',
+        'status',
+    ];
+
+    public function dosen()
+    {
+        return $this->belongsTo(Dosen::class);
+    }
+
+    public function fileHki()
+    {
+        return $this->hasMany(FileHki::class);
+    }
+
+    public function komentarHki()
+    {
+        return $this->hasMany(KomentarHki::class);
+    }
+
+    public function kolaboratorHki()
+    {
+        return $this->belongsToMany(Dosen::class, 'kolaborator_hki');
+    }
+}

@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\SumberDaya;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+
+class SumberDayaController extends Controller
+{
+
+    public function viewPageSumberDaya()
+    {
+        $fileSumberDaya = SumberDaya::all();   
+
+        return view('dashboard.sumber-daya.sumber-daya', compact('fileSumberDaya'));
+    }
+
+    public function uploadSumberDaya(Request $request)
+    {
+        $request->validate([
+            'namaFile' => 'required|string|max:255',
+            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:2048',
+        ]);
+
+        $file = $request->file('file');
+        $fileSize = $file->getSize();
+        $fileName = $request->namaFile . '-' . time() . '.' . $file->getClientOriginalExtension();
+        $filePath = 'storage/file/file-rekognisi/' . $fileName;
+        if (Storage::exists($filePath)) {
+            Storage::delete($filePath);
+        }
+        $file->move(public_path(path: 'storage/file/file-rekognisi'), $fileName);
+        $tipe = 'none';
+        if ($file->getClientMimeType() == 'application/pdf') {
+            $tipe = 'pdf';
+        } else if ($file->getClientMimeType() == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+            $tipe = 'docx';
+        } else if ($file->getClientMimeType() == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+            $tipe = 'xlsx';
+        } else if (
+            $file->getClientMimeType() == 'image/jpeg' ||
+            $file->getClientMimeType() == 'image/png' ||
+            $file->getClientMimeType() == 'image/jpg'
+        ) {
+            $tipe = 'gambar';
+        }
+
+        $sumberDaya = SumberDaya::create([
+            'file_path' => $filePath,
+            'nama_file' => $fileName,
+            'tipe' =>  $tipe,
+            'size' => $fileSize,
+            'uploaded_at' => now(),
+        ]);
+
+        return response()->json(['success' => 'File rekognisi berhasil diunggah.'], 200);
+    }
+
+    function deleteSumberDaya($id)
+    {
+        $file_rekognisi = SumberDaya::find($id);
+        $filePath = public_path($file_rekognisi->file_path);
+        if ($file_rekognisi) {
+            if (file_exists($filePath)) {
+                unlink($filePath);
+            }
+            $file_rekognisi->delete();
+        }
+        return response()->json(['success' => 'File rekognisi berhasil dihapus.'], 200);
+    }
+
+    public function downloadSumberDaya($id)
+    {
+        $file_rekognisi = SumberDaya::findOrFail($id);
+
+        $filePath = public_path($file_rekognisi->file_path);
+
+        if (file_exists($filePath)) {
+            return response()->download($filePath, basename($filePath));
+        } else {
+            return response()->json(['error' => 'File tidak ditemukan.'], 404);
+        }
+    }
+
+    public function searchSumberDaya(Request $request)
+    {
+        $request->validate(rules: [
+            'keyword' => 'required|string',
+        ]);
+
+        $keyword = $request->get('keyword');
+
+        $results = SumberDaya::where('nama_file', 'LIKE', '%' . $keyword . '%')->get();
+
+        return response()->json($results);
+    }
+}

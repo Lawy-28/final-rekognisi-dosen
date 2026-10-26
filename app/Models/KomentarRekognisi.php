@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+class KomentarRekognisi extends Model
+{
+    use HasFactory;
+    public $timestamps = false;
+    protected $table = 'komentar_rekognisi';
+
+    protected $fillable = [
+        'rekognisi_id',
+        'komentar',
+        'nama_lengkap',
+        'foto_profile',
+    ];
+
+    public function rekognisi()
+    {
+        return $this->belongsTo(Rekognisi::class);
+    }
+}

@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+class Publikasi extends Model
+{
+    use HasFactory;
+    protected $table = 'publikasi';
+
+    protected $fillable = [
+        'dosen_id',
+        'nama_dosen',
+        'kontributor',
+        'tahun',
+        'judul',
+        'jenis',
+        'penerbit',
+        'status',
+    ];
+
+    public function dosen()
+    {
+        return $this->belongsTo(Dosen::class);
+    }
+
+    public function filePublikasi()
+    {
+        return $this->hasMany(FilePublikasi::class);
+    }
+
+    public function komentarPublikasi()
+    {
+        return $this->hasMany(KomentarPublikasi::class);
+    }
+
+    public function kolaboratorPublikasi()
+    {
+        return $this->belongsToMany(Dosen::class, 'kolaborator_publikasi');
+    }
+}
