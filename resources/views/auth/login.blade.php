@@ -1,165 +1,170 @@
 <x-header></x-header>
 
-<body class="bg-gray-100">
-    <div class="min-h-screen flex items-center justify-center px-6 py-8 bg-gray-100">
-        <div class="w-full bg-white rounded-3xl shadow-lg sm:max-w-md xl:p-0">
-            <div class="p-6 space-y-4 md:space-y-6 sm:p-8">
-                <a href="/" class="flex items-center mb-8 text-lg font-semibold text-gray-900 mt-4">
-                    <!-- Heroicons login SVG -->
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 mr-2" fill="none" viewBox="0 0 24 24"
-                        stroke="currentColor">
-                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M16 12h4m-2 2v-4M4 18v-1a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Zm8-10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                    </svg>
-                    Masuk dengan akun Anda
-                </a>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+    <!-- Kontainer Card Dua Kolom di Tengah Layar -->
+    <div class="w-full max-w-4xl bg-white rounded-3xl shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-2">
+        
+        <!-- Sisi Kiri: Form Login -->
+        <div class="p-8 sm:p-12 flex flex-col justify-center bg-white">
+            <!-- Judul Form dengan Ikon Profil -->
+            <div class="flex items-center space-x-3 mb-6">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-gray-800 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M16 12h4m-2 2v-4M4 18v-1a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Zm8-10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                </svg>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight leading-normal">Masuk dengan akun anda</h1>
+            </div>
 
-                <form class="space-y-4 md:space-y-6" method="POST">
-                    <div>
-                        <label for="email" class="block mb-2 text-sm font-medium text-gray-900">
-                            Email</label>
-                        <input type="email" name="email" id="email"
-                            class="bg-gray-100 border border-gray-400 text-gray-900 sm:text-sm rounded-lg focus:ring-teal-600 focus:border-teal-600 block w-full p-2.5"
-                            placeholder="masukan email anda">
-                        <p id="helpEmail" class="help is-hidden text-xs mt-2 text-red-400"></p>
-                    </div>
-                    <div>
-                        <label for="password" class="block mb-2 text-sm font-medium text-gray-900">Password</label>
-                        <div class="relative">
-                            <input type="password" name="password" id="password" placeholder="Masukan password anda"
-                                oninput="handlePasswordInput(this)"
-                                onfocus="handlePasswordInput(this)"
-                                class="bg-gray-100 border border-gray-400 text-gray-900 sm:text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 pr-10">
-                            <button type="button" id="togglePasswordBtn" onclick="togglePasswordVisibility()"
-                                class="hidden absolute inset-y-0 right-0 flex items-center pr-3 text-gray-700 hover:text-black focus:outline-none"
-                                aria-label="Toggle password visibility">
-                                <!-- Eye Open (persis sesuai referensi gambar: lengkungan atas dengan pupil di dasar) -->
-                                <svg id="eyeIconOpen" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 14c2.5-5 5.5-7.5 9-7.5s6.5 2.5 9 7.5"></path>
-                                    <circle cx="12" cy="13.5" r="2.5" fill="currentColor"></circle>
-                                </svg>
-                                <!-- Eye Closed / Slash saat password terlihat -->
-                                <svg id="eyeIconClosed" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 14c2.5-5 5.5-7.5 9-7.5s6.5 2.5 9 7.5"></path>
-                                    <circle cx="12" cy="13.5" r="2.5" stroke="currentColor"></circle>
-                                    <line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></line>
-                                </svg>
-                            </button>
-                        </div>
-                        <p id="helpPassword" class="help is-hidden text-xs mt-2 text-red-400"></p>
-                    </div>
-                    {{-- <div class="flex items-center justify-between">
-                        <div class="flex items-start">
-                            <div class="flex items-center h-5">
-                                <input id="remember" aria-describedby="remember" type="checkbox"
-                                    class="w-4 h-4 border border-gray-400 rounded bg-gray-100 focus:ring-3 focus:ring-[#48A6A7]">
-                            </div>
-                            <div class="ml-3 text-sm">
-                                <label for="remember" class="text-gray-500">Ingat saya</label>
-                            </div>
-                        </div>
-                        <a href="#" class="text-sm font-medium text-[#48A6A7] hover:underline">Lupa password?</a>
-                    </div> --}}
+            <!-- Form -->
+            <form class="space-y-4" method="POST" onsubmit="event.preventDefault(); login();">
+                @csrf
+                <div>
+                    <label for="email" class="block mb-1.5 text-sm font-semibold text-gray-700">Username</label>
+                    <input type="email" name="email" id="email"
+                        class="w-full bg-gray-100 border border-gray-300 text-gray-900 text-sm rounded-lg px-4 py-3 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#48A6A7] focus:bg-white transition"
+                        placeholder="masukan username anda">
+                    <p id="helpEmail" class="help is-hidden text-xs mt-1 text-red-500"></p>
+                </div>
 
+                <div>
+                    <label for="password" class="block mb-1.5 text-sm font-semibold text-gray-700">Password</label>
+                    <div class="relative flex items-center">
+                        <input type="password" name="password" id="password"
+                            placeholder="masukan password anda"
+                            oninput="handlePasswordInput(this)"
+                            onfocus="handlePasswordInput(this)"
+                            class="w-full bg-gray-100 border border-gray-300 text-gray-900 text-sm rounded-lg px-4 py-3 pr-10 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#48A6A7] focus:bg-white transition">
+                        <button type="button" id="togglePasswordBtn" onclick="togglePasswordVisibility()"
+                            class="hidden absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer text-gray-400 hover:text-gray-600 focus:outline-none"
+                            aria-label="Toggle password visibility">
+                            <!-- Eye Open -->
+                            <svg id="eyeIconOpen" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 14c2.5-5 5.5-7.5 9-7.5s6.5 2.5 9 7.5"></path>
+                                <circle cx="12" cy="13.5" r="2.5" fill="currentColor"></circle>
+                            </svg>
+                            <!-- Eye Closed / Slash -->
+                            <svg id="eyeIconClosed" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 14c2.5-5 5.5-7.5 9-7.5s6.5 2.5 9 7.5"></path>
+                                <circle cx="12" cy="13.5" r="2.5" stroke="currentColor"></circle>
+                                <line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></line>
+                            </svg>
+                        </button>
+                    </div>
+                    <p id="helpPassword" class="help is-hidden text-xs mt-1 text-red-500"></p>
+                </div>
+
+                <div class="pt-2">
                     <button type="button" onclick="login()"
-                        class="text-white bg-[#48A6A7] hover:bg-[#006A71] py-2.5 px-4 rounded-2xl font-medium text-md w-full mt-4 mb-4">
-                        Masuk
+                        class="w-full text-white bg-[#48A6A7] hover:bg-[#3d8c8d] active:bg-[#347879] font-bold rounded-xl text-base py-3 px-4 shadow-sm transition duration-200 cursor-pointer">
+                        Login
                     </button>
+                </div>
+            </form>
+        </div>
 
-                    <script>
-                        function handlePasswordInput(input) {
-                            const btn = document.getElementById("togglePasswordBtn");
-                            if (input.value.length > 0) {
-                                btn.classList.remove("hidden");
-                            } else {
-                                btn.classList.add("hidden");
-                                input.type = "password";
-                                document.getElementById("eyeIconOpen").classList.remove("hidden");
-                                document.getElementById("eyeIconClosed").classList.add("hidden");
-                            }
-                        }
-
-                        function togglePasswordVisibility() {
-                            const passwordInput = document.getElementById("password");
-                            const eyeOpen = document.getElementById("eyeIconOpen");
-                            const eyeClosed = document.getElementById("eyeIconClosed");
-
-                            if (passwordInput.type === "password") {
-                                passwordInput.type = "text";
-                                eyeOpen.classList.add("hidden");
-                                eyeClosed.classList.remove("hidden");
-                            } else {
-                                passwordInput.type = "password";
-                                eyeOpen.classList.remove("hidden");
-                                eyeClosed.classList.add("hidden");
-                            }
-                        }
-
-                        window.login = function() {
-                            let email = $("#email").val();
-                            let password = $("#password").val();
-                    
-                            if (email === "") {
-                                $("#helpEmail")
-                                    .text("Silahkan masukan email!")
-                                    .removeClass("is-safe")
-                                    .addClass("is-danger");
-                                $("#email").focus();
-                                return;
-                            } else {
-                                $("#helpEmail").text("").removeClass("is-safe").addClass("is-danger");
-                            }
-                    
-                            if (password === "") {
-                                $("#helpPassword")
-                                    .text("Silahkan masukan password!")
-                                    .removeClass("is-safe")
-                                    .addClass("is-danger");
-                                $("#password").focus();
-                                return;
-                            } else {
-                                $("#helpPassword").text("").removeClass("is-safe").addClass("is-danger");
-                            }
-                    
-                            $.ajax({
-                                type: "POST",
-                                url: "{{ route('login.check') }}",
-                                data: {
-                                    _token: "{{ csrf_token() }}",
-                                    email: email,
-                                    password: password,
-                                    remember: $('#remember').is(':checked')
-                                },
-                                success: function(response) {
-                                    Swal.fire({
-                                        icon: "success",
-                                        title: "Berhasil",
-                                        text: "Selamat anda berhasil login!",
-                                        confirmButtonText: "Oke",
-                                    }).then(() => {
-                                        window.location.href = "/home";
-                    
-                                    });
-                                },
-                                error: function(xhr) {
-                                    var errorResponse = JSON.parse(xhr.responseText);
-                                    var errorMessage = errorResponse.message || 'Terjadi kesalahan. Silakan coba lagi.';
-                                    Swal.fire({
-                                        icon: "error",
-                                        title: "Login Gagal!",
-                                        text: "Pastikan email dan password telah sesuai!",
-                                        confirmButtonText: "Oke",
-                                    });
-                                }
-                            });
-                        }
-                    </script>
-
-                </form>
+        <!-- Sisi Kanan: Banner & Gambar -->
+        <div class="bg-[#48A6A7] text-white p-8 sm:p-10 flex flex-col justify-between items-center text-left">
+            <div class="w-full pt-4">
+                <h2 class="text-2xl sm:text-3xl font-bold leading-snug tracking-normal text-white">
+                    Kelola Data Rekognisi Dosen Secara Mudah &amp; Efisien
+                </h2>
+            </div>
+            <div class="w-full flex justify-center items-end mt-8">
+                <img src="{{ asset('assets/images/hero.png') }}" alt="Hero" class="w-full h-auto object-cover max-w-xs sm:max-w-sm">
             </div>
         </div>
+
     </div>
 
+    <script>
+        function handlePasswordInput(input) {
+            const btn = document.getElementById("togglePasswordBtn");
+            if (input.value.length > 0) {
+                btn.classList.remove("hidden");
+            } else {
+                btn.classList.add("hidden");
+                input.type = "password";
+                document.getElementById("eyeIconOpen").classList.remove("hidden");
+                document.getElementById("eyeIconClosed").classList.add("hidden");
+            }
+        }
+
+        function togglePasswordVisibility() {
+            const passwordInput = document.getElementById("password");
+            const eyeOpen = document.getElementById("eyeIconOpen");
+            const eyeClosed = document.getElementById("eyeIconClosed");
+
+            if (passwordInput.type === "password") {
+                passwordInput.type = "text";
+                eyeOpen.classList.add("hidden");
+                eyeClosed.classList.remove("hidden");
+            } else {
+                passwordInput.type = "password";
+                eyeOpen.classList.remove("hidden");
+                eyeClosed.classList.add("hidden");
+            }
+        }
+
+        window.login = function() {
+            let email = $("#email").val().trim();
+            let password = $("#password").val();
+
+            if (email === "") {
+                $("#helpEmail")
+                    .text("Silahkan masukan email!")
+                    .removeClass("is-safe")
+                    .addClass("is-danger");
+                $("#email").focus();
+                return;
+            } else {
+                $("#helpEmail").text("").removeClass("is-safe").addClass("is-danger");
+            }
+
+            if (password === "") {
+                $("#helpPassword")
+                    .text("Silahkan masukan password!")
+                    .removeClass("is-safe")
+                    .addClass("is-danger");
+                $("#password").focus();
+                return;
+            } else {
+                $("#helpPassword").text("").removeClass("is-safe").addClass("is-danger");
+            }
+
+            $.ajax({
+                type: "POST",
+                url: "{{ route('login.check') }}",
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    email: email,
+                    password: password
+                },
+                success: function(response) {
+                    Swal.fire({
+                        icon: "success",
+                        title: "Berhasil",
+                        text: "Selamat anda berhasil login!",
+                        confirmButtonText: "Oke",
+                    }).then(() => {
+                        window.location.href = "{{ route('home') }}";
+                    });
+                },
+                error: function(xhr) {
+                    var errorResponse = {};
+                    try {
+                        errorResponse = JSON.parse(xhr.responseText);
+                    } catch (e) {}
+                    var errorMessage = errorResponse.message || 'Pastikan email dan password telah sesuai!';
+                    Swal.fire({
+                        icon: "error",
+                        title: "Login Gagal!",
+                        text: errorMessage,
+                        confirmButtonText: "Oke",
+                    });
+                }
+            });
+        }
+    </script>
 </body>
 
 </html>
