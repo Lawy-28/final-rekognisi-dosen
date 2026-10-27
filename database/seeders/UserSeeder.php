@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use Carbon\Carbon;
-use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -12,7 +11,7 @@ class UserSeeder extends Seeder
 {
     public function run()
     {
-        $users = [
+        DB::table('users')->insert([
             [
                 'id' => 2,
                 'email' => 'admin@gmail.com',
@@ -108,13 +107,6 @@ class UserSeeder extends Seeder
                 'created_at' => Carbon::now(),
                 'updated_at' => Carbon::now(),
             ],
-        ];
-
-        foreach ($users as $userData) {
-            User::firstOrCreate(
-                ['email' => $userData['email']],
-                $userData
-            );
-        }
+        ]);
     }
 }

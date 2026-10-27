@@ -25,8 +25,27 @@
                     </div>
                     <div>
                         <label for="password" class="block mb-2 text-sm font-medium text-gray-900">Password</label>
-                        <input type="password" name="password" id="password" placeholder="Masukan password anda"
-                            class="bg-gray-100 border border-gray-400 text-gray-900 sm:text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5">
+                        <div class="relative">
+                            <input type="password" name="password" id="password" placeholder="Masukan password anda"
+                                oninput="handlePasswordInput(this)"
+                                onfocus="handlePasswordInput(this)"
+                                class="bg-gray-100 border border-gray-400 text-gray-900 sm:text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 pr-10">
+                            <button type="button" id="togglePasswordBtn" onclick="togglePasswordVisibility()"
+                                class="hidden absolute inset-y-0 right-0 flex items-center pr-3 text-gray-700 hover:text-black focus:outline-none"
+                                aria-label="Toggle password visibility">
+                                <!-- Eye Open (persis sesuai referensi gambar: lengkungan atas dengan pupil di dasar) -->
+                                <svg id="eyeIconOpen" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 14c2.5-5 5.5-7.5 9-7.5s6.5 2.5 9 7.5"></path>
+                                    <circle cx="12" cy="13.5" r="2.5" fill="currentColor"></circle>
+                                </svg>
+                                <!-- Eye Closed / Slash saat password terlihat -->
+                                <svg id="eyeIconClosed" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 14c2.5-5 5.5-7.5 9-7.5s6.5 2.5 9 7.5"></path>
+                                    <circle cx="12" cy="13.5" r="2.5" stroke="currentColor"></circle>
+                                    <line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></line>
+                                </svg>
+                            </button>
+                        </div>
                         <p id="helpPassword" class="help is-hidden text-xs mt-2 text-red-400"></p>
                     </div>
                     {{-- <div class="flex items-center justify-between">
@@ -48,6 +67,34 @@
                     </button>
 
                     <script>
+                        function handlePasswordInput(input) {
+                            const btn = document.getElementById("togglePasswordBtn");
+                            if (input.value.length > 0) {
+                                btn.classList.remove("hidden");
+                            } else {
+                                btn.classList.add("hidden");
+                                input.type = "password";
+                                document.getElementById("eyeIconOpen").classList.remove("hidden");
+                                document.getElementById("eyeIconClosed").classList.add("hidden");
+                            }
+                        }
+
+                        function togglePasswordVisibility() {
+                            const passwordInput = document.getElementById("password");
+                            const eyeOpen = document.getElementById("eyeIconOpen");
+                            const eyeClosed = document.getElementById("eyeIconClosed");
+
+                            if (passwordInput.type === "password") {
+                                passwordInput.type = "text";
+                                eyeOpen.classList.add("hidden");
+                                eyeClosed.classList.remove("hidden");
+                            } else {
+                                passwordInput.type = "password";
+                                eyeOpen.classList.remove("hidden");
+                                eyeClosed.classList.add("hidden");
+                            }
+                        }
+
                         window.login = function() {
                             let email = $("#email").val();
                             let password = $("#password").val();
