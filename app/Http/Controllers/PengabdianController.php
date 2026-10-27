@@ -28,15 +28,15 @@ class PengabdianController extends Controller
             $pengabdian = Pengabdian::all();
             $dosen = Dosen::all();
         } else {
-            $dosenId = Auth::user()->dosen->id;
+            $dosenId = Auth::user()->dosen?->id;
 
-            $pengabdian = Pengabdian::where('dosen_id', $dosenId)
+            $pengabdian = $dosenId ? Pengabdian::where('dosen_id', $dosenId)
                 ->orWhereIn('id', function ($query) use ($dosenId) {
                     $query->select('pengabdian_id')
                         ->from('kolaborator_pengabdian')
                         ->where('dosen_id', $dosenId);
                 })
-                ->get();
+                ->get() : collect();
         }
 
         return view('dashboard.pengabdian-dosen.pengabdian', [
@@ -72,6 +72,18 @@ class PengabdianController extends Controller
             'status' => 'nullable|string',
         ]);
 
+        $auth = Auth::user();
+
+        if ($auth->role === 'dosen') {
+            $dosen = $auth->dosen;
+            if (!$dosen) {
+                return response()->json(['error' => 'Gagal: Profil dosen belum lengkap. Silakan lengkapi profil terlebih dahulu.'], 400);
+            }
+            $userSend = $dosen;
+        } else {
+            $userSend = $auth->admin;
+        }
+
         $pengabdian = Pengabdian::find($request->id);
         if (!$pengabdian) {
             return response()->json(['error' => 'Data pengabdian tidak ditemukan'], 404);
@@ -87,14 +99,6 @@ class PengabdianController extends Controller
         $pengabdian->update();
 
         $user = $pengabdian->dosen->user;
-
-        $auth = Auth::user();
-
-        if ($auth->role === 'admin') {
-            $userSend = $auth->admin;
-        } else {
-            $userSend = $auth->dosen;
-        }
 
         $id = $request->id;
         if ($request->status === 'Diajukan') {
@@ -157,7 +161,7 @@ class PengabdianController extends Controller
             $dosen = $user->dosen;
 
             if (!$dosen) {
-                return response()->json(['error' => 'Dosen tidak ditemukan'], 404);
+                return response()->json(['error' => 'Gagal: Profil dosen belum lengkap. Silakan lengkapi profil terlebih dahulu.'], 400);
             }
 
             $dosenId = $dosen->id;
@@ -197,15 +201,16 @@ class PengabdianController extends Controller
                 ->orWhere('status', 'LIKE', '%' . $keyword . '%')
                 ->get();
         } else {
-            $results = Pengabdian::where(function ($query) use ($keyword) {
+            $dosenId = $user->dosen?->id;
+            $results = $dosenId ? Pengabdian::where(function ($query) use ($keyword) {
                 $query->where('jabatan', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('tahun', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('besaran_dana', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('sumber_dana', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('status', 'LIKE', '%' . $keyword . '%');
             })
-                ->where('dosen_id', $user->dosen->id)
-                ->get();
+                ->where('dosen_id', $dosenId)
+                ->get() : collect();
         }
 
         return response()->json($results);

@@ -19,8 +19,8 @@ class PengabdianExport implements FromCollection, WithHeadings, WithMapping, Wit
         if (Auth::user()->role === 'admin') {
             return Pengabdian::all();
         } else {
-            $dosenId = Auth::user()->dosen->id;
-            return Pengabdian::where('dosen_id', $dosenId)->get();
+            $dosenId = Auth::user()->dosen?->id;
+            return $dosenId ? Pengabdian::where('dosen_id', $dosenId)->get() : collect();
         }
     }
 

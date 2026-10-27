@@ -50,7 +50,7 @@
                 <div class="flex flex-col md:flex-row gap-6 items-start">
                     <!-- Profile Image -->
                     <div class="w-full md:w-1/5">
-                        <img src="{{ asset(Auth::user()->getTableDatabase()->foto_profile) }}" alt="Profile Photo"
+                        <img src="{{ Auth::user()->getTableDatabase()?->foto_profile ? asset(Auth::user()->getTableDatabase()->foto_profile) : 'https://ui-avatars.com/api/?name=' . urlencode(Auth::user()->email) . '&background=random' }}" alt="Profile Photo"
                             class="w-full aspect-square object-cover rounded-full border-4 border-[#48A6A7] shadow-lg" />
                     </div>
 
@@ -65,14 +65,14 @@
                                     <input type="text" name="namaLengkap" id="namaLengkap"
                                         class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
                                         placeholder="Masukkan nama lengkap beserta gelar"
-                                        value="{{ Auth::user()->getTableDatabase()->nama_lengkap }}" required disabled />
+                                        value="{{ Auth::user()->getTableDatabase()?->nama_lengkap ?? '' }}" required disabled />
                                 </div>
                                 <div class="w-full md:w-1/2">
                                     <label for="nip"
                                         class="block mb-2 text-sm font-medium text-gray-900">NIP</label>
                                     <input type="text" name="nip" id="nip"
                                         class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                        placeholder="Masukkan NIP" value="{{ Auth::user()->getTableDatabase()->nip }}" required disabled />
+                                        placeholder="Masukkan NIP" value="{{ Auth::user()->getTableDatabase()?->nip ?? '' }}" required disabled />
                                 </div>
                             </div>
 
@@ -86,22 +86,22 @@
                                         id="fakultas" name="fakultas" disabled>
                                         <option disabled selected>Pilih Fakultas</option>
                                         <option value="Fakultas Kedokteran"
-                                            {{ Auth::user()->getTableDatabase()->fakultas == 'Fakultas Kedokteran' ? 'selected' : '' }}>
+                                            {{ Auth::user()->getTableDatabase()?->fakultas == 'Fakultas Kedokteran' ? 'selected' : '' }}>
                                             Fakultas Kedokteran</option>
                                         <option value="Fakultas Kedokteran Gigi"
-                                            {{ Auth::user()->getTableDatabase()->fakultas == 'Fakultas Kedokteran Gigi' ? 'selected' : '' }}>
+                                            {{ Auth::user()->getTableDatabase()?->fakultas == 'Fakultas Kedokteran Gigi' ? 'selected' : '' }}>
                                             Fakultas Kedokteran Gigi</option>
                                         <option value="Fakultas Psikologi"
-                                            {{ Auth::user()->getTableDatabase()->fakultas == 'Fakultas Psikologi' ? 'selected' : '' }}>
+                                            {{ Auth::user()->getTableDatabase()?->fakultas == 'Fakultas Psikologi' ? 'selected' : '' }}>
                                             Fakultas Psikologi</option>
                                         <option value="Fakultas Ekonomi dan Bisnis"
-                                            {{ Auth::user()->getTableDatabase()->fakultas == 'Fakultas Ekonomi' ? 'selected' : '' }}>
+                                            {{ Auth::user()->getTableDatabase()?->fakultas == 'Fakultas Ekonomi' ? 'selected' : '' }}>
                                             Fakultas Ekonomi dan Bisnis</option>
                                         <option value="Fakultas Teknologi Informasi"
-                                            {{ Auth::user()->getTableDatabase()->fakultas == 'Fakultas Teknologi Informasi' ? 'selected' : '' }}>
+                                            {{ Auth::user()->getTableDatabase()?->fakultas == 'Fakultas Teknologi Informasi' ? 'selected' : '' }}>
                                             Fakultas Teknologi Informasi</option>
                                         <option value="Fakultas Hukum"
-                                            {{ Auth::user()->getTableDatabase()->fakultas == 'Fakultas Hukum' ? 'selected' : '' }}>
+                                            {{ Auth::user()->getTableDatabase()?->fakultas == 'Fakultas Hukum' ? 'selected' : '' }}>
                                             Fakultas Hukum</option>
                                     </select>
                                 </div>
@@ -113,28 +113,28 @@
                                         id="prodi" name="prodi" disabled>
                                         <option disabled selected>Pilih Program Studi</option>
                                         <option value="Prodi Kedokteran"
-                                            {{ Auth::user()->getTableDatabase()->prodi == 'Prodi Kedokteran' ? 'selected' : '' }}>
+                                            {{ Auth::user()->getTableDatabase()?->prodi == 'Prodi Kedokteran' ? 'selected' : '' }}>
                                             Prodi Kedokteran</option>
                                         <option value="Prodi Kedokteran Gigi"
-                                            {{ Auth::user()->getTableDatabase()->prodi == 'Prodi Kedokteran Gigi' ? 'selected' : '' }}>
+                                            {{ Auth::user()->getTableDatabase()?->prodi == 'Prodi Kedokteran Gigi' ? 'selected' : '' }}>
                                             Prodi Kedokteran Gigi</option>
                                         <option value="Prodi Psikologi"
-                                            {{ Auth::user()->getTableDatabase()->prodi == 'Prodi Psikologi' ? 'selected' : '' }}>
+                                            {{ Auth::user()->getTableDatabase()?->prodi == 'Prodi Psikologi' ? 'selected' : '' }}>
                                             Prodi Psikologi</option>
                                         <option value="Prodi Akutansi"
-                                            {{ Auth::user()->getTableDatabase()->prodi == 'Prodi Akutansi' ? 'selected' : '' }}>
+                                            {{ Auth::user()->getTableDatabase()?->prodi == 'Prodi Akutansi' ? 'selected' : '' }}>
                                             Prodi Akutansi</option>
                                         <option value="Prodi Manajemen"
-                                            {{ Auth::user()->getTableDatabase()->prodi == 'Prodi Manajemen' ? 'selected' : '' }}>
+                                            {{ Auth::user()->getTableDatabase()?->prodi == 'Prodi Manajemen' ? 'selected' : '' }}>
                                             Prodi Manajemen</option>
                                         <option value="Prodi Teknik Informatika"
-                                            {{ Auth::user()->getTableDatabase()->prodi == 'Prodi Teknik Informatika' ? 'selected' : '' }}>
+                                            {{ Auth::user()->getTableDatabase()?->prodi == 'Prodi Teknik Informatika' ? 'selected' : '' }}>
                                             Prodi Teknik Informatika</option>
                                         <option value="Prodi Perpustakaan Sains Informasi"
-                                            {{ Auth::user()->getTableDatabase()->prodi == 'Prodi Perpustakaan Sains Informasi' ? 'selected' : '' }}>
+                                            {{ Auth::user()->getTableDatabase()?->prodi == 'Prodi Perpustakaan Sains Informasi' ? 'selected' : '' }}>
                                             Prodi Perpustakaan Sains Informasi</option>
                                         <option value="Prodi Hukum"
-                                            {{ Auth::user()->getTableDatabase()->prodi == 'Prodi Hukum' ? 'selected' : '' }}>
+                                            {{ Auth::user()->getTableDatabase()?->prodi == 'Prodi Hukum' ? 'selected' : '' }}>
                                             Prodi Hukum</option>
                                     </select>
                                 </div>
@@ -147,16 +147,16 @@
                                         Telepon</label>
                                     <input type="number" name="nomerTelpon" id="nomerTelpon"
                                         class="bg-gray-100 cursor-not-allowed opacity-50 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                        placeholder="Masukkan nomer telepon" value="{{ Auth::user()->getTableDatabase()->no_telepon }}" required disabled />
+                                        placeholder="Masukkan nomer telepon" value="{{ Auth::user()->getTableDatabase()?->no_telepon ?? '' }}" required disabled />
                                 </div>
                                 <div class="w-full md:w-1/2">
                                     <label for="foto" class="block mb-2 text-sm font-medium text-gray-900">Unggah
                                         Foto Baru</label>
                                     <input type="file" id="foto" name="foto"
                                         class="block w-full bg-gray-100 border border-gray-400 text-sm text-gray-700 file:mr-4 file:py-2 file:px-4
-                                           file:rounded-lg file:border-0 file:text-sm file:font-medium rounded-lg mb-4
-                                           file:bg-[#48A6A7] file:text-white hover:file:bg-[#3f9293]
-                                           transition-all duration-200 cursor-not-allowed opacity-50"
+                                            file:rounded-lg file:border-0 file:text-sm file:font-medium rounded-lg mb-4
+                                            file:bg-[#48A6A7] file:text-white hover:file:bg-[#3f9293]
+                                            transition-all duration-200 cursor-not-allowed opacity-50"
                                         disabled />
                                 </div>
                             </div>
@@ -179,15 +179,15 @@
             <script>
                 window.getData = function () {
                     let form_data = new FormData();
-                    let id = @json(Auth::user()->getTableDatabase()->id);
+                    let id = @json(Auth::user()->getTableDatabase()?->id);
                     let file = $("#foto")[0].files[0];
-                    let namaLengkap = $("#namaLengkap").val() || (@json(Auth::user()->getTableDatabase()->nama_lengkap) === null ?
-                        "Masukkan nama lengkap beserta gelar" : @json(Auth::user()->getTableDatabase()->nama_lengkap));
-                    let nip = $("#nip").val() || (@json(Auth::user()->getTableDatabase()->nip) === null ? "Masukkan NIP" : @json(Auth::user()->getTableDatabase()->nip));
-                    let fakultas = $("#fakultas").val() || @json(Auth::user()->getTableDatabase()->fakultas);
-                    let prodi = $("#prodi").val() || @json(Auth::user()->getTableDatabase()->prodi);
+                    let namaLengkap = $("#namaLengkap").val() || (@json(Auth::user()->getTableDatabase()?->nama_lengkap) === null ?
+                        "Masukkan nama lengkap beserta gelar" : @json(Auth::user()->getTableDatabase()?->nama_lengkap));
+                    let nip = $("#nip").val() || (@json(Auth::user()->getTableDatabase()?->nip) === null ? "Masukkan NIP" : @json(Auth::user()->getTableDatabase()?->nip));
+                    let fakultas = $("#fakultas").val() || @json(Auth::user()->getTableDatabase()?->fakultas);
+                    let prodi = $("#prodi").val() || @json(Auth::user()->getTableDatabase()?->prodi);
                     let nomerTelpon = $("#nomerTelpon").val() ||
-                        (@json(Auth::user()->getTableDatabase()->no_telpon) === null ? "Masukkan nomer telepon" : @json(Auth::user()->getTableDatabase()->no_telpon));
+                        (@json(Auth::user()->getTableDatabase()?->no_telepon ?? Auth::user()->getTableDatabase()?->no_telpon) === null ? "Masukkan nomer telepon" : @json(Auth::user()->getTableDatabase()?->no_telepon ?? Auth::user()->getTableDatabase()?->no_telpon));
 
                     form_data.append("_token", "{{ csrf_token() }}");
                     form_data.append("id", id);

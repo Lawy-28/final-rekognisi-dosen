@@ -864,10 +864,10 @@
                             @foreach ($kolaborator as $data)
                                 <div class="flex items-center gap-4 w-full p-4 bg-gray-100 rounded-lg shadow-lg">
                                     <!-- Foto Profil -->
-                                    <img src="{{ asset($data->dosen->foto_profile) }}" alt="User"
+                                    <img src="{{ $data->dosen?->foto_profile ? asset($data->dosen->foto_profile) : 'https://ui-avatars.com/api/?name=' . urlencode($data->dosen?->user?->email ?? $data->dosen?->nama_lengkap ?? 'User') . '&background=random' }}" alt="User"
                                         class="w-10 h-10 rounded-full object-cover">
                                     <div class="flex justify-between w-full items-center">
-                                        <p class="text-gray-900 font-medium text-sm">{{ $data->dosen->nama_lengkap }}
+                                        <p class="text-gray-900 font-medium text-sm">{{ $data->dosen?->nama_lengkap ?? '-' }}
                                         </p>
                                             <!-- Button Delete -->
                                             <button type="button" onclick="deleteKolaborasi('{{ $data->id }}')"

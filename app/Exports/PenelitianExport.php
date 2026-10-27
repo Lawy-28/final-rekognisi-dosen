@@ -19,8 +19,8 @@ class PenelitianExport implements FromCollection, WithHeadings, WithMapping, Wit
         if (Auth::user()->role === 'admin') {
             return Penelitian::all();
         } else {
-            $dosenId = Auth::user()->dosen->id;
-            return Penelitian::where('dosen_id', $dosenId)->get();
+            $dosenId = Auth::user()->dosen?->id;
+            return $dosenId ? Penelitian::where('dosen_id', $dosenId)->get() : collect();
         }
     }
 

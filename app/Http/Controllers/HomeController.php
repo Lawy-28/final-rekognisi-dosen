@@ -71,63 +71,63 @@ class HomeController extends Controller
                 ->pluck('total', 'tahun')
                 ->toArray();
         } else {
-            $totalPublikasi = Publikasi::where('dosen_id', Auth::user()->dosen->id)->count();
-            $totalPenelitian = Penelitian::where('dosen_id', Auth::user()->dosen->id)->count();
-            $totalPengabdian = Pengabdian::where('dosen_id', Auth::user()->dosen->id)->count();
-            $totalHki = Hki::where('dosen_id', Auth::user()->dosen->id)->count();
-            $totalRekognisi = Rekognisi::where('dosen_id', Auth::user()->dosen->id)->count();
+            $dosenId = Auth::user()->dosen?->id;
 
-            $totalPublikasiAktif = Publikasi::where('dosen_id', Auth::user()->dosen->id)->where('status', 'Disetujui')->count();
-            $totalPublikasiDitolak = Publikasi::where('dosen_id', Auth::user()->dosen->id)->where('status', 'Ditolak')->count();
+            $totalPublikasi = $dosenId ? Publikasi::where('dosen_id', $dosenId)->count() : 0;
+            $totalPenelitian = $dosenId ? Penelitian::where('dosen_id', $dosenId)->count() : 0;
+            $totalPengabdian = $dosenId ? Pengabdian::where('dosen_id', $dosenId)->count() : 0;
+            $totalHki = $dosenId ? Hki::where('dosen_id', $dosenId)->count() : 0;
+            $totalRekognisi = $dosenId ? Rekognisi::where('dosen_id', $dosenId)->count() : 0;
 
-            $totalPenelitianiAktif = Penelitian::where('dosen_id', Auth::user()->dosen->id)->where('status', 'Disetujui')->count();
-            $totalPenelitianDitolak = Penelitian::where('dosen_id', Auth::user()->dosen->id)->where('status', 'Ditolak')->count();
+            $totalPublikasiAktif = $dosenId ? Publikasi::where('dosen_id', $dosenId)->where('status', 'Disetujui')->count() : 0;
+            $totalPublikasiDitolak = $dosenId ? Publikasi::where('dosen_id', $dosenId)->where('status', 'Ditolak')->count() : 0;
 
-            $totalPengabdianAktif = Pengabdian::where('dosen_id', Auth::user()->dosen->id)->where('status', 'Disetujui')->count();
-            $totalPengabdianDitolak = Pengabdian::where('dosen_id', Auth::user()->dosen->id)->where('status', 'Ditolak')->count();
+            $totalPenelitianiAktif = $dosenId ? Penelitian::where('dosen_id', $dosenId)->where('status', 'Disetujui')->count() : 0;
+            $totalPenelitianDitolak = $dosenId ? Penelitian::where('dosen_id', $dosenId)->where('status', 'Ditolak')->count() : 0;
 
-            $totalHkiAktif = Hki::where('dosen_id', Auth::user()->dosen->id)->where('status', 'Disetujui')->count();
-            $totalHkiDitolak = Hki::where('dosen_id', Auth::user()->dosen->id)->where('status', 'Ditolak')->count();
+            $totalPengabdianAktif = $dosenId ? Pengabdian::where('dosen_id', $dosenId)->where('status', 'Disetujui')->count() : 0;
+            $totalPengabdianDitolak = $dosenId ? Pengabdian::where('dosen_id', $dosenId)->where('status', 'Ditolak')->count() : 0;
 
-            $totalRekognisiAktif = Rekognisi::where('dosen_id', Auth::user()->dosen->id)->where('status', 'Disetujui')->count();
-            $totalRekognisiDitolak = Rekognisi::where('dosen_id', Auth::user()->dosen->id)->where('status', 'Ditolak')->count();
+            $totalHkiAktif = $dosenId ? Hki::where('dosen_id', $dosenId)->where('status', 'Disetujui')->count() : 0;
+            $totalHkiDitolak = $dosenId ? Hki::where('dosen_id', $dosenId)->where('status', 'Ditolak')->count() : 0;
 
-            $dosenId = Auth::user()->dosen->id;
-            
-            $publikasiByYear = Publikasi::select(DB::raw('tahun, COUNT(*) as total'))
-                ->where('dosen_id', $dosenId)
-                ->whereIn('tahun', $years)
-                ->groupBy('tahun')
-                ->pluck( 'total', 'tahun')
-                ->toArray();
+            $totalRekognisiAktif = $dosenId ? Rekognisi::where('dosen_id', $dosenId)->where('status', 'Disetujui')->count() : 0;
+            $totalRekognisiDitolak = $dosenId ? Rekognisi::where('dosen_id', $dosenId)->where('status', 'Ditolak')->count() : 0;
 
-            $penelitianByYear = Penelitian::select(DB::raw('tahun, COUNT(*) as total'))
+            $publikasiByYear = $dosenId ? Publikasi::select(DB::raw('tahun, COUNT(*) as total'))
                 ->where('dosen_id', $dosenId)
                 ->whereIn('tahun', $years)
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')
-                ->toArray();
+                ->toArray() : [];
 
-            $pengabdianByYear = Pengabdian::select(DB::raw('tahun, COUNT(*) as total'))
+            $penelitianByYear = $dosenId ? Penelitian::select(DB::raw('tahun, COUNT(*) as total'))
                 ->where('dosen_id', $dosenId)
                 ->whereIn('tahun', $years)
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')
-                ->toArray();
+                ->toArray() : [];
 
-            $rekognisiByYear = Rekognisi::select(DB::raw('tahun, COUNT(*) as total'))
+            $pengabdianByYear = $dosenId ? Pengabdian::select(DB::raw('tahun, COUNT(*) as total'))
                 ->where('dosen_id', $dosenId)
                 ->whereIn('tahun', $years)
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')
-                ->toArray();
+                ->toArray() : [];
 
-            $hkiByYear = Hki::select(DB::raw('tahun, COUNT(*) as total'))
+            $rekognisiByYear = $dosenId ? Rekognisi::select(DB::raw('tahun, COUNT(*) as total'))
                 ->where('dosen_id', $dosenId)
                 ->whereIn('tahun', $years)
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')
-                ->toArray();
+                ->toArray() : [];
+
+            $hkiByYear = $dosenId ? Hki::select(DB::raw('tahun, COUNT(*) as total'))
+                ->where('dosen_id', $dosenId)
+                ->whereIn('tahun', $years)
+                ->groupBy('tahun')
+                ->pluck('total', 'tahun')
+                ->toArray() : [];
         }
 
         $persenPublikasiDitolak = $totalPublikasi > 0 ? ($totalPublikasiDitolak / $totalPublikasi) * 100 : 0;

@@ -19,8 +19,8 @@ class HkiExport implements FromCollection, WithHeadings, WithMapping, WithStyles
         if (Auth::user()->role === 'admin') {
             return Hki::all();
         } else {
-            $dosenId = Auth::user()->dosen->id;
-            return Hki::where('dosen_id', $dosenId)->get();
+            $dosenId = Auth::user()->dosen?->id;
+            return $dosenId ? Hki::where('dosen_id', $dosenId)->get() : collect();
         }
     }
 

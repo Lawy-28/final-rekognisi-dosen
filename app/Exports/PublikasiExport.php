@@ -19,8 +19,8 @@ class PublikasiExport implements FromCollection, WithHeadings, WithMapping, With
         if (Auth::user()->role === 'admin') {
             return Publikasi::all();
         } else {
-            $dosenId = Auth::user()->dosen->id;
-            return Publikasi::where('dosen_id', $dosenId)->get();
+            $dosenId = Auth::user()->dosen?->id;
+            return $dosenId ? Publikasi::where('dosen_id', $dosenId)->get() : collect();
         }
     }
 

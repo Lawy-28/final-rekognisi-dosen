@@ -83,7 +83,7 @@
         <div class="relative">
             <!-- Profile Button -->
             <button class="flex items-center space-x-2 peer">
-                <img src="{{ asset(Auth::user()->getTableDatabase()->foto_profile) }}" alt="Profile"
+                <img src="{{ Auth::user()->getTableDatabase()?->foto_profile ? asset(Auth::user()->getTableDatabase()->foto_profile) : 'https://ui-avatars.com/api/?name=' . urlencode(Auth::user()->email) . '&background=random' }}" alt="Profile"
                     class="w-12 h-12 rounded-full border-2 border-[#006A71] object-cover" />
 
                 <!-- Dropdown Icon -->
@@ -98,7 +98,7 @@
             <div
                 class="absolute right-0 w-65 bg-white rounded-xl shadow-lg border border-gray-100 opacity-0 scale-95 peer-focus:opacity-100 peer-focus:scale-100 transition-all duration-300 origin-top-right z-50 invisible peer-focus:visible">
                 <div class="px-6 py-2 space-y-2 mt-2">
-                    <p class="text-sm font-semibold text-gray-800">{{ Auth::user()->getTableDatabase()->nama_lengkap }}
+                    <p class="text-sm font-semibold text-gray-800">{{ Auth::user()->getTableDatabase()?->nama_lengkap ?? Auth::user()->email }}
                     </p>
                     <p class="text-sm text-gray-700">{{ Auth::user()->role }}</p>
                 </div>

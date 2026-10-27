@@ -53,7 +53,7 @@
                 <div class="flex flex-col md:flex-row gap-6 items-start">
                     <!-- Profile Image -->
                     <div class="w-full md:w-1/5">
-                        <img src="{{ asset($dosen->foto_profile) }}" alt="Profile Photo"
+                        <img src="{{ $dosen?->foto_profile ? asset($dosen->foto_profile) : 'https://ui-avatars.com/api/?name=' . urlencode($dosen?->user?->email ?? $dosen?->nama_lengkap ?? 'Dosen') . '&background=random' }}" alt="Profile Photo"
                             class="w-full aspect-square object-cover rounded-full border-4 border-[#48A6A7] shadow-lg" />
                     </div>
 
@@ -68,14 +68,14 @@
                                     <input type="text" name="namaLengkap" id="namaLengkap"
                                         class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
                                         placeholder="Masukkan nama lengkap beserta gelar"
-                                        value="{{ $dosen->nama_lengkap }}" required disabled />
+                                        value="{{ $dosen?->nama_lengkap ?? '' }}" required disabled />
                                 </div>
                                 <div class="w-full md:w-1/2">
                                     <label for="nip"
                                         class="block mb-2 text-sm font-medium text-gray-900">NIP</label>
                                     <input type="text" name="nip" id="nip"
                                         class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                        placeholder="Masukkan NIP" value="{{ $dosen->nip }}" required disabled />
+                                        placeholder="Masukkan NIP" value="{{ $dosen?->nip ?? '' }}" required disabled />
                                 </div>
                             </div>
 
@@ -89,22 +89,22 @@
                                         id="fakultas" name="fakultas" disabled>
                                         <option disabled selected>Pilih Fakultas</option>
                                         <option value="Fakultas Kedokteran"
-                                            {{ $dosen->fakultas == 'Fakultas Kedokteran' ? 'selected' : '' }}>
+                                            {{ $dosen?->fakultas == 'Fakultas Kedokteran' ? 'selected' : '' }}>
                                             Fakultas Kedokteran</option>
                                         <option value="Fakultas Kedokteran Gigi"
-                                            {{ $dosen->fakultas == 'Fakultas Kedokteran Gigi' ? 'selected' : '' }}>
+                                            {{ $dosen?->fakultas == 'Fakultas Kedokteran Gigi' ? 'selected' : '' }}>
                                             Fakultas Kedokteran Gigi</option>
                                         <option value="Fakultas Psikologi"
-                                            {{ $dosen->fakultas == 'Fakultas Psikologi' ? 'selected' : '' }}>
+                                            {{ $dosen?->fakultas == 'Fakultas Psikologi' ? 'selected' : '' }}>
                                             Fakultas Psikologi</option>
                                         <option value="Fakultas Ekonomi dan Bisnis"
-                                            {{ $dosen->fakultas == 'Fakultas Ekonomi' ? 'selected' : '' }}>
+                                            {{ $dosen?->fakultas == 'Fakultas Ekonomi' ? 'selected' : '' }}>
                                             Fakultas Ekonomi dan Bisnis</option>
                                         <option value="Fakultas Teknologi Informasi"
-                                            {{ $dosen->fakultas == 'Fakultas Teknologi Informasi' ? 'selected' : '' }}>
+                                            {{ $dosen?->fakultas == 'Fakultas Teknologi Informasi' ? 'selected' : '' }}>
                                             Fakultas Teknologi Informasi</option>
                                         <option value="Fakultas Hukum"
-                                            {{ $dosen->fakultas == 'Fakultas Hukum' ? 'selected' : '' }}>
+                                            {{ $dosen?->fakultas == 'Fakultas Hukum' ? 'selected' : '' }}>
                                             Fakultas Hukum</option>
                                     </select>
                                 </div>
@@ -116,28 +116,28 @@
                                         id="prodi" name="prodi" disabled>
                                         <option disabled selected>Pilih Program Studi</option>
                                         <option value="Prodi Kedokteran"
-                                            {{ $dosen->prodi == 'Prodi Kedokteran' ? 'selected' : '' }}>
+                                            {{ $dosen?->prodi == 'Prodi Kedokteran' ? 'selected' : '' }}>
                                             Prodi Kedokteran</option>
                                         <option value="Prodi Kedokteran Gigi"
-                                            {{ $dosen->prodi == 'Prodi Kedokteran Gigi' ? 'selected' : '' }}>
+                                            {{ $dosen?->prodi == 'Prodi Kedokteran Gigi' ? 'selected' : '' }}>
                                             Prodi Kedokteran Gigi</option>
                                         <option value="Prodi Psikologi"
-                                            {{ $dosen->prodi == 'Prodi Psikologi' ? 'selected' : '' }}>
+                                            {{ $dosen?->prodi == 'Prodi Psikologi' ? 'selected' : '' }}>
                                             Prodi Psikologi</option>
                                         <option value="Prodi Akutansi"
-                                            {{ $dosen->prodi == 'Prodi Akutansi' ? 'selected' : '' }}>
+                                            {{ $dosen?->prodi == 'Prodi Akutansi' ? 'selected' : '' }}>
                                             Prodi Akutansi</option>
                                         <option value="Prodi Manajemen"
-                                            {{ $dosen->prodi == 'Prodi Manajemen' ? 'selected' : '' }}>
+                                            {{ $dosen?->prodi == 'Prodi Manajemen' ? 'selected' : '' }}>
                                             Prodi Manajemen</option>
                                         <option value="Prodi Teknik Informatika"
-                                            {{ $dosen->prodi == 'Prodi Teknik Informatika' ? 'selected' : '' }}>
+                                            {{ $dosen?->prodi == 'Prodi Teknik Informatika' ? 'selected' : '' }}>
                                             Prodi Teknik Informatika</option>
                                         <option value="Prodi Perpustakaan Sains Informasi"
-                                            {{ $dosen->prodi == 'Prodi Perpustakaan Sains Informasi' ? 'selected' : '' }}>
+                                            {{ $dosen?->prodi == 'Prodi Perpustakaan Sains Informasi' ? 'selected' : '' }}>
                                             Prodi Perpustakaan Sains Informasi</option>
                                         <option value="Prodi Hukum"
-                                            {{ $dosen->prodi == 'Prodi Hukum' ? 'selected' : '' }}>
+                                            {{ $dosen?->prodi == 'Prodi Hukum' ? 'selected' : '' }}>
                                             Prodi Hukum</option>
                                     </select>
                                 </div>
@@ -150,7 +150,7 @@
                                         Telepon</label>
                                     <input type="number" name="nomerTelpon" id="nomerTelpon"
                                         class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                        placeholder="Masukkan nomer telepon" value="{{ $dosen->no_telepon }}" required
+                                        placeholder="Masukkan nomer telepon" value="{{ $dosen?->no_telepon ?? '' }}" required
                                         disabled />
                                 </div>
                                 @if (Auth::user()->role == 'admin')
@@ -188,16 +188,16 @@
             <script>
                 window.getData = function() {
                     let form_data = new FormData();
-                    let id = @json($dosen->id);
+                    let id = @json($dosen?->id);
                     let file = $("#foto")[0].files[0];
-                    let namaLengkap = $("#namaLengkap").val() || (@json($dosen->nama_lengkap) === null ?
-                        "Masukkan nama lengkap beserta gelar" : @json($dosen->nama_lengkap));
-                    let nip = $("#nip").val() || (@json($dosen->nip) === null ? "Masukkan NIP" :
-                        @json($dosen->nip));
-                    let fakultas = $("#fakultas").val() || @json($dosen->fakultas);
-                    let prodi = $("#prodi").val() || @json($dosen->prodi);
+                    let namaLengkap = $("#namaLengkap").val() || (@json($dosen?->nama_lengkap) === null ?
+                        "Masukkan nama lengkap beserta gelar" : @json($dosen?->nama_lengkap));
+                    let nip = $("#nip").val() || (@json($dosen?->nip) === null ? "Masukkan NIP" :
+                        @json($dosen?->nip));
+                    let fakultas = $("#fakultas").val() || @json($dosen?->fakultas);
+                    let prodi = $("#prodi").val() || @json($dosen?->prodi);
                     let nomerTelpon = $("#nomerTelpon").val() ||
-                        (@json($dosen->no_telpon) === null ? "Masukkan nomer telepon" : @json($dosen->no_telpon));
+                        (@json($dosen?->no_telepon ?? $dosen?->no_telpon) === null ? "Masukkan nomer telepon" : @json($dosen?->no_telepon ?? $dosen?->no_telpon));
 
                     form_data.append("_token", "{{ csrf_token() }}");
                     form_data.append("id", id);

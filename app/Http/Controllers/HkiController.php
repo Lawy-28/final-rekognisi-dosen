@@ -28,14 +28,14 @@ class HkiController extends Controller
             $hki = Hki::all();
             $dosen = Dosen::all();
         } else {
-            $dosenId = Auth::user()->dosen->id;
-            $hki = Hki::where('dosen_id', $dosenId)
+            $dosenId = Auth::user()->dosen?->id;
+            $hki = $dosenId ? Hki::where('dosen_id', $dosenId)
                 ->orWhereIn('id', function ($query) use ($dosenId) {
                     $query->select('hki_id')
                         ->from('kolaborator_hki')
                         ->where('dosen_id', $dosenId);
                 })
-                ->get();
+                ->get() : collect();
         }
 
         return view('dashboard.hki-dosen.hki', [
@@ -70,6 +70,18 @@ class HkiController extends Controller
             'status' => 'nullable|string',
         ]);
 
+        $auth = Auth::user();
+
+        if ($auth->role === 'dosen') {
+            $dosen = $auth->dosen;
+            if (!$dosen) {
+                return response()->json(['error' => 'Gagal: Profil dosen belum lengkap. Silakan lengkapi profil terlebih dahulu.'], 400);
+            }
+            $userSend = $dosen;
+        } else {
+            $userSend = $auth->admin;
+        }
+
         $hki = Hki::find($request->id);
         if (!$hki) {
             return response()->json(['error' => 'Data hki tidak ditemukan'], 404);
@@ -84,14 +96,6 @@ class HkiController extends Controller
         $hki->update();
 
         $user = $hki->dosen->user;
-
-        $auth = Auth::user();
-
-        if ($auth->role === 'admin') {
-            $userSend = $auth->admin;
-        } else {
-            $userSend = $auth->dosen;
-        }
 
         $id = $request->id;
         if ($request->status === 'Diajukan') {
@@ -152,7 +156,7 @@ class HkiController extends Controller
             $dosen = $user->dosen;
 
             if (!$dosen) {
-                return response()->json(['error' => 'Dosen tidak ditemukan'], 404);
+                return response()->json(['error' => 'Gagal: Profil dosen belum lengkap. Silakan lengkapi profil terlebih dahulu.'], 400);
             }
 
             $dosenId = $dosen->id;
@@ -192,15 +196,16 @@ class HkiController extends Controller
                 ->orWhere('status', 'LIKE', '%' . $keyword . '%')
                 ->get();
         } else {
-            $results = Hki::where(function ($query) use ($keyword) {
+            $dosenId = $user->dosen?->id;
+            $results = $dosenId ? Hki::where(function ($query) use ($keyword) {
                 $query->where('hak_cipta', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('judul', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('jenis', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('tahun', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('status', 'LIKE', '%' . $keyword . '%');
             })
-                ->where('dosen_id', $user->dosen->id)
-                ->get();
+                ->where('dosen_id', $dosenId)
+                ->get() : collect();
         }
 
         return response()->json($results);
