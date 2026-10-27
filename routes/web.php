@@ -89,13 +89,17 @@ Route::middleware(['auth'])->group(function () {
     Route::controller(DosenController::class)->group(function () {
         Route::get('kelola-dosen', 'viewManageDosen')->name('kelola.dosen');
         Route::get('detail-dosen/{dosen_id}', 'detailDataDosen')->name('detail.dosen');
-        Route::post('add-dosen', 'addDataDosen')->name('add.dosen');
-        Route::post('update-dosen', 'updateDataDosen')->name('update.dosen');
         Route::get('search-dosen', 'searchDataDosen')->name('search.dosen');
         Route::get('download-dosen', 'downloadDataDosen')->name('download.dosen');
-        Route::get('delete-dosen/{dosen_id}', 'deleteDataDosen')->name('delete.dosen');
-
         Route::post('read-notifikasi', 'readNotifikasi')->name('read.notifikasi');
+    });
+});
+
+Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::controller(DosenController::class)->group(function () {
+        Route::post('add-dosen', 'addDataDosen')->name('add.dosen');
+        Route::post('update-dosen', 'updateDataDosen')->name('update.dosen');
+        Route::get('delete-dosen/{dosen_id}', 'deleteDataDosen')->name('delete.dosen');
     });
 });
 
@@ -220,14 +224,19 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth'])->group(function () {
     Route::controller(SumberDayaController::class)->group(function () {
         Route::get('sumber-daya', 'viewPageSumberDaya')->name('sumber.daya');
-        Route::post('upload-sumber-daya', 'uploadSumberDaya')->name('upload.sumber.daya');
         Route::get('download-sumber-daya/{file_id}', 'downloadSumberDaya')->name('download.sumber.daya');
-        Route::get('delete-sumber-daya/{file_id}', 'deleteSumberDaya')->name('delete.sumber.daya');
         Route::get('search-sumber-daya', 'searchSumberDaya')->name('search.sumber.daya');
     });
 });
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::controller(SumberDayaController::class)->group(function () {
+        Route::post('upload-sumber-daya', 'uploadSumberDaya')->name('upload.sumber.daya');
+        Route::get('delete-sumber-daya/{file_id}', 'deleteSumberDaya')->name('delete.sumber.daya');
+    });
+});
+
+Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::controller(VisiMisiController::class)->group(function () {
         Route::get('visi-misi', 'viewPageVisiMisi')->name('visi.misi');
         Route::post('add-visi', 'addDataVisi')->name('add.visi');
