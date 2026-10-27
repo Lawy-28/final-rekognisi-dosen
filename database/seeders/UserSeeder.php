@@ -92,21 +92,6 @@ class UserSeeder extends Seeder
                 'created_at' => Carbon::now(),
                 'updated_at' => Carbon::now(),
             ],
-            // Akun developer/tester
-            [
-                'email' => 'abuaqila@gmail.com',
-                'password' => Hash::make('password'),
-                'role' => 'dosen',
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'email' => 'bintang@gmail.com',
-                'password' => Hash::make('password'),
-                'role' => 'dosen',
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
         ]);
     }
 }
