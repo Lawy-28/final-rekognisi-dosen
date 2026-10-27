@@ -91,6 +91,7 @@ Route::middleware(['auth'])->group(function () {
     Route::controller(DosenController::class)->group(function () {
         Route::get('kelola-dosen', 'viewManageDosen')->name('kelola.dosen');
         Route::get('detail-dosen/{dosen_id}', 'detailDataDosen')->name('detail.dosen');
+        Route::post('update-dosen', 'updateDataDosen')->name('update.dosen');
         Route::get('search-dosen', 'searchDataDosen')->name('search.dosen');
         Route::get('download-dosen', 'downloadDataDosen')->name('download.dosen');
         Route::post('read-notifikasi', 'readNotifikasi')->name('read.notifikasi');
@@ -100,7 +101,6 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::controller(DosenController::class)->group(function () {
         Route::post('add-dosen', 'addDataDosen')->name('add.dosen');
-        Route::post('update-dosen', 'updateDataDosen')->name('update.dosen');
         Route::get('delete-dosen/{dosen_id}', 'deleteDataDosen')->name('delete.dosen');
     });
 });

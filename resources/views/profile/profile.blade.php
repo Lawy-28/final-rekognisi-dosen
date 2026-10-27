@@ -58,11 +58,12 @@
                             $fotoPath = $dosen?->foto_profile ?? $dosen?->foto ?? null;
                             $inisial = strtoupper(substr($dosen?->nama_lengkap ?? Auth::user()->name ?? 'HA', 0, 2));
                         @endphp
-                        <div class="w-48 h-48 sm:w-56 sm:h-56 rounded-full overflow-hidden border-4 border-teal-500 shadow-md bg-[#48A6A7] flex items-center justify-center text-white text-5xl font-bold shrink-0">
+                        <div class="rounded-full overflow-hidden border-4 border-[#48A6A7] shadow-md bg-[#48A6A7] flex items-center justify-center text-white text-5xl font-bold shrink-0"
+                            style="width: 220px; height: 220px; min-width: 220px; min-height: 220px; max-width: 220px; max-height: 220px; aspect-ratio: 1 / 1;">
                             @if($fotoPath)
-                                <img id="avatarPreview" src="{{ asset($fotoPath) }}" alt="Foto Profil" class="w-full h-full object-cover">
+                                <img id="avatarPreview" src="{{ asset($fotoPath) }}" alt="Foto Profil" class="w-full h-full object-cover" style="width: 100%; height: 100%; object-fit: cover; object-position: center; border-radius: 9999px;">
                             @else
-                                <img id="avatarPreview" src="" alt="Foto Profil" class="w-full h-full object-cover hidden">
+                                <img id="avatarPreview" src="" alt="Foto Profil" class="w-full h-full object-cover hidden" style="width: 100%; height: 100%; object-fit: cover; object-position: center; border-radius: 9999px;">
                                 <span id="avatarInitials">{{ $inisial }}</span>
                             @endif
                         </div>
@@ -244,21 +245,17 @@
                             });
                         },
                         error: function (xhr) {
-                            const response = JSON.parse(xhr.responseText);
-                            if (response.message === "NIP sudah digunakan!") {
-                                Swal.fire({
-                                    title: "Update Gagal",
-                                    text: "NIP tersebut telah terdaftar. Silakan gunakan NIP lain!",
-                                    icon: "error",
-                                    confirmButtonText: "Oke",
-                                    customClass: {
-                                        confirmButton: 'btn app-btn-primary',
-                                        cancelButton: 'btn app-btn-secondary',
-                                    },
-                                });
-                            } else {
-                                console.log("Error lain:", response.errors);
-                            }
+                            let msg = "Terjadi kesalahan saat menyimpan data.";
+                            try {
+                                const response = JSON.parse(xhr.responseText);
+                                msg = response.message || (response.errors ? Object.values(response.errors).flat().join(', ') : msg);
+                            } catch (e) {}
+                            Swal.fire({
+                                title: "Update Gagal",
+                                text: msg,
+                                icon: "error",
+                                confirmButtonText: "Oke",
+                            });
                         }
                     });
                 }

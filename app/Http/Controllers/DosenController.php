@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Dosen;
 use App\Models\Notifikasi;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
@@ -35,6 +36,12 @@ class DosenController extends Controller
 
     public function updateDataDosen(Request $request)
     {
+        $user = Auth::user();
+
+        // Hak akses: Admin boleh mengedit siapa saja, Dosen hanya boleh mengedit profil miliknya sendiri
+        if ($user->role !== 'admin' && $user->dosen?->id != $request->id) {
+            return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah data profil ini.'], 403);
+        }
 
         $validator = Validator::make($request->all(), [
             'nip' => 'nullable|string|unique:dosen,nip,' . $request->id,
@@ -49,17 +56,25 @@ class DosenController extends Controller
         $id = $request->id;
         $dosen = Dosen::where('id', $id)->first();
 
+        if (!$dosen) {
+            return response()->json(['message' => 'Data dosen tidak ditemukan!'], 404);
+        }
+
         if ($request->hasFile('foto')) {
-            if ($dosen->foto_profile && Storage::exists($dosen->foto_profile)) {
-                Storage::delete($dosen->foto_profile);
+            if ($dosen->foto_profile && file_exists(public_path($dosen->foto_profile))) {
+                @unlink(public_path($dosen->foto_profile));
             }
 
             $image = $request->file('foto');
-            $imageName = $dosen->nama_lengkap . '.' . $image->getClientOriginalExtension();
-            $path = 'storage/images/profiles/' . $imageName;
-            $image->move(public_path('storage/images/profiles'), $imageName);
+            $cleanName = preg_replace('/[^A-Za-z0-9\-_]/', '_', $dosen->nama_lengkap);
+            $imageName = time() . '_' . $cleanName . '.' . $image->getClientOriginalExtension();
+            $destinationDir = public_path('storage/images/profiles');
+            if (!file_exists($destinationDir)) {
+                mkdir($destinationDir, 0777, true);
+            }
+            $image->move($destinationDir, $imageName);
 
-            $dosen->foto_profile = $path;
+            $dosen->foto_profile = 'storage/images/profiles/' . $imageName;
         }
 
         if ($request->nip !== null) {
@@ -74,7 +89,7 @@ class DosenController extends Controller
 
         $dosen->update();
 
-        return response()->json(['msg' => 'Data Mahasiswa Berhasil Diubah.'], 200);
+        return response()->json(['msg' => 'Data profil berhasil diubah.'], 200);
 
     }
 
