@@ -54,7 +54,7 @@
                 </div>
 
                 <div class="pt-2">
-                    <button type="button" onclick="login()"
+                    <button type="submit"
                         class="w-full text-white bg-[#48A6A7] hover:bg-[#3d8c8d] active:bg-[#347879] font-bold rounded-xl text-base py-3 px-4 shadow-sm transition duration-200 cursor-pointer">
                         Login
                     </button>

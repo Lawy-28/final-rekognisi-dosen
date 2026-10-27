@@ -76,8 +76,10 @@ Route::controller(AuthController::class)->group(function () {
 Route::middleware(['auth'])->group(function () {
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/profile', function () {
-        return view('profile.profile');
-    });
+        $title = 'Profil Dosen';
+        $description = 'Pantau dan kelola data profil Anda secara efisien';
+        return view('profile.profile', compact('title', 'description'));
+    })->name('profile');
 });
 
 Route::middleware(['auth'])->group(function () {

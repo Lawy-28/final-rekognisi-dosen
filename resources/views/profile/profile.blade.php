@@ -8,7 +8,7 @@
     <main :class="sidebarOpen ? 'sm:ml-64' : 'sm:ml-16'"
         class="transition-all duration-300 p-8 bg-gray-100 min-h-screen">
 
-        <x-navbar title="Dashboard" description="Pantau dan kelola data dosen secara efisien" />
+        <x-navbar :title="$title ?? 'Profil Dosen'" :description="$description ?? 'Pantau dan kelola data profil Anda secara efisien'" />
 
         <div class="bg-white w-full p-6 shadow-lg rounded">
             <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-4">
@@ -38,51 +38,63 @@
                 </button>
                 <script>
                     window.addEdit = function () {
-                        $('input:disabled, select:disabled, textarea:disabled, button:disabled').each(function () {
+                        $('input:not(#role):disabled, select:disabled, textarea:disabled, button:disabled').each(function () {
                             $(this).removeAttr('disabled');
                         });
-                        $('input, select, textarea, button').removeClass('cursor-not-allowed opacity-50');
+                        $('input:not(#role), select, textarea, button').removeClass('cursor-not-allowed opacity-50 opacity-60');
+                        // Enable custom file label
+                        $('#fileLabel').removeClass('opacity-50 pointer-events-none bg-gray-100').addClass('bg-white cursor-pointer');
+                        $('#foto').removeAttr('disabled');
                     }
                 </script>
             </div>
 
-            <div class="mt-6">
-                <div class="flex flex-col md:flex-row gap-6 items-start">
-                    <!-- Profile Image -->
-                    <div class="w-full md:w-1/5">
-                        <img src="{{ Auth::user()->getTableDatabase()?->foto_profile ? asset(Auth::user()->getTableDatabase()->foto_profile) : 'https://ui-avatars.com/api/?name=' . urlencode(Auth::user()->email) . '&background=random' }}" alt="Profile Photo"
-                            class="w-full aspect-square object-cover rounded-full border-4 border-[#48A6A7] shadow-lg" />
+            <div class="mt-8">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
+                    <!-- Kolom Kiri: Foto Profil (1 Kolom) -->
+                    <div class="md:col-span-1 flex items-center justify-center pt-2">
+                        @php
+                            $dosen = Auth::user()->getTableDatabase();
+                            $fotoPath = $dosen?->foto_profile ?? $dosen?->foto ?? null;
+                            $inisial = strtoupper(substr($dosen?->nama_lengkap ?? Auth::user()->name ?? 'HA', 0, 2));
+                        @endphp
+                        <div class="w-48 h-48 sm:w-56 sm:h-56 rounded-full overflow-hidden border-4 border-teal-500 shadow-md bg-[#48A6A7] flex items-center justify-center text-white text-5xl font-bold shrink-0">
+                            @if($fotoPath)
+                                <img id="avatarPreview" src="{{ asset($fotoPath) }}" alt="Foto Profil" class="w-full h-full object-cover">
+                            @else
+                                <img id="avatarPreview" src="" alt="Foto Profil" class="w-full h-full object-cover hidden">
+                                <span id="avatarInitials">{{ $inisial }}</span>
+                            @endif
+                        </div>
                     </div>
 
-                    <!-- Form Section -->
-                    <div class="w-full md:w-3/4">
-                        <form class="space-y-4" action="#">
-                            <!-- Row 1 -->
-                            <div class="flex flex-col md:flex-row gap-4">
-                                <div class="w-full md:w-1/2">
-                                    <label for="namaLengkap" class="block mb-2 text-sm font-medium text-gray-900">Nama
-                                        Lengkap</label>
+                    <!-- Kolom Kanan: Form Input Data & Tombol Aksi (2 Kolom) -->
+                    <div class="md:col-span-2 space-y-6">
+                        <form class="space-y-4" action="#" enctype="multipart/form-data">
+                            @csrf
+                            <!-- Row 1: Nama Lengkap & NIP -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="namaLengkap" class="block mb-1.5 text-sm font-semibold text-gray-800">Nama Lengkap</label>
                                     <input type="text" name="namaLengkap" id="namaLengkap"
-                                        class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
+                                        class="cursor-not-allowed opacity-60 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 shadow-sm transition"
                                         placeholder="Masukkan nama lengkap beserta gelar"
                                         value="{{ Auth::user()->getTableDatabase()?->nama_lengkap ?? '' }}" required disabled />
                                 </div>
-                                <div class="w-full md:w-1/2">
-                                    <label for="nip"
-                                        class="block mb-2 text-sm font-medium text-gray-900">NIP</label>
+                                <div>
+                                    <label for="nip" class="block mb-1.5 text-sm font-semibold text-gray-800">NIP</label>
                                     <input type="text" name="nip" id="nip"
-                                        class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
+                                        class="cursor-not-allowed opacity-60 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 shadow-sm transition"
                                         placeholder="Masukkan NIP" value="{{ Auth::user()->getTableDatabase()?->nip ?? '' }}" required disabled />
                                 </div>
                             </div>
 
-                            <!-- Row 2 -->
-                            <div class="flex flex-col md:flex-row gap-4">
-                                <div class="w-full md:w-1/2">
-                                    <label for="fakultas"
-                                        class="block mb-2 text-sm font-medium text-gray-900">Fakultas</label>
+                            <!-- Row 2: Fakultas & Program Studi -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="fakultas" class="block mb-1.5 text-sm font-semibold text-gray-800">Fakultas</label>
                                     <select
-                                        class="bg-gray-100 cursor-not-allowed opacity-50 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
+                                        class="bg-gray-100 cursor-not-allowed opacity-60 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 shadow-sm transition"
                                         id="fakultas" name="fakultas" disabled>
                                         <option disabled selected>Pilih Fakultas</option>
                                         <option value="Fakultas Kedokteran"
@@ -95,7 +107,7 @@
                                             {{ Auth::user()->getTableDatabase()?->fakultas == 'Fakultas Psikologi' ? 'selected' : '' }}>
                                             Fakultas Psikologi</option>
                                         <option value="Fakultas Ekonomi dan Bisnis"
-                                            {{ Auth::user()->getTableDatabase()?->fakultas == 'Fakultas Ekonomi' ? 'selected' : '' }}>
+                                            {{ Auth::user()->getTableDatabase()?->fakultas == 'Fakultas Ekonomi' || Auth::user()->getTableDatabase()?->fakultas == 'Fakultas Ekonomi dan Bisnis' ? 'selected' : '' }}>
                                             Fakultas Ekonomi dan Bisnis</option>
                                         <option value="Fakultas Teknologi Informasi"
                                             {{ Auth::user()->getTableDatabase()?->fakultas == 'Fakultas Teknologi Informasi' ? 'selected' : '' }}>
@@ -105,11 +117,10 @@
                                             Fakultas Hukum</option>
                                     </select>
                                 </div>
-                                <div class="w-full md:w-1/2">
-                                    <label for="prodi" class="block mb-2 text-sm font-medium text-gray-900">Program
-                                        Studi</label>
+                                <div>
+                                    <label for="prodi" class="block mb-1.5 text-sm font-semibold text-gray-800">Program Studi</label>
                                     <select
-                                        class="bg-gray-100 cursor-not-allowed opacity-50 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
+                                        class="bg-gray-100 cursor-not-allowed opacity-60 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 shadow-sm transition"
                                         id="prodi" name="prodi" disabled>
                                         <option disabled selected>Pilih Program Studi</option>
                                         <option value="Prodi Kedokteran"
@@ -140,40 +151,50 @@
                                 </div>
                             </div>
 
-                            <!-- Row 3 -->
-                            <div class="flex flex-col md:flex-row gap-4">
-                                <div class="w-full md:w-1/2">
-                                    <label for="nomerTelpon" class="block mb-2 text-sm font-medium text-gray-900">Nomer
-                                        Telepon</label>
-                                    <input type="number" name="nomerTelpon" id="nomerTelpon"
-                                        class="bg-gray-100 cursor-not-allowed opacity-50 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
+                            <!-- Row 3: Nomer Telepon & Peran -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="nomerTelpon" class="block mb-1.5 text-sm font-semibold text-gray-800">Nomer Telepon</label>
+                                    <input type="text" name="nomerTelpon" id="nomerTelpon"
+                                        class="bg-gray-100 cursor-not-allowed opacity-60 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 shadow-sm transition"
                                         placeholder="Masukkan nomer telepon" value="{{ Auth::user()->getTableDatabase()?->no_telepon ?? '' }}" required disabled />
                                 </div>
-                                <div class="w-full md:w-1/2">
-                                    <label for="foto" class="block mb-2 text-sm font-medium text-gray-900">Unggah
-                                        Foto Baru</label>
-                                    <input type="file" id="foto" name="foto"
-                                        class="block w-full bg-gray-100 border border-gray-400 text-sm text-gray-700 file:mr-4 file:py-2 file:px-4
-                                            file:rounded-lg file:border-0 file:text-sm file:font-medium rounded-lg mb-4
-                                            file:bg-[#48A6A7] file:text-white hover:file:bg-[#3f9293]
-                                            transition-all duration-200 cursor-not-allowed opacity-50"
-                                        disabled />
+                                <div>
+                                    <label for="role" class="block mb-1.5 text-sm font-semibold text-gray-800">Peran</label>
+                                    <input type="text" name="role" id="role"
+                                        class="cursor-not-allowed bg-gray-100 border border-gray-400 text-gray-500 text-sm rounded-lg block w-full p-2.5 shadow-sm"
+                                        value="{{ ucfirst(Auth::user()->role ?? 'Dosen') }}" disabled readonly />
+                                </div>
+                            </div>
+
+                            <!-- Row 4: Unggah Foto Baru -->
+                            <div>
+                                <label class="block mb-1.5 text-sm font-semibold text-gray-800">Unggah Foto Baru</label>
+                                <div class="relative w-full">
+                                    <label id="fileLabel" class="w-full flex items-center bg-gray-100 border border-gray-400 rounded-lg overflow-hidden opacity-50 pointer-events-none shadow-sm transition">
+                                        <span class="px-5 py-2.5 bg-[#48A6A7] text-white text-sm font-semibold shrink-0 transition">Pilih Foto</span>
+                                        <span class="px-4 text-sm text-gray-500 truncate" id="file-name-label">Tidak ada file dipilih</span>
+                                        <input type="file" id="foto" name="foto" accept="image/*" class="hidden"
+                                            disabled onchange="handleFileChange(this)" />
+                                    </label>
+                                    <p class="text-xs text-gray-400 mt-1">Format: JPG, JPEG, PNG. Maks. 2MB. Klik "Edit Dosen" untuk mengaktifkan.</p>
                                 </div>
                             </div>
                         </form>
+
+                        <!-- Tombol Aksi di Kanan Bawah Form -->
+                        <div class="pt-4 flex justify-end items-center gap-3">
+                            <button id="cancel" type="button" disabled onclick="window.location.reload()"
+                                class="px-6 py-2.5 rounded-lg border border-gray-400 text-gray-700 bg-white hover:bg-gray-100 font-medium text-sm transition duration-200 shadow-sm cursor-not-allowed opacity-50">
+                                Batal Perubahan
+                            </button>
+                            <button id="update" type="button" onclick="updateDosen()" disabled
+                                class="px-6 py-2.5 rounded-lg bg-[#48A6A7] hover:bg-[#006A71] text-white font-medium text-sm transition duration-200 shadow-sm cursor-not-allowed opacity-50">
+                                Simpan Perubahan
+                            </button>
+                        </div>
                     </div>
                 </div>
-            </div>
-
-            <div class="mt-8 flex justify-end mb-4">
-                <button id="update" type="button" onclick="updateDosen()" disabled
-                    class="flex items-center gap-2 cursor-not-allowed opacity-50 bg-[#5F9AB8] text-white px-4 py-2 rounded-lg hover:bg-white hover:text-[#457B9D] border-2 border-[#457B9D] transition duration-300 w-full md:w-auto">
-                    Simpan Perubahan
-                </button>
-                <button id="cancel" type="button" disabled onclick="window.location.reload()"
-                    class="flex items-center gap-2 cursor-not-allowed opacity-50 bg-[#EF4444] text-white px-4 py-2 rounded-lg hover:bg-white hover:text-[#DC2626] border-2 border-[#DC2626] transition duration-300 w-full md:w-auto ml-4">
-                    Batal Perubahan
-                </button>
             </div>
 
             <script>
@@ -241,6 +262,20 @@
                         }
                     });
                 }
+                window.handleFileChange = function (input) {
+                    const label = document.getElementById('file-name-label');
+                    if (input.files && input.files[0]) {
+                        label.textContent = input.files[0].name;
+                        let reader = new FileReader();
+                        reader.onload = function (e) {
+                            $('#avatarPreview').attr('src', e.target.result).removeClass('hidden');
+                            $('#avatarInitials').addClass('hidden');
+                        };
+                        reader.readAsDataURL(input.files[0]);
+                    } else {
+                        label.textContent = 'Tidak ada file dipilih';
+                    }
+                };
             </script>
 
 
