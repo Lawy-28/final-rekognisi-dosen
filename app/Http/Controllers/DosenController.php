@@ -77,7 +77,8 @@ class DosenController extends Controller
             $dosen->foto_profile = 'storage/images/profiles/' . $imageName;
         }
 
-        if ($request->nip !== null) {
+        // NIP hanya boleh diubah Admin
+        if ($user->role === 'admin' && $request->nip !== null) {
             $dosen->nip = $request->nip;
         }
 

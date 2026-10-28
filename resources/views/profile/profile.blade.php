@@ -38,10 +38,10 @@
                 </button>
                 <script>
                     window.addEdit = function () {
-                        $('input:not(#role):disabled, select:disabled, textarea:disabled, button:disabled').each(function () {
+                        $('input:not(#role):not([data-locked]):disabled, select:disabled, textarea:disabled, button:disabled').each(function () {
                             $(this).removeAttr('disabled');
                         });
-                        $('input:not(#role), select, textarea, button').removeClass('cursor-not-allowed opacity-50 opacity-60');
+                        $('input:not(#role):not([data-locked]), select, textarea, button').removeClass('cursor-not-allowed opacity-50 opacity-60');
                         // Enable custom file label
                         $('#fileLabel').removeClass('opacity-50 pointer-events-none bg-gray-100').addClass('bg-white cursor-pointer');
                         $('#foto').removeAttr('disabled');
@@ -57,6 +57,7 @@
                             $dosen = Auth::user()->getTableDatabase();
                             $fotoPath = $dosen?->foto_profile ?? $dosen?->foto ?? null;
                             $inisial = strtoupper(substr($dosen?->nama_lengkap ?? Auth::user()->name ?? 'HA', 0, 2));
+                            $isAdmin = Auth::user()->role === 'admin';
                         @endphp
                         <div class="rounded-full overflow-hidden border-4 border-[#48A6A7] shadow-md bg-[#48A6A7] flex items-center justify-center text-white text-5xl font-bold shrink-0"
                             style="width: 220px; height: 220px; min-width: 220px; min-height: 220px; max-width: 220px; max-height: 220px; aspect-ratio: 1 / 1;">
@@ -86,7 +87,7 @@
                                     <label for="nip" class="block mb-1.5 text-sm font-semibold text-gray-800">NIP</label>
                                     <input type="text" name="nip" id="nip"
                                         class="cursor-not-allowed opacity-60 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 shadow-sm transition"
-                                        placeholder="Masukkan NIP" value="{{ Auth::user()->getTableDatabase()?->nip ?? '' }}" required disabled />
+                                        placeholder="Masukkan NIP" value="{{ Auth::user()->getTableDatabase()?->nip ?? '' }}" required @unless($isAdmin) data-locked="true" @endunless disabled />
                                 </div>
                             </div>
 
@@ -217,7 +218,7 @@
                     form_data.append("namaLengkap", namaLengkap);
                     form_data.append("fakultas", fakultas);
                     form_data.append("prodi", prodi);
-                    if ($("#nip").val() != "") {
+                    if (!$("#nip").is('[data-locked]') && $("#nip").val() != "") {
                         form_data.append("nip", nip);
                     }
                     form_data.append("nomerTelpon", nomerTelpon);
