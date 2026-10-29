@@ -108,6 +108,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 Route::middleware(['auth'])->group(function () {
     Route::controller(RekognisiController::class)->group(function () {
         Route::get('rekognisi-dosen', 'viewPageRekognisi')->name('rekognisi.dosen');
+        Route::get('rekognisi-dosen-hub', 'viewPageRekognisiDosen')->name('rekognisi.dosen.hub');
         Route::get('detail-rekognisi/{rekognisi_id}', 'detailDataRekognisi')->name('detail.rekognisi');
         Route::post('add-rekognisi', 'addDataRekognisi')->name(name: 'add.rekognisi');
         Route::post('update-rekognisi', 'updateDataRekognisi')->name('update.rekognisi');

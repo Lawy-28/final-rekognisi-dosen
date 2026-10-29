@@ -73,7 +73,7 @@
             </li>
 
             <li>
-                <a href="/rekognisi-dosen"
+                <a href="{{ route('rekognisi.dosen.hub') }}"
                     class="sidebar-link flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:shadow-xl group">
                     <div
                         class="shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
@@ -87,73 +87,7 @@
                             <path d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Z" />
                         </svg>
                     </div>
-                    <span class="ms-3" x-show="sidebarOpen" x-transition>Rekognisi</span>
-                </a>
-            </li>
-
-            <li>
-                <a href="/publikasi-dosen"
-                    class="sidebar-link flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:shadow-xl group">
-                    <div
-                        class="shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
-                        <svg class="w-4 h-4 text-[#006A71] transition duration-75 group-hover:text-white"
-                            xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 22 21">
-                            <path d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Z" />
-                            <path fill-rule="evenodd"
-                                d="M11 7V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm4.707 5.707a1 1 0 0 0-1.414-1.414L11 14.586l-1.293-1.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z"
-                                clip-rule="evenodd" />
-                        </svg>
-                    </div>
-                    <span class="ms-3" x-show="sidebarOpen" x-transition>Publikasi</span>
-                </a>
-            </li>
-
-            <li>
-                <a href="/hki-dosen"
-                    class="sidebar-link flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:shadow-xl group">
-                    <div
-                        class="shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
-                        <svg class="w-4 h-4 text-[#006A71] transition duration-75 group-hover:text-white"
-                            xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 22 21">
-                            <path fill-rule="evenodd"
-                                d="M4 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H4Zm10 5a1 1 0 0 1 1-1h3a1 1 0 1 1 0 2h-3a1 1 0 0 1-1-1Zm0 3a1 1 0 0 1 1-1h3a1 1 0 1 1 0 2h-3a1 1 0 0 1-1-1Zm0 3a1 1 0 0 1 1-1h3a1 1 0 1 1 0 2h-3a1 1 0 0 1-1-1Zm-8-5a3 3 0 1 1 6 0 3 3 0 0 1-6 0Zm1.942 4a3 3 0 0 0-2.847 2.051l-.044.133-.004.012c-.042.126-.055.167-.042.195.006.013.02.023.038.039.032.025.08.064.146.155A1 1 0 0 0 6 17h6a1 1 0 0 0 .811-.415.713.713 0 0 1 .146-.155c.019-.016.031-.026.038-.04.014-.027 0-.068-.042-.194l-.004-.012-.044-.133A3 3 0 0 0 10.059 14H7.942Z"
-                                clip-rule="evenodd" />
-                        </svg>
-                    </div>
-                    <span class="ms-3" x-show="sidebarOpen" x-transition>Hak Kekayaan Intelektual</span>
-                </a>
-            </li>
-
-            <li>
-                <a href="/penelitian-dosen"
-                    class="sidebar-link sidebar-link flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:shadow-xl group">
-                    <div
-                        class="shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
-                        <svg class="w-4 h-4 text-[#006A71] transition duration-75 group-hover:text-white aria-hidden="true"
-                            xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
-                            <path fill-rule="evenodd"
-                                d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Zm2 0V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm.5 5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm0 5c.47 0 .917-.092 1.326-.26l1.967 1.967a1 1 0 0 0 1.414-1.414l-1.817-1.818A3.5 3.5 0 1 0 11.5 17Z"
-                                clip-rule="evenodd" />
-                        </svg>
-
-                    </div>
-                    <span class="ms-3" x-show="sidebarOpen" x-transition>Penelitian</span>
-                </a>
-            </li>
-
-            <li>
-                <a href="/pengabdian-dosen"
-                    class="sidebar-link flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:shadow-xl group">
-                    <div
-                        class="shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
-                        <svg class="w-4 h-4 text-[#006A71] transition duration-75 group-hover:text-white"
-                            xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 22 21">
-                            <path fill-rule="evenodd"
-                                d="M6 2a2 2 0 0 0-2 2v15a3 3 0 0 0 3 3h12a1 1 0 1 0 0-2h-2v-2h2a1 1 0 0 0 1-1V4a2 2 0 0 0-2-2h-8v16h5v2H7a1 1 0 1 1 0-2h1V2H6Z"
-                                clip-rule="evenodd" />
-                        </svg>
-                    </div>
-                    <span class="ms-3" x-show="sidebarOpen" x-transition>Pengabdian</span>
+                    <span class="ms-3" x-show="sidebarOpen" x-transition>Rekognisi Dosen</span>
                 </a>
             </li>
 

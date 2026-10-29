@@ -237,6 +237,17 @@
         <x-navbar title="Hak Kekayaan Intelektual"
             description="Pantau dan kelola hak kekayaan intelektual secara efisien" />
 
+        <!-- Tombol Kembali -->
+        <div class="mt-6">
+            <a href="{{ route('rekognisi.dosen.hub') }}"
+                class="inline-flex items-center gap-2 bg-[#48A6A7] hover:bg-[#006A71] text-white font-medium px-4 py-2 rounded-lg transition duration-300">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+                Kembali ke Rekognisi Dosen
+            </a>
+        </div>
+
         <!-- Tabel Data HKI -->
         <div class="bg-white rounded-2xl shadow-lg p-6 mt-8">
 

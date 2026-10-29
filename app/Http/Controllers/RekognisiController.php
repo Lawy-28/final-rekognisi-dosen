@@ -45,6 +45,29 @@ class RekognisiController extends Controller
         ]);
     }
 
+    public function viewPageRekognisiDosen()
+    {
+        if (Auth::user()->role === 'admin') {
+            $rekognisi = Rekognisi::all();
+            $dosen = Dosen::all();
+        } else {
+            $dosenId = Auth::user()->dosen?->id;
+
+            $rekognisi = $dosenId ? Rekognisi::where('dosen_id', $dosenId)
+                ->orWhereIn('id', function ($query) use ($dosenId) {
+                    $query->select('rekognisi_id')
+                        ->from('kolaborator_rekognisi')
+                        ->where('dosen_id', $dosenId);
+                })
+                ->get() : collect();
+        }
+
+        return view('dashboard.rekognisi-dosen.rekognisi-dosen', [
+            'rekognisi' => $rekognisi,
+            'dosen' => $dosen ?? []
+        ]);
+    }
+
 
     public function detailDataRekognisi($id)
     {

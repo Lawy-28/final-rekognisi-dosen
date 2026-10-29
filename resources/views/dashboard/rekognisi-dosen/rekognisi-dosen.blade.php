@@ -1,0 +1,427 @@
+<x-header></x-header>
+
+<script>
+    $(document).ready(function() {
+        // Search by keyword
+        $('#search').on('keyup', function() {
+            let query = $(this).val();
+            if (query !== "") {
+                searchDataRekognisiDosen(query);
+            } else {
+                window.location.reload();
+            }
+        });
+
+        // Filter by tahun
+        $('#searchTahunRekognisi').on('change', function() {
+            let tahun = $(this).val();
+            if (tahun !== "") {
+                searchDataRekognisiDosen(tahun);
+            } else {
+                window.location.reload();
+            }
+        });
+
+        // Filter by status tab
+        $('.tab-status').on('click', function(e) {
+            e.preventDefault();
+            let status = $(this).data('status');
+            $('.tab-status').removeClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
+            $(this).addClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
+            if (status !== "Semua") {
+                searchDataRekognisiDosen(status);
+            } else {
+                window.location.reload();
+            }
+        });
+
+        // Dropdown "+ Rekognisi Dosen"
+        $('#dropdownBtn').on('click', function(e) {
+            e.stopPropagation();
+            $('#dropdownMenu').toggleClass('hidden');
+        });
+        $(document).on('click', function() {
+            $('#dropdownMenu').addClass('hidden');
+        });
+        $('#dropdownMenu').on('click', function(e) {
+            e.stopPropagation();
+        });
+    });
+
+    function searchDataRekognisiDosen(query) {
+        $.ajax({
+            url: "{{ route('search.rekognisi') }}",
+            type: "GET",
+            data: {
+                _token: "{{ csrf_token() }}",
+                keyword: query,
+            },
+            success: function(data) {
+                let tbody = $("#tabelRekognisiDosen");
+                tbody.empty();
+
+                if (data.length > 0) {
+                    for (let i = 0; i < data.length; i++) {
+                        let statusColor = '';
+                        switch (data[i].status) {
+                            case 'Draft':      statusColor = '#457B9D'; break;
+                            case 'Diajukan':   statusColor = '#F4A261'; break;
+                            case 'Ditolak':    statusColor = '#DC2626'; break;
+                            case 'Disetujui':  statusColor = '#006A71'; break;
+                            default:           statusColor = '#000000';
+                        }
+                        let jenisRekognisi = data[i].kategori || data[i].bentuk_rekognisi || '-';
+                        let tahun = data[i].tahun || '-';
+                        tbody.append(
+                            `<tr class="bg-white border-b">
+                                <td class="px-4 py-3">${i + 1}</td>
+                                <td class="px-4 py-3 font-medium text-gray-900">${data[i].nama_dosen || '-'}</td>
+                                <td class="px-4 py-3">${jenisRekognisi}</td>
+                                <td class="px-4 py-3">${tahun}</td>
+                                <td class="px-4 py-3" style="color: ${statusColor};">${data[i].status || '-'}</td>
+                                <td class="px-4 py-3">
+                                    <div class="flex items-center justify-start gap-3">
+                                        <!-- Button View -->
+                                        <a href="/detail-rekognisi/${data[i].id}" class="relative group flex items-center justify-center w-10 h-10">
+                                            <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition"
+                                                fill="currentColor" viewBox="0 0 20 20">
+                                                <path
+                                                    d="M10 3C5 3 1 8 1 8s4 5 9 5 9-5 9-5-4-5-9-5zm0 8a3 3 0 110-6 3 3 0 010 6z" />
+                                            </svg>
+                                            <span
+                                                class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
+                                                Lihat
+                                            </span>
+                                        </a>
+
+                                        <!-- Button Delete -->
+                                        <button class="relative group flex items-center justify-center w-10 h-10" type="button" onclick="deleteDataRekognisi('${data[i].id}')">
+                                            <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
+                                                fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd"
+                                                    d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z"
+                                                    clip-rule="evenodd" />
+                                            </svg>
+                                            <span
+                                                class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
+                                                Hapus
+                                            </span>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>`
+                        );
+                    }
+                } else {
+                    tbody.append('<tr class="bg-white border-b"><td colspan="6" class="text-center py-6 text-gray-500">Tidak ada data ditemukan</td></tr>');
+                }
+            },
+            error: function() {
+                alert('Terjadi kesalahan saat memuat data.');
+            }
+        });
+    }
+
+    function deleteDataRekognisi(id) {
+        Swal.fire({
+            title: 'Konfirmasi Hapus',
+            text: 'Apakah Anda yakin ingin menghapus data ini?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#DC2626',
+            cancelButtonColor: '#6B7280',
+            confirmButtonText: 'Ya, Hapus!',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.ajax({
+                    type: "GET",
+                    url: `/delete-rekognisi/${id}`,
+                    data: { _token: "{{ csrf_token() }}" },
+                    success: function(response) {
+                        Swal.fire({
+                            title: "Berhasil",
+                            text: "Data rekognisi berhasil dihapus!",
+                            icon: "success",
+                            confirmButtonText: "Oke",
+                        }).then(() => { window.location.reload(); });
+                    },
+                    error: function(xhr) {
+                        Swal.fire({
+                            title: "Gagal",
+                            text: xhr.responseText,
+                            icon: "error",
+                            confirmButtonText: "Oke",
+                        });
+                    }
+                });
+            }
+        });
+    }
+</script>
+
+<body class="bg-gray-100" x-data="{ sidebarOpen: false }">
+
+    <x-sidebar></x-sidebar>
+
+    <!-- Konten utama -->
+    <main :class="sidebarOpen ? 'sm:ml-64' : 'sm:ml-16'"
+        class="transition-all duration-300 p-8 bg-gray-100 min-h-screen">
+
+        <x-navbar title="Rekognisi Dosen" description="Pusat rekapitulasi dan pengelolaan seluruh data rekognisi dosen secara terpadu" />
+
+        <!-- Tabel Data Rekognisi -->
+        <div class="bg-white rounded-2xl shadow-lg p-6 mt-8">
+
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 mt-4">
+
+                <!-- Tombol + Rekognisi Dosen dengan Dropdown -->
+                <div class="relative" id="dropdownWrapper">
+                    <button id="dropdownBtn" type="button"
+                        class="flex items-center gap-2 bg-[#48A6A7] text-white px-4 py-2 rounded-lg hover:bg-[#006A71] transition duration-300 w-full md:w-auto">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd"
+                                d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z"
+                                clip-rule="evenodd" />
+                        </svg>
+                        Rekognisi Dosen
+                        <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </button>
+
+                    <!-- Dropdown Menu -->
+                    <div id="dropdownMenu"
+                        class="hidden absolute left-0 mt-2 w-64 bg-white border border-gray-200 rounded-xl shadow-xl z-50">
+                        <!-- Rekognisi -->
+                        <a href="{{ route('rekognisi.dosen') }}"
+                            class="flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition rounded-t-xl group">
+                            <div class="shrink-0 flex items-center justify-center w-8 h-8 bg-[#E0F4F5] rounded-lg group-hover:bg-[#9ACBD0]">
+                                <svg class="w-4 h-4 text-[#006A71]" fill="currentColor" viewBox="0 0 22 21">
+                                    <path d="M6 16v-3h.375a.626.626 0 0 1 .625.626v1.749a.626.626 0 0 1-.626.625H6Zm6-2.5a.5.5 0 1 1 1 0v2a.5.5 0 0 1-1 0v-2Z" />
+                                    <path fill-rule="evenodd" d="M11 7V2h7a2 2 0 0 1 2 2v5h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2H3a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h6a2 2 0 0 0 2-2Zm7.683 6.006 1.335-.024-.037-2-1.327.024a2.647 2.647 0 0 0-2.636 2.647v1.706a2.647 2.647 0 0 0 2.647 2.647H20v-2h-1.335a.647.647 0 0 1-.647-.647v-1.706a.647.647 0 0 1 .647-.647h.018ZM5 11a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h1.376A2.626 2.626 0 0 0 9 15.375v-1.75A2.626 2.626 0 0 0 6.375 11H5Zm7.5 0a2.5 2.5 0 0 0-2.5 2.5v2a2.5 2.5 0 0 0 5 0v-2a2.5 2.5 0 0 0-2.5-2.5Z" clip-rule="evenodd" />
+                                    <path d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm font-semibold text-gray-800">Rekognisi</p>
+                                <p class="text-xs text-gray-500">Tambah data rekognisi dosen</p>
+                            </div>
+                        </a>
+
+                        <hr class="border-gray-100">
+
+                        <!-- Publikasi -->
+                        <a href="{{ route('publikasi.dosen') }}"
+                            class="flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
+                            <div class="shrink-0 flex items-center justify-center w-8 h-8 bg-[#E0F4F5] rounded-lg group-hover:bg-[#9ACBD0]">
+                                <svg class="w-4 h-4 text-[#006A71]" fill="currentColor" viewBox="0 0 22 21">
+                                    <path d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Z" />
+                                    <path fill-rule="evenodd" d="M11 7V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm4.707 5.707a1 1 0 0 0-1.414-1.414L11 14.586l-1.293-1.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm font-semibold text-gray-800">Publikasi</p>
+                                <p class="text-xs text-gray-500">Tambah data publikasi dosen</p>
+                            </div>
+                        </a>
+
+                        <hr class="border-gray-100">
+
+                        <!-- HKI -->
+                        <a href="{{ route('hki.dosen') }}"
+                            class="flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
+                            <div class="shrink-0 flex items-center justify-center w-8 h-8 bg-[#E0F4F5] rounded-lg group-hover:bg-[#9ACBD0]">
+                                <svg class="w-4 h-4 text-[#006A71]" fill="currentColor" viewBox="0 0 22 21">
+                                    <path fill-rule="evenodd" d="M4 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H4Zm10 5a1 1 0 0 1 1-1h3a1 1 0 1 1 0 2h-3a1 1 0 0 1-1-1Zm0 3a1 1 0 0 1 1-1h3a1 1 0 1 1 0 2h-3a1 1 0 0 1-1-1Zm0 3a1 1 0 0 1 1-1h3a1 1 0 1 1 0 2h-3a1 1 0 0 1-1-1Zm-8-5a3 3 0 1 1 6 0 3 3 0 0 1-6 0Zm1.942 4a3 3 0 0 0-2.847 2.051l-.044.133-.004.012c-.042.126-.055.167-.042.195.006.013.02.023.038.039.032.025.08.064.146.155A1 1 0 0 0 6 17h6a1 1 0 0 0 .811-.415.713.713 0 0 1 .146-.155c.019-.016.031-.026.038-.04.014-.027 0-.068-.042-.194l-.004-.012-.044-.133A3 3 0 0 0 10.059 14H7.942Z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm font-semibold text-gray-800">Hak Kekayaan Intelektual (HKI)</p>
+                                <p class="text-xs text-gray-500">Tambah data HKI dosen</p>
+                            </div>
+                        </a>
+
+                        <hr class="border-gray-100">
+
+                        <!-- Penelitian -->
+                        <a href="{{ route('penelitian.dosen') }}"
+                            class="flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
+                            <div class="shrink-0 flex items-center justify-center w-8 h-8 bg-[#E0F4F5] rounded-lg group-hover:bg-[#9ACBD0]">
+                                <svg class="w-4 h-4 text-[#006A71]" fill="currentColor" viewBox="0 0 24 24">
+                                    <path fill-rule="evenodd" d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Zm2 0V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm.5 5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm0 5c.47 0 .917-.092 1.326-.26l1.967 1.967a1 1 0 0 0 1.414-1.414l-1.817-1.818A3.5 3.5 0 1 0 11.5 17Z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm font-semibold text-gray-800">Penelitian</p>
+                                <p class="text-xs text-gray-500">Tambah data penelitian dosen</p>
+                            </div>
+                        </a>
+
+                        <hr class="border-gray-100">
+
+                        <!-- Pengabdian -->
+                        <a href="{{ route('pengabdian.dosen') }}"
+                            class="flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition rounded-b-xl group">
+                            <div class="shrink-0 flex items-center justify-center w-8 h-8 bg-[#E0F4F5] rounded-lg group-hover:bg-[#9ACBD0]">
+                                <svg class="w-4 h-4 text-[#006A71]" fill="currentColor" viewBox="0 0 22 21">
+                                    <path fill-rule="evenodd" d="M6 2a2 2 0 0 0-2 2v15a3 3 0 0 0 3 3h12a1 1 0 1 0 0-2h-2v-2h2a1 1 0 0 0 1-1V4a2 2 0 0 0-2-2h-8v16h5v2H7a1 1 0 1 1 0-2h1V2H6Z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm font-semibold text-gray-800">Pengabdian</p>
+                                <p class="text-xs text-gray-500">Tambah data pengabdian dosen</p>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Bagian Pencarian dan Ekspor Excel -->
+                <div class="flex flex-row items-stretch sm:items-center gap-4 w-full md:w-auto">
+                    <!-- Input Pencarian -->
+                    <div class="relative w-full sm:w-64">
+                        <input type="text" placeholder="Cari Rekognisi Dosen" id="search"
+                            class="w-full border border-gray-400 rounded-lg px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-[#48A6A7]" />
+                        <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                            <svg class="w-5 h-5 text-[#006A71]" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd"
+                                    d="M12.9 14.32a8 8 0 111.414-1.414l4.387 4.387a1 1 0 01-1.414 1.414l-4.387-4.387zM14 8a6 6 0 11-12 0 6 6 0 0112 0z"
+                                    clip-rule="evenodd" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Ekspor Excel -->
+                    <a href="{{ route('download.rekognisi') }}"
+                        class="flex items-center gap-2 bg-[#5F9AB8] text-white px-4 py-2 rounded-lg hover:bg-[#457B9D] transition duration-300 w-full sm:w-auto">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 13V4M7 14H5a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1h-2m-1-5-4 5-4-5m9 8h.01" />
+                        </svg>
+                        Excel
+                    </a>
+                </div>
+            </div>
+
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-12">
+                <div class="text-sm font-medium text-center text-gray-700 border-b-2 border-[#457B9D]">
+                    <ul class="flex flex-wrap -mb-px">
+                        <li class="me-2">
+                            <a href="#" data-status="Semua"
+                                class="tab-status inline-block p-4 text-[#457B9D] border-b-2 border-[#457B9D] font-semibold rounded-t-lg hover:text-[#457B9D] hover:border-b-3 hover:border-[#457B9D]">Semua
+                                Status</a>
+                        </li>
+                        <li class="me-2">
+                            <a href="#" data-status="Draft"
+                                class="tab-status inline-block p-4 border-b-2 border-transparent rounded-t-lg hover:text-[#457B9D] hover:border-b-3 hover:border-[#457B9D]">Draft</a>
+                        </li>
+                        <li class="me-2">
+                            <a href="#" data-status="Diajukan"
+                                class="tab-status inline-block p-4 border-b-2 border-transparent rounded-t-lg hover:text-[#457B9D] hover:border-b-3 hover:border-[#457B9D]">Diajukan</a>
+                        </li>
+                        <li class="me-2">
+                            <a href="#" data-status="Ditolak"
+                                class="tab-status inline-block p-4 border-b-2 border-transparent rounded-t-lg hover:text-[#457B9D] hover:border-b-3 hover:border-[#457B9D]">Ditolak</a>
+                        </li>
+                        <li class="me-2">
+                            <a href="#" data-status="Disetujui"
+                                class="tab-status inline-block p-4 border-b-2 border-transparent rounded-t-lg hover:text-[#457B9D] hover:border-b-3 hover:border-[#457B9D]">Disetujui</a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Dropdown Tahun Rekognisi Dosen -->
+                <div class="w-full max-w-xs">
+                    <select id="searchTahunRekognisi" name="searchTahunRekognisi"
+                        class="mt-1 block w-full px-4 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm">
+                        <option value="">Pilih Tahun Rekognisi</option>
+                        <option value="2025">2025</option>
+                        <option value="2024">2024</option>
+                        <option value="2023">2023</option>
+                        <option value="2022">2022</option>
+                        <option value="2021">2021</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <!-- Tabel Rekognisi Dosen -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left text-gray-700 mb-8">
+                    <thead class="text-xs text-gray-700 uppercase bg-[#9ACBD0]">
+                        <tr>
+                            <th scope="col" class="px-4 py-3">No</th>
+                            <th scope="col" class="px-4 py-3">Nama Lengkap</th>
+                            <th scope="col" class="px-4 py-3">Jenis Rekognisi</th>
+                            <th scope="col" class="px-4 py-3">Tahun</th>
+                            <th scope="col" class="px-4 py-3">Status</th>
+                            <th scope="col" class="px-4 py-3">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelRekognisiDosen">
+                        @forelse ($rekognisi as $data)
+                            <tr class="bg-white border-b">
+                                <td class="px-4 py-3">{{ $loop->iteration }}</td>
+                                <td class="px-4 py-3 font-medium text-gray-900">{{ $data->nama_dosen ?? '-' }}</td>
+                                <td class="px-4 py-3">{{ $data->kategori ?? $data->bentuk_rekognisi ?? '-' }}</td>
+                                <td class="px-4 py-3">{{ $data->tahun ?? '-' }}</td>
+                                @php
+                                    $statusColor = match ($data->status) {
+                                        'Draft'     => '#457B9D',
+                                        'Diajukan'  => '#F4A261',
+                                        'Ditolak'   => '#DC2626',
+                                        'Disetujui' => '#006A71',
+                                        default     => '#000000',
+                                    };
+                                @endphp
+                                <td class="px-4 py-3" style="color: {{ $statusColor }};">{{ $data->status ?? '-' }}</td>
+                                <td class="px-4 py-3">
+                                    <div class="flex items-center justify-start gap-3">
+                                        <!-- Button View -->
+                                        <a href="{{ url('/detail-rekognisi/' . $data->id) }}"
+                                            class="relative group flex items-center justify-center w-10 h-10">
+                                            <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition"
+                                                fill="currentColor" viewBox="0 0 20 20">
+                                                <path
+                                                    d="M10 3C5 3 1 8 1 8s4 5 9 5 9-5 9-5-4-5-9-5zm0 8a3 3 0 110-6 3 3 0 010 6z" />
+                                            </svg>
+                                            <span
+                                                class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
+                                                Lihat
+                                            </span>
+                                        </a>
+
+                                        <!-- Button Delete -->
+                                        <button type="button" onclick="deleteDataRekognisi('{{ $data->id }}')"
+                                            class="relative group flex items-center justify-center w-10 h-10">
+                                            <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
+                                                fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd"
+                                                    d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z"
+                                                    clip-rule="evenodd" />
+                                            </svg>
+                                            <span
+                                                class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
+                                                Hapus
+                                            </span>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr class="bg-white border-b">
+                                <td colspan="6" class="text-center py-6 text-gray-500">Tidak ada data ditemukan</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+
+    </main>
+
+</body>
+
+</html>
+
