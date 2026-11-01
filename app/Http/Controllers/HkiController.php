@@ -47,6 +47,9 @@ class HkiController extends Controller
     public function detailDataHki($id)
     {
         $hki = Hki::where('id', $id)->first();
+        if (!$hki) {
+            return redirect('/home')->with('error', 'Data HKI sudah dihapus atau tidak lagi tersedia.');
+        }
         $fileHki = FileHki::where('hki_id', $hki->id)->get();
         $komentarHki = KomentarHki::where('hki_id', $hki->id)->get();
         $dosen = Dosen::all();
@@ -222,6 +225,7 @@ class HkiController extends Controller
         DB::beginTransaction();
         try {
             FileHki::where('hki_id', $id)->delete();
+            Notifikasi::where('url', 'detail-hki/' . $id)->delete();
             KolaboratorHki::where('hki_id', $id)->delete();
             KomentarHki::where('hki_id', $id)->delete();
             Hki::where('id', $id)->delete();

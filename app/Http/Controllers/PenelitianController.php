@@ -46,6 +46,9 @@ class PenelitianController extends Controller
     public function detailDataPenelitian($id)
     {
         $penelitian = Penelitian::where('id', $id)->first();
+        if (!$penelitian) {
+            return redirect('/home')->with('error', 'Data penelitian sudah dihapus atau tidak lagi tersedia.');
+        }
         $filePenelitian = FilePenelitian::where('penelitian_id', $penelitian->id)->get();
         $komentarPenelitian = KomentarPenelitian::where('penelitian_id', $penelitian->id)->get();
         $dosen = Dosen::all();
@@ -230,6 +233,7 @@ class PenelitianController extends Controller
         DB::beginTransaction();
         try {
             FilePenelitian::where('penelitian_id', $id)->delete();
+            Notifikasi::where('url', 'detail-penelitian/' . $id)->delete();
             KolaboratorPenelitian::where('penelitian_id', $id)->delete();
             KomentarPenelitian::where('penelitian_id', $id)->delete();
             Penelitian::where('id', $id)->delete();
@@ -276,7 +280,7 @@ class PenelitianController extends Controller
             'penelitian_id' => $request->penelitian_id,
             'file_path' => $filePath,
             'nama_file' => $fileName,
-            'tipe' =>  $tipe,
+            'tipe' => $tipe,
             'size' => $fileSize,
             'uploaded_at' => now(),
         ]);

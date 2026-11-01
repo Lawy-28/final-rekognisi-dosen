@@ -48,6 +48,9 @@ class PengabdianController extends Controller
     public function detailDataPengabdian($id)
     {
         $pengabdian = Pengabdian::where('id', $id)->first();
+        if (!$pengabdian) {
+            return redirect('/home')->with('error', 'Data pengabdian sudah dihapus atau tidak lagi tersedia.');
+        }
         $filePengabdian = FilePengabdian::where('pengabdian_id', $pengabdian->id)->get();
         $komentarPengabdian = KomentarPengabdian::where('pengabdian_id', $pengabdian->id)->get();
         $dosen = Dosen::all();
@@ -226,6 +229,7 @@ class PengabdianController extends Controller
         DB::beginTransaction();
         try {
             FilePengabdian::where('pengabdian_id', $id)->delete();
+            Notifikasi::where('url', 'detail-pengabdian/' . $id)->delete();
             KolaboratorPengabdian::where('pengabdian_id', $id)->delete();
             KomentarPengabdian::where('pengabdian_id', $id)->delete();
             Pengabdian::where('id', $id)->delete();
@@ -272,7 +276,7 @@ class PengabdianController extends Controller
             'pengabdian_id' => $request->pengabdian_id,
             'file_path' => $filePath,
             'nama_file' => $fileName,
-            'tipe' =>  $tipe,
+            'tipe' => $tipe,
             'size' => $fileSize,
             'uploaded_at' => now(),
         ]);
