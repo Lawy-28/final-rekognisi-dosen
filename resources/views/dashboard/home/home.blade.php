@@ -1,4 +1,4 @@
-<x-header></x-header>
+﻿<x-header></x-header>
 
 <script>
     function deleteDataDosen(user_id) {
@@ -43,151 +43,115 @@
         <x-navbar title="Dashboard" description="Pantau dan kelola data dosen secara efisien" />
 
         <!-- Statistik Cards -->
-        <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4 mb-6 mt-4">
-            <!-- Card 1 -->
-            <a href="/rekognisi-dosen"
-                class="block bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
+        <div class="flex flex-row overflow-x-auto gap-4 pb-4 mb-6 mt-4 w-full">
 
-                <!-- Link Hover Title -->
-                <span
-                    class="absolute top-3 right-4 text-xs text-[#006A71] underline opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    Lihat selengkapnya
-                </span>
-
+            <!-- Card 1 - Rekognisi Dosen -->
+            <a href="/rekognisi-dosen" class="w-[190px] min-w-[190px] flex-shrink-0 bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
+                <span class="absolute top-3 right-4 text-xs text-[#006A71] underline opacity-0 group-hover:opacity-100 transition-opacity duration-300">Lihat selengkapnya</span>
                 <div class="flex items-center space-x-3">
                     <div class="bg-[#006A71] text-white p-2 rounded-full">
-                        <svg class="w-6 h-6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24"
-                            height="24" fill="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-6 h-6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M6 16v-3h.375a.626.626 0 0 1 .625.626v1.749a.626.626 0 0 1-.626.625H6Zm6-2.5a.5.5 0 1 1 1 0v2a.5.5 0 0 1-1 0v-2Z"/>
                             <path fill-rule="evenodd" d="M11 7V2h7a2 2 0 0 1 2 2v5h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2H3a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h6a2 2 0 0 0 2-2Zm7.683 6.006 1.335-.024-.037-2-1.327.024a2.647 2.647 0 0 0-2.636 2.647v1.706a2.647 2.647 0 0 0 2.647 2.647H20v-2h-1.335a.647.647 0 0 1-.647-.647v-1.706a.647.647 0 0 1 .647-.647h.018ZM5 11a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h1.376A2.626 2.626 0 0 0 9 15.375v-1.75A2.626 2.626 0 0 0 6.375 11H5Zm7.5 0a2.5 2.5 0 0 0-2.5 2.5v2a2.5 2.5 0 0 0 5 0v-2a2.5 2.5 0 0 0-2.5-2.5Z" clip-rule="evenodd"/>
                             <path d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Z"/>
                         </svg>
                     </div>
                 </div>
-
                 <div class="mt-4">
                     <h3 class="text-3xl font-bold">{{ $totalRekognisiAktif }}</h3>
                     <p class="text-sm">Rekognisi Dosen Disetujui</p>
                 </div>
             </a>
 
-            <!-- Card 3 -->
-            <a href="/publikasi-dosen"
-                class="block bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
-
-                <!-- Link Hover Title -->
-                <span
-                    class="absolute top-3 right-4 text-xs text-[#006A71] underline opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    Lihat selengkapnya
-                </span>
-
+            <!-- Card 2 - Publikasi -->
+            <a href="/publikasi-dosen" class="w-[190px] min-w-[190px] flex-shrink-0 bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
+                <span class="absolute top-3 right-4 text-xs text-[#006A71] underline opacity-0 group-hover:opacity-100 transition-opacity duration-300">Lihat selengkapnya</span>
                 <div class="flex items-center space-x-3">
                     <div class="bg-[#006A71] text-white p-2 rounded-full">
-                        <svg class="w-6 h-6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24"
-                            height="24" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Z" />
-                            <path fill-rule="evenodd"
-                                d="M11 7V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm4.707 5.707a1 1 0 0 0-1.414-1.414L11 14.586l-1.293-1.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z"
-                                clip-rule="evenodd" />
+                        <svg class="w-6 h-6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Z"/>
+                            <path fill-rule="evenodd" d="M11 7V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm4.707 5.707a1 1 0 0 0-1.414-1.414L11 14.586l-1.293-1.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd"/>
                         </svg>
                     </div>
                 </div>
-
                 <div class="mt-4">
                     <h3 class="text-3xl font-bold">{{ $totalPublikasiAktif }}</h3>
                     <p class="text-sm">Publikasi Dosen Disetujui</p>
                 </div>
             </a>
 
-            <!-- Card 4 -->
-            <a href="/hki-dosen"
-                class="block bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
-
-                <!-- Link Hover Title -->
-                <span
-                    class="absolute top-3 right-4 text-xs text-[#006A71] underline opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    Lihat selengkapnya
-                </span>
-
+            <!-- Card 3 - HKI -->
+            <a href="/hki-dosen" class="w-[190px] min-w-[190px] flex-shrink-0 bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
+                <span class="absolute top-3 right-4 text-xs text-[#006A71] underline opacity-0 group-hover:opacity-100 transition-opacity duration-300">Lihat selengkapnya</span>
                 <div class="flex items-center space-x-3">
                     <div class="bg-[#006A71] text-white p-2 rounded-full">
-                        <svg class="w-6 h-6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24"
-                            height="24" fill="currentColor" viewBox="0 0 24 24">
-                            <path fill-rule="evenodd"
-                                d="M4 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H4Zm10 5a1 1 0 0 1 1-1h3a1 1 0 1 1 0 2h-3a1 1 0 0 1-1-1Zm0 3a1 1 0 0 1 1-1h3a1 1 0 1 1 0 2h-3a1 1 0 0 1-1-1Zm0 3a1 1 0 0 1 1-1h3a1 1 0 1 1 0 2h-3a1 1 0 0 1-1-1Zm-8-5a3 3 0 1 1 6 0 3 3 0 0 1-6 0Zm1.942 4a3 3 0 0 0-2.847 2.051l-.044.133-.004.012c-.042.126-.055.167-.042.195.006.013.02.023.038.039.032.025.08.064.146.155A1 1 0 0 0 6 17h6a1 1 0 0 0 .811-.415.713.713 0 0 1 .146-.155c.019-.016.031-.026.038-.04.014-.027 0-.068-.042-.194l-.004-.012-.044-.133A3 3 0 0 0 10.059 14H7.942Z"
-                                clip-rule="evenodd" />
+                        <svg class="w-6 h-6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                            <path fill-rule="evenodd" d="M4 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H4Zm10 5a1 1 0 0 1 1-1h3a1 1 0 1 1 0 2h-3a1 1 0 0 1-1-1Zm0 3a1 1 0 0 1 1-1h3a1 1 0 1 1 0 2h-3a1 1 0 0 1-1-1Zm0 3a1 1 0 0 1 1-1h3a1 1 0 1 1 0 2h-3a1 1 0 0 1-1-1Zm-8-5a3 3 0 1 1 6 0 3 3 0 0 1-6 0Zm1.942 4a3 3 0 0 0-2.847 2.051l-.044.133-.004.012c-.042.126-.055.167-.042.195.006.013.02.023.038.039.032.025.08.064.146.155A1 1 0 0 0 6 17h6a1 1 0 0 0 .811-.415.713.713 0 0 1 .146-.155c.019-.016.031-.026.038-.04.014-.027 0-.068-.042-.194l-.004-.012-.044-.133A3 3 0 0 0 10.059 14H7.942Z" clip-rule="evenodd"/>
                         </svg>
                     </div>
                 </div>
-
                 <div class="mt-4">
                     <h3 class="text-3xl font-bold">{{ $totalHkiAktif }}</h3>
                     <p class="text-sm">HKI Dosen Disetujui</p>
                 </div>
             </a>
 
-            <!-- Card 4 -->
-            <a href="/penelitian-dosen"
-                class="block bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
-
-                <!-- Link Hover Title -->
-                <span
-                    class="absolute top-3 right-4 text-xs text-[#006A71] underline opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    Lihat selengkapnya
-                </span>
-
+            <!-- Card 4 - Penelitian -->
+            <a href="/penelitian-dosen" class="w-[190px] min-w-[190px] flex-shrink-0 bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
+                <span class="absolute top-3 right-4 text-xs text-[#006A71] underline opacity-0 group-hover:opacity-100 transition-opacity duration-300">Lihat selengkapnya</span>
                 <div class="flex items-center space-x-3">
                     <div class="bg-[#006A71] text-white p-2 rounded-full">
-                        <svg class="w-6 h-6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24"
-                            height="24" fill="currentColor" viewBox="0 0 24 24">
-                            <path fill-rule="evenodd"
-                                d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Zm2 0V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm.5 5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm0 5c.47 0 .917-.092 1.326-.26l1.967 1.967a1 1 0 0 0 1.414-1.414l-1.817-1.818A3.5 3.5 0 1 0 11.5 17Z"
-                                clip-rule="evenodd" />
+                        <svg class="w-6 h-6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                            <path fill-rule="evenodd" d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Zm2 0V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm.5 5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm0 5c.47 0 .917-.092 1.326-.26l1.967 1.967a1 1 0 0 0 1.414-1.414l-1.817-1.818A3.5 3.5 0 1 0 11.5 17Z" clip-rule="evenodd"/>
                         </svg>
                     </div>
                 </div>
-
                 <div class="mt-4">
                     <h3 class="text-3xl font-bold">{{ $totalPenelitianiAktif }}</h3>
                     <p class="text-sm">Penelitian Dosen Disetujui</p>
                 </div>
             </a>
 
-            <!-- Card 5 -->
-            <a href="/pengabdian-dosen"
-                class="block bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
-
-                <!-- Link Hover Title -->
-                <span
-                    class="absolute top-3 right-4 text-xs text-[#006A71] underline opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    Lihat selengkapnya
-                </span>
-
+            <!-- Card 5 - Pengabdian -->
+            <a href="/pengabdian-dosen" class="w-[190px] min-w-[190px] flex-shrink-0 bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
+                <span class="absolute top-3 right-4 text-xs text-[#006A71] underline opacity-0 group-hover:opacity-100 transition-opacity duration-300">Lihat selengkapnya</span>
                 <div class="flex items-center space-x-3">
                     <div class="bg-[#006A71] text-white p-2 rounded-full">
-                        <svg class="w-6 h-6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24"
-                            height="24" fill="currentColor" viewBox="0 0 24 24">
-                            <path fill-rule="evenodd"
-                                d="M6 2a2 2 0 0 0-2 2v15a3 3 0 0 0 3 3h12a1 1 0 1 0 0-2h-2v-2h2a1 1 0 0 0 1-1V4a2 2 0 0 0-2-2h-8v16h5v2H7a1 1 0 1 1 0-2h1V2H6Z"
-                                clip-rule="evenodd" />
+                        <svg class="w-6 h-6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                            <path fill-rule="evenodd" d="M6 2a2 2 0 0 0-2 2v15a3 3 0 0 0 3 3h12a1 1 0 1 0 0-2h-2v-2h2a1 1 0 0 0 1-1V4a2 2 0 0 0-2-2h-8v16h5v2H7a1 1 0 1 1 0-2h1V2H6Z" clip-rule="evenodd"/>
                         </svg>
                     </div>
                 </div>
-
                 <div class="mt-4">
                     <h3 class="text-3xl font-bold">{{ $totalPengabdianAktif }}</h3>
                     <p class="text-sm">Pengabdian Dosen Disetujui</p>
                 </div>
             </a>
-        </div>
 
+            <!-- Card 6 - Rekognisi Lainnya (scroll kanan untuk lihat) -->
+            <a href="/rekognisi-lainnya" class="w-[190px] min-w-[190px] flex-shrink-0 bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
+                <span class="absolute top-3 right-4 text-xs text-[#006A71] underline opacity-0 group-hover:opacity-100 transition-opacity duration-300">Lihat selengkapnya</span>
+                <div class="flex items-center space-x-3">
+                    <div class="bg-[#006A71] text-white p-2 rounded-full">
+                        <svg class="w-6 h-6" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                            <path fill-rule="evenodd" d="M9 2.221V7H4.221a2 2 0 0 1 .365-.5L8.5 2.586A2 2 0 0 1 9 2.22ZM11 2v5a2 2 0 0 1-2 2H4v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2h-7ZM8 16a1 1 0 0 1 1-1h6a1 1 0 1 1 0 2H9a1 1 0 0 1-1-1Zm1-5a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2H9Z" clip-rule="evenodd"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <h3 class="text-3xl font-bold">{{ $totalRekognisiLainnyaAktif }}</h3>
+                    <p class="text-sm">Rekognisi Lainnya Disetujui</p>
+                </div>
+            </a>
+
+        </div>
         <!-- Statistik Chart -->
         <div class="flex flex-col lg:flex-row gap-4 w-full">
             <!-- Grafik Rekognisi -->
             <div class="bg-white w-full lg:w-[70%] p-6 shadow-lg rounded-lg overflow-y-auto h-full">
                 <!-- Judul -->
                 <h2 class="text-xl font-semibold text-[#006A71] mb-6 border-b border-gray-200 pb-2">
-                    Grafik Rekognisi (2021–2025)
+                    Grafik Rekognisi (2021-2025)
                 </h2>
 
                 <!-- Chart Container -->

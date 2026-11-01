@@ -1,5 +1,12 @@
 <x-header></x-header>
 
+<style>
+    input::-ms-reveal,
+    input::-ms-clear {
+        display: none;
+    }
+</style>
+
 <body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
     <!-- Kontainer Card Dua Kolom di Tengah Layar -->
     <div class="w-full max-w-4xl bg-white rounded-3xl shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-2">
