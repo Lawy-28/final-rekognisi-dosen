@@ -8,6 +8,7 @@ use App\Http\Controllers\DosenController;
 use App\Http\Controllers\VisiMisiController;
 use App\Http\Controllers\PublikasiController;
 use App\Http\Controllers\RekognisiController;
+use App\Http\Controllers\RekognisiLainnyaController;
 use App\Http\Controllers\PenelitianController;
 use App\Http\Controllers\PengabdianController;
 use App\Http\Controllers\SumberDayaController;
@@ -109,6 +110,7 @@ Route::middleware(['auth'])->group(function () {
     Route::controller(RekognisiController::class)->group(function () {
         Route::get('rekognisi-dosen', 'viewPageRekognisi')->name('rekognisi.dosen');
         Route::get('rekognisi-dosen-hub', 'viewPageRekognisiDosen')->name('rekognisi.dosen.hub');
+        Route::get('rekognisi-dosen-index', 'viewPageRekognisiDosen')->name('rekognisi-dosen.index');
         Route::get('detail-rekognisi/{rekognisi_id}', 'detailDataRekognisi')->name('detail.rekognisi');
         Route::post('add-rekognisi', 'addDataRekognisi')->name(name: 'add.rekognisi');
         Route::post('update-rekognisi', 'updateDataRekognisi')->name('update.rekognisi');
@@ -125,6 +127,24 @@ Route::middleware(['auth'])->group(function () {
 
         Route::post('add-kolaborasi-rekognisi', 'addKolaborasiRekognisi')->name('add.kolaborasi.rekognisi');
         Route::get('delete-kolaborasi-rekognisi/{kolaborasi_id}', 'deleteKolaborasiRekognisi')->name('delete.kolaborasi.rekognisi');
+    });
+
+    Route::controller(RekognisiLainnyaController::class)->group(function () {
+        // Static routes FIRST (before wildcard {id})
+        Route::get ('rekognisi-lainnya',                    'index'          )->name('rekognisi-lainnya.index');
+        Route::get ('rekognisi-lainnya/search',             'search'         )->name('rekognisi-lainnya.search');
+        Route::get ('rekognisi-lainnya/download',           'exportExcel'    )->name('rekognisi-lainnya.export');
+        Route::post('rekognisi-lainnya/simpan',             'store'          )->name('rekognisi-lainnya.store');
+        // Wildcard routes
+        Route::get ('rekognisi-lainnya/{id}',               'show'           )->name('rekognisi-lainnya.show');
+        Route::post('rekognisi-lainnya/{id}/update',        'update'         )->name('rekognisi-lainnya.update');
+        Route::get ('rekognisi-lainnya/{id}/hapus',         'destroy'        )->name('rekognisi-lainnya.destroy');
+        // Komentar
+        Route::post('rekognisi-lainnya/{id}/komentar',      'addKomentar'    )->name('rekognisi-lainnya.komentar.add');
+        Route::get ('rekognisi-lainnya/komentar/{kid}/hapus','deleteKomentar' )->name('rekognisi-lainnya.komentar.delete');
+        // Kolaborasi
+        Route::post('rekognisi-lainnya/{id}/kolaborasi',   'addKolaborasi'  )->name('rekognisi-lainnya.kolaborasi.add');
+        Route::get ('rekognisi-lainnya/kolaborasi/{kid}/hapus','deleteKolaborasi')->name('rekognisi-lainnya.kolaborasi.delete');
     });
 });
 

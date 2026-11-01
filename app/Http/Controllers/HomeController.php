@@ -8,6 +8,7 @@ use App\Models\Publikasi;
 use App\Models\Rekognisi;
 use App\Models\Penelitian;
 use App\Models\Pengabdian;
+use App\Models\RekognisiLainnya;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -40,6 +41,8 @@ class HomeController extends Controller
 
             $totalRekognisiAktif = Rekognisi::where('status', 'Disetujui')->count();
             $totalRekognisiDitolak = Rekognisi::where('status', 'Ditolak')->count();
+
+            $totalRekognisiLainnyaAktif = RekognisiLainnya::where('status', 'Disetujui')->count();
 
             $publikasiByYear = Publikasi::select(DB::raw('tahun, COUNT(*) as total'))
                 ->whereIn('tahun', $years)
@@ -93,6 +96,8 @@ class HomeController extends Controller
 
             $totalRekognisiAktif = $dosenId ? Rekognisi::where('dosen_id', $dosenId)->where('status', 'Disetujui')->count() : 0;
             $totalRekognisiDitolak = $dosenId ? Rekognisi::where('dosen_id', $dosenId)->where('status', 'Ditolak')->count() : 0;
+
+            $totalRekognisiLainnyaAktif = $dosenId ? RekognisiLainnya::where('dosen_id', $dosenId)->where('status', 'Disetujui')->count() : 0;
 
             $publikasiByYear = $dosenId ? Publikasi::select(DB::raw('tahun, COUNT(*) as total'))
                 ->where('dosen_id', $dosenId)
@@ -155,6 +160,7 @@ class HomeController extends Controller
             'totalHkiDitolak' => $totalHkiDitolak,
             'totalPengabdianDitolak' => $totalPengabdianDitolak,
             'totalRekognisiDitolak' => $totalRekognisiDitolak,
+            'totalRekognisiLainnyaAktif' => $totalRekognisiLainnyaAktif,
             'persenPublikasiDitolak' => $persenPublikasiDitolak,
             'persenPenelitianDitolak' => $persenPenelitianDitolak,
             'persenPengabdianDitolak' => $persenPengabdianDitolak,

@@ -68,7 +68,6 @@ class RekognisiController extends Controller
         ]);
     }
 
-
     public function detailDataRekognisi($id)
     {
         $rekognisi = Rekognisi::where('id', $id)->first();

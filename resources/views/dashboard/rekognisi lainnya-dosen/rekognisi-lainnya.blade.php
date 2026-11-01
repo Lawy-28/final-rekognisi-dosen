@@ -1,0 +1,463 @@
+<x-header></x-header>
+
+<script>
+    $(document).ready(function () {
+
+        // Search by keyword
+        $('#search').on('keyup', function () {
+            let query = $(this).val();
+            if (query !== "") {
+                cariRekognisiLainnya(query);
+            } else {
+                window.location.reload();
+            }
+        });
+
+        // Filter by tahun
+        $('#filterTahun').on('change', function () {
+            let tahun = $(this).val();
+            if (tahun !== "") {
+                cariRekognisiLainnya(tahun);
+            } else {
+                window.location.reload();
+            }
+        });
+
+        // Filter by status tab
+        $('.tab-status').on('click', function (e) {
+            e.preventDefault();
+            let status = $(this).data('status');
+            $('.tab-status').removeClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
+            $(this).addClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
+            if (status !== "Semua") {
+                cariRekognisiLainnya(status);
+            } else {
+                window.location.reload();
+            }
+        });
+    });
+
+    /* ── AJAX Search ── */
+    function cariRekognisiLainnya(query) {
+        $.ajax({
+            url: "{{ route('rekognisi-lainnya.search') }}",
+            type: "GET",
+            data: { _token: "{{ csrf_token() }}", keyword: query },
+            success: function (data) {
+                let tbody = $("#tabelRekognisiLainnya");
+                tbody.empty();
+
+                if (data.length > 0) {
+                    for (let i = 0; i < data.length; i++) {
+                        let statusColor = getStatusColor(data[i].status);
+                        tbody.append(`
+                            <tr class="bg-white border-b hover:bg-gray-50 transition">
+                                <td class="px-6 py-4">${i + 1}</td>
+                                <td class="px-6 py-4 font-medium text-gray-900">${data[i].nama_dosen || '-'}</td>
+                                <td class="px-6 py-4">${data[i].judul_rekognisi || '-'}</td>
+                                <td class="px-6 py-4">${data[i].penyelenggara_rekognisi || '-'}</td>
+                                <td class="px-6 py-4">${data[i].tingkat_rekognisi || '-'}</td>
+                                <td class="px-6 py-4">${data[i].tahun_rekognisi || '-'}</td>
+                                <td class="px-6 py-4 font-semibold" style="color:${statusColor};">${data[i].status || '-'}</td>
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center justify-start gap-3">
+                                        <a href="/rekognisi-lainnya/${data[i].id}" class="relative group flex items-center justify-center w-10 h-10">
+                                            <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20">
+                                                <path d="M10 3C5 3 1 8 1 8s4 5 9 5 9-5 9-5-4-5-9-5zm0 8a3 3 0 110-6 3 3 0 010 6z"/>
+                                            </svg>
+                                            <span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">Lihat</span>
+                                        </a>
+                                        <button type="button" onclick="hapusRekognisiLainnya('${data[i].id}')" class="relative group flex items-center justify-center w-10 h-10">
+                                            <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z" clip-rule="evenodd"/>
+                                            </svg>
+                                            <span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">Hapus</span>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>`);
+                    }
+                } else {
+                    tbody.append('<tr><td colspan="8" class="text-center py-6 text-gray-500">Tidak ada data ditemukan</td></tr>');
+                }
+            },
+            error: function () { alert('Terjadi kesalahan saat memuat data.'); }
+        });
+    }
+
+    function getStatusColor(status) {
+        const map = { Draft: '#457B9D', Diajukan: '#F4A261', Ditolak: '#DC2626', Disetujui: '#006A71' };
+        return map[status] || '#000000';
+    }
+
+    /* ── Tambah Data ── */
+    function tambahRekognisiLainnya() {
+        let formData = new FormData();
+
+        @php $authUser = auth()->user(); @endphp
+        @if ($authUser && $authUser->role === 'admin')
+            let dosenId   = document.getElementById('dosen_id').value;
+            let namaDosen = document.getElementById('nama_dosen').value;
+            if (!dosenId) {
+                Swal.fire({ icon: 'warning', title: 'Peringatan', text: 'Silakan pilih dosen terlebih dahulu.' });
+                return;
+            }
+            formData.append('dosen_id',   dosenId);
+            formData.append('nama_dosen', namaDosen);
+        @endif
+
+        let judul         = document.getElementById('judul_rekognisi').value;
+        let tahun         = document.getElementById('tahun_rekognisi').value;
+        let tingkat       = document.getElementById('tingkat_rekognisi').value;
+        let penyelenggara = document.getElementById('penyelenggara_rekognisi').value;
+        let fileInput     = document.getElementById('bukti_rekognisi');
+
+        if (!judul) {
+            Swal.fire({ icon: 'warning', title: 'Peringatan', text: 'Judul rekognisi wajib diisi.' });
+            return;
+        }
+        if (!tahun) {
+            Swal.fire({ icon: 'warning', title: 'Peringatan', text: 'Tahun rekognisi wajib diisi.' });
+            return;
+        }
+
+        formData.append('judul_rekognisi',         judul);
+        formData.append('tahun_rekognisi',         tahun);
+        formData.append('tingkat_rekognisi',       tingkat);
+        formData.append('penyelenggara_rekognisi', penyelenggara);
+        formData.append('_token', '{{ csrf_token() }}');
+
+        if (fileInput && fileInput.files.length > 0) {
+            formData.append('bukti_rekognisi', fileInput.files[0]);
+        }
+
+        $.ajax({
+            url:         "{{ route('rekognisi-lainnya.store') }}",
+            type:        "POST",
+            data:        formData,
+            processData: false,
+            contentType: false,
+            success: function (response) {
+                Swal.fire({ title: 'Berhasil!', text: 'Data rekognisi lainnya berhasil ditambahkan!', icon: 'success', confirmButtonText: 'Oke' })
+                    .then(() => { window.location.reload(); });
+            },
+            error: function (xhr) {
+                let msg = xhr.responseJSON?.message || xhr.responseText || 'Terjadi kesalahan.';
+                Swal.fire({ title: 'Gagal', text: msg, icon: 'error', confirmButtonText: 'Oke' });
+            }
+        });
+    }
+
+    /* ── Hapus Data ── */
+    function hapusRekognisiLainnya(id) {
+        Swal.fire({
+            title: 'Konfirmasi Hapus',
+            text:  'Apakah Anda yakin ingin menghapus data ini?',
+            icon:  'warning',
+            showCancelButton:    true,
+            confirmButtonColor:  '#DC2626',
+            cancelButtonColor:   '#6B7280',
+            confirmButtonText:   'Ya, Hapus!',
+            cancelButtonText:    'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.ajax({
+                    type: "GET",
+                    url:  `/rekognisi-lainnya/${id}/hapus`,
+                    data: { _token: "{{ csrf_token() }}" },
+                    success: function () {
+                        Swal.fire({ title: 'Berhasil', text: 'Data berhasil dihapus!', icon: 'success', confirmButtonText: 'Oke' })
+                            .then(() => { window.location.reload(); });
+                    },
+                    error: function (xhr) {
+                        Swal.fire({ title: 'Gagal', text: xhr.responseText, icon: 'error', confirmButtonText: 'Oke' });
+                    }
+                });
+            }
+        });
+    }
+
+    /* ── Populate nama dosen saat dropdown dipilih (admin) ── */
+    function updateNamaDosenLainnya() {
+        const select = document.getElementById('dosen_id');
+        const opt    = select.options[select.selectedIndex];
+        document.getElementById('nama_dosen').value = opt.getAttribute('data-nama') || '';
+    }
+</script>
+
+<body class="bg-gray-100" x-data="{ sidebarOpen: false }">
+
+    <x-sidebar></x-sidebar>
+
+    <main :class="sidebarOpen ? 'sm:ml-64' : 'sm:ml-16'"
+          class="transition-all duration-300 p-8 bg-gray-100 min-h-screen">
+
+        <x-navbar title="Rekognisi Lainnya"
+                  description="Pusat rekapitulasi dan pengelolaan seluruh data rekognisi lainnya secara terpadu" />
+
+        {{-- Card Tabel --}}
+        <div class="bg-white rounded-2xl shadow-lg p-6 mt-8">
+
+            {{-- Action Bar --}}
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 mt-4">
+
+                {{-- Tombol Tambah --}}
+                <button type="button"
+                        data-modal-target="tambahRekognisiLainnyaModal"
+                        data-modal-toggle="tambahRekognisiLainnyaModal"
+                        class="flex items-center gap-2 bg-[#48A6A7] text-white px-4 py-2 rounded-lg hover:bg-[#006A71] transition duration-300 w-full md:w-auto shadow-sm">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd"
+                              d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z"
+                              clip-rule="evenodd"/>
+                    </svg>
+                    Rekognisi Lainnya
+                </button>
+
+                {{-- Search + Excel --}}
+                <div class="flex flex-row items-stretch sm:items-center gap-4 w-full md:w-auto">
+                    <div class="relative w-full sm:w-64">
+                        <input type="text" id="search" placeholder="Cari Rekognisi Lainnya…"
+                               class="w-full border border-gray-400 rounded-lg px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-[#48A6A7]"/>
+                        <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                            <svg class="w-5 h-5 text-[#006A71]" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd"
+                                      d="M12.9 14.32a8 8 0 111.414-1.414l4.387 4.387a1 1 0 01-1.414 1.414l-4.387-4.387zM14 8a6 6 0 11-12 0 6 6 0 0112 0z"
+                                      clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <a href="{{ route('rekognisi-lainnya.export') }}"
+                       class="flex items-center gap-2 bg-[#5F9AB8] text-white px-4 py-2 rounded-lg hover:bg-[#457B9D] transition duration-300 w-full sm:w-auto">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                  d="M12 13V4M7 14H5a1 1 0 00-1 1v4a1 1 0 001 1h14a1 1 0 001-1v-4a1 1 0 00-1-1h-2m-1-5-4 5-4-5m9 8h.01"/>
+                        </svg>
+                        Excel
+                    </a>
+                </div>
+            </div>
+
+            {{-- Filter Status & Tahun --}}
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-10">
+
+                <div class="text-sm font-medium text-center text-gray-700 border-b-2 border-[#457B9D]">
+                    <ul class="flex flex-wrap -mb-px">
+                        @foreach (['Semua' => 'Semua Status', 'Draft' => 'Draft', 'Diajukan' => 'Diajukan', 'Ditolak' => 'Ditolak', 'Disetujui' => 'Disetujui'] as $val => $label)
+                            <li class="me-2">
+                                <a href="#" data-status="{{ $val }}"
+                                   class="tab-status inline-block p-4 border-b-2 border-transparent rounded-t-lg hover:text-[#457B9D] hover:border-[#457B9D]
+                                          {{ $val === 'Semua' ? 'text-[#457B9D] border-[#457B9D] font-semibold' : '' }}">
+                                    {{ $label }}
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+
+                <div class="w-full max-w-xs">
+                    <select id="filterTahun"
+                            class="block w-full px-4 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm">
+                        <option value="">Pilih Tahun Rekognisi</option>
+                        @for ($y = 2030; $y >= 2020; $y--)
+                            <option value="{{ $y }}">{{ $y }}</option>
+                        @endfor
+                    </select>
+                </div>
+            </div>
+
+            {{-- Tabel --}}
+            <div class="overflow-x-auto">
+                <table class="w-full table-auto text-sm text-left text-gray-700 mb-8">
+                    <thead class="text-xs text-gray-700 uppercase bg-[#9ACBD0]">
+                        <tr>
+                            <th class="px-6 py-4">No</th>
+                            <th class="px-6 py-4">Nama Lengkap</th>
+                            <th class="px-6 py-4">Judul Rekognisi</th>
+                            <th class="px-6 py-4">Penyelenggara</th>
+                            <th class="px-6 py-4">Tingkat</th>
+                            <th class="px-6 py-4">Tahun</th>
+                            <th class="px-6 py-4">Status</th>
+                            <th class="px-6 py-4">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelRekognisiLainnya">
+                        @forelse ($rekognisiLainnya as $data)
+                            <tr class="bg-white border-b hover:bg-gray-50 transition">
+                                <td class="px-6 py-4">{{ $loop->iteration }}</td>
+                                <td class="px-6 py-4 font-medium text-gray-900">{{ $data->nama_dosen ?? '-' }}</td>
+                                <td class="px-6 py-4">{{ $data->judul_rekognisi ?? '-' }}</td>
+                                <td class="px-6 py-4">{{ $data->penyelenggara_rekognisi ?? '-' }}</td>
+                                <td class="px-6 py-4">{{ $data->tingkat_rekognisi ?? '-' }}</td>
+                                <td class="px-6 py-4">{{ $data->tahun_rekognisi ?? '-' }}</td>
+                                @php
+                                    $statusColor = match ($data->status) {
+                                        'Draft'     => '#457B9D',
+                                        'Diajukan'  => '#F4A261',
+                                        'Ditolak'   => '#DC2626',
+                                        'Disetujui' => '#006A71',
+                                        default     => '#000000',
+                                    };
+                                @endphp
+                                <td class="px-6 py-4 font-semibold" style="color: {{ $statusColor }};">
+                                    {{ $data->status ?? '-' }}
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center justify-start gap-3">
+                                        {{-- Lihat --}}
+                                        <a href="{{ route('rekognisi-lainnya.show', $data->id) }}"
+                                           class="relative group flex items-center justify-center w-10 h-10">
+                                            <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition"
+                                                 fill="currentColor" viewBox="0 0 20 20">
+                                                <path d="M10 3C5 3 1 8 1 8s4 5 9 5 9-5 9-5-4-5-9-5zm0 8a3 3 0 110-6 3 3 0 010 6z"/>
+                                            </svg>
+                                            <span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">Lihat</span>
+                                        </a>
+
+                                        {{-- Hapus --}}
+                                        <button type="button" onclick="hapusRekognisiLainnya('{{ $data->id }}')"
+                                                class="relative group flex items-center justify-center w-10 h-10">
+                                            <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
+                                                 fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd"
+                                                      d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z"
+                                                      clip-rule="evenodd"/>
+                                            </svg>
+                                            <span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">Hapus</span>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="8" class="text-center py-6 text-gray-500">
+                                    Belum ada data Rekognisi Lainnya.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+        </div>{{-- /card --}}
+
+    </main>
+
+    {{-- ════════════ MODAL TAMBAH REKOGNISI LAINNYA ════════════ --}}
+    <div id="tambahRekognisiLainnyaModal" tabindex="-1" aria-hidden="true"
+         class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
+        <div class="relative p-4 w-full max-w-2xl max-h-full">
+            <div class="relative bg-white rounded-lg shadow-lg">
+
+                {{-- Header --}}
+                <div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t border-gray-200">
+                    <h3 class="text-xl font-semibold text-[#006A71]">Tambah Rekognisi Lainnya</h3>
+                    <button type="button" data-modal-hide="tambahRekognisiLainnyaModal"
+                            class="bg-transparent text-red-400 hover:bg-gray-100 hover:text-red-600 rounded-lg text-sm w-8 h-8 inline-flex justify-center items-center">
+                        <svg class="w-3 h-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                  stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
+                        </svg>
+                        <span class="sr-only">Tutup</span>
+                    </button>
+                </div>
+
+                {{-- Body --}}
+                <div class="p-4 md:p-5 max-h-[70vh] overflow-y-auto">
+                    <form class="space-y-4" action="#">
+
+                        @php $authUser = auth()->user(); @endphp
+
+                        {{-- Pilih Dosen (admin only) --}}
+                        @if ($authUser && $authUser->role === 'admin')
+                            <div>
+                                <label for="dosen_id" class="block mb-2 text-sm font-medium text-gray-900">
+                                    Pilih Dosen
+                                </label>
+                                <select id="dosen_id" name="dosen_id"
+                                        class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
+                                        required onchange="updateNamaDosenLainnya()">
+                                    <option value="">-- Pilih Dosen --</option>
+                                    @foreach ($dosen as $d)
+                                        <option value="{{ $d->id }}" data-nama="{{ $d->nama_lengkap }}">
+                                            {{ $d->nama_lengkap }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <input type="hidden" id="nama_dosen" name="nama_dosen"/>
+                        @endif
+
+                        {{-- Judul Rekognisi --}}
+                        <div>
+                            <label for="judul_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">
+                                Judul Rekognisi
+                            </label>
+                            <textarea id="judul_rekognisi" name="judul_rekognisi" rows="3"
+                                      class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 resize-none"
+                                      placeholder="Masukkan judul rekognisi" required></textarea>
+                        </div>
+
+                        {{-- Tahun Rekognisi --}}
+                        <div>
+                            <label for="tahun_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">
+                                Tahun Rekognisi
+                            </label>
+                            <input type="number" id="tahun_rekognisi" name="tahun_rekognisi"
+                                   class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
+                                   placeholder="Contoh: 2024" min="2000" max="2030" required/>
+                        </div>
+
+                        {{-- Tingkat Rekognisi (input manual) --}}
+                        <div>
+                            <label for="tingkat_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">
+                                Tingkat Rekognisi
+                            </label>
+                            <input type="text" id="tingkat_rekognisi" name="tingkat_rekognisi"
+                                   class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
+                                   placeholder="Contoh: Nasional, Internasional, Regional…"/>
+                        </div>
+
+                        {{-- Penyelenggara Rekognisi --}}
+                        <div>
+                            <label for="penyelenggara_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">
+                                Penyelenggara Rekognisi
+                            </label>
+                            <input type="text" id="penyelenggara_rekognisi" name="penyelenggara_rekognisi"
+                                   class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
+                                   placeholder="Masukkan nama penyelenggara"/>
+                        </div>
+
+                        {{-- Bukti Rekognisi --}}
+                        <div>
+                            <label for="bukti_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">
+                                Bukti Rekognisi
+                                <span class="text-gray-400 font-normal">(Opsional – PDF, DOC, JPG, PNG, maks. 5 MB)</span>
+                            </label>
+                            <input type="file" id="bukti_rekognisi" name="bukti_rekognisi"
+                                   class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
+                                   accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"/>
+                        </div>
+
+                    </form>
+                </div>
+
+                {{-- Footer --}}
+                <div class="flex items-center p-4 md:p-5 border-t border-gray-200 rounded-b gap-4">
+                    <button type="button" onclick="tambahRekognisiLainnya()"
+                            class="bg-[#48A6A7] border-2 border-[#006A71] hover:bg-white text-white hover:text-[#006A71] font-medium py-2 px-4 rounded-lg transition duration-300">
+                        Simpan Data
+                    </button>
+                    <button type="button" data-modal-hide="tambahRekognisiLainnyaModal"
+                            class="bg-[#EF4444] border-2 border-[#DC2626] hover:bg-white text-white hover:text-[#DC2626] font-medium py-2 px-4 rounded-lg transition duration-300">
+                        Batal
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

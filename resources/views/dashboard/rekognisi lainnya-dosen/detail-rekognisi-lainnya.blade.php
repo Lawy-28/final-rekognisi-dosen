@@ -1,0 +1,568 @@
+<x-header></x-header>
+
+<script>
+    /* ── Edit mode ── */
+    window.addEdit = function () {
+        $('input:disabled, textarea:disabled').each(function () { $(this).removeAttr('disabled'); });
+        $('input, textarea, button').removeClass('cursor-not-allowed opacity-50');
+    };
+
+    /* ── Update data / status ── */
+    function kirimUpdateRekognisiLainnya(id, statusBaru) {
+        let judul         = $('#judul_rekognisi').val();
+        let tahun         = $('#tahun_rekognisi').val();
+        let tingkat       = $('#tingkat_rekognisi').val();
+        let penyelenggara = $('#penyelenggara_rekognisi').val();
+
+        if (!judul || !tahun) {
+            Swal.fire({ icon: 'warning', title: 'Peringatan', text: 'Judul dan tahun rekognisi wajib diisi.' });
+            return;
+        }
+
+        $.ajax({
+            type: 'POST',
+            url:  `/rekognisi-lainnya/${id}/update`,
+            data: {
+                _token:                   '{{ csrf_token() }}',
+                judul_rekognisi:          judul,
+                tahun_rekognisi:          tahun,
+                tingkat_rekognisi:        tingkat,
+                penyelenggara_rekognisi:  penyelenggara,
+                status:                   statusBaru,
+            },
+            success: function () {
+                const pesanMap = {
+                    Draft:     'Data rekognisi lainnya berhasil diubah!',
+                    Diajukan:  'Rekognisi lainnya telah diajukan. Mohon tunggu notifikasi dari admin!',
+                    Disetujui: 'Rekognisi lainnya telah disetujui!',
+                    Ditolak:   'Rekognisi lainnya telah ditolak!',
+                };
+                Swal.fire({ icon: 'success', title: 'Berhasil', text: pesanMap[statusBaru] || 'Berhasil.' })
+                    .then(() => window.location.reload());
+            },
+            error: function (xhr) {
+                Swal.fire({ icon: 'error', title: 'Gagal', text: xhr.responseJSON?.message || 'Terjadi kesalahan.' });
+            }
+        });
+    }
+
+    /* ── Komentar ── */
+    function addKomentarRekognisiLainnya(id) {
+        let komentar = $('#inputKomentar').val();
+        if (!komentar) {
+            $('#helpKomentar').text('Silakan masukkan komentar!');
+            $('#inputKomentar').focus();
+            return;
+        }
+        $('#helpKomentar').text('');
+
+        $.ajax({
+            url:  `/rekognisi-lainnya/${id}/komentar`,
+            type: 'POST',
+            data: { komentar: komentar, _token: '{{ csrf_token() }}' },
+            success: function () {
+                Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Komentar berhasil ditambahkan!' })
+                    .then(() => location.reload());
+            },
+            error: function () {
+                Swal.fire({ icon: 'error', title: 'Error', text: 'Terjadi kesalahan saat menambahkan komentar!' });
+            }
+        });
+    }
+
+    function hapusKomentarRekognisiLainnya(kid) {
+        $.ajax({
+            url:  `/rekognisi-lainnya/komentar/${kid}/hapus`,
+            type: 'GET',
+            data: { _token: '{{ csrf_token() }}' },
+            success: function () {
+                Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Komentar berhasil dihapus!' })
+                    .then(() => location.reload());
+            },
+            error: function () {
+                Swal.fire({ icon: 'error', title: 'Error', text: 'Terjadi kesalahan saat menghapus komentar!' });
+            }
+        });
+    }
+
+    /* ── Kolaborasi ── */
+    function tambahKolaborasiRekognisiLainnya(dosenId, rekId) {
+        $.ajax({
+            url:  `/rekognisi-lainnya/${rekId}/kolaborasi`,
+            type: 'POST',
+            data: { dosen_id: dosenId, _token: '{{ csrf_token() }}' },
+            success: function () {
+                Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Kolaborator berhasil ditambahkan!' })
+                    .then(() => location.reload());
+            },
+            error: function (xhr) {
+                let msg = xhr.responseJSON?.message || 'Terjadi kesalahan!';
+                Swal.fire({ icon: 'error', title: 'Gagal', text: msg });
+            }
+        });
+    }
+
+    function hapusKolaborasiRekognisiLainnya(kid) {
+        $.ajax({
+            url:  `/rekognisi-lainnya/kolaborasi/${kid}/hapus`,
+            type: 'GET',
+            data: { _token: '{{ csrf_token() }}' },
+            success: function () {
+                Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Kolaborator berhasil dihapus!' })
+                    .then(() => location.reload());
+            },
+            error: function () {
+                Swal.fire({ icon: 'error', title: 'Error', text: 'Terjadi kesalahan saat menghapus kolaborator!' });
+            }
+        });
+    }
+
+    /* ── Upload Bukti ── */
+    function uploadBuktiRekognisiLainnya(id) {
+        let fileInput = document.getElementById('fileBuktiTambahan');
+        if (!fileInput || fileInput.files.length === 0) {
+            Swal.fire({ icon: 'warning', title: 'Peringatan', text: 'Silakan pilih file terlebih dahulu.' });
+            return;
+        }
+
+        let fd = new FormData();
+        fd.append('_token',                   '{{ csrf_token() }}');
+        fd.append('judul_rekognisi',           $('#judul_rekognisi').val());
+        fd.append('tahun_rekognisi',           $('#tahun_rekognisi').val());
+        fd.append('tingkat_rekognisi',         $('#tingkat_rekognisi').val());
+        fd.append('penyelenggara_rekognisi',   $('#penyelenggara_rekognisi').val());
+        fd.append('status',                    '{{ $rekognisiLainnya->status }}');
+        fd.append('bukti_rekognisi',           fileInput.files[0]);
+
+        $.ajax({
+            type:        'POST',
+            url:         `/rekognisi-lainnya/${id}/update`,
+            data:        fd,
+            processData: false,
+            contentType: false,
+            success: function () {
+                Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Bukti rekognisi berhasil diperbarui!' })
+                    .then(() => window.location.reload());
+            },
+            error: function () {
+                Swal.fire({ icon: 'error', title: 'Gagal', text: 'Terjadi kesalahan saat mengunggah file.' });
+            }
+        });
+    }
+</script>
+
+<body class="bg-gray-100" x-data="{ sidebarOpen: false }">
+
+    <x-sidebar></x-sidebar>
+
+    <main :class="sidebarOpen ? 'sm:ml-64' : 'sm:ml-16'"
+          class="transition-all duration-300 p-8 bg-gray-100 min-h-screen">
+
+        <x-navbar title="Detail Rekognisi Lainnya"
+                  description="Pantau dan kelola rekognisi lainnya dari {{ $rekognisiLainnya->nama_dosen }}" />
+
+        <div class="flex flex-col lg:flex-row gap-4 w-full h-[700px] mt-6">
+
+            {{-- ════════════ PANEL KIRI 70% ════════════ --}}
+            <div class="bg-white w-full lg:w-[70%] p-6 shadow rounded overflow-y-auto h-full">
+
+                {{-- Status + Edit --}}
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-y-3 mb-4">
+                    @php
+                        $st = $rekognisiLainnya->status;
+                        $colorMap = ['Draft'=>'#457B9D','Diajukan'=>'#F4A261','Ditolak'=>'#DC2626','Disetujui'=>'#006A71'];
+                        $sc = $colorMap[$st] ?? '#000000';
+                    @endphp
+
+                    <div class="flex gap-4 items-center">
+                        <h1 class="text-md font-semibold text-gray-900">Status Rekognisi</h1>
+                        <div class="px-8 py-1 rounded-md" style="border: 2px solid {{ $sc }};">
+                            <p class="text-sm font-medium" style="color: {{ $sc }};">{{ $st }}</p>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="addEdit()"
+                            class="flex items-center gap-2 text-[#48A6A7] px-4 py-2 hover:text-[#006A71] hover:underline transition duration-300 w-full md:w-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M17.414 2.586a2 2 0 0 0-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 0 0 0-2.828zM4 15h12v2H4v-2z"/>
+                        </svg>
+                        Edit Rekognisi
+                    </button>
+                </div>
+
+                {{-- Form 5 Field --}}
+                <div class="mt-6">
+                    <form class="space-y-4" action="#">
+                        <div class="flex flex-col md:flex-row gap-4">
+
+                            {{-- Kolom Kiri --}}
+                            <div class="w-full md:w-1/2 space-y-4">
+
+                                {{-- Judul Rekognisi --}}
+                                <div>
+                                    <label for="judul_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">Judul Rekognisi</label>
+                                    <textarea id="judul_rekognisi" name="judul_rekognisi"
+                                              class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 h-28 resize-none"
+                                              placeholder="Judul rekognisi" required
+                                              disabled>{{ $rekognisiLainnya->judul_rekognisi }}</textarea>
+                                </div>
+
+                                {{-- Tahun Rekognisi --}}
+                                <div>
+                                    <label for="tahun_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">Tahun Rekognisi</label>
+                                    <input type="number" id="tahun_rekognisi" name="tahun_rekognisi"
+                                           class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
+                                           value="{{ $rekognisiLainnya->tahun_rekognisi }}"
+                                           min="2000" max="2030" required disabled/>
+                                </div>
+
+                                {{-- Tingkat Rekognisi --}}
+                                <div>
+                                    <label for="tingkat_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">Tingkat Rekognisi</label>
+                                    <input type="text" id="tingkat_rekognisi" name="tingkat_rekognisi"
+                                           class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
+                                           value="{{ $rekognisiLainnya->tingkat_rekognisi }}"
+                                           placeholder="Nasional, Internasional, dll." disabled/>
+                                </div>
+                            </div>
+
+                            {{-- Kolom Kanan --}}
+                            <div class="w-full md:w-1/2 space-y-4">
+
+                                {{-- Penyelenggara --}}
+                                <div>
+                                    <label for="penyelenggara_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">Penyelenggara Rekognisi</label>
+                                    <textarea id="penyelenggara_rekognisi" name="penyelenggara_rekognisi"
+                                              class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 h-28 resize-none"
+                                              placeholder="Nama penyelenggara" disabled>{{ $rekognisiLainnya->penyelenggara_rekognisi }}</textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                {{-- ── Bukti File ── --}}
+                <div class="mt-12 border-t-2 border-gray-300">
+                    <div class="flex items-center justify-between mb-4 mt-6">
+                        <h1 class="text-xl font-semibold text-gray-900">Bukti Rekognisi</h1>
+                        <button data-modal-target="uploadBuktiModal" data-modal-toggle="uploadBuktiModal"
+                                type="button"
+                                class="flex items-center gap-2 text-[#48A6A7] px-4 py-2 hover:text-[#006A71] hover:underline transition duration-300 w-full md:w-auto">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
+                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M12 13V4M7 14H5a1 1 0 00-1 1v4a1 1 0 001 1h14a1 1 0 001-1v-4a1 1 0 00-1-1h-2m-1-5-4 5-4-5m9 8h.01"/>
+                            </svg>
+                            Unggah Bukti
+                        </button>
+                    </div>
+
+                    <div class="mt-4 space-y-5">
+                        <p class="text-sm text-gray-500">Unggah bukti rekognisi yang telah dilakukan. Pastikan file yang diunggah sesuai dengan format yang ditentukan.</p>
+
+                        @if ($rekognisiLainnya->bukti_rekognisi)
+                            @php
+                                $ext  = strtolower(pathinfo($rekognisiLainnya->bukti_rekognisi, PATHINFO_EXTENSION));
+                                $iconUrl = match ($ext) {
+                                    'pdf'          => 'https://cdn-icons-png.flaticon.com/512/337/337946.png',
+                                    'doc','docx'   => 'https://cdn-icons-png.flaticon.com/512/337/337932.png',
+                                    'xls','xlsx'   => 'https://cdn-icons-png.flaticon.com/512/337/337947.png',
+                                    'jpg','jpeg','png' => asset('storage/' . $rekognisiLainnya->bukti_rekognisi),
+                                    default        => 'https://cdn-icons-png.flaticon.com/512/337/337940.png',
+                                };
+                                $fileName = basename($rekognisiLainnya->bukti_rekognisi);
+                                $sizeKb   = is_file(storage_path('app/public/' . $rekognisiLainnya->bukti_rekognisi))
+                                    ? number_format(filesize(storage_path('app/public/' . $rekognisiLainnya->bukti_rekognisi)) / 1024, 2)
+                                    : '-';
+                            @endphp
+                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                                <div class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100">
+                                    <div class="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mb-4 overflow-hidden">
+                                        <img src="{{ $iconUrl }}" alt="File Icon" class="w-12 h-12 object-contain">
+                                    </div>
+                                    <div class="flex flex-col items-start w-full">
+                                        <h3 class="text-sm text-gray-800 mb-2 text-start break-all">{{ $fileName }}</h3>
+                                        <p class="text-sm text-gray-600">Type: {{ strtoupper($ext) }}</p>
+                                        <p class="text-sm text-gray-600 mb-4">Size: {{ $sizeKb }} KB</p>
+                                    </div>
+                                    <div class="flex gap-4">
+                                        <a href="{{ asset('storage/' . $rekognisiLainnya->bukti_rekognisi) }}"
+                                           target="_blank"
+                                           class="relative group flex items-center justify-center w-10 h-10">
+                                            <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20">
+                                                <path d="M3 16a2 2 0 002 2h10a2 2 0 002-2v-3h-2v3H5v-3H3v3zm7-1a1 1 0 001-1V5a1 1 0 10-2 0v9a1 1 0 001 1zm-3-3a1 1 0 011.707-.707L10 13.586l1.293-1.293A1 1 0 1112.707 13.707l-2 2a1 1 0 01-1.414 0l-2-2A1 1 0 017 12z"/>
+                                            </svg>
+                                            <span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">Download</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        @else
+                            <div class="text-center text-gray-500 font-medium p-4">
+                                Anda belum mengunggah bukti rekognisi.
+                            </div>
+                        @endif
+
+                        {{-- Tombol Aksi Status --}}
+                        <div class="flex justify-between">
+                            @if (Auth::user()->role === 'admin' && $rekognisiLainnya->status === 'Diajukan')
+                                <div class="flex items-center gap-4 mt-4 mb-4">
+                                    <button type="button"
+                                            onclick="kirimUpdateRekognisiLainnya('{{ $rekognisiLainnya->id }}', 'Disetujui')"
+                                            class="bg-[#48A6A7] border-2 border-[#006A71] hover:bg-white text-white hover:text-[#006A71] font-medium py-2 px-4 rounded-lg transition duration-300">
+                                        Setujui Rekognisi
+                                    </button>
+                                    <button type="button"
+                                            onclick="kirimUpdateRekognisiLainnya('{{ $rekognisiLainnya->id }}', 'Ditolak')"
+                                            class="bg-[#EF4444] border-2 border-[#DC2626] hover:bg-white text-white hover:text-[#DC2626] font-medium py-2 px-4 rounded-lg transition duration-300">
+                                        Tolak Rekognisi
+                                    </button>
+                                </div>
+                            @endif
+
+                            <div class="flex justify-end">
+                                <div class="flex items-center gap-4 mt-4 mb-4">
+                                    <button type="button"
+                                            onclick="kirimUpdateRekognisiLainnya('{{ $rekognisiLainnya->id }}', 'Draft')"
+                                            class="cursor-not-allowed opacity-50 bg-[#5F9AB8] border-2 border-[#457B9D] hover:bg-white text-white hover:text-[#457B9D] font-medium py-2 px-4 rounded-lg transition duration-300"
+                                            id="btnUbah">
+                                        Ubah Rekognisi
+                                    </button>
+                                    @if ($rekognisiLainnya->status !== 'Diajukan')
+                                        <button type="button"
+                                                onclick="kirimUpdateRekognisiLainnya('{{ $rekognisiLainnya->id }}', 'Diajukan')"
+                                                class="bg-[#48A6A7] border-2 border-[#006A71] hover:bg-white text-white hover:text-[#006A71] font-medium py-2 px-4 rounded-lg transition duration-300">
+                                            Ajukan Rekognisi
+                                        </button>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            {{-- ════════════ END PANEL KIRI ════════════ --}}
+
+            {{-- ════════════ PANEL KANAN 30% ════════════ --}}
+            <div class="w-full lg:w-[30%] flex flex-col gap-4 h-full">
+
+                {{-- ── KOMENTAR ── --}}
+                <div class="bg-white w-full p-4 shadow rounded overflow-y-auto h-[50%]">
+                    <div class="flex items-center justify-between mb-4">
+                        <p class="text-gray-900 font-semibold">Komentar</p>
+
+                        <div class="relative group">
+                            @if (Auth::user()->role === 'admin')
+                                <button id="dropdownKomentarButton"
+                                        data-dropdown-toggle="dropdownKomentar"
+                                        class="flex items-center justify-center w-10 h-10 transition">
+                                    <svg class="w-6 h-6 text-[#5F9AB8] group-hover:text-[#457B9D] transition-colors"
+                                         fill="currentColor" viewBox="0 0 20 20">
+                                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                              stroke-width="2" d="M5 12h14m-7 7V5"/>
+                                    </svg>
+                                </button>
+                            @endif
+
+                            <span class="absolute z-50 top-full left-1/2 transform -translate-x-1/2 mt-2 bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
+                                Tambah Komentar
+                            </span>
+
+                            {{-- Dropdown komentar --}}
+                            <div id="dropdownKomentar"
+                                 class="z-50 hidden w-75 sm:w-72 md:w-75 absolute right-0 mt-3 bg-white rounded-lg border border-gray-200 shadow-lg p-4">
+                                <form action="#" class="space-y-3">
+                                    <label for="inputKomentar" class="block text-sm font-medium text-gray-700">Komentar:</label>
+                                    <textarea id="inputKomentar" rows="4"
+                                              class="w-full p-2 text-sm border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
+                                              placeholder="Tulis komentar Anda..."></textarea>
+                                    <p id="helpKomentar" class="text-xs text-red-400"></p>
+                                    <button type="button"
+                                            onclick="addKomentarRekognisiLainnya('{{ $rekognisiLainnya->id }}')"
+                                            class="w-full text-white bg-[#5F9AB8] hover:bg-[#457B9D] focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-4 py-2 text-center transition">
+                                        Kirim Komentar
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Daftar Komentar --}}
+                    <div class="space-y-2">
+                        @if ($komentar->isEmpty())
+                            <div class="text-center text-gray-500 font-medium p-4">
+                                Belum ada komentar.
+                            </div>
+                        @else
+                            @foreach ($komentar as $km)
+                                <div class="bg-gray-100 p-4 rounded-lg shadow-md max-w-md w-full">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <div class="flex items-center gap-3">
+                                            @if ($km->foto_profile)
+                                                <img src="{{ asset($km->foto_profile) }}" alt="User"
+                                                     class="w-10 h-10 rounded-full object-cover">
+                                            @else
+                                                <div class="w-10 h-10 rounded-full bg-[#9ACBD0] flex items-center justify-center text-white font-bold">
+                                                    {{ strtoupper(substr($km->nama_lengkap, 0, 1)) }}
+                                                </div>
+                                            @endif
+                                            <div>
+                                                <p class="text-sm font-semibold text-gray-800">{{ $km->nama_lengkap }}</p>
+                                                <p class="text-xs text-gray-500">{{ $km->created_at?->format('d M Y, H:i') }}</p>
+                                            </div>
+                                        </div>
+                                        @if (Auth::user()->role === 'admin')
+                                            <button type="button"
+                                                    onclick="hapusKomentarRekognisiLainnya('{{ $km->id }}')"
+                                                    class="relative group w-6 h-6 flex items-center justify-center bg-green-100 hover:bg-green-200 rounded-full transition">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-green-600" viewBox="0 0 20 20" fill="currentColor">
+                                                    <path fill-rule="evenodd"
+                                                          d="M16.707 5.293a1 1 0 00-1.414 0L8 12.586 4.707 9.293a1 1 0 00-1.414 1.414l4 4a1 1 0 001.414 0l8-8a1 1 0 000-1.414z"
+                                                          clip-rule="evenodd"/>
+                                                </svg>
+                                                <span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">Telah Selesai</span>
+                                            </button>
+                                        @endif
+                                    </div>
+                                    <p class="text-sm text-gray-800">{{ $km->komentar }}</p>
+                                </div>
+                            @endforeach
+                        @endif
+                    </div>
+                </div>
+                {{-- end Komentar --}}
+
+                {{-- ── KOLABORASI ── --}}
+                <div class="bg-white w-full p-4 shadow rounded overflow-y-auto h-[50%]">
+                    <div class="flex items-center justify-between mb-4">
+                        <p class="text-gray-900 font-semibold">Kolaborasi</p>
+
+                        <div class="relative group">
+                            <button id="dropdownKolaborasiButton"
+                                    data-dropdown-toggle="dropdownKolaborasi"
+                                    class="flex items-center justify-center w-10 h-10 transition">
+                                <svg class="w-6 h-6 text-[#5F9AB8] group-hover:text-[#457B9D] transition-colors"
+                                     fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd"
+                                          d="M9 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm-2 9a4 4 0 0 0-4 4v1a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-1a4 4 0 0 0-4-4H7Zm8-1a1 1 0 0 1 1-1h1v-1a1 1 0 1 1 2 0v1h1a1 1 0 1 1 0 2h-1v1a1 1 0 1 1-2 0v-1h-1a1 1 0 0 1-1-1Z"
+                                          clip-rule="evenodd"/>
+                                </svg>
+                            </button>
+
+                            <span class="absolute z-50 top-full left-1/2 transform -translate-x-1/2 mt-2 bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
+                                Tambah Kolaborasi
+                            </span>
+
+                            {{-- Dropdown kolaborasi --}}
+                            <div id="dropdownKolaborasi"
+                                 class="z-50 hidden w-75 sm:w-72 md:w-75 absolute right-0 mt-3 bg-white rounded-lg border border-gray-200 shadow-lg p-4 space-y-4">
+                                @foreach ($dosen as $d)
+                                    <div class="flex items-center gap-4 w-full p-4 bg-gray-100 rounded-lg shadow-lg">
+                                        @if ($d->foto_profile)
+                                            <img src="{{ asset($d->foto_profile) }}" alt="User"
+                                                 class="w-10 h-10 rounded-full object-cover">
+                                        @else
+                                            <div class="w-10 h-10 rounded-full bg-[#9ACBD0] flex items-center justify-center text-white font-bold text-sm">
+                                                {{ strtoupper(substr($d->nama_lengkap, 0, 1)) }}
+                                            </div>
+                                        @endif
+                                        <div class="flex justify-between w-full items-center">
+                                            <p class="text-gray-900 font-medium text-sm">{{ $d->nama_lengkap }}</p>
+                                            <button type="button"
+                                                    onclick="tambahKolaborasiRekognisiLainnya('{{ $d->id }}', '{{ $rekognisiLainnya->id }}')"
+                                                    class="flex items-center justify-center w-10 h-10">
+                                                <svg class="w-5 h-5 text-[#48A6A7] hover:text-[#006A71] transition"
+                                                     fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd"
+                                                          d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z"
+                                                          clip-rule="evenodd"/>
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Daftar Kolaborator --}}
+                    <div class="space-y-4">
+                        @if ($kolaborator->isEmpty())
+                            <div class="text-center text-gray-500 font-medium p-4">
+                                Belum ada kolaborator.
+                            </div>
+                        @else
+                            @foreach ($kolaborator as $kol)
+                                <div class="flex items-center gap-4 w-full p-4 bg-gray-100 rounded-lg shadow-lg">
+                                    @if ($kol->foto_profile)
+                                        <img src="{{ asset($kol->foto_profile) }}" alt="User"
+                                             class="w-10 h-10 rounded-full object-cover">
+                                    @else
+                                        <div class="w-10 h-10 rounded-full bg-[#9ACBD0] flex items-center justify-center text-white font-bold text-sm">
+                                            {{ strtoupper(substr($kol->nama_lengkap, 0, 1)) }}
+                                        </div>
+                                    @endif
+                                    <div class="flex justify-between w-full items-center">
+                                        <p class="text-gray-900 font-medium text-sm">{{ $kol->nama_lengkap }}</p>
+                                        <button type="button"
+                                                onclick="hapusKolaborasiRekognisiLainnya('{{ $kol->id }}')"
+                                                class="flex items-center justify-center w-10 h-10">
+                                            <svg class="w-5 h-5 text-[#EF4444] hover:text-[#DC2626] transition"
+                                                 fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd"
+                                                      d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z"
+                                                      clip-rule="evenodd"/>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            @endforeach
+                        @endif
+                    </div>
+                </div>
+                {{-- end Kolaborasi --}}
+
+            </div>
+            {{-- ════════════ END PANEL KANAN ════════════ --}}
+
+        </div>
+
+    </main>
+
+    {{-- ════ MODAL UPLOAD BUKTI ════ --}}
+    <div id="uploadBuktiModal" tabindex="-1" aria-hidden="true"
+         class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
+        <div class="relative p-4 w-full max-w-lg max-h-full">
+            <div class="relative bg-white rounded-lg shadow-lg">
+                <div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t border-gray-200">
+                    <h3 class="text-xl font-semibold text-[#006A71]">Unggah / Perbarui Bukti Rekognisi</h3>
+                    <button type="button" data-modal-hide="uploadBuktiModal"
+                            class="bg-transparent text-red-400 hover:bg-gray-100 hover:text-red-600 rounded-lg text-sm w-8 h-8 inline-flex justify-center items-center">
+                        <svg class="w-3 h-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                  stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="p-4 md:p-5 space-y-4">
+                    <p class="text-sm text-gray-500">Pilih file bukti (PDF, DOC, DOCX, JPG, PNG — maks. 5 MB). File lama akan digantikan.</p>
+                    <input type="file" id="fileBuktiTambahan"
+                           class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg block w-full p-2.5"
+                           accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"/>
+                </div>
+                <div class="flex items-center p-4 md:p-5 border-t border-gray-200 rounded-b gap-4">
+                    <button type="button" onclick="uploadBuktiRekognisiLainnya('{{ $rekognisiLainnya->id }}')"
+                            class="bg-[#48A6A7] border-2 border-[#006A71] hover:bg-white text-white hover:text-[#006A71] font-medium py-2 px-4 rounded-lg transition duration-300">
+                        Unggah
+                    </button>
+                    <button type="button" data-modal-hide="uploadBuktiModal"
+                            class="bg-[#EF4444] border-2 border-[#DC2626] hover:bg-white text-white hover:text-[#DC2626] font-medium py-2 px-4 rounded-lg transition duration-300">
+                        Batal
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

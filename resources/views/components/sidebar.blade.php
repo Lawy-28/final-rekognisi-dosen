@@ -74,7 +74,7 @@
 
             <li>
                 <a href="{{ route('rekognisi.dosen.hub') }}"
-                    class="sidebar-link flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:shadow-xl group">
+                    class="sidebar-link flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:shadow-xl group {{ request()->routeIs('rekognisi.dosen.*') || request()->is('rekognisi-dosen*') ? 'bg-[#48A6A7] text-white shadow-xl' : '' }}">
                     <div
                         class="shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
                         <svg class="w-4 h-4 text-[#006A71] transition duration-75 group-hover:text-white"
@@ -88,6 +88,22 @@
                         </svg>
                     </div>
                     <span class="ms-3" x-show="sidebarOpen" x-transition>Rekognisi Dosen</span>
+                </a>
+            </li>
+
+            <li>
+                <a href="{{ route('rekognisi-lainnya.index') }}"
+                    class="sidebar-link flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:shadow-xl group {{ request()->routeIs('rekognisi-lainnya*') || request()->is('rekognisi-lainnya*') ? 'bg-[#48A6A7] text-white shadow-xl' : '' }}">
+                    <div
+                        class="shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
+                        <svg class="w-4 h-4 text-[#006A71] transition duration-75 group-hover:text-white"
+                            xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                            <path fill-rule="evenodd"
+                                d="M9 2.221V7H4.221a2 2 0 0 1 .365-.5L8.5 2.586A2 2 0 0 1 9 2.22ZM11 2v5a2 2 0 0 1-2 2H4v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2h-7ZM8 16a1 1 0 0 1 1-1h6a1 1 0 1 1 0 2H9a1 1 0 0 1-1-1Zm1-5a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2H9Z"
+                                clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <span class="ms-3" x-show="sidebarOpen" x-transition>Rekognisi Lainnya</span>
                 </a>
             </li>
 
@@ -139,7 +155,12 @@
 
         let currentUrl = window.location.pathname;
         $(".sidebar-link").each(function() {
-            if ($(this).attr("href") === currentUrl) {
+            let linkHref = $(this).attr("href");
+            if (!linkHref) return;
+            // Exact match, OR prefix match for sub-pages (avoid matching '/' or '/home' against everything)
+            let isExact = linkHref === currentUrl;
+            let isPrefix = linkHref !== '/' && linkHref !== '/home' && currentUrl.startsWith(linkHref + '/');
+            if (isExact || isPrefix) {
                 $(this).addClass("bg-[#48A6A7] text-white shadow-xl hover:text-gray-900");
             }
         });
