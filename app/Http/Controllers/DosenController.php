@@ -29,7 +29,7 @@ class DosenController extends Controller
     public function detailDataDosen($id, Dosen $dosen)
     {
         // Gate::authorize('viewPage', User::class);
-        
+
         $dosen = Dosen::where('id', $id)->first();
         return view('dashboard.kelola-dosen.detail-dosen', ['dosen' => $dosen]);
     }
@@ -45,7 +45,7 @@ class DosenController extends Controller
 
         $validator = Validator::make($request->all(), [
             'nip' => 'nullable|string|unique:dosen,nip,' . $request->id,
-        ]);        
+        ]);
 
         if ($validator->fails()) {
             if ($validator->errors()->has('email')) {

@@ -26,7 +26,7 @@ class RekognisiController extends Controller
     {
         if (Auth::user()->role === 'admin') {
             $rekognisi = Rekognisi::all();
-            $dosen = Dosen::all(); 
+            $dosen = Dosen::all();
         } else {
             $dosenId = Auth::user()->dosen?->id;
 
@@ -72,6 +72,12 @@ class RekognisiController extends Controller
     public function detailDataRekognisi($id)
     {
         $rekognisi = Rekognisi::where('id', $id)->first();
+
+        // Data sudah dihapus / tidak ada: jangan tampilkan halaman error
+        if (!$rekognisi) {
+            return redirect('/home')->with('error', 'Data rekognisi sudah dihapus atau tidak lagi tersedia.');
+        }
+
         $fileRekognisi = FileRekognisi::where('rekognisi_id', $rekognisi->id)->get();
         $komentarRekognisi = KomentarRekognisi::where('rekognisi_id', $rekognisi->id)->get();
         $dosen = Dosen::all();
@@ -284,6 +290,7 @@ class RekognisiController extends Controller
             KolaboratorRekognisi::where('rekognisi_id', $id)->delete();
             KomentarRekognisi::where('rekognisi_id', $id)->delete();
             Rekognisi::where('id', $id)->delete();
+            Notifikasi::where('url', 'detail-rekognisi/' . $id)->delete();
 
             DB::commit();
             return response()->json(['message' => 'Data rekognisi berhasil dihapus.'], 200);
@@ -327,7 +334,7 @@ class RekognisiController extends Controller
             'rekognisi_id' => $request->rekognisi_id,
             'file_path' => $filePath,
             'nama_file' => $fileName,
-            'tipe' =>  $tipe,
+            'tipe' => $tipe,
             'size' => $fileSize,
             'uploaded_at' => now(),
         ]);

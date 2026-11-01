@@ -130,7 +130,7 @@ class HkiController extends Controller
     }
 
     public function addDataHki(Request $request)
-    {   
+    {
         $user = Auth::user();
 
         if ($user->role === 'admin') {
@@ -138,19 +138,19 @@ class HkiController extends Controller
                 'dosen_id' => 'required|exists:dosen,id',
                 'nama_dosen' => 'required|string',
                 'judul' => 'required|string',
-            'jenis' => 'required|string',
-            'tahun' => 'required|integer',
-            'status' => 'nullable|string',
+                'jenis' => 'required|string',
+                'tahun' => 'required|integer',
+                'status' => 'nullable|string',
             ]);
 
             $dosenId = $request->dosen_id;
             $namaDosen = $request->nama_dosen;
         } elseif ($user->role === 'dosen') {
             $request->validate([
-               'judul' => 'required|string',
-            'jenis' => 'required|string',
-            'tahun' => 'required|integer',
-            'status' => 'nullable|string',
+                'judul' => 'required|string',
+                'jenis' => 'required|string',
+                'tahun' => 'required|integer',
+                'status' => 'nullable|string',
             ]);
 
             $dosen = $user->dosen;
@@ -268,7 +268,7 @@ class HkiController extends Controller
             'hki_id' => $request->hki_id,
             'file_path' => $filePath,
             'nama_file' => $fileName,
-            'tipe' =>  $tipe,
+            'tipe' => $tipe,
             'size' => $fileSize,
             'uploaded_at' => now(),
         ]);

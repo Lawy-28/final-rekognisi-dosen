@@ -47,6 +47,12 @@ class PublikasiController extends Controller
     public function detailDataPublikasi($id)
     {
         $publikasi = Publikasi::where('id', $id)->first();
+
+        // Data sudah dihapus / tidak ada: jangan tampilkan halaman error
+        if (!$publikasi) {
+            return redirect('/home')->with('error', 'Data publikasi sudah dihapus atau tidak lagi tersedia.');
+        }
+
         $filePublikasi = FilePublikasi::where('publikasi_id', $publikasi->id)->get();
         $komentarPublikasi = KomentarPublikasi::where('publikasi_id', $publikasi->id)->get();
         $dosen = Dosen::all();
@@ -278,7 +284,7 @@ class PublikasiController extends Controller
             'publikasi_id' => $request->publikasi_id,
             'file_path' => $filePath,
             'nama_file' => $fileName,
-            'tipe' =>  $tipe,
+            'tipe' => $tipe,
             'size' => $fileSize,
             'uploaded_at' => now(),
         ]);
