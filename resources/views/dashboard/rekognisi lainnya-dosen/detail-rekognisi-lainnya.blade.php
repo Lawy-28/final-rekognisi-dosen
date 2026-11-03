@@ -3,8 +3,8 @@
 <script>
     /* ── Edit mode ── */
     window.addEdit = function () {
-        $('input:disabled, textarea:disabled').each(function () { $(this).removeAttr('disabled'); });
-        $('input, textarea, button').removeClass('cursor-not-allowed opacity-50');
+        $('input:disabled, textarea:disabled, select:disabled').each(function () { $(this).removeAttr('disabled'); });
+        $('input, textarea, select, button').removeClass('cursor-not-allowed opacity-50');
     };
 
     /* ── Update data / status ── */
@@ -216,13 +216,20 @@
                                            min="2000" max="2030" required disabled/>
                                 </div>
 
-                                {{-- Tingkat Rekognisi --}}
+                                {{-- Tingkat Rekognisi (Dropdown) --}}
                                 <div>
                                     <label for="tingkat_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">Tingkat Rekognisi</label>
-                                    <input type="text" id="tingkat_rekognisi" name="tingkat_rekognisi"
-                                           class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                           value="{{ $rekognisiLainnya->tingkat_rekognisi }}"
-                                           placeholder="Nasional, Internasional, dll." disabled/>
+                                    <select id="tingkat_rekognisi" name="tingkat_rekognisi"
+                                            class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5" disabled>
+                                        <option value="" disabled {{ empty($rekognisiLainnya->tingkat_rekognisi) ? 'selected' : '' }}>Pilih Tingkat Rekognisi</option>
+                                        <option value="Internasional" {{ $rekognisiLainnya->tingkat_rekognisi == 'Internasional' ? 'selected' : '' }}>Internasional</option>
+                                        <option value="Nasional" {{ $rekognisiLainnya->tingkat_rekognisi == 'Nasional' ? 'selected' : '' }}>Nasional</option>
+                                        <option value="Regional" {{ $rekognisiLainnya->tingkat_rekognisi == 'Regional' ? 'selected' : '' }}>Regional</option>
+                                        <option value="Lokal" {{ $rekognisiLainnya->tingkat_rekognisi == 'Lokal' ? 'selected' : '' }}>Lokal</option>
+                                        @if (!in_array($rekognisiLainnya->tingkat_rekognisi, ['Internasional', 'Nasional', 'Regional', 'Lokal', '']) && !empty($rekognisiLainnya->tingkat_rekognisi))
+                                            <option value="{{ $rekognisiLainnya->tingkat_rekognisi }}" selected>{{ $rekognisiLainnya->tingkat_rekognisi }}</option>
+                                        @endif
+                                    </select>
                                 </div>
                             </div>
 

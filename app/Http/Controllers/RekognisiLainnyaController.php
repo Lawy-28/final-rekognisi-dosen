@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Dosen;
+use App\Models\User;
+use App\Models\Notifikasi;
 use App\Models\RekognisiLainnya;
 use App\Models\KomentarRekognisiLainnya;
 use App\Models\KolaboratorRekognisiLainnya;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use App\Exports\RekognisiLainnyaExport;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -153,6 +156,59 @@ class RekognisiLainnyaController extends Controller
 
         $data->update($fields);
 
+        // ── Kirim Notifikasi Status ──
+        $auth          = Auth::user();
+        $senderName    = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? $auth->name ?? 'Pengguna';
+        $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
+
+        $dosenUser = $data->dosen?->user;
+
+        if ($request->status === 'Diajukan') {
+            // Notifikasi ke seluruh Admin agar memeriksa pengajuan
+            $adminUsers = User::where('role', 'admin')->get();
+            if ($adminUsers->isNotEmpty()) {
+                foreach ($adminUsers as $admin) {
+                    Notifikasi::create([
+                        'nama_pengirim'    => $senderName,
+                        'profile_pengirim' => $senderProfile,
+                        'user_id'          => $admin->id,
+                        'komentar'         => 'Data rekognisi lainnya telah diajukan untuk diperiksa.',
+                        'created_at'       => now(),
+                        'url'              => 'rekognisi-lainnya/' . $id,
+                    ]);
+                }
+            } else {
+                Notifikasi::create([
+                    'nama_pengirim'    => $senderName,
+                    'profile_pengirim' => $senderProfile,
+                    'user_id'          => 2,
+                    'komentar'         => 'Data rekognisi lainnya telah diajukan untuk diperiksa.',
+                    'created_at'       => now(),
+                    'url'              => 'rekognisi-lainnya/' . $id,
+                ]);
+            }
+        } elseif ($request->status === 'Ditolak' && $dosenUser) {
+            // Notifikasi ke Dosen bahwa rekognisi ditolak
+            Notifikasi::create([
+                'nama_pengirim'    => $senderName,
+                'profile_pengirim' => $senderProfile,
+                'user_id'          => $dosenUser->id,
+                'komentar'         => 'Data rekognisi lainnya anda telah ditolak silahkan cek kembali.',
+                'created_at'       => now(),
+                'url'              => 'rekognisi-lainnya/' . $id,
+            ]);
+        } elseif ($request->status === 'Disetujui' && $dosenUser) {
+            // Notifikasi ke Dosen bahwa rekognisi disetujui
+            Notifikasi::create([
+                'nama_pengirim'    => $senderName,
+                'profile_pengirim' => $senderProfile,
+                'user_id'          => $dosenUser->id,
+                'komentar'         => 'Data rekognisi lainnya anda telah disetujui cek detail rekognisi lainnya.',
+                'created_at'       => now(),
+                'url'              => 'rekognisi-lainnya/' . $id,
+            ]);
+        }
+
         return response()->json(['message' => 'Data berhasil diubah!', 'data' => $data], 200);
     }
 
@@ -166,6 +222,9 @@ class RekognisiLainnyaController extends Controller
         if ($data->bukti_rekognisi && Storage::disk('public')->exists($data->bukti_rekognisi)) {
             Storage::disk('public')->delete($data->bukti_rekognisi);
         }
+
+        // Hapus notifikasi terkait
+        Notifikasi::where('url', 'rekognisi-lainnya/' . $id)->delete();
 
         $data->delete();
 
@@ -208,14 +267,33 @@ class RekognisiLainnyaController extends Controller
     {
         $request->validate(['komentar' => 'required|string']);
 
-        $user = Auth::user();
+        $user          = Auth::user();
+        $senderName    = ($user->role === 'admin' ? $user->admin?->nama_lengkap : $user->dosen?->nama_lengkap) ?? $user->name ?? 'Pengguna';
+        $senderProfile = ($user->role === 'admin' ? $user->admin?->foto_profile : $user->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
         KomentarRekognisiLainnya::create([
             'rekognisi_lainnya_id' => $id,
             'komentar'             => $request->komentar,
-            'nama_lengkap'         => $user->nama_lengkap ?? $user->name,
-            'foto_profile'         => $user->foto_profile ?? 'assets/img/default-avatar.png',
+            'nama_lengkap'         => $senderName,
+            'foto_profile'         => $senderProfile,
         ]);
+
+        // Notifikasi komentar
+        $rekognisi = RekognisiLainnya::with('dosen.user')->find($id);
+        if ($rekognisi && $rekognisi->dosen?->user) {
+            $targetUserId = ($user->role === 'admin')
+                ? $rekognisi->dosen->user->id
+                : (User::where('role', 'admin')->first()?->id ?? 2);
+
+            Notifikasi::create([
+                'nama_pengirim'    => $senderName,
+                'profile_pengirim' => $senderProfile,
+                'user_id'          => $targetUserId,
+                'komentar'         => 'Rekognisi lainnya Anda mendapatkan komentar: "' . Str::limit($request->komentar, 50) . '"',
+                'created_at'       => now(),
+                'url'              => 'rekognisi-lainnya/' . $id,
+            ]);
+        }
 
         return response()->json(['message' => 'Komentar berhasil ditambahkan!'], 200);
     }

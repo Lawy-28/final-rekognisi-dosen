@@ -409,14 +409,19 @@
                                    placeholder="Contoh: 2024" min="2000" max="2030" required/>
                         </div>
 
-                        {{-- Tingkat Rekognisi (input manual) --}}
+                        {{-- Tingkat Rekognisi (Dropdown) --}}
                         <div>
                             <label for="tingkat_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">
                                 Tingkat Rekognisi
                             </label>
-                            <input type="text" id="tingkat_rekognisi" name="tingkat_rekognisi"
-                                   class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                   placeholder="Contoh: Nasional, Internasional, Regional…"/>
+                            <select id="tingkat_rekognisi" name="tingkat_rekognisi"
+                                    class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5">
+                                <option value="" disabled selected>Pilih Tingkat Rekognisi</option>
+                                <option value="Internasional">Internasional</option>
+                                <option value="Nasional">Nasional</option>
+                                <option value="Regional">Regional</option>
+                                <option value="Lokal">Lokal</option>
+                            </select>
                         </div>
 
                         {{-- Penyelenggara Rekognisi --}}
