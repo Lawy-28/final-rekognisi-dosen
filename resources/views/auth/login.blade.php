@@ -26,10 +26,10 @@
             <form class="space-y-4" method="POST" onsubmit="event.preventDefault(); login();">
                 @csrf
                 <div>
-                    <label for="email" class="block mb-1.5 text-sm font-semibold text-gray-700">Username</label>
-                    <input type="email" name="email" id="email"
+                    <label for="email" class="block mb-1.5 text-sm font-semibold text-gray-700">Username / Email</label>
+                    <input type="text" name="email" id="email"
                         class="w-full bg-gray-100 border border-gray-300 text-gray-900 text-sm rounded-lg px-4 py-3 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#48A6A7] focus:bg-white transition"
-                        placeholder="masukan username anda">
+                        placeholder="masukan email atau username anda">
                     <p id="helpEmail" class="help is-hidden text-xs mt-1 text-red-500"></p>
                 </div>
 
@@ -118,7 +118,7 @@
 
             if (email === "") {
                 $("#helpEmail")
-                    .text("Silahkan masukan email!")
+                    .text("Silahkan masukan username atau email!")
                     .removeClass("is-safe")
                     .addClass("is-danger");
                 $("#email").focus();
