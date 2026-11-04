@@ -242,7 +242,12 @@ class RekognisiLainnyaController extends Controller
         if ($user->role !== 'admin') {
             $dosenId = $user->dosen?->id;
             if (!$dosenId) return response()->json([]);
-            $query->where('dosen_id', $dosenId);
+            $query->where(function ($q) use ($dosenId) {
+                $q->where('dosen_id', $dosenId)
+                  ->orWhereIn('id', function ($sub) use ($dosenId) {
+                      $sub->select('rekognisi_lainnya_id')->from('kolaborator_rekognisi_lainnyas')->where('dosen_id', $dosenId);
+                  });
+            });
         }
 
         if ($keyword) {

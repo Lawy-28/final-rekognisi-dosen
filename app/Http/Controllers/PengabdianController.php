@@ -210,13 +210,19 @@ class PengabdianController extends Controller
         } else {
             $dosenId = $user->dosen?->id;
             $results = $dosenId ? Pengabdian::where(function ($query) use ($keyword) {
-                $query->where('jabatan', 'LIKE', '%' . $keyword . '%')
+                $query->where('nama_dosen', 'LIKE', '%' . $keyword . '%')
+                    ->orWhere('jabatan', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('tahun', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('besaran_dana', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('sumber_dana', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('status', 'LIKE', '%' . $keyword . '%');
             })
-                ->where('dosen_id', $dosenId)
+                ->where(function ($q) use ($dosenId) {
+                    $q->where('dosen_id', $dosenId)
+                      ->orWhereIn('id', function ($sub) use ($dosenId) {
+                          $sub->select('pengabdian_id')->from('kolaborator_pengabdian')->where('dosen_id', $dosenId);
+                      });
+                })
                 ->get() : collect();
         }
 

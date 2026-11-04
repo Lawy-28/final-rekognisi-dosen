@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <filter id="shadow" x="-5%" y="-5%" width="115%" height="115%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000" flood-opacity="0.12" />
+    </filter>
+  </defs>
+  <!-- Background Paper -->
+  <path d="M120 40 C106.7 40 96 50.7 96 64 L96 448 C96 461.3 106.7 472 120 472 L392 472 C405.3 472 416 461.3 416 448 L416 168 L288 40 Z" fill="#E2E8F0" filter="url(#shadow)" />
+  <path d="M124 44 C112.9 44 104 52.9 104 64 L104 444 C104 455.1 112.9 464 124 464 L388 464 C399.1 464 408 455.1 408 444 L408 172 L280 44 Z" fill="#F8FAFC" />
+  <!-- Fold Corner -->
+  <path d="M288 40 L416 168 L304 168 C295.2 168 288 160.8 288 152 Z" fill="#CBD5E1" />
+  <path d="M288 40 L416 168 L288 168 Z" fill="#94A3B8" opacity="0.5" />
+  
+  <!-- Image Graphic Placeholder (Sun + Mountains) -->
+  <circle cx="180" cy="220" r="22" fill="#FDBA74" />
+  <path d="M150 300 L210 230 L255 275 L285 245 L345 300 Z" fill="#F97316" opacity="0.35" />
+  <path d="M140 310 L210 240 L260 285 L290 255 L360 310 Z" fill="#EA580C" opacity="0.75" />
+
+  <!-- Badge JPG -->
+  <rect x="76" y="324" width="360" height="96" rx="16" fill="#EA580C" />
+  <text x="256" y="392" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="64" font-weight="900" fill="#FFFFFF" text-anchor="middle" letter-spacing="4">JPG</text>
+</svg>

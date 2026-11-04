@@ -70,6 +70,11 @@ class RekognisiController extends Controller
         ]);
     }
 
+    public function searchDataRekognisiHub(Request $request)
+    {
+        return $this->searchDataRekognisi($request);
+    }
+
     public function detailDataRekognisi($id)
     {
         $rekognisi = Rekognisi::where('id', $id)->first();
@@ -249,34 +254,59 @@ class RekognisiController extends Controller
 
     public function searchDataRekognisi(Request $request)
     {
-        $request->validate(rules: [
-            'keyword' => 'required|string',
-        ]);
-
         $keyword = $request->get('keyword');
+        $status  = $request->get('status');
+        $tahun   = $request->get('tahun');
 
-        $user = Auth::user();
-        if ($user->role !== 'dosen') {
-            $results = Rekognisi::where('nama_dosen', 'LIKE', '%' . $keyword . '%')
-                ->orWhere('bentuk_rekognisi', 'LIKE', '%' . $keyword . '%')
-                ->orWhere('tahun', 'LIKE', '%' . $keyword . '%')
-                ->orWhere('penyelenggara', 'LIKE', '%' . $keyword . '%')
-                ->orWhere('tingkat', 'LIKE', '%' . $keyword . '%')
-                ->orWhere('status', 'LIKE', '%' . $keyword . '%')
-                ->get();
-        } else {
-            $dosenId = $user->dosen?->id;
-            $results = $dosenId ? Rekognisi::where(function ($query) use ($keyword) {
-                $query->where('bentuk_rekognisi', 'LIKE', '%' . $keyword . '%')
-                    ->orWhere('tahun', 'LIKE', '%' . $keyword . '%')
-                    ->orWhere('penyelenggara', 'LIKE', '%' . $keyword . '%')
-                    ->orWhere('tingkat', 'LIKE', '%' . $keyword . '%')
-                    ->orWhere('status', 'LIKE', '%' . $keyword . '%');
-            })
-                ->where('dosen_id', $dosenId)
-                ->get() : collect();
+        // Jika keyword berupa nama status tab atau angka tahun
+        if (in_array($keyword, ['Draft', 'Diajukan', 'Disetujui', 'Ditolak'])) {
+            $status = $keyword;
+            $keyword = null;
+        } elseif (is_numeric($keyword) && strlen($keyword) === 4 && (int)$keyword >= 2000 && (int)$keyword <= 2050) {
+            $tahun = $keyword;
+            $keyword = null;
         }
 
+        $user = Auth::user();
+        $query = Rekognisi::query();
+
+        if ($user->role === 'dosen') {
+            $dosenId = $user->dosen?->id;
+            if (!$dosenId) {
+                return response()->json([]);
+            }
+            $query->where(function ($q) use ($dosenId) {
+                $q->where('dosen_id', $dosenId)
+                  ->orWhereIn('id', function ($sub) use ($dosenId) {
+                      $sub->select('rekognisi_id')->from('kolaborator_rekognisi')->where('dosen_id', $dosenId);
+                  });
+            });
+        }
+
+        if ($status && $status !== 'Semua') {
+            $query->where('status', $status);
+        }
+
+        if ($tahun) {
+            $query->where('tahun', $tahun);
+        }
+
+        if ($keyword !== null && $keyword !== '') {
+            $query->where(function ($q) use ($keyword) {
+                $q->where('kategori', 'LIKE', '%' . $keyword . '%')
+                  ->orWhere('nama_dosen', 'LIKE', '%' . $keyword . '%')
+                  ->orWhere('bentuk_rekognisi', 'LIKE', '%' . $keyword . '%')
+                  ->orWhere('judul', 'LIKE', '%' . $keyword . '%')
+                  ->orWhere('jenis', 'LIKE', '%' . $keyword . '%')
+                  ->orWhere('jabatan', 'LIKE', '%' . $keyword . '%')
+                  ->orWhere('tahun', 'LIKE', '%' . $keyword . '%')
+                  ->orWhere('penyelenggara', 'LIKE', '%' . $keyword . '%')
+                  ->orWhere('tingkat', 'LIKE', '%' . $keyword . '%')
+                  ->orWhere('status', 'LIKE', '%' . $keyword . '%');
+            });
+        }
+
+        $results = $query->get();
         return response()->json($results);
     }
 

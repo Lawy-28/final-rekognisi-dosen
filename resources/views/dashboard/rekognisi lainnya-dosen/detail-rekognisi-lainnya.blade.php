@@ -194,6 +194,17 @@
         <x-navbar title="Detail Rekognisi Lainnya"
                   description="Pantau dan kelola rekognisi lainnya dari {{ $rekognisiLainnya->nama_dosen }}" />
 
+        {{-- Tombol Kembali ke Halaman Sebelumnya --}}
+        <div class="mb-4">
+            <a href="{{ route('rekognisi-lainnya.index') }}"
+                class="inline-flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-[#006A71] bg-white px-4 py-2 rounded-lg border border-gray-300 shadow-sm hover:bg-gray-50 transition duration-200">
+                <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+                <span>Kembali ke Daftar Rekognisi Lainnya</span>
+            </a>
+        </div>
+
         <div class="flex flex-col lg:flex-row gap-4 w-full h-[700px] mt-6">
 
             {{-- ════════════ PANEL KIRI 70% ════════════ --}}
@@ -309,11 +320,12 @@
                             @php
                                 $ext  = strtolower(pathinfo($rekognisiLainnya->bukti_rekognisi, PATHINFO_EXTENSION));
                                 $iconUrl = match ($ext) {
-                                    'pdf'          => 'https://cdn-icons-png.flaticon.com/512/337/337946.png',
-                                    'doc','docx'   => 'https://cdn-icons-png.flaticon.com/512/337/337932.png',
-                                    'xls','xlsx'   => 'https://cdn-icons-png.flaticon.com/512/337/337947.png',
-                                    'jpg','jpeg','png' => asset('storage/' . $rekognisiLainnya->bukti_rekognisi),
-                                    default        => 'https://cdn-icons-png.flaticon.com/512/337/337940.png',
+                                    'pdf'              => asset('assets/images/icons/icon-pdf.svg'),
+                                    'png'              => asset('assets/images/icons/icon-png.svg'),
+                                    'jpg','jpeg'       => asset('assets/images/icons/icon-jpg.svg'),
+                                    'doc','docx'       => asset('assets/images/icons/icon-docx.svg'),
+                                    'xls','xlsx'       => asset('assets/images/icons/icon-xlsx.svg'),
+                                    default            => asset('assets/images/icons/icon-file.svg'),
                                 };
                                 $fileName = basename($rekognisiLainnya->bukti_rekognisi);
                                 $sizeKb   = is_file(storage_path('app/public/' . $rekognisiLainnya->bukti_rekognisi))
@@ -367,6 +379,13 @@
 
                             <div class="flex justify-end">
                                 <div class="flex items-center gap-4 mt-4 mb-4">
+                                    <a href="{{ route('rekognisi-lainnya.index') }}"
+                                        class="bg-gray-500 border-2 border-gray-600 hover:bg-white text-white hover:text-gray-700 font-medium py-2 px-4 rounded-lg transition duration-300 inline-flex items-center gap-1.5">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                                        </svg>
+                                        Kembali
+                                    </a>
                                     <button type="button"
                                             onclick="kirimUpdateRekognisiLainnya('{{ $rekognisiLainnya->id }}', 'Draft')"
                                             class="cursor-not-allowed opacity-50 bg-[#5F9AB8] border-2 border-[#457B9D] hover:bg-white text-white hover:text-[#457B9D] font-medium py-2 px-4 rounded-lg transition duration-300"

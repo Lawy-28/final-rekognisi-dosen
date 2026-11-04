@@ -8,7 +8,18 @@
     <main :class="sidebarOpen ? 'sm:ml-64' : 'sm:ml-16'"
         class="transition-all duration-300 p-8 bg-gray-100 min-h-screen">
 
-        <x-navbar title="Dashboard" description="Pantau dan kelola data dosen secara efisien" />
+        <x-navbar title="Detail Dosen" description="Pantau dan kelola data dosen secara efisien" />
+
+        {{-- Tombol Kembali ke Halaman Sebelumnya --}}
+        <div class="mb-4">
+            <a href="{{ route('kelola.dosen') }}"
+                class="inline-flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-[#006A71] bg-white px-4 py-2 rounded-lg border border-gray-300 shadow-sm hover:bg-gray-50 transition duration-200">
+                <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+                <span>Kembali ke Kelola Dosen</span>
+            </a>
+        </div>
 
         <div class="bg-white w-full p-6 shadow-lg rounded">
             <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-4">
@@ -173,15 +184,32 @@
             </div>
 
             @if (Auth::user()->role == 'admin')
-                <div class="mt-8 flex justify-end mb-4">
+                <div class="mt-8 flex justify-end mb-4 gap-4">
+                    <a href="{{ route('kelola.dosen') }}"
+                        class="flex items-center gap-2 bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-white hover:text-gray-700 border-2 border-gray-600 transition duration-300 w-full md:w-auto">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                        </svg>
+                        Kembali
+                    </a>
                     <button id="update" type="button" onclick="updateDosen()" disabled
                         class="flex items-center gap-2 cursor-not-allowed opacity-50 bg-[#5F9AB8] text-white px-4 py-2 rounded-lg hover:bg-white hover:text-[#457B9D] border-2 border-[#457B9D] transition duration-300 w-full md:w-auto">
                         Simpan Perubahan
                     </button>
                     <button id="cancel" type="button" disabled onclick="window.location.reload()"
-                        class="flex items-center gap-2 cursor-not-allowed opacity-50 bg-[#EF4444] text-white px-4 py-2 rounded-lg hover:bg-white hover:text-[#DC2626] border-2 border-[#DC2626] transition duration-300 w-full md:w-auto ml-4">
+                        class="flex items-center gap-2 cursor-not-allowed opacity-50 bg-[#EF4444] text-white px-4 py-2 rounded-lg hover:bg-white hover:text-[#DC2626] border-2 border-[#DC2626] transition duration-300 w-full md:w-auto">
                         Batal Perubahan
                     </button>
+                </div>
+            @else
+                <div class="mt-8 flex justify-end mb-4">
+                    <a href="{{ route('kelola.dosen') }}"
+                        class="flex items-center gap-2 bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-white hover:text-gray-700 border-2 border-gray-600 transition duration-300 w-full md:w-auto">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                        </svg>
+                        Kembali
+                    </a>
                 </div>
             @endif
 

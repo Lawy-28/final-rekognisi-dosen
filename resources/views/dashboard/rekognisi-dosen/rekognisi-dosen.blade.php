@@ -59,12 +59,26 @@
     });
 
     function searchDataRekognisiDosen(query) {
+        let activeStatus = $('.tab-status.font-semibold').data('status') || 'Semua';
+        let selectedTahun = $('#searchTahunRekognisi').val() || '';
+        let keyword = $('#search').val() || '';
+
+        if (['Draft', 'Diajukan', 'Disetujui', 'Ditolak', 'Semua'].includes(query)) {
+            activeStatus = query;
+        } else if (/^\d{4}$/.test(query)) {
+            selectedTahun = query;
+        } else if (query !== undefined && query !== null) {
+            keyword = query;
+        }
+
         $.ajax({
             url: "{{ route('search.rekognisi') }}",
             type: "GET",
             data: {
                 _token: "{{ csrf_token() }}",
-                keyword: query,
+                keyword: keyword,
+                status: activeStatus !== 'Semua' ? activeStatus : '',
+                tahun: selectedTahun,
             },
             success: function(data) {
                 let tbody = $("#tabelRekognisiDosen");
@@ -82,6 +96,8 @@
                         }
                         let jenisRekognisi = data[i].kategori || data[i].bentuk_rekognisi || '-';
                         let tahun = data[i].tahun || '-';
+                        let detailUrl = `/detail-rekognisi/${data[i].id}`;
+                        let deleteUrl = `/delete-rekognisi/${data[i].id}`;
                         tbody.append(
                             `<tr class="bg-white border-b">
                                 <td class="px-4 py-3">${i + 1}</td>
@@ -92,7 +108,7 @@
                                 <td class="px-4 py-3">
                                     <div class="flex items-center justify-start gap-3">
                                         <!-- Button View -->
-                                        <a href="/detail-rekognisi/${data[i].id}" class="relative group flex items-center justify-center w-10 h-10">
+                                        <a href="${detailUrl}" class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition"
                                                 fill="currentColor" viewBox="0 0 20 20">
                                                 <path
@@ -128,6 +144,43 @@
             },
             error: function() {
                 alert('Terjadi kesalahan saat memuat data.');
+            }
+        });
+    }
+
+    function deleteDataRekognisiHub(url) {
+        Swal.fire({
+            title: 'Konfirmasi Hapus',
+            text: 'Apakah Anda yakin ingin menghapus data ini?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#DC2626',
+            cancelButtonColor: '#6B7280',
+            confirmButtonText: 'Ya, Hapus!',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.ajax({
+                    type: "GET",
+                    url: url,
+                    data: { _token: "{{ csrf_token() }}" },
+                    success: function(response) {
+                        Swal.fire({
+                            title: "Berhasil",
+                            text: "Data rekognisi berhasil dihapus!",
+                            icon: "success",
+                            confirmButtonText: "Oke",
+                        }).then(() => { window.location.reload(); });
+                    },
+                    error: function(xhr) {
+                        Swal.fire({
+                            title: "Gagal",
+                            text: xhr.responseText || "Gagal menghapus data",
+                            icon: "error",
+                            confirmButtonText: "Oke",
+                        });
+                    }
+                });
             }
         });
     }

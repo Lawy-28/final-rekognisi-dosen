@@ -352,6 +352,17 @@
         <x-navbar title="Detail Penelitian"
             description="Pantau dan kelola penelitian dari {{ $penelitian->nama_dosen }}" />
 
+        {{-- Tombol Kembali ke Halaman Sebelumnya --}}
+        <div class="mb-4">
+            <a href="{{ route('penelitian.dosen') }}"
+                class="inline-flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-[#006A71] bg-white px-4 py-2 rounded-lg border border-gray-300 shadow-sm hover:bg-gray-50 transition duration-200">
+                <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+                <span>Kembali ke Daftar Penelitian</span>
+            </a>
+        </div>
+
         <div class="flex flex-col lg:flex-row gap-4 w-full h-[700px]">
             <!-- Layout 70% -->
             <div class="bg-white w-full lg:w-[70%] p-6 shadow rounded overflow-y-auto h-full">
@@ -506,22 +517,28 @@
                                 <!-- Card 1 -->
                                 @foreach ($filePenelitian as $file)
                                     @php
-                                        $tipe = '';
-                                        if ($file->tipe == 'pdf') {
-                                            $icon = 'https://cdn-icons-png.flaticon.com/512/337/337946.png';
+                                        $ext = strtolower(pathinfo($file->nama_file, PATHINFO_EXTENSION));
+                                        if ($ext === 'pdf' || $file->tipe === 'pdf') {
+                                            $icon = asset('assets/images/icons/icon-pdf.svg');
                                             $tipe = 'PDF';
-                                        } elseif ($file->tipe == 'docx') {
-                                            $icon = 'https://cdn-icons-png.flaticon.com/512/337/337932.png';
-                                            $tipe = 'DOCX';
-                                        } elseif ($file->tipe == 'xlsx') {
-                                            $icon = 'https://cdn-icons-png.flaticon.com/512/337/337947.png';
-                                            $tipe = 'XLSX';
-                                        } elseif ($file->tipe == 'gambar') {
-                                            $icon = asset('storage/file_penelitian/' . $file->nama_file); // tampilkan gambar asli
+                                        } elseif ($ext === 'png') {
+                                            $icon = asset('assets/images/icons/icon-png.svg');
+                                            $tipe = 'PNG';
+                                        } elseif ($ext === 'jpg' || $ext === 'jpeg') {
+                                            $icon = asset('assets/images/icons/icon-jpg.svg');
+                                            $tipe = 'JPG';
+                                        } elseif ($file->tipe === 'gambar') {
+                                            $icon = asset('assets/images/icons/icon-jpg.svg');
                                             $tipe = 'Gambar';
+                                        } elseif ($ext === 'docx' || $file->tipe === 'docx') {
+                                            $icon = asset('assets/images/icons/icon-docx.svg');
+                                            $tipe = 'DOCX';
+                                        } elseif ($ext === 'xlsx' || $file->tipe === 'xlsx') {
+                                            $icon = asset('assets/images/icons/icon-xlsx.svg');
+                                            $tipe = 'XLSX';
                                         } else {
-                                            $icon = 'https://cdn-icons-png.flaticon.com/512/337/337940.png';
-                                            $tipe = 'File';
+                                            $icon = asset('assets/images/icons/icon-file.svg');
+                                            $tipe = strtoupper($ext ?: 'File');
                                         }
 
                                         $fileBytes = floatval($file->size ?? 0);
@@ -600,6 +617,13 @@
                             @endif
                             <div class="flex justify-end">
                                 <div class="flex items-center justify-between gap-4 mt-4 mb-4">
+                                    <a href="{{ route('penelitian.dosen') }}"
+                                        class="bg-gray-500 border-2 border-gray-600 hover:bg-white text-white hover:text-gray-700 font-medium py-2 px-4 rounded-lg transition duration-300 inline-flex items-center gap-1.5">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                                        </svg>
+                                        Kembali
+                                    </a>
                                     <button type="button" onclick="ubahPenelitian('{{ $penelitian->id }}')"
                                         class="cursor-not-allowed opacity-50 bg-[#5F9AB8] border-2 border-[#457B9D] hover:bg-white text-white hover:text-[#457B9D] font-medium py-2 px-4 rounded-lg transition duration-300">
                                         Ubah Penelitian
@@ -1051,6 +1075,47 @@
                                 }
                                 $('#helpFilePenelitian').text('').removeClass('is-danger');
 
+                                                                    function beriAnimasiProgressFile(targetItem) {
+                                        const pWrap = document.createElement('div');
+                                        pWrap.className = 'mt-3 pt-2 border-t border-gray-100';
+                                        pWrap.innerHTML = `
+                                            <div class="flex items-center justify-between text-xs mb-1">
+                                                <span class="prog-label flex items-center gap-1 font-medium text-gray-500" style="font-size: 11px;">
+                                                    <svg class="animate-spin" style="width: 13px; height: 13px; color: #10B981; display: inline-block;" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                                                    </svg>
+                                                    Mengunggah file...
+                                                </span>
+                                                <span class="prog-val font-bold" style="color: #10B981; font-size: 11px;">0%</span>
+                                            </div>
+                                            <div class="w-full bg-gray-200 rounded-full overflow-hidden" style="height: 8px; background-color: #E5E7EB; border-radius: 9999px;">
+                                                <div class="prog-fill" style="width: 0%; height: 100%; border-radius: 9999px; background: linear-gradient(90deg, #34D399, #10B981, #059669); transition: width 0.1s ease-out;"></div>
+                                            </div>
+                                        `;
+                                        targetItem.appendChild(pWrap);
+                                        const pFill = pWrap.querySelector('.prog-fill');
+                                        const pVal = pWrap.querySelector('.prog-val');
+                                        const pLbl = pWrap.querySelector('.prog-label');
+
+                                        let p = 0;
+                                        const timer = setInterval(() => {
+                                            p += Math.floor(Math.random() * 7) + 4;
+                                            if (p >= 100) {
+                                                p = 100;
+                                                clearInterval(timer);
+                                                pFill.style.width = '100%';
+                                                pVal.textContent = '100%';
+                                                setTimeout(() => {
+                                                    pLbl.innerHTML = '<span class="font-semibold flex items-center gap-1" style="color: #059669;"><svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>File berhasil diunggah</span>';
+                                                    pVal.textContent = '';
+                                                }, 250);
+                                            } else {
+                                                pFill.style.width = p + '%';
+                                                pVal.textContent = p + '%';
+                                            }
+                                        }, 35);
+                                    }
                                 for (const file of files) {
                                     const fileItem = document.createElement('div');
                                     fileItem.className = 'p-4 border rounded bg-white shadow-sm relative';
@@ -1075,6 +1140,7 @@
                                       <p class="text-sm text-gray-600">Size: ${(file.size / 1024).toFixed(2)} KB</p>
                                     `;
                                             fileItem.appendChild(closeBtn);
+                                            beriAnimasiProgressFile(fileItem);
                                             preview.appendChild(fileItem);
                                         };
                                         reader.readAsDataURL(file);
@@ -1092,6 +1158,7 @@
                                     </div>
                                   `;
                                         fileItem.appendChild(closeBtn);
+                                        beriAnimasiProgressFile(fileItem);
                                         preview.appendChild(fileItem);
                                     }
                                 }

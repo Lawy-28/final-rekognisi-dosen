@@ -205,13 +205,19 @@ class HkiController extends Controller
         } else {
             $dosenId = $user->dosen?->id;
             $results = $dosenId ? Hki::where(function ($query) use ($keyword) {
-                $query->where('hak_cipta', 'LIKE', '%' . $keyword . '%')
+                $query->where('nama_dosen', 'LIKE', '%' . $keyword . '%')
+                    ->orWhere('hak_cipta', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('judul', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('jenis', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('tahun', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('status', 'LIKE', '%' . $keyword . '%');
             })
-                ->where('dosen_id', $dosenId)
+                ->where(function ($q) use ($dosenId) {
+                    $q->where('dosen_id', $dosenId)
+                      ->orWhereIn('id', function ($sub) use ($dosenId) {
+                          $sub->select('hki_id')->from('kolaborator_hki')->where('dosen_id', $dosenId);
+                      });
+                })
                 ->get() : collect();
         }
 

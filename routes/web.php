@@ -115,6 +115,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('add-rekognisi', 'addDataRekognisi')->name(name: 'add.rekognisi');
         Route::post('update-rekognisi', 'updateDataRekognisi')->name('update.rekognisi');
         Route::get('search-rekognisi', 'searchDataRekognisi')->name('search.rekognisi');
+        Route::get('search-rekognisi-hub', 'searchDataRekognisiHub')->name('search.rekognisi.hub');
         Route::get('download-rekognisi', 'downloadDataRekognisi')->name('download.rekognisi');
         Route::get('delete-rekognisi/{rekognisi_id}', 'deleteDataRekognisi')->name('delete.rekognisi');
 

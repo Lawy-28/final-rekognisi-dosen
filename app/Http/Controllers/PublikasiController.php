@@ -218,14 +218,20 @@ class PublikasiController extends Controller
         } else {
             $dosenId = $user->dosen?->id;
             $results = $dosenId ? Publikasi::where(function ($query) use ($keyword) {
-                $query->where('kontributor', 'LIKE', '%' . $keyword . '%')
+                $query->where('nama_dosen', 'LIKE', '%' . $keyword . '%')
+                    ->orWhere('kontributor', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('judul', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('jenis', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('penerbit', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('tahun', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('status', 'LIKE', '%' . $keyword . '%');
             })
-                ->where('dosen_id', $dosenId)
+                ->where(function ($q) use ($dosenId) {
+                    $q->where('dosen_id', $dosenId)
+                      ->orWhereIn('id', function ($sub) use ($dosenId) {
+                          $sub->select('publikasi_id')->from('kolaborator_publikasi')->where('dosen_id', $dosenId);
+                      });
+                })
                 ->get() : collect();
         }
 
