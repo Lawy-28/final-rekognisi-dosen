@@ -193,11 +193,15 @@
                 });
             },
             error: function(xhr, status, error) {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error',
-                    text: 'Terjadi kesalahan saat menambahkan data!',
-                });
+                if (window.tampilkanGagalUnggah) {
+                    window.tampilkanGagalUnggah(xhr);
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'Terjadi kesalahan saat menambahkan data!',
+                    });
+                }
             }
         });
     }

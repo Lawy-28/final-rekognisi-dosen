@@ -239,7 +239,7 @@ class RekognisiController extends Controller
         $rekognisi->tahun = $request->tahun;
         $rekognisi->penyelenggara = $request->penyelenggara;
         $rekognisi->tingkat = $request->tingkat;
-        $rekognisi->status = 'Disetujui';
+        $rekognisi->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
         $rekognisi->save();
         $this->simpanBukti($request, \App\Models\FileRekognisi::class, 'rekognisi_id', $rekognisi->id, 'file-rekognisi');
 
@@ -307,8 +307,8 @@ class RekognisiController extends Controller
     {
         $request->validate([
             'namaFile' => 'required|string|max:255',
-            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:2048',
-        ]);
+            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+        ], $this->pesanValidasiBukti());
 
         $file = $request->file('file');
         $fileSize = $file->getSize();

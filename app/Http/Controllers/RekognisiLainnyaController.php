@@ -82,7 +82,7 @@ class RekognisiLainnyaController extends Controller
                 'tingkat_rekognisi'       => 'nullable|string|max:255',
                 'penyelenggara_rekognisi' => 'nullable|string|max:255',
                 'bukti_rekognisi'         => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
-            ]);
+            ], $this->pesanValidasiBukti());
             $dosenId   = $request->dosen_id;
             $namaDosen = $request->nama_dosen;
 
@@ -93,7 +93,7 @@ class RekognisiLainnyaController extends Controller
                 'tingkat_rekognisi'       => 'nullable|string|max:255',
                 'penyelenggara_rekognisi' => 'nullable|string|max:255',
                 'bukti_rekognisi'         => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
-            ]);
+            ], $this->pesanValidasiBukti());
             $dosen = $user->dosen;
             if (!$dosen) {
                 return response()->json(['error' => 'Profil dosen belum lengkap.'], 400);
@@ -135,7 +135,7 @@ class RekognisiLainnyaController extends Controller
             'penyelenggara_rekognisi' => 'nullable|string|max:255',
             'status'                  => 'required|string',
             'bukti_rekognisi'         => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
-        ]);
+        ], $this->pesanValidasiBukti());
 
         $data   = RekognisiLainnya::findOrFail($id);
         $fields = [
@@ -343,6 +343,19 @@ class RekognisiLainnyaController extends Controller
     public function exportExcel()
     {
         return Excel::download(new RekognisiLainnyaExport, 'data-rekognisi-lainnya.xlsx');
+    }
+
+    /**
+     * Pesan kesalahan validasi berkas bukti (bahasa Indonesia, spesifik per penyebab).
+     */
+    private function pesanValidasiBukti(): array
+    {
+        return [
+            'bukti_rekognisi.file'     => 'Bukti rekognisi harus berupa berkas yang valid.',
+            'bukti_rekognisi.max'      => 'Ukuran berkas bukti terlalu besar. Maksimal ukuran berkas adalah 5 MB.',
+            'bukti_rekognisi.mimes'    => 'Format berkas bukti tidak didukung. Gunakan format PDF, JPG, JPEG, atau PNG.',
+            'bukti_rekognisi.uploaded' => 'Berkas bukti gagal diunggah. Ukuran berkas melebihi batas yang diizinkan server atau unggahan terputus. Silakan coba lagi dengan berkas yang lebih kecil.',
+        ];
     }
 
     /**

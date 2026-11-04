@@ -257,6 +257,14 @@
             $("#helpFilePenelitian")
                 .text("")
                 .removeClass("is-danger");
+
+            if (window.validasiBerkasBukti) {
+                const galat = window.validasiBerkasBukti(file, ['pdf', 'docx', 'ppt', 'xlsx', 'xls', 'jpg', 'jpeg', 'png']);
+                if (galat) {
+                    Swal.fire({ icon: 'error', title: galat.title, text: galat.text, confirmButtonText: 'Oke' });
+                    return;
+                }
+            }
         }
 
         let formSumberDaya = new FormData();
@@ -282,12 +290,16 @@
                 });
             },
             error: function(xhr) {
-                Swal.fire({
-                    title: "Gagal",
-                    text: "Terjadi kesalahan saat mengunggah file.",
-                    icon: "error",
-                    confirmButtonText: "Coba Lagi",
-                });
+                if (window.tampilkanGagalUnggah) {
+                    window.tampilkanGagalUnggah(xhr, function () { uploadFilePenelitian(penelitian_id); });
+                } else {
+                    Swal.fire({
+                        title: "Gagal",
+                        text: "Terjadi kesalahan saat mengunggah file.",
+                        icon: "error",
+                        confirmButtonText: "Coba Lagi",
+                    });
+                }
             }
         });
     }
@@ -1023,6 +1035,15 @@
                             function handleFiles(files) {
                                 preview.innerHTML = '';
                                 if (!files || files.length === 0) return;
+
+                                if (window.validasiBerkasBukti) {
+                                    const galat = window.validasiBerkasBukti(files[0], ['pdf', 'docx', 'ppt', 'xlsx', 'xls', 'jpg', 'jpeg', 'png']);
+                                    if (galat) {
+                                        fileInputEl.value = '';
+                                        Swal.fire({ icon: 'error', title: galat.title, text: galat.text, confirmButtonText: 'Oke' });
+                                        return;
+                                    }
+                                }
 
                                 const namaFileInput = document.getElementById('namaFile');
                                 if (namaFileInput && (!namaFileInput.value || namaFileInput.value.trim() === '')) {

@@ -1,4 +1,5 @@
 <x-header></x-header>
+@include('components.upload-helper')
 
 <script>
     /* ── Edit mode ── */
@@ -133,6 +134,12 @@
             return;
         }
 
+        const galatBerkas = validasiBerkasBukti(fileInput.files[0]);
+        if (galatBerkas) {
+            Swal.fire({ icon: 'error', title: galatBerkas.title, text: galatBerkas.text, confirmButtonText: 'Oke' });
+            return;
+        }
+
         let fd = new FormData();
         fd.append('_token',                   '{{ csrf_token() }}');
         fd.append('judul_rekognisi',           $('#judul_rekognisi').val());
@@ -152,8 +159,8 @@
                 Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Bukti rekognisi berhasil diperbarui!' })
                     .then(() => window.location.reload());
             },
-            error: function () {
-                Swal.fire({ icon: 'error', title: 'Gagal', text: 'Terjadi kesalahan saat mengunggah file.' });
+            error: function (xhr) {
+                tampilkanGagalUnggah(xhr, function () { uploadBuktiRekognisiLainnya(id); });
             }
         });
     }
@@ -584,10 +591,10 @@
                     </button>
                 </div>
                 <div class="p-4 md:p-5 space-y-4">
-                    <p class="text-sm text-gray-500">Pilih file bukti (PDF, DOC, DOCX, JPG, PNG — maks. 5 MB). File lama akan digantikan.</p>
+                    <p class="text-sm text-gray-500">Pilih file bukti (PDF, JPG, JPEG, PNG — maks. 5 MB). File lama akan digantikan.</p>
                     <input type="file" id="fileBuktiTambahan"
                            class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg block w-full p-2.5"
-                           accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"/>
+                           accept=".pdf,.jpg,.jpeg,.png" onchange="cekBerkasPilihan(this)"/>
                 </div>
                 <div class="flex items-center p-4 md:p-5 border-t border-gray-200 rounded-b gap-4">
                     <button type="button" onclick="uploadBuktiRekognisiLainnya('{{ $rekognisiLainnya->id }}')"

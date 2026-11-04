@@ -183,7 +183,7 @@ class PengabdianController extends Controller
         $pengabdian->tahun = $request->tahun;
         $pengabdian->besaran_dana = $request->dana;
         $pengabdian->sumber_dana = $request->sumber;
-        $pengabdian->status = 'Disetujui';
+        $pengabdian->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
         $pengabdian->save();
         $this->simpanBukti($request, \App\Models\FilePengabdian::class, 'pengabdian_id', $pengabdian->id, 'file-pengabdian');
 
@@ -250,8 +250,8 @@ class PengabdianController extends Controller
     {
         $request->validate([
             'namaFile' => 'required|string|max:255',
-            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:2048',
-        ]);
+            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+        ], $this->pesanValidasiBukti());
 
         $file = $request->file('file');
         $fileSize = $file->getSize();

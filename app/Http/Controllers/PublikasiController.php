@@ -190,7 +190,7 @@ class PublikasiController extends Controller
         $publikasi->tahun = $request->tahun;
         $publikasi->jenis = $request->jenis;
         $publikasi->penerbit = $request->penerbit;
-        $publikasi->status = 'Disetujui';
+        $publikasi->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
         $publikasi->save();
         $this->simpanBukti($request, \App\Models\FilePublikasi::class, 'publikasi_id', $publikasi->id, 'file-publikasi');
 
@@ -258,8 +258,8 @@ class PublikasiController extends Controller
     {
         $request->validate([
             'namaFile' => 'required|string|max:255',
-            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:2048',
-        ]);
+            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+        ], $this->pesanValidasiBukti());
 
         $file = $request->file('file');
         $fileSize = $file->getSize();

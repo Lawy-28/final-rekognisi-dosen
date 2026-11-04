@@ -1,4 +1,5 @@
 <x-header></x-header>
+@include('components.upload-helper')
 
 <script>
     $(document).ready(function () {
@@ -128,6 +129,11 @@
         formData.append('_token', '{{ csrf_token() }}');
 
         if (fileInput && fileInput.files.length > 0) {
+            const galatBerkas = validasiBerkasBukti(fileInput.files[0]);
+            if (galatBerkas) {
+                Swal.fire({ icon: 'error', title: galatBerkas.title, text: galatBerkas.text, confirmButtonText: 'Oke' });
+                return;
+            }
             formData.append('bukti_rekognisi', fileInput.files[0]);
         }
 
@@ -142,8 +148,7 @@
                     .then(() => { window.location.reload(); });
             },
             error: function (xhr) {
-                let msg = xhr.responseJSON?.message || xhr.responseText || 'Terjadi kesalahan.';
-                Swal.fire({ title: 'Gagal', text: msg, icon: 'error', confirmButtonText: 'Oke' });
+                tampilkanGagalUnggah(xhr, tambahRekognisiLainnya);
             }
         });
     }
@@ -193,8 +198,20 @@
         if (!input || !zone || !text) return;
         const allowed = ['pdf', 'jpg', 'jpeg', 'png'];
 
+        function resetDropzone() {
+            input.value = '';
+            if (icon) icon.style.display = '';
+            text.textContent = 'Drag File Kesini/Tap Disini';
+        }
+
         function showName() {
             if (input.files.length > 0) {
+                const galat = validasiBerkasBukti(input.files[0]);
+                if (galat) {
+                    resetDropzone();
+                    Swal.fire({ icon: 'error', title: galat.title, text: galat.text, confirmButtonText: 'Oke' });
+                    return;
+                }
                 if (icon) icon.style.display = 'none';
                 text.innerHTML = '<span class="text-[#48A6A7] font-semibold">File terpilih:</span> ';
                 text.appendChild(document.createTextNode(input.files[0].name));
@@ -213,8 +230,9 @@
         zone.addEventListener('drop', e => {
             const file = e.dataTransfer.files[0];
             if (!file) return;
-            if (!allowed.includes(file.name.split('.').pop().toLowerCase())) {
-                alert('Format file harus PDF, JPG, atau PNG.');
+            const galatDrop = validasiBerkasBukti(file);
+            if (galatDrop) {
+                Swal.fire({ icon: 'error', title: galatDrop.title, text: galatDrop.text, confirmButtonText: 'Oke' });
                 return;
             }
             const dt = new DataTransfer();

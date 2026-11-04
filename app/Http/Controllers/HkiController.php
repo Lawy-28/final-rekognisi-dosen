@@ -178,7 +178,7 @@ class HkiController extends Controller
         $hki->judul = $request->judul;
         $hki->tahun = $request->tahun;
         $hki->jenis = $request->jenis;
-        $hki->status = 'Disetujui';
+        $hki->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
         $hki->save();
         $this->simpanBukti($request, \App\Models\FileHki::class, 'hki_id', $hki->id, 'file-hki');
 
@@ -246,8 +246,8 @@ class HkiController extends Controller
     {
         $request->validate([
             'namaFile' => 'required|string|max:255',
-            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:2048',
-        ]);
+            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+        ], $this->pesanValidasiBukti());
 
         $file = $request->file('file');
         $fileSize = $file->getSize();

@@ -186,7 +186,7 @@ class PenelitianController extends Controller
         $penelitian->tahun = $request->tahun;
         $penelitian->besaran_dana = $request->dana;
         $penelitian->sumber_dana = $request->sumber;
-        $penelitian->status = 'Disetujui';
+        $penelitian->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
         $penelitian->save();
         $this->simpanBukti($request, \App\Models\FilePenelitian::class, 'penelitian_id', $penelitian->id, 'file-penelitian');
 
@@ -254,8 +254,8 @@ class PenelitianController extends Controller
     {
         $request->validate([
             'namaFile' => 'required|string|max:255',
-            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:2048',
-        ]);
+            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+        ], $this->pesanValidasiBukti());
 
         $file = $request->file('file');
         $fileSize = $file->getSize();

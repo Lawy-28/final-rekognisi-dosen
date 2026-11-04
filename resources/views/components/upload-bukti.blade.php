@@ -32,16 +32,39 @@
         const icon  = document.getElementById('upload-icon');
         const text  = document.getElementById('dropzone-text');
         if (!input || !zone || !text) return;
-        const allowed = ['pdf', 'jpg', 'jpeg', 'png'];
 
-        function showName() {
-            if (input.files.length > 0) {
-                if (icon) icon.style.display = 'none';
-                text.innerHTML = '<span class="text-[#48A6A7] font-semibold">File terpilih:</span> ';
-                text.appendChild(document.createTextNode(input.files[0].name));
-            }
+        function resetTampilan() {
+            input.value = '';
+            if (icon) icon.style.display = '';
+            text.innerHTML = 'Drag File Kesini/Tap Disini';
         }
-        input.addEventListener('change', showName);
+
+        function validasiDanTampilkan(file) {
+            if (!file) return false;
+            if (window.validasiBerkasBukti) {
+                const galat = window.validasiBerkasBukti(file);
+                if (galat) {
+                    resetTampilan();
+                    Swal.fire({
+                        icon: 'error',
+                        title: galat.title,
+                        text: galat.text,
+                        confirmButtonText: 'Oke'
+                    });
+                    return false;
+                }
+            }
+            if (icon) icon.style.display = 'none';
+            text.innerHTML = '<span class="text-[#48A6A7] font-semibold">File terpilih:</span> ';
+            text.appendChild(document.createTextNode(file.name));
+            return true;
+        }
+
+        input.addEventListener('change', function () {
+            if (input.files && input.files[0]) {
+                validasiDanTampilkan(input.files[0]);
+            }
+        });
 
         ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => {
             e.preventDefault();
@@ -52,16 +75,13 @@
             zone.style.borderColor = '';
         }));
         zone.addEventListener('drop', e => {
-            const file = e.dataTransfer.files[0];
+            e.preventDefault();
+            const file = (e.dataTransfer && e.dataTransfer.files) ? e.dataTransfer.files[0] : null;
             if (!file) return;
-            if (!allowed.includes(file.name.split('.').pop().toLowerCase())) {
-                alert('Format file harus PDF, JPG, atau PNG.');
-                return;
-            }
+            if (!validasiDanTampilkan(file)) return;
             const dt = new DataTransfer();
             dt.items.add(file);
             input.files = dt.files;
-            showName();
         });
     });
 </script>
