@@ -22,6 +22,8 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class PublikasiController extends Controller
 {
+    use \App\Http\Controllers\Concerns\MenyimpanBukti;
+
     public function viewPagePublikasi()
     {
         if (Auth::user()->role === 'admin') {
@@ -141,6 +143,7 @@ class PublikasiController extends Controller
 
     public function addDataPublikasi(Request $request)
     {
+        $this->validasiBukti($request);
         $user = Auth::user();
 
         if ($user->role === 'admin') {
@@ -189,6 +192,7 @@ class PublikasiController extends Controller
         $publikasi->penerbit = $request->penerbit;
         $publikasi->status = 'Disetujui';
         $publikasi->save();
+        $this->simpanBukti($request, \App\Models\FilePublikasi::class, 'publikasi_id', $publikasi->id, 'file-publikasi');
 
         return response()->json(['message' => 'Data Publikasi berhasil ditambahkan!'], 200);
     }
@@ -259,12 +263,25 @@ class PublikasiController extends Controller
 
         $file = $request->file('file');
         $fileSize = $file->getSize();
-        $fileName = $request->namaFile . '-' . time() . '.' . $file->getClientOriginalExtension();
-        $filePath = 'storage/file/file-publikasi/' . $fileName;
-        if (Storage::exists($filePath)) {
-            Storage::delete($filePath);
+        $ext = $file->getClientOriginalExtension();
+
+        $inputName = trim($request->input('namaFile', ''));
+        if (empty($inputName)) {
+            $fileName = $file->getClientOriginalName();
+        } else {
+            $inputName = preg_replace('/\.' . preg_quote($ext, '/') . '$/i', '', $inputName);
+            $inputName = preg_replace('/[^\w\-. ()]/u', '_', $inputName);
+            $fileName = $inputName . '.' . $ext;
         }
-        $file->move(public_path('storage/file/file-publikasi'), $fileName);
+
+        $subfolder = uniqid();
+        $targetDir = 'storage/file/file-publikasi/' . $subfolder;
+        $fullTargetDir = public_path($targetDir);
+        if (!file_exists($fullTargetDir)) {
+            mkdir($fullTargetDir, 0777, true);
+        }
+        $file->move($fullTargetDir, $fileName);
+        $filePath = $targetDir . '/' . $fileName;
         $tipe = 'none';
         if ($file->getClientMimeType() == 'application/pdf') {
             $tipe = 'pdf';

@@ -22,6 +22,8 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class HkiController extends Controller
 {
+    use \App\Http\Controllers\Concerns\MenyimpanBukti;
+
     public function viewPageHki()
     {
         if (Auth::user()->role === 'admin') {
@@ -134,6 +136,7 @@ class HkiController extends Controller
 
     public function addDataHki(Request $request)
     {
+        $this->validasiBukti($request);
         $user = Auth::user();
 
         if ($user->role === 'admin') {
@@ -177,6 +180,7 @@ class HkiController extends Controller
         $hki->jenis = $request->jenis;
         $hki->status = 'Disetujui';
         $hki->save();
+        $this->simpanBukti($request, \App\Models\FileHki::class, 'hki_id', $hki->id, 'file-hki');
 
         return response()->json(['message' => 'Data Hki berhasil ditambahkan!'], 200);
     }
@@ -247,12 +251,25 @@ class HkiController extends Controller
 
         $file = $request->file('file');
         $fileSize = $file->getSize();
-        $fileName = $request->namaFile . '-' . time() . '.' . $file->getClientOriginalExtension();
-        $filePath = 'storage/file/file-hki/' . $fileName;
-        if (Storage::exists($filePath)) {
-            Storage::delete($filePath);
+        $ext = $file->getClientOriginalExtension();
+
+        $inputName = trim($request->input('namaFile', ''));
+        if (empty($inputName)) {
+            $fileName = $file->getClientOriginalName();
+        } else {
+            $inputName = preg_replace('/\.' . preg_quote($ext, '/') . '$/i', '', $inputName);
+            $inputName = preg_replace('/[^\w\-. ()]/u', '_', $inputName);
+            $fileName = $inputName . '.' . $ext;
         }
-        $file->move(public_path('storage/file/file-hki'), $fileName);
+
+        $subfolder = uniqid();
+        $targetDir = 'storage/file/file-hki/' . $subfolder;
+        $fullTargetDir = public_path($targetDir);
+        if (!file_exists($fullTargetDir)) {
+            mkdir($fullTargetDir, 0777, true);
+        }
+        $file->move($fullTargetDir, $fileName);
+        $filePath = $targetDir . '/' . $fileName;
         $tipe = 'none';
         if ($file->getClientMimeType() == 'application/pdf') {
             $tipe = 'pdf';

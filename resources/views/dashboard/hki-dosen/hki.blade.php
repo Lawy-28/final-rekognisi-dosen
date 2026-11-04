@@ -168,14 +168,16 @@
         $.ajax({
             url: "{{ route('add.hki') }}",
             type: 'POST',
-            data: {
+            processData: false,
+            contentType: false,
+            data: buatFormDataBukti({
                 dosen_id: dosen_id,
                 nama_dosen: nama_dosen,
                 judul: judul,
                 tahun: tahun,
                 jenis: jenis,
                 _token: '{{ csrf_token() }}'
-            },
+            }),
             success: function(response) {
                 Swal.fire({
                     icon: 'success',
@@ -196,6 +198,10 @@
     }
 
     function deleteDataHki(id) {
+        konfirmasiHapus('Apakah Anda yakin ingin menghapus data ini?').then(function (ok) { if (ok) deleteDataHkiProses(id); });
+    }
+
+    function deleteDataHkiProses(id) {
         $.ajax({
             type: "GET",
             url: `/delete-hki/${id}`,
@@ -226,6 +232,7 @@
     }
 </script>
 
+@include('components.konfirmasi-hapus')
 <body class="bg-gray-100" x-data="{ sidebarOpen: false }">
 
     <x-sidebar></x-sidebar>
@@ -547,6 +554,7 @@
                                 placeholder="Masukkan tahun ciptaan" min="2000" max="2025" required />
                             <p id="helpTahun" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
+                    @include('components.upload-bukti')
                     </form>
                 </div>
                 <!-- Modal footer -->

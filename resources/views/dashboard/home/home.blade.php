@@ -1,4 +1,4 @@
-﻿<x-header></x-header>
+<x-header></x-header>
 
 <script>
     function deleteDataDosen(user_id) {
@@ -43,10 +43,10 @@
         <x-navbar title="Dashboard" description="Pantau dan kelola data dosen secara efisien" />
 
         <!-- Statistik Cards -->
-        <div class="flex flex-row overflow-x-auto gap-4 pb-4 mb-6 mt-4 w-full">
+        <div class="flex flex-row overflow-x-auto gap-4 pb-4 mb-6 mt-4 w-full scroll-smooth">
 
             <!-- Card 1 - Rekognisi Dosen -->
-            <a href="/rekognisi-dosen" class="w-[190px] min-w-[190px] flex-shrink-0 bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
+            <a href="/rekognisi-dosen" class="w-[240px] min-w-[240px] max-w-[240px] h-[175px] min-h-[175px] flex-shrink-0 flex flex-col justify-between bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
                 <span class="absolute top-3 right-4 text-xs text-[#006A71] underline opacity-0 group-hover:opacity-100 transition-opacity duration-300">Lihat selengkapnya</span>
                 <div class="flex items-center space-x-3">
                     <div class="bg-[#006A71] text-white p-2 rounded-full">
@@ -57,14 +57,14 @@
                         </svg>
                     </div>
                 </div>
-                <div class="mt-4">
-                    <h3 class="text-3xl font-bold">{{ $totalRekognisiAktif }}</h3>
+                <div>
+                    <h3 class="text-3xl font-bold leading-none mb-2 text-[#006A71]">{{ $totalRekognisiAktif }}</h3>
                     <p class="text-sm">Rekognisi Dosen Disetujui</p>
                 </div>
             </a>
 
             <!-- Card 2 - Publikasi -->
-            <a href="/publikasi-dosen" class="w-[190px] min-w-[190px] flex-shrink-0 bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
+            <a href="/publikasi-dosen" class="w-[240px] min-w-[240px] max-w-[240px] h-[175px] min-h-[175px] flex-shrink-0 flex flex-col justify-between bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
                 <span class="absolute top-3 right-4 text-xs text-[#006A71] underline opacity-0 group-hover:opacity-100 transition-opacity duration-300">Lihat selengkapnya</span>
                 <div class="flex items-center space-x-3">
                     <div class="bg-[#006A71] text-white p-2 rounded-full">
@@ -74,14 +74,14 @@
                         </svg>
                     </div>
                 </div>
-                <div class="mt-4">
-                    <h3 class="text-3xl font-bold">{{ $totalPublikasiAktif }}</h3>
+                <div>
+                    <h3 class="text-3xl font-bold leading-none mb-2 text-[#006A71]">{{ $totalPublikasiAktif }}</h3>
                     <p class="text-sm">Publikasi Dosen Disetujui</p>
                 </div>
             </a>
 
             <!-- Card 3 - HKI -->
-            <a href="/hki-dosen" class="w-[190px] min-w-[190px] flex-shrink-0 bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
+            <a href="/hki-dosen" style="width: 250px; min-width: 250px;" class="h-[175px] min-h-[175px] flex-shrink-0 flex flex-col justify-between bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
                 <span class="absolute top-3 right-4 text-xs text-[#006A71] underline opacity-0 group-hover:opacity-100 transition-opacity duration-300">Lihat selengkapnya</span>
                 <div class="flex items-center space-x-3">
                     <div class="bg-[#006A71] text-white p-2 rounded-full">
@@ -90,14 +90,14 @@
                         </svg>
                     </div>
                 </div>
-                <div class="mt-4">
-                    <h3 class="text-3xl font-bold">{{ $totalHkiAktif }}</h3>
+                <div>
+                    <h3 class="text-3xl font-bold leading-none mb-2 text-[#006A71]">{{ $totalHkiAktif }}</h3>
                     <p class="text-sm">HKI Dosen Disetujui</p>
                 </div>
             </a>
 
             <!-- Card 4 - Penelitian -->
-            <a href="/penelitian-dosen" class="w-[190px] min-w-[190px] flex-shrink-0 bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
+            <a href="/penelitian-dosen" class="w-[240px] min-w-[240px] max-w-[240px] h-[175px] min-h-[175px] flex-shrink-0 flex flex-col justify-between bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
                 <span class="absolute top-3 right-4 text-xs text-[#006A71] underline opacity-0 group-hover:opacity-100 transition-opacity duration-300">Lihat selengkapnya</span>
                 <div class="flex items-center space-x-3">
                     <div class="bg-[#006A71] text-white p-2 rounded-full">
@@ -106,14 +106,14 @@
                         </svg>
                     </div>
                 </div>
-                <div class="mt-4">
-                    <h3 class="text-3xl font-bold">{{ $totalPenelitianiAktif }}</h3>
+                <div>
+                    <h3 class="text-3xl font-bold leading-none mb-2 text-[#006A71]">{{ $totalPenelitianiAktif }}</h3>
                     <p class="text-sm">Penelitian Dosen Disetujui</p>
                 </div>
             </a>
 
             <!-- Card 5 - Pengabdian -->
-            <a href="/pengabdian-dosen" class="w-[190px] min-w-[190px] flex-shrink-0 bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
+            <a href="/pengabdian-dosen" class="w-[240px] min-w-[240px] max-w-[240px] h-[175px] min-h-[175px] flex-shrink-0 flex flex-col justify-between bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
                 <span class="absolute top-3 right-4 text-xs text-[#006A71] underline opacity-0 group-hover:opacity-100 transition-opacity duration-300">Lihat selengkapnya</span>
                 <div class="flex items-center space-x-3">
                     <div class="bg-[#006A71] text-white p-2 rounded-full">
@@ -122,14 +122,14 @@
                         </svg>
                     </div>
                 </div>
-                <div class="mt-4">
-                    <h3 class="text-3xl font-bold">{{ $totalPengabdianAktif }}</h3>
+                <div>
+                    <h3 class="text-3xl font-bold leading-none mb-2 text-[#006A71]">{{ $totalPengabdianAktif }}</h3>
                     <p class="text-sm">Pengabdian Dosen Disetujui</p>
                 </div>
             </a>
 
             <!-- Card 6 - Rekognisi Lainnya (scroll kanan untuk lihat) -->
-            <a href="/rekognisi-lainnya" class="w-[190px] min-w-[190px] flex-shrink-0 bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
+            <a href="/rekognisi-lainnya" class="w-[240px] min-w-[240px] max-w-[240px] h-[175px] min-h-[175px] flex-shrink-0 flex flex-col justify-between bg-white text-[#006A71] p-5 rounded-2xl shadow-lg hover:shadow-2xl hover:scale-102 transition-all duration-300 transform relative group">
                 <span class="absolute top-3 right-4 text-xs text-[#006A71] underline opacity-0 group-hover:opacity-100 transition-opacity duration-300">Lihat selengkapnya</span>
                 <div class="flex items-center space-x-3">
                     <div class="bg-[#006A71] text-white p-2 rounded-full">
@@ -138,8 +138,8 @@
                         </svg>
                     </div>
                 </div>
-                <div class="mt-4">
-                    <h3 class="text-3xl font-bold">{{ $totalRekognisiLainnyaAktif }}</h3>
+                <div>
+                    <h3 class="text-3xl font-bold leading-none mb-2 text-[#006A71]">{{ $totalRekognisiLainnyaAktif }}</h3>
                     <p class="text-sm">Rekognisi Lainnya Disetujui</p>
                 </div>
             </a>

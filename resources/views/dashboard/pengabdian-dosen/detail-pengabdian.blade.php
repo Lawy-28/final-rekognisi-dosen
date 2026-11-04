@@ -4,7 +4,7 @@
     function ubahPengabdian(id) {
         let jabatan = $("#jabatan").val();
         let tahun = $("#tahun").val();
-        let dana = $("#dana").val();
+        let dana = ambilAngkaDana();
         let sumber = $("#sumber").val();
 
         if (jabatan == "" || tahun == "" || dana == "" || sumber == "") {
@@ -58,7 +58,7 @@
     function ajukanPengabdian(id) {
         let jabatan = $("#jabatan").val();
         let tahun = $("#tahun").val();
-        let dana = $("#dana").val();
+        let dana = ambilAngkaDana();
         let sumber = $("#sumber").val();
 
         if (jabatan == "" || tahun == "" || dana == "" || sumber == "") {
@@ -112,7 +112,7 @@
     function setujuiPengabdian(id) {
         let jabatan = $("#jabatan").val();
         let tahun = $("#tahun").val();
-        let dana = $("#dana").val();
+        let dana = ambilAngkaDana();
         let sumber = $("#sumber").val();
 
         if (jabatan == "" || tahun == "" || dana == "" || sumber == "") {
@@ -166,7 +166,7 @@
     function tolakPengabdian(id) {
         let jabatan = $("#jabatan").val();
         let tahun = $("#tahun").val();
-        let dana = $("#dana").val();
+        let dana = ambilAngkaDana();
         let sumber = $("#sumber").val();
 
         if (jabatan == "" || tahun == "" || dana == "" || sumber == "") {
@@ -285,6 +285,10 @@
     }
 
     function hapusFilePengabdian(file_id) {
+        konfirmasiHapus('Apakah Anda yakin ingin menghapus file bukti ini?').then(function (ok) { if (ok) hapusFilePengabdianProses(file_id); });
+    }
+
+    function hapusFilePengabdianProses(file_id) {
         $.ajax({
             type: "GET",
             url: `/delete-file-pengabdian/${file_id}`,
@@ -315,6 +319,8 @@
     }
 </script>
 
+@include('components.input-dana')
+@include('components.konfirmasi-hapus')
 <body class="bg-gray-100" x-data="{ sidebarOpen: false }">
 
     <x-sidebar></x-sidebar>
@@ -416,9 +422,9 @@
                                 <div>
                                     <label for="dana" class="block mb-2 text-sm font-medium text-gray-900">Besaran
                                         Dana Pengabdian</label>
-                                    <input type="number" name="dana" id="dana"
+                                    <input type="text" inputmode="numeric" autocomplete="off" name="dana" id="dana"
                                         class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                        placeholder="Masukkan dana pengabdian" value="{{ $pengabdian->besaran_dana }}"
+                                        placeholder="Masukkan dana pengabdian" value="{{ number_format($pengabdian->besaran_dana, 0, ',', '.') }}"
                                         required disabled />
                                 </div>
                             </div>
@@ -490,7 +496,14 @@
                                             $tipe = 'File';
                                         }
 
-                                        $sizeKb = number_format($file->ukuran_file / 1024, 2); // ukuran KB
+                                        $fileBytes = floatval($file->size ?? 0);
+                                        if ($fileBytes <= 0 && !empty($file->ukuran_file)) {
+                                            $fileBytes = floatval($file->ukuran_file);
+                                        }
+                                        if ($fileBytes <= 0 && !empty($file->file_path) && file_exists(public_path($file->file_path))) {
+                                            $fileBytes = filesize(public_path($file->file_path));
+                                        }
+                                        $sizeKb = number_format($fileBytes / 1024, 2);
                                     @endphp
 
                                     <div
@@ -501,7 +514,7 @@
                                                 class="w-12 h-12 object-contain">
                                         </div>
                                         <div class="flex flex-col items-start">
-                                            <h3 class="text-sm text-gray-800 mb-4 text-start">{{ $file->nama_file }}
+                                            <h3 class="text-sm text-gray-800 mb-4 text-start">{{ preg_replace('/-\d{9,11}(\.[^.]+)$/', '$1', $file->nama_file) }}
                                             </h3>
                                             <p class="text-sm text-gray-600">Type: {{ $tipe }}</p>
                                             <p class="text-sm text-gray-600 mb-4">Size: {{ $sizeKb }} KB</p>
@@ -718,6 +731,10 @@
                         @endif
                         <script>
                             function deleteKomentar(komentar_id) {
+        konfirmasiHapus('Apakah Anda yakin ingin menghapus komentar ini?').then(function (ok) { if (ok) deleteKomentarProses(komentar_id); });
+    }
+
+    function deleteKomentarProses(komentar_id) {
                                 $.ajax({
                                     url: `/delete-komentar-pengabdian/${komentar_id}`,
                                     type: 'GET',
@@ -825,6 +842,10 @@
                                     }
 
                                     function deleteKolaborasi(kolaborasi_id) {
+        konfirmasiHapus('Apakah Anda yakin ingin menghapus kolaborasi ini?').then(function (ok) { if (ok) deleteKolaborasiProses(kolaborasi_id); });
+    }
+
+    function deleteKolaborasiProses(kolaborasi_id) {
                                         $.ajax({
                                             url: `/delete-kolaborasi-pengabdian/${kolaborasi_id}`,
                                             type: 'GET',
@@ -949,6 +970,13 @@
                         <script>
                             const dropArea = document.getElementById('drop-area');
                             const preview = document.getElementById('preview');
+                            const fileInputEl = document.getElementById('filePengabdian');
+
+                            dropArea.addEventListener('click', (e) => {
+                                if (e.target.tagName !== 'BUTTON' && !e.target.closest('button') && !e.target.closest('#preview')) {
+                                    fileInputEl.click();
+                                }
+                            });
 
                             dropArea.addEventListener('dragover', (e) => {
                                 e.preventDefault();
@@ -963,18 +991,44 @@
                                 e.preventDefault();
                                 dropArea.classList.remove('bg-gray-200');
                                 const files = e.dataTransfer.files;
-                                handleFiles(files);
+                                if (files && files.length > 0) {
+                                    try {
+                                        fileInputEl.files = files;
+                                    } catch (err) {
+                                        const dt = new DataTransfer();
+                                        for (let i = 0; i < files.length; i++) {
+                                            dt.items.add(files[i]);
+                                        }
+                                        fileInputEl.files = dt.files;
+                                    }
+                                    $('#helpFilePengabdian').text('').removeClass('is-danger');
+                                    handleFiles(files);
+                                }
                             });
 
                             function handleFiles(files) {
+                                preview.innerHTML = '';
+                                if (!files || files.length === 0) return;
+
+                                const namaFileInput = document.getElementById('namaFile');
+                                if (namaFileInput && (!namaFileInput.value || namaFileInput.value.trim() === '')) {
+                                    namaFileInput.value = files[0].name.replace(/\.[^/.]+$/, "");
+                                }
+                                $('#helpFilePengabdian').text('').removeClass('is-danger');
+
                                 for (const file of files) {
                                     const fileItem = document.createElement('div');
                                     fileItem.className = 'p-4 border rounded bg-white shadow-sm relative';
 
                                     const closeBtn = document.createElement('button');
+                                    closeBtn.type = 'button';
                                     closeBtn.innerHTML = '×';
                                     closeBtn.className = 'absolute top-2 right-2 text-red-500 hover:text-red-700 text-xl font-bold';
-                                    closeBtn.onclick = () => fileItem.remove();
+                                    closeBtn.onclick = (e) => {
+                                        e.stopPropagation();
+                                        fileItem.remove();
+                                        fileInputEl.value = '';
+                                    };
 
                                     if (file.type.startsWith('image/')) {
                                         const reader = new FileReader();
@@ -993,7 +1047,7 @@
                                         fileItem.innerHTML = `
                                     <div class="flex items-center gap-2">
                                       <svg class="w-6 h-6 text-gray-500" fill="currentColor" viewBox="0 0 20 20">
-                                        <path d="M8 2a1 1 0 00-1 1v1H5a1 1 0 00-1 1v10a2 2 0 002 2h6a2 2 0 002-2V5a1 1 0 00-1-1h-2V3a1 1 0 00-1-1H8z" />
+                                        <path d="M8 2a1 1 0 00-1 1v1H5a1 1 0 00-1 1v10a2 2 0 002 2h6a2 2 0 002-2V5a1 1 0 00-1-1H8z" />
                                       </svg>
                                       <div>
                                         <p class="font-medium break-words">${file.name}</p>

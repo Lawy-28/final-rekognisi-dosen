@@ -285,6 +285,10 @@
     }
 
     function hapusFileRekognisi(file_id) {
+        konfirmasiHapus('Apakah Anda yakin ingin menghapus file bukti ini?').then(function (ok) { if (ok) hapusFileRekognisiProses(file_id); });
+    }
+
+    function hapusFileRekognisiProses(file_id) {
         $.ajax({
             type: "GET",
             url: `/delete-file-rekognisi/${file_id}`,
@@ -313,8 +317,26 @@
             }
         });
     }
+
+    /* Animasi panah dropdown tingkat rekognisi (> saat tertutup, v saat dibuka) */
+    document.addEventListener('DOMContentLoaded', function () {
+        const sel = document.getElementById('tingkat');
+        const arrow = document.getElementById('tingkat_chevron');
+        if (!sel || !arrow) return;
+        let open = false;
+        const render = () => arrow.style.transform = open ? 'rotate(90deg)' : 'rotate(0deg)';
+        sel.addEventListener('mousedown', () => { if (!sel.disabled) { open = !open; render(); } });
+        sel.addEventListener('change', () => { open = false; render(); });
+        sel.addEventListener('blur', () => { open = false; render(); });
+        sel.addEventListener('keydown', e => {
+            if (sel.disabled) return;
+            if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { open = true; render(); }
+            if (e.key === 'Escape') { open = false; render(); }
+        });
+    });
 </script>
 
+@include('components.konfirmasi-hapus')
 <body class="bg-gray-100" x-data="{ sidebarOpen: false }">
 
     <x-sidebar></x-sidebar>
@@ -414,10 +436,24 @@
                                 <div>
                                     <label for="tingkat" class="block mb-2 text-sm font-medium text-gray-900">Tingkat
                                         Rekognisi</label>
-                                    <input type="text" name="tingkat" id="tingkat"
-                                        class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                        placeholder="Masukkan tingkat rekognisi" value="{{ $rekognisi->tingkat }}"
-                                        required disabled />
+                                    <div style="position:relative;">
+                                        <select id="tingkat" name="tingkat"
+                                                style="-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:none;"
+                                                class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 pr-10 cursor-pointer"
+                                                required disabled>
+                                            <option value="" disabled {{ empty($rekognisi->tingkat) ? 'selected' : '' }}>Pilih Tingkat Rekognisi</option>
+                                            <option value="Internasional" {{ $rekognisi->tingkat == 'Internasional' ? 'selected' : '' }}>Internasional</option>
+                                            <option value="Nasional" {{ $rekognisi->tingkat == 'Nasional' ? 'selected' : '' }}>Nasional</option>
+                                            <option value="Regional" {{ $rekognisi->tingkat == 'Regional' ? 'selected' : '' }}>Regional</option>
+                                            <option value="Lokal" {{ $rekognisi->tingkat == 'Lokal' ? 'selected' : '' }}>Lokal</option>
+                                            @if (!in_array($rekognisi->tingkat, ['Internasional', 'Nasional', 'Regional', 'Lokal', '']) && !empty($rekognisi->tingkat))
+                                                <option value="{{ $rekognisi->tingkat }}" selected>{{ $rekognisi->tingkat }}</option>
+                                            @endif
+                                        </select>
+                                        <svg id="tingkat_chevron" style="position:absolute;right:0.75rem;top:50%;margin-top:-0.5rem;width:1rem;height:1rem;color:#6b7280;pointer-events:none;transition:transform 0.3s ease-in-out;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                        </svg>
+                                    </div>
                                 </div>
                             </div>
 
@@ -488,7 +524,14 @@
                                             $tipe = 'File';
                                         }
 
-                                        $sizeKb = number_format($file->ukuran_file / 1024, 2); // ukuran KB
+                                        $fileBytes = floatval($file->size ?? 0);
+                                        if ($fileBytes <= 0 && !empty($file->ukuran_file)) {
+                                            $fileBytes = floatval($file->ukuran_file);
+                                        }
+                                        if ($fileBytes <= 0 && !empty($file->file_path) && file_exists(public_path($file->file_path))) {
+                                            $fileBytes = filesize(public_path($file->file_path));
+                                        }
+                                        $sizeKb = number_format($fileBytes / 1024, 2);
                                     @endphp
 
                                     <div
@@ -499,7 +542,7 @@
                                                 class="w-12 h-12 object-contain">
                                         </div>
                                         <div class="flex flex-col items-start">
-                                            <h3 class="text-sm text-gray-800 mb-4 text-start">{{ $file->nama_file }}
+                                            <h3 class="text-sm text-gray-800 mb-4 text-start">{{ preg_replace('/-\d{9,11}(\.[^.]+)$/', '$1', $file->nama_file) }}
                                             </h3>
                                             <p class="text-sm text-gray-600">Type: {{ $tipe }}</p>
                                             <p class="text-sm text-gray-600 mb-4">Size: {{ $sizeKb }} KB</p>
@@ -718,6 +761,10 @@
                         @endif
                         <script>
                             function deleteKomentar(komentar_id) {
+        konfirmasiHapus('Apakah Anda yakin ingin menghapus komentar ini?').then(function (ok) { if (ok) deleteKomentarProses(komentar_id); });
+    }
+
+    function deleteKomentarProses(komentar_id) {
                                 $.ajax({
                                     url: `/delete-komentar-rekognisi/${komentar_id}`,
                                     type: 'GET',
@@ -825,6 +872,10 @@
                                     }
 
                                     function deleteKolaborasi(kolaborasi_id) {
+        konfirmasiHapus('Apakah Anda yakin ingin menghapus kolaborasi ini?').then(function (ok) { if (ok) deleteKolaborasiProses(kolaborasi_id); });
+    }
+
+    function deleteKolaborasiProses(kolaborasi_id) {
                                         $.ajax({
                                             url: `/delete-kolaborasi-rekognisi/${kolaborasi_id}`,
                                             type: 'GET',
@@ -949,6 +1000,13 @@
                         <script>
                             const dropArea = document.getElementById('drop-area');
                             const preview = document.getElementById('preview');
+                            const fileInputEl = document.getElementById('fileRekognisi');
+
+                            dropArea.addEventListener('click', (e) => {
+                                if (e.target.tagName !== 'BUTTON' && !e.target.closest('button') && !e.target.closest('#preview')) {
+                                    fileInputEl.click();
+                                }
+                            });
 
                             dropArea.addEventListener('dragover', (e) => {
                                 e.preventDefault();
@@ -963,18 +1021,44 @@
                                 e.preventDefault();
                                 dropArea.classList.remove('bg-gray-200');
                                 const files = e.dataTransfer.files;
-                                handleFiles(files);
+                                if (files && files.length > 0) {
+                                    try {
+                                        fileInputEl.files = files;
+                                    } catch (err) {
+                                        const dt = new DataTransfer();
+                                        for (let i = 0; i < files.length; i++) {
+                                            dt.items.add(files[i]);
+                                        }
+                                        fileInputEl.files = dt.files;
+                                    }
+                                    $('#helpFileRekognisi').text('').removeClass('is-danger');
+                                    handleFiles(files);
+                                }
                             });
 
                             function handleFiles(files) {
+                                preview.innerHTML = '';
+                                if (!files || files.length === 0) return;
+
+                                const namaFileInput = document.getElementById('namaFile');
+                                if (namaFileInput && (!namaFileInput.value || namaFileInput.value.trim() === '')) {
+                                    namaFileInput.value = files[0].name.replace(/\.[^/.]+$/, "");
+                                }
+                                $('#helpFileRekognisi').text('').removeClass('is-danger');
+
                                 for (const file of files) {
                                     const fileItem = document.createElement('div');
                                     fileItem.className = 'p-4 border rounded bg-white shadow-sm relative';
 
                                     const closeBtn = document.createElement('button');
+                                    closeBtn.type = 'button';
                                     closeBtn.innerHTML = '×';
                                     closeBtn.className = 'absolute top-2 right-2 text-red-500 hover:text-red-700 text-xl font-bold';
-                                    closeBtn.onclick = () => fileItem.remove();
+                                    closeBtn.onclick = (e) => {
+                                        e.stopPropagation();
+                                        fileItem.remove();
+                                        fileInputEl.value = '';
+                                    };
 
                                     if (file.type.startsWith('image/')) {
                                         const reader = new FileReader();
@@ -993,7 +1077,7 @@
                                         fileItem.innerHTML = `
                                     <div class="flex items-center gap-2">
                                       <svg class="w-6 h-6 text-gray-500" fill="currentColor" viewBox="0 0 20 20">
-                                        <path d="M8 2a1 1 0 00-1 1v1H5a1 1 0 00-1 1v10a2 2 0 002 2h6a2 2 0 002-2V5a1 1 0 00-1-1h-2V3a1 1 0 00-1-1H8z" />
+                                        <path d="M8 2a1 1 0 00-1 1v1H5a1 1 0 00-1 1v10a2 2 0 002 2h6a2 2 0 002-2V5a1 1 0 00-1-1H8z" />
                                       </svg>
                                       <div>
                                         <p class="font-medium break-words">${file.name}</p>

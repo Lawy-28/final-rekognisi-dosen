@@ -77,7 +77,7 @@
                                 <td class="px-4 py-3 font-medium text-gray-900">${data[i].nama_dosen}</td>
                                 <td class="px-4 py-3">${data[i].jabatan}</td>
                                 <td class="px-4 py-3">${data[i].tahun}</td>
-                                <td class="px-4 py-3">Rp ${parseInt(data[i].besaran_dana).toLocaleString()}</td>
+                                <td class="px-4 py-3">Rp ${parseInt(data[i].besaran_dana).toLocaleString('id-ID')}</td>
                                 <td class="px-4 py-3">${data[i].sumber_dana}</td>
                                 <td class="px-4 py-3" style="color: ${statusColor};">${data[i].status}</td>
                                 <td class="px-4 py-3">
@@ -129,7 +129,7 @@
     function addPengabdian() {
         let jabatan = $("#jabatan").val();
         let tahun = $("#tahun").val();
-        let dana = $("#dana").val();
+        let dana = ambilAngkaDana();
         let sumber = $("#sumber").val();
         let dosen_id = $("#id_dosen").val(); // ambil dari dropdown
         let nama_dosen = $("#nama_dosen").val(); // ambil dari input hidden
@@ -180,7 +180,9 @@
         $.ajax({
             url: "{{ route('add.pengabdian') }}",
             type: 'POST',
-            data: {
+            processData: false,
+            contentType: false,
+            data: buatFormDataBukti({
                 dosen_id: dosen_id,
                 nama_dosen: nama_dosen,
                 jabatan: jabatan,
@@ -188,7 +190,7 @@
                 dana: dana,
                 sumber: sumber,
                 _token: '{{ csrf_token() }}'
-            },
+            }),
             success: function(response) {
                 Swal.fire({
                     icon: 'success',
@@ -209,6 +211,10 @@
     }
 
     function deleteDataPengabdian(id) {
+        konfirmasiHapus('Apakah Anda yakin ingin menghapus data ini?').then(function (ok) { if (ok) deleteDataPengabdianProses(id); });
+    }
+
+    function deleteDataPengabdianProses(id) {
         $.ajax({
             type: "GET",
             url: `/delete-pengabdian/${id}`,
@@ -239,6 +245,8 @@
     }
 </script>
 
+@include('components.input-dana')
+@include('components.konfirmasi-hapus')
 <body class="bg-gray-100" x-data="{ sidebarOpen: false }">
 
     <x-sidebar></x-sidebar>
@@ -555,7 +563,7 @@
                         <div>
                             <label for="dana" class="block mb-2 text-sm font-medium text-gray-900">Besaran Dana
                                 Pengabdian</label>
-                            <input type="number" name="dana" id="dana"
+                            <input type="text" inputmode="numeric" autocomplete="off" name="dana" id="dana"
                                 class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
                                 placeholder="Masukkan dana pengabdian" required />
                             <p id="helpDana" class="help is-hidden text-xs mt-2 text-red-400"></p>
@@ -568,6 +576,7 @@
                                 placeholder="Masukkan sumber dana pengabdian" required></textarea>
                             <p id="helpSumber" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
+                    @include('components.upload-bukti')
                     </form>
                 </div>
                 <!-- Modal footer -->

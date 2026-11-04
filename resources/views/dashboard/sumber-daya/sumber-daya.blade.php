@@ -377,6 +377,13 @@
                         <script>
                             const dropArea = document.getElementById('drop-area');
                             const preview = document.getElementById('preview');
+                            const fileInputEl = document.getElementById('fileSumberDaya');
+
+                            dropArea.addEventListener('click', (e) => {
+                                if (e.target.tagName !== 'BUTTON' && !e.target.closest('button') && !e.target.closest('#preview')) {
+                                    fileInputEl.click();
+                                }
+                            });
 
                             dropArea.addEventListener('dragover', (e) => {
                                 e.preventDefault();
@@ -391,18 +398,44 @@
                                 e.preventDefault();
                                 dropArea.classList.remove('bg-gray-200');
                                 const files = e.dataTransfer.files;
-                                handleFiles(files);
+                                if (files && files.length > 0) {
+                                    try {
+                                        fileInputEl.files = files;
+                                    } catch (err) {
+                                        const dt = new DataTransfer();
+                                        for (let i = 0; i < files.length; i++) {
+                                            dt.items.add(files[i]);
+                                        }
+                                        fileInputEl.files = dt.files;
+                                    }
+                                    $('#helpFileSumberDaya').text('').removeClass('is-danger');
+                                    handleFiles(files);
+                                }
                             });
 
                             function handleFiles(files) {
+                                preview.innerHTML = '';
+                                if (!files || files.length === 0) return;
+
+                                const namaFileInput = document.getElementById('namaFile');
+                                if (namaFileInput && (!namaFileInput.value || namaFileInput.value.trim() === '')) {
+                                    namaFileInput.value = files[0].name.replace(/\.[^/.]+$/, "");
+                                }
+                                $('#helpFileSumberDaya').text('').removeClass('is-danger');
+
                                 for (const file of files) {
                                     const fileItem = document.createElement('div');
                                     fileItem.className = 'p-4 border rounded bg-white shadow-sm relative';
 
                                     const closeBtn = document.createElement('button');
+                                    closeBtn.type = 'button';
                                     closeBtn.innerHTML = '×';
                                     closeBtn.className = 'absolute top-2 right-2 text-red-500 hover:text-red-700 text-xl font-bold';
-                                    closeBtn.onclick = () => fileItem.remove();
+                                    closeBtn.onclick = (e) => {
+                                        e.stopPropagation();
+                                        fileItem.remove();
+                                        fileInputEl.value = '';
+                                    };
 
                                     if (file.type.startsWith('image/')) {
                                         const reader = new FileReader();
@@ -421,7 +454,7 @@
                                         fileItem.innerHTML = `
                                     <div class="flex items-center gap-2">
                                       <svg class="w-6 h-6 text-gray-500" fill="currentColor" viewBox="0 0 20 20">
-                                        <path d="M8 2a1 1 0 00-1 1v1H5a1 1 0 00-1 1v10a2 2 0 002 2h6a2 2 0 002-2V5a1 1 0 00-1-1h-2V3a1 1 0 00-1-1H8z" />
+                                        <path d="M8 2a1 1 0 00-1 1v1H5a1 1 0 00-1 1v10a2 2 0 002 2h6a2 2 0 002-2V5a1 1 0 00-1-1H8z" />
                                       </svg>
                                       <div>
                                         <p class="font-medium break-words">${file.name}</p>

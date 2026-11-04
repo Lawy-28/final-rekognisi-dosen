@@ -81,7 +81,7 @@ class RekognisiLainnyaController extends Controller
                 'tahun_rekognisi'         => 'required|integer|min:2000|max:2030',
                 'tingkat_rekognisi'       => 'nullable|string|max:255',
                 'penyelenggara_rekognisi' => 'nullable|string|max:255',
-                'bukti_rekognisi'         => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:5120',
+                'bukti_rekognisi'         => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
             ]);
             $dosenId   = $request->dosen_id;
             $namaDosen = $request->nama_dosen;
@@ -92,7 +92,7 @@ class RekognisiLainnyaController extends Controller
                 'tahun_rekognisi'         => 'required|integer|min:2000|max:2030',
                 'tingkat_rekognisi'       => 'nullable|string|max:255',
                 'penyelenggara_rekognisi' => 'nullable|string|max:255',
-                'bukti_rekognisi'         => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:5120',
+                'bukti_rekognisi'         => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
             ]);
             $dosen = $user->dosen;
             if (!$dosen) {
@@ -106,7 +106,7 @@ class RekognisiLainnyaController extends Controller
 
         $buktiPath = null;
         if ($request->hasFile('bukti_rekognisi')) {
-            $buktiPath = $request->file('bukti_rekognisi')->store('bukti_rekognisi_lainnya', 'public');
+            $buktiPath = $this->simpanBukti($request->file('bukti_rekognisi'));
         }
 
         $data = RekognisiLainnya::create([
@@ -134,7 +134,7 @@ class RekognisiLainnyaController extends Controller
             'tingkat_rekognisi'       => 'nullable|string|max:255',
             'penyelenggara_rekognisi' => 'nullable|string|max:255',
             'status'                  => 'required|string',
-            'bukti_rekognisi'         => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:5120',
+            'bukti_rekognisi'         => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ]);
 
         $data   = RekognisiLainnya::findOrFail($id);
@@ -150,8 +150,7 @@ class RekognisiLainnyaController extends Controller
             if ($data->bukti_rekognisi && Storage::disk('public')->exists($data->bukti_rekognisi)) {
                 Storage::disk('public')->delete($data->bukti_rekognisi);
             }
-            $fields['bukti_rekognisi'] = $request->file('bukti_rekognisi')
-                ->store('bukti_rekognisi_lainnya', 'public');
+            $fields['bukti_rekognisi'] = $this->simpanBukti($request->file('bukti_rekognisi'));
         }
 
         $data->update($fields);
@@ -344,5 +343,17 @@ class RekognisiLainnyaController extends Controller
     public function exportExcel()
     {
         return Excel::download(new RekognisiLainnyaExport, 'data-rekognisi-lainnya.xlsx');
+    }
+
+    /**
+     * Simpan file bukti dengan nama asli. Dimasukkan ke subfolder unik
+     * agar file dengan nama sama dari pengguna lain tidak saling menimpa.
+     */
+    private function simpanBukti(\Illuminate\Http\UploadedFile $file): string
+    {
+        $nama = basename(str_replace('\\', '/', $file->getClientOriginalName()));
+        $nama = preg_replace('/[^\w\-. ()]/u', '_', $nama);
+
+        return $file->storeAs('bukti_rekognisi_lainnya/' . uniqid(), $nama, 'public');
     }
 }

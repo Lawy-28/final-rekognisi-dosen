@@ -35,13 +35,23 @@
             }
         });
 
-        // Dropdown "+ Rekognisi Dosen"
+        // Dropdown "+ Rekognisi Dosen" (animasi buka/tutup + panah berputar)
+        function setDropdown(open) {
+            const menu = document.getElementById('dropdownMenu');
+            const arrow = document.getElementById('dropdownArrow');
+            $(menu).data('open', open);
+            menu.style.opacity = open ? '1' : '0';
+            menu.style.transform = open ? 'translateY(0) scale(1)' : 'translateY(-8px) scale(0.95)';
+            menu.style.visibility = open ? 'visible' : 'hidden';
+            menu.style.pointerEvents = open ? 'auto' : 'none';
+            arrow.style.transform = open ? 'rotate(90deg)' : 'rotate(0deg)';
+        }
         $('#dropdownBtn').on('click', function(e) {
             e.stopPropagation();
-            $('#dropdownMenu').toggleClass('hidden');
+            setDropdown(!$('#dropdownMenu').data('open'));
         });
         $(document).on('click', function() {
-            $('#dropdownMenu').addClass('hidden');
+            setDropdown(false);
         });
         $('#dropdownMenu').on('click', function(e) {
             e.stopPropagation();
@@ -185,17 +195,25 @@
                                 clip-rule="evenodd" />
                         </svg>
                         Rekognisi Dosen
-                        <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                        <svg id="dropdownArrow" class="w-4 h-4 ml-1" style="transition:transform 0.3s ease-in-out;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                         </svg>
                     </button>
 
+                    <style>
+        #dropdownMenu .jenis-item { transition: background-color 0.2s ease, padding-left 0.2s ease; }
+        #dropdownMenu .jenis-item:hover { background-color: #E0F4F5; padding-left: 1.25rem; }
+        #dropdownMenu .jenis-item > div:first-child { transition: background-color 0.2s ease, transform 0.2s ease; }
+        #dropdownMenu .jenis-item:hover > div:first-child { background-color: #9ACBD0; transform: scale(1.1); }
+    </style>
+
                     <!-- Dropdown Menu -->
                     <div id="dropdownMenu"
-                        class="hidden absolute left-0 mt-2 w-64 bg-white border border-gray-200 rounded-xl shadow-xl z-50">
+                        style="opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-8px) scale(0.95);transform-origin:top left;transition:opacity 0.2s ease,transform 0.2s ease,visibility 0.2s;"
+                        class="absolute left-0 mt-2 w-64 bg-white border border-gray-200 rounded-xl shadow-xl z-50">
                         <!-- Rekognisi -->
                         <a href="{{ route('rekognisi.dosen') }}"
-                            class="flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition rounded-t-xl group">
+                            class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition rounded-t-xl group">
                             <div class="shrink-0 flex items-center justify-center w-8 h-8 bg-[#E0F4F5] rounded-lg group-hover:bg-[#9ACBD0]">
                                 <svg class="w-4 h-4 text-[#006A71]" fill="currentColor" viewBox="0 0 22 21">
                                     <path d="M6 16v-3h.375a.626.626 0 0 1 .625.626v1.749a.626.626 0 0 1-.626.625H6Zm6-2.5a.5.5 0 1 1 1 0v2a.5.5 0 0 1-1 0v-2Z" />
@@ -213,7 +231,7 @@
 
                         <!-- Publikasi -->
                         <a href="{{ route('publikasi.dosen') }}"
-                            class="flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
+                            class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
                             <div class="shrink-0 flex items-center justify-center w-8 h-8 bg-[#E0F4F5] rounded-lg group-hover:bg-[#9ACBD0]">
                                 <svg class="w-4 h-4 text-[#006A71]" fill="currentColor" viewBox="0 0 22 21">
                                     <path d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Z" />
@@ -230,7 +248,7 @@
 
                         <!-- HKI -->
                         <a href="{{ route('hki.dosen') }}"
-                            class="flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
+                            class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
                             <div class="shrink-0 flex items-center justify-center w-8 h-8 bg-[#E0F4F5] rounded-lg group-hover:bg-[#9ACBD0]">
                                 <svg class="w-4 h-4 text-[#006A71]" fill="currentColor" viewBox="0 0 22 21">
                                     <path fill-rule="evenodd" d="M4 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H4Zm10 5a1 1 0 0 1 1-1h3a1 1 0 1 1 0 2h-3a1 1 0 0 1-1-1Zm0 3a1 1 0 0 1 1-1h3a1 1 0 1 1 0 2h-3a1 1 0 0 1-1-1Zm0 3a1 1 0 0 1 1-1h3a1 1 0 1 1 0 2h-3a1 1 0 0 1-1-1Zm-8-5a3 3 0 1 1 6 0 3 3 0 0 1-6 0Zm1.942 4a3 3 0 0 0-2.847 2.051l-.044.133-.004.012c-.042.126-.055.167-.042.195.006.013.02.023.038.039.032.025.08.064.146.155A1 1 0 0 0 6 17h6a1 1 0 0 0 .811-.415.713.713 0 0 1 .146-.155c.019-.016.031-.026.038-.04.014-.027 0-.068-.042-.194l-.004-.012-.044-.133A3 3 0 0 0 10.059 14H7.942Z" clip-rule="evenodd" />
@@ -246,7 +264,7 @@
 
                         <!-- Penelitian -->
                         <a href="{{ route('penelitian.dosen') }}"
-                            class="flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
+                            class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
                             <div class="shrink-0 flex items-center justify-center w-8 h-8 bg-[#E0F4F5] rounded-lg group-hover:bg-[#9ACBD0]">
                                 <svg class="w-4 h-4 text-[#006A71]" fill="currentColor" viewBox="0 0 24 24">
                                     <path fill-rule="evenodd" d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Zm2 0V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm.5 5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm0 5c.47 0 .917-.092 1.326-.26l1.967 1.967a1 1 0 0 0 1.414-1.414l-1.817-1.818A3.5 3.5 0 1 0 11.5 17Z" clip-rule="evenodd" />
@@ -262,7 +280,7 @@
 
                         <!-- Pengabdian -->
                         <a href="{{ route('pengabdian.dosen') }}"
-                            class="flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition rounded-b-xl group">
+                            class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition rounded-b-xl group">
                             <div class="shrink-0 flex items-center justify-center w-8 h-8 bg-[#E0F4F5] rounded-lg group-hover:bg-[#9ACBD0]">
                                 <svg class="w-4 h-4 text-[#006A71]" fill="currentColor" viewBox="0 0 22 21">
                                     <path fill-rule="evenodd" d="M6 2a2 2 0 0 0-2 2v15a3 3 0 0 0 3 3h12a1 1 0 1 0 0-2h-2v-2h2a1 1 0 0 0 1-1V4a2 2 0 0 0-2-2h-8v16h5v2H7a1 1 0 1 1 0-2h1V2H6Z" clip-rule="evenodd" />

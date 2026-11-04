@@ -194,7 +194,9 @@
         $.ajax({
             url: "{{ route('add.publikasi') }}",
             type: 'POST',
-            data: {
+            processData: false,
+            contentType: false,
+            data: buatFormDataBukti({
                 dosen_id: dosen_id,
                 nama_dosen: nama_dosen,
                 kontributor: kontributor,
@@ -203,7 +205,7 @@
                 jenis: jenis,
                 penerbit: penerbit,
                 _token: '{{ csrf_token() }}'
-            },
+            }),
             success: function(response) {
                 Swal.fire({
                     icon: 'success',
@@ -224,6 +226,10 @@
     }
 
     function deleteDataPublikasi(id) {
+        konfirmasiHapus('Apakah Anda yakin ingin menghapus data ini?').then(function (ok) { if (ok) deleteDataPublikasiProses(id); });
+    }
+
+    function deleteDataPublikasiProses(id) {
         $.ajax({
             type: "GET",
             url: `/delete-publikasi/${id}`,
@@ -254,6 +260,7 @@
     }
 </script>
 
+@include('components.konfirmasi-hapus')
 <body class="bg-gray-100" x-data="{ sidebarOpen: false }">
 
     <x-sidebar></x-sidebar>
@@ -592,6 +599,7 @@
                                 placeholder="Masukkan tahun publikasi" min="2000" max="2025" required />
                             <p id="helpTahun" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
+                    @include('components.upload-bukti')
                     </form>
                 </div>
                 <!-- Modal footer -->

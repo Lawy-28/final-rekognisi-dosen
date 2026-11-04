@@ -172,7 +172,9 @@
         $.ajax({
             url: "{{ route('add.rekognisi') }}",
             type: 'POST',
-            data: {
+            processData: false,
+            contentType: false,
+            data: buatFormDataBukti({
                 dosen_id: dosen_id,
                 nama_dosen: nama_dosen,
                 bentuk_rekognisi: bentuk,
@@ -180,7 +182,7 @@
                 tingkat: tingkat,
                 penyelenggara: penyelenggara,
                 _token: '{{ csrf_token() }}'
-            },
+            }),
             success: function(response) {
                 Swal.fire({
                     icon: 'success',
@@ -203,6 +205,10 @@
 
 
     function deleteDataRekognisi(id) {
+        konfirmasiHapus('Apakah Anda yakin ingin menghapus data ini?').then(function (ok) { if (ok) deleteDataRekognisiProses(id); });
+    }
+
+    function deleteDataRekognisiProses(id) {
         $.ajax({
             type: "GET",
             url: `/delete-rekognisi/${id}`,
@@ -231,8 +237,27 @@
             }
         });
     }
+
+    /* Animasi panah dropdown (> saat tertutup, v saat dibuka) */
+    document.addEventListener('DOMContentLoaded', function () {
+        [['tingkat', 'tingkat_chevron'], ['id_dosen', 'dosen_chevron']].forEach(function (pair) {
+            const sel = document.getElementById(pair[0]);
+            const arrow = document.getElementById(pair[1]);
+            if (!sel || !arrow) return;
+            let open = false;
+            const render = () => arrow.style.transform = open ? 'rotate(90deg)' : 'rotate(0deg)';
+            sel.addEventListener('mousedown', () => { open = !open; render(); });
+            sel.addEventListener('change', () => { open = false; render(); });
+            sel.addEventListener('blur', () => { open = false; render(); });
+            sel.addEventListener('keydown', e => {
+                if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { open = true; render(); }
+                if (e.key === 'Escape') { open = false; render(); }
+            });
+        });
+    });
 </script>
 
+@include('components.konfirmasi-hapus')
 <body class="bg-gray-100" x-data="{ sidebarOpen: false }">
 
     <x-sidebar></x-sidebar>
@@ -550,9 +575,21 @@
                         <div>
                             <label for="tingkat" class="block mb-2 text-sm font-medium text-gray-900">Tingkat
                                 Rekognisi</label>
-                            <input type="text" name="tingkat" id="tingkat"
-                                class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                placeholder="Masukkan tingkat rekognisi" required />
+                            <div style="position:relative;">
+                                <select name="tingkat" id="tingkat"
+                                    style="-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:none;"
+                                    class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 pr-10 cursor-pointer"
+                                    required>
+                                    <option value="" disabled selected>Pilih Tingkat Rekognisi</option>
+                                    <option value="Internasional">Internasional</option>
+                                    <option value="Nasional">Nasional</option>
+                                    <option value="Regional">Regional</option>
+                                    <option value="Lokal">Lokal</option>
+                                </select>
+                                <svg id="tingkat_chevron" style="position:absolute;right:0.75rem;top:50%;margin-top:-0.5rem;width:1rem;height:1rem;color:#6b7280;pointer-events:none;transition:transform 0.3s ease-in-out;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                </svg>
+                            </div>
                             <p id="helpTingkat" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
                         <div>
@@ -564,6 +601,7 @@
                                 placeholder="Masukkan penyelenggara rekognisi" required></textarea>
                             <p id="helpPenyelenggara" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
+                    @include('components.upload-bukti')
                     </form>
                 </div>
                 <!-- Modal footer -->

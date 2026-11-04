@@ -183,7 +183,63 @@
         const opt    = select.options[select.selectedIndex];
         document.getElementById('nama_dosen').value = opt.getAttribute('data-nama') || '';
     }
-</script>
+
+    /* Dropzone bukti rekognisi */
+    document.addEventListener('DOMContentLoaded', function () {
+        const input = document.getElementById('bukti_rekognisi');
+        const zone  = document.getElementById('bukti_dropzone');
+        const icon  = document.getElementById('upload-icon');
+        const text  = document.getElementById('dropzone-text');
+        if (!input || !zone || !text) return;
+        const allowed = ['pdf', 'jpg', 'jpeg', 'png'];
+
+        function showName() {
+            if (input.files.length > 0) {
+                if (icon) icon.style.display = 'none';
+                text.innerHTML = '<span class="text-[#48A6A7] font-semibold">File terpilih:</span> ';
+                text.appendChild(document.createTextNode(input.files[0].name));
+            }
+        }
+        input.addEventListener('change', showName);
+
+        ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => {
+            e.preventDefault();
+            zone.classList.add('border-[#48A6A7]', 'bg-gray-100');
+        }));
+        ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, e => {
+            e.preventDefault();
+            zone.classList.remove('border-[#48A6A7]', 'bg-gray-100');
+        }));
+        zone.addEventListener('drop', e => {
+            const file = e.dataTransfer.files[0];
+            if (!file) return;
+            if (!allowed.includes(file.name.split('.').pop().toLowerCase())) {
+                alert('Format file harus PDF, JPG, atau PNG.');
+                return;
+            }
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            input.files = dt.files;
+            showName();
+        });
+    });
+    /* Animasi panah dropdown (> saat tertutup, v saat dibuka) */
+    document.addEventListener('DOMContentLoaded', function () {
+        [['tingkat_rekognisi', 'tingkat_chevron'], ['dosen_id', 'dosen_chevron']].forEach(function (pair) {
+            const sel = document.getElementById(pair[0]);
+            const arrow = document.getElementById(pair[1]);
+            if (!sel || !arrow) return;
+            let open = false;
+            const render = () => arrow.style.transform = open ? 'rotate(90deg)' : 'rotate(0deg)';
+            sel.addEventListener('mousedown', () => { open = !open; render(); });
+            sel.addEventListener('change', () => { open = false; render(); });
+            sel.addEventListener('blur', () => { open = false; render(); });
+            sel.addEventListener('keydown', e => {
+                if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { open = true; render(); }
+                if (e.key === 'Escape') { open = false; render(); }
+            });
+        });
+    });</script>
 
 <body class="bg-gray-100" x-data="{ sidebarOpen: false }">
 
@@ -375,9 +431,11 @@
                                 <label for="dosen_id" class="block mb-2 text-sm font-medium text-gray-900">
                                     Pilih Dosen
                                 </label>
-                                <select id="dosen_id" name="dosen_id"
-                                        class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                        required onchange="updateNamaDosenLainnya()">
+                                <div style="position:relative;">
+                                    <select id="dosen_id" name="dosen_id"
+                                            style="-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:none;"
+                                            class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 pr-10 cursor-pointer"
+                                            required onchange="updateNamaDosenLainnya()">
                                     <option value="">-- Pilih Dosen --</option>
                                     @foreach ($dosen as $d)
                                         <option value="{{ $d->id }}" data-nama="{{ $d->nama_lengkap }}">
@@ -385,6 +443,10 @@
                                         </option>
                                     @endforeach
                                 </select>
+                                    <svg id="dosen_chevron" style="position:absolute;right:0.75rem;top:50%;margin-top:-0.5rem;width:1rem;height:1rem;color:#6b7280;pointer-events:none;transition:transform 0.3s ease-in-out;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                    </svg>
+                                </div>
                             </div>
                             <input type="hidden" id="nama_dosen" name="nama_dosen"/>
                         @endif
@@ -406,7 +468,7 @@
                             </label>
                             <input type="number" id="tahun_rekognisi" name="tahun_rekognisi"
                                    class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                   placeholder="Contoh: 2024" min="2000" max="2030" required/>
+                                   placeholder="Masukkan Tahun Rekognisi" min="2000" max="2030" required/>
                         </div>
 
                         {{-- Tingkat Rekognisi (Dropdown) --}}
@@ -414,14 +476,20 @@
                             <label for="tingkat_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">
                                 Tingkat Rekognisi
                             </label>
-                            <select id="tingkat_rekognisi" name="tingkat_rekognisi"
-                                    class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5">
+                            <div style="position:relative;">
+                                <select id="tingkat_rekognisi" name="tingkat_rekognisi"
+                                        style="-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:none;"
+                                        class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 pr-10 cursor-pointer">
                                 <option value="" disabled selected>Pilih Tingkat Rekognisi</option>
                                 <option value="Internasional">Internasional</option>
                                 <option value="Nasional">Nasional</option>
                                 <option value="Regional">Regional</option>
                                 <option value="Lokal">Lokal</option>
                             </select>
+                                <svg id="tingkat_chevron" style="position:absolute;right:0.75rem;top:50%;margin-top:-0.5rem;width:1rem;height:1rem;color:#6b7280;pointer-events:none;transition:transform 0.3s ease-in-out;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                </svg>
+                            </div>
                         </div>
 
                         {{-- Penyelenggara Rekognisi --}}
@@ -436,13 +504,20 @@
 
                         {{-- Bukti Rekognisi --}}
                         <div>
-                            <label for="bukti_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">
+                            <label class="block mb-2 text-sm font-medium text-gray-900">
                                 Bukti Rekognisi
-                                <span class="text-gray-400 font-normal">(Opsional – PDF, DOC, JPG, PNG, maks. 5 MB)</span>
+                                <span class="text-gray-400 font-normal">(Opsional – PDF, JPG, PNG, maks. 5 MB)</span>
                             </label>
-                            <input type="file" id="bukti_rekognisi" name="bukti_rekognisi"
-                                   class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                   accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"/>
+
+                            <label for="bukti_rekognisi" id="bukti_dropzone" class="flex flex-col items-center justify-center w-full h-40 border-2 border-gray-300 border-dashed rounded-xl cursor-pointer bg-gray-50 hover:bg-gray-100 transition-all px-4">
+                                <div id="dropzone-content" class="flex flex-col items-center justify-center text-center">
+                                    <svg id="upload-icon" class="w-12 h-12 mb-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                    </svg>
+                                    <p id="dropzone-text" class="text-sm sm:text-base text-gray-500 font-medium">Drag File Kesini/Tap Disini</p>
+                                </div>
+                                <input type="file" id="bukti_rekognisi" name="bukti_rekognisi" class="hidden" accept=".pdf,.jpg,.jpeg,.png"/>
+                            </label>
                         </div>
 
                     </form>

@@ -71,6 +71,10 @@
     }
 
     function hapusKomentarRekognisiLainnya(kid) {
+        konfirmasiHapus('Apakah Anda yakin ingin menghapus komentar ini?').then(function (ok) { if (ok) hapusKomentarRekognisiLainnyaProses(kid); });
+    }
+
+    function hapusKomentarRekognisiLainnyaProses(kid) {
         $.ajax({
             url:  `/rekognisi-lainnya/komentar/${kid}/hapus`,
             type: 'GET',
@@ -103,6 +107,10 @@
     }
 
     function hapusKolaborasiRekognisiLainnya(kid) {
+        konfirmasiHapus('Apakah Anda yakin ingin menghapus kolaborator ini?').then(function (ok) { if (ok) hapusKolaborasiRekognisiLainnyaProses(kid); });
+    }
+
+    function hapusKolaborasiRekognisiLainnyaProses(kid) {
         $.ajax({
             url:  `/rekognisi-lainnya/kolaborasi/${kid}/hapus`,
             type: 'GET',
@@ -149,8 +157,26 @@
             }
         });
     }
+
+    /* Animasi panah dropdown tingkat rekognisi (> saat tertutup, v saat dibuka) */
+    document.addEventListener('DOMContentLoaded', function () {
+        const sel = document.getElementById('tingkat_rekognisi');
+        const arrow = document.getElementById('tingkat_chevron');
+        if (!sel || !arrow) return;
+        let open = false;
+        const render = () => arrow.style.transform = open ? 'rotate(90deg)' : 'rotate(0deg)';
+        sel.addEventListener('mousedown', () => { if (!sel.disabled) { open = !open; render(); } });
+        sel.addEventListener('change', () => { open = false; render(); });
+        sel.addEventListener('blur', () => { open = false; render(); });
+        sel.addEventListener('keydown', e => {
+            if (sel.disabled) return;
+            if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { open = true; render(); }
+            if (e.key === 'Escape') { open = false; render(); }
+        });
+    });
 </script>
 
+@include('components.konfirmasi-hapus')
 <body class="bg-gray-100" x-data="{ sidebarOpen: false }">
 
     <x-sidebar></x-sidebar>
@@ -219,17 +245,23 @@
                                 {{-- Tingkat Rekognisi (Dropdown) --}}
                                 <div>
                                     <label for="tingkat_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">Tingkat Rekognisi</label>
-                                    <select id="tingkat_rekognisi" name="tingkat_rekognisi"
-                                            class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5" disabled>
-                                        <option value="" disabled {{ empty($rekognisiLainnya->tingkat_rekognisi) ? 'selected' : '' }}>Pilih Tingkat Rekognisi</option>
-                                        <option value="Internasional" {{ $rekognisiLainnya->tingkat_rekognisi == 'Internasional' ? 'selected' : '' }}>Internasional</option>
-                                        <option value="Nasional" {{ $rekognisiLainnya->tingkat_rekognisi == 'Nasional' ? 'selected' : '' }}>Nasional</option>
-                                        <option value="Regional" {{ $rekognisiLainnya->tingkat_rekognisi == 'Regional' ? 'selected' : '' }}>Regional</option>
-                                        <option value="Lokal" {{ $rekognisiLainnya->tingkat_rekognisi == 'Lokal' ? 'selected' : '' }}>Lokal</option>
-                                        @if (!in_array($rekognisiLainnya->tingkat_rekognisi, ['Internasional', 'Nasional', 'Regional', 'Lokal', '']) && !empty($rekognisiLainnya->tingkat_rekognisi))
-                                            <option value="{{ $rekognisiLainnya->tingkat_rekognisi }}" selected>{{ $rekognisiLainnya->tingkat_rekognisi }}</option>
-                                        @endif
-                                    </select>
+                                    <div style="position:relative;">
+                                        <select id="tingkat_rekognisi" name="tingkat_rekognisi"
+                                                style="-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:none;"
+                                                class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 pr-10 cursor-pointer" disabled>
+                                            <option value="" disabled {{ empty($rekognisiLainnya->tingkat_rekognisi) ? 'selected' : '' }}>Pilih Tingkat Rekognisi</option>
+                                            <option value="Internasional" {{ $rekognisiLainnya->tingkat_rekognisi == 'Internasional' ? 'selected' : '' }}>Internasional</option>
+                                            <option value="Nasional" {{ $rekognisiLainnya->tingkat_rekognisi == 'Nasional' ? 'selected' : '' }}>Nasional</option>
+                                            <option value="Regional" {{ $rekognisiLainnya->tingkat_rekognisi == 'Regional' ? 'selected' : '' }}>Regional</option>
+                                            <option value="Lokal" {{ $rekognisiLainnya->tingkat_rekognisi == 'Lokal' ? 'selected' : '' }}>Lokal</option>
+                                            @if (!in_array($rekognisiLainnya->tingkat_rekognisi, ['Internasional', 'Nasional', 'Regional', 'Lokal', '']) && !empty($rekognisiLainnya->tingkat_rekognisi))
+                                                <option value="{{ $rekognisiLainnya->tingkat_rekognisi }}" selected>{{ $rekognisiLainnya->tingkat_rekognisi }}</option>
+                                            @endif
+                                        </select>
+                                        <svg id="tingkat_chevron" style="position:absolute;right:0.75rem;top:50%;margin-top:-0.5rem;width:1rem;height:1rem;color:#6b7280;pointer-events:none;transition:transform 0.3s ease-in-out;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                        </svg>
+                                    </div>
                                 </div>
                             </div>
 
