@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('dosen_id')->constrained('dosen')->onDelete('cascade');
             $table->string('nama_dosen');
+            $table->string('kategori')->nullable();
             $table->string('bentuk_rekognisi');
             $table->integer('tahun');
             $table->string('penyelenggara');
