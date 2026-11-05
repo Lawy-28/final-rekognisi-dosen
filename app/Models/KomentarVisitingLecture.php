@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+class KomentarVisitingLecture extends Model
+{
+    use HasFactory;
+
+    protected $table = 'komentar_visiting_lectures';
+
+    protected $fillable = [
+        'visiting_lecture_id',
+        'komentar',
+        'nama_lengkap',
+        'foto_profile',
+    ];
+
+    public function visitingLecture()
+    {
+        return $this->belongsTo(VisitingLecture::class, 'visiting_lecture_id');
+    }
+}
+

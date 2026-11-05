@@ -821,34 +821,42 @@
                                 Tambah Kolaborasi
                             </span>
 
-                            <!-- Dropdown tambah kolaborasi -->
+                            <!-- Dropdown form tambah kolaborasi -->
                             <div id="dropdownKolaborasi"
-                                class="z-50 hidden w-75 sm:w-72 md:w-75 absolute right-0 mt-3 bg-white rounded-lg border border-gray-200 shadow-lg p-4 space-y-4">
-                                <!-- User Kolaborasi -->
-                                @foreach ($dosen as $data)
-                                    <div class="flex items-center gap-4 w-full p-4 bg-gray-100 rounded-lg shadow-lg">
-                                        <!-- Foto Profil -->
-                                        <img src="{{ asset($data->foto_profile) }}" alt="User"
-                                            class="w-10 h-10 rounded-full object-cover">
-                                        <div class="flex justify-between w-full items-center">
-                                            <p class="text-gray-900 font-medium text-sm">{{ $data->nama_lengkap }}</p>
-                                            <!-- Button Tambah -->
-                                                <button type="button"
-                                                    onclick="addKolaborasi('{{ $data->id }}', '{{ $pengabdian->id }}')"
-                                                    class="flex items-center justify-center w-10 h-10">
-                                                    <svg class="w-5 h-5 text-[#48A6A7] hover:text-[#006A71] transition"
-                                                        fill="currentColor" viewBox="0 0 20 20">
-                                                        <path stroke="currentColor" stroke-linecap="round"
-                                                            stroke-linejoin="round" stroke-width="2"
-                                                            d="M5 12h14m-7 7V5" />
-                                                    </svg>
-                                                </button>
-                                        </div>
-                                    </div>
-                                @endforeach
-
+                                class="z-50 hidden w-75 sm:w-72 md:w-75 absolute right-0 mt-3 bg-white rounded-lg border border-gray-200 shadow-lg p-4">
+                                <form action="#" method="POST" class="space-y-3">
+                                    <label for="dosen_kolaborator"
+                                        class="block text-sm font-medium text-gray-700">Pilih Dosen:</label>
+                                    <select id="dosen_kolaborator" name="dosen_kolaborator"
+                                        class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5">
+                                        <option value="">Pilih Dosen</option>
+                                        @foreach ($dosen as $itemDosen)
+                                            @if ($itemDosen->id != $pengabdian->dosen_id)
+                                                <option value="{{ $itemDosen->id }}">{{ $itemDosen->nama_lengkap }}</option>
+                                            @endif
+                                        @endforeach
+                                    </select>
+                                    <p id="helpKolaborator" class="help is-hidden text-xs mb-4 text-red-400"></p>
+                                    <button type="button" onclick="addKolaborasi('{{ $pengabdian->id }}')"
+                                        class="w-full text-white bg-[#5F9AB8] hover:bg-[#457B9D] focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-4 py-2 text-center transition">
+                                        Tambah Kolaborasi
+                                    </button>
+                                </form>
                                 <script>
-                                    function addKolaborasi(dosen_id, pengabdian_id) {
+                                    function addKolaborasi(pengabdian_id) {
+                                        let dosen_id = $('#dosen_kolaborator').val();
+
+                                        if (dosen_id == "") {
+                                            $("#helpKolaborator")
+                                                .text("Silahkan pilih dosen!")
+                                                .removeClass("is-safe")
+                                                .addClass("is-danger")
+                                                .removeClass("is-hidden");
+                                            $("#dosen_kolaborator").focus();
+                                            return;
+                                        }
+
+                                        $("#helpKolaborator").text("").removeClass("is-danger");
 
                                         $.ajax({
                                             url: "{{ route('add.kolaborasi.pengabdian') }}",
@@ -871,7 +879,7 @@
                                                 Swal.fire({
                                                     icon: 'error',
                                                     title: 'Error',
-                                                    text: 'Terjadi kesalahan saat menambahkan data!',
+                                                    text: xhr.responseJSON?.error || 'Terjadi kesalahan saat menambahkan data!',
                                                 });
                                             }
                                         });

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\Dosen;
 use App\Models\Rekognisi;
+use App\Models\VisitingLecture;
 use App\Models\Notifikasi;
 use Illuminate\Http\Request;
 use App\Models\FileRekognisi;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Validator;
 use App\Exports\RekognisiExport;
+use App\Exports\RekognisiDosenExport;
 use Maatwebsite\Excel\Facades\Excel;
 
 class RekognisiController extends Controller
@@ -82,6 +84,26 @@ class RekognisiController extends Controller
         // Data sudah dihapus / tidak ada: jangan tampilkan halaman error
         if (!$rekognisi) {
             return redirect('/home')->with('error', 'Data rekognisi sudah dihapus atau tidak lagi tersedia.');
+        }
+
+        // Jika jenis rekognisi adalah Visiting Lecture, arahkan ke detail visiting lecture
+        if ($rekognisi->kategori === 'Visiting Lecture') {
+            $vl = VisitingLecture::where('dosen_id', $rekognisi->dosen_id)
+                ->where('judul_kegiatan', $rekognisi->bentuk_rekognisi)
+                ->first();
+            if ($vl) {
+                return redirect()->route('detail.visiting-lecture', $vl->id);
+            }
+        }
+
+        // Jika jenis rekognisi adalah Rekognisi Lainnya, arahkan ke detail rekognisi lainnya
+        if ($rekognisi->kategori === 'Rekognisi Lainnya') {
+            $rl = \App\Models\RekognisiLainnya::where('dosen_id', $rekognisi->dosen_id)
+                ->where('judul_rekognisi', $rekognisi->bentuk_rekognisi)
+                ->first();
+            if ($rl) {
+                return redirect()->route('rekognisi-lainnya.detail', $rl->id);
+            }
         }
 
         $fileRekognisi = FileRekognisi::where('rekognisi_id', $rekognisi->id)->get();
@@ -315,10 +337,34 @@ class RekognisiController extends Controller
         return Excel::download(new RekognisiExport, 'data_rekognisi.xlsx');
     }
 
+    public function downloadDataRekognisiDosen()
+    {
+        return Excel::download(new RekognisiDosenExport, 'data-rekognisi-dosen.xlsx');
+    }
+
     public function deleteDataRekognisi($id)
     {
         DB::beginTransaction();
         try {
+            $rekognisi = Rekognisi::find($id);
+            if ($rekognisi && $rekognisi->kategori === 'Visiting Lecture') {
+                $vl = VisitingLecture::where('dosen_id', $rekognisi->dosen_id)
+                    ->where('judul_kegiatan', $rekognisi->bentuk_rekognisi)
+                    ->first();
+                if ($vl) {
+                    $vl->delete();
+                }
+            }
+
+            if ($rekognisi && $rekognisi->kategori === 'Rekognisi Lainnya') {
+                $rl = \App\Models\RekognisiLainnya::where('dosen_id', $rekognisi->dosen_id)
+                    ->where('judul_rekognisi', $rekognisi->bentuk_rekognisi)
+                    ->first();
+                if ($rl) {
+                    $rl->delete();
+                }
+            }
+
             FileRekognisi::where('rekognisi_id', $id)->delete();
             KolaboratorRekognisi::where('rekognisi_id', $id)->delete();
             KomentarRekognisi::where('rekognisi_id', $id)->delete();

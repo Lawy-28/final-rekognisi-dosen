@@ -324,7 +324,7 @@
     <main :class="sidebarOpen ? 'sm:ml-64' : 'sm:ml-16'"
         class="transition-all duration-300 p-8 bg-gray-100 min-h-screen">
 
-        <x-navbar title="Data Dosen" description="Pantai dan kelola data dosen aktif dan tidak aktif di sini." />
+        <x-navbar title="Data Dosen" description="Pantau dan kelola data dosen aktif dan tidak aktif di sini." />
 
         <!-- Tabel Data Dosen -->
         <div class="bg-white rounded-2xl shadow-lg p-6 mt-8">

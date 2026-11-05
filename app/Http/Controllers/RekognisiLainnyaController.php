@@ -8,6 +8,7 @@ use App\Models\Notifikasi;
 use App\Models\RekognisiLainnya;
 use App\Models\KomentarRekognisiLainnya;
 use App\Models\KolaboratorRekognisiLainnya;
+use App\Models\Rekognisi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -120,6 +121,18 @@ class RekognisiLainnyaController extends Controller
             'status'                  => 'Draft',
         ]);
 
+        // Sinkronisasi ke tabel utama rekognisi agar tampil di Rekognisi Dosen
+        Rekognisi::create([
+            'dosen_id'         => $dosenId,
+            'nama_dosen'       => $namaDosen,
+            'bentuk_rekognisi' => $request->judul_rekognisi,
+            'kategori'         => 'Rekognisi Lainnya',
+            'tahun'            => $request->tahun_rekognisi,
+            'penyelenggara'    => $request->penyelenggara_rekognisi,
+            'tingkat'          => $request->tingkat_rekognisi,
+            'status'           => 'Draft',
+        ]);
+
         return response()->json(['message' => 'Data Rekognisi Lainnya berhasil ditambahkan!', 'data' => $data], 200);
     }
 
@@ -138,6 +151,7 @@ class RekognisiLainnyaController extends Controller
         ], $this->pesanValidasiBukti());
 
         $data   = RekognisiLainnya::findOrFail($id);
+        $oldJudul = $data->judul_rekognisi;
         $fields = [
             'judul_rekognisi'         => $request->judul_rekognisi,
             'tahun_rekognisi'         => $request->tahun_rekognisi,
@@ -154,6 +168,21 @@ class RekognisiLainnyaController extends Controller
         }
 
         $data->update($fields);
+
+        // Sinkronisasi update ke tabel utama rekognisi
+        Rekognisi::where('kategori', 'Rekognisi Lainnya')
+            ->where('dosen_id', $data->dosen_id)
+            ->where(function ($q) use ($oldJudul, $request) {
+                $q->where('bentuk_rekognisi', $oldJudul)
+                  ->orWhere('bentuk_rekognisi', $request->judul_rekognisi);
+            })
+            ->update([
+                'bentuk_rekognisi' => $request->judul_rekognisi,
+                'tahun'            => $request->tahun_rekognisi,
+                'penyelenggara'    => $request->penyelenggara_rekognisi,
+                'tingkat'          => $request->tingkat_rekognisi,
+                'status'           => $request->status,
+            ]);
 
         // ── Kirim Notifikasi Status ──
         $auth          = Auth::user();
@@ -224,6 +253,12 @@ class RekognisiLainnyaController extends Controller
 
         // Hapus notifikasi terkait
         Notifikasi::where('url', 'rekognisi-lainnya/' . $id)->delete();
+
+        // Hapus sinkronisasi dari tabel utama rekognisi
+        Rekognisi::where('kategori', 'Rekognisi Lainnya')
+            ->where('dosen_id', $data->dosen_id)
+            ->where('bentuk_rekognisi', $data->judul_rekognisi)
+            ->delete();
 
         $data->delete();
 

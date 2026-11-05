@@ -9,6 +9,7 @@ use App\Http\Controllers\VisiMisiController;
 use App\Http\Controllers\PublikasiController;
 use App\Http\Controllers\RekognisiController;
 use App\Http\Controllers\RekognisiLainnyaController;
+use App\Http\Controllers\VisitingLectureController;
 use App\Http\Controllers\PenelitianController;
 use App\Http\Controllers\PengabdianController;
 use App\Http\Controllers\SumberDayaController;
@@ -117,6 +118,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('search-rekognisi', 'searchDataRekognisi')->name('search.rekognisi');
         Route::get('search-rekognisi-hub', 'searchDataRekognisiHub')->name('search.rekognisi.hub');
         Route::get('download-rekognisi', 'downloadDataRekognisi')->name('download.rekognisi');
+        Route::get('download-rekognisi-hub', 'downloadDataRekognisiDosen')->name('download.rekognisi.hub');
         Route::get('delete-rekognisi/{rekognisi_id}', 'deleteDataRekognisi')->name('delete.rekognisi');
 
         Route::post('upload-file-rekognisi', 'uploadFileRekognisi')->name('upload.file.rekognisi');
@@ -146,6 +148,27 @@ Route::middleware(['auth'])->group(function () {
         // Kolaborasi
         Route::post('rekognisi-lainnya/{id}/kolaborasi',   'addKolaborasi'  )->name('rekognisi-lainnya.kolaborasi.add');
         Route::get ('rekognisi-lainnya/kolaborasi/{kid}/hapus','deleteKolaborasi')->name('rekognisi-lainnya.kolaborasi.delete');
+    });
+
+    Route::controller(VisitingLectureController::class)->group(function () {
+        Route::get('visiting-lecture',                     'index'                      )->name('visiting-lecture.index');
+        Route::get('visiting-lecture-dosen',               'index'                      )->name('visiting-lecture.dosen');
+        Route::get('detail-visiting-lecture/{id}',         'detailDataVisitingLecture'  )->name('detail.visiting-lecture');
+        Route::post('add-visiting-lecture',                'addDataVisitingLecture'     )->name('add.visiting-lecture');
+        Route::post('update-visiting-lecture',             'updateDataVisitingLecture'  )->name('update.visiting-lecture');
+        Route::get('search-visiting-lecture',              'searchDataVisitingLecture'  )->name('search.visiting-lecture');
+        Route::get('download-visiting-lecture',            'downloadDataVisitingLecture')->name('download.visiting-lecture');
+        Route::get('delete-visiting-lecture/{id}',         'deleteDataVisitingLecture'  )->name('delete.visiting-lecture');
+
+        Route::post('upload-file-visiting-lecture',        'uploadFileVisitingLecture'  )->name('upload.file.visiting-lecture');
+        Route::get('download-file-visiting-lecture/{id}',   'downloadFileVisitingLecture')->name('download.file.visiting-lecture');
+        Route::get('delete-file-visiting-lecture/{id}',     'deleteFileVisitingLecture'  )->name('delete.file.visiting-lecture');
+
+        Route::post('add-komentar-visiting-lecture',       'addKomentarVisitingLecture' )->name('add.komentar.visiting-lecture');
+        Route::get('delete-komentar-visiting-lecture/{id}','deleteKomentarVisitingLecture')->name('delete.komentar.visiting-lecture');
+
+        Route::post('add-kolaborasi-visiting-lecture',     'addKolaborasiVisitingLecture')->name('add.kolaborasi.visiting-lecture');
+        Route::get('delete-kolaborasi-visiting-lecture/{id}','deleteKolaborasiVisitingLecture')->name('delete.kolaborasi.visiting-lecture');
     });
 });
 

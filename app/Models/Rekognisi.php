@@ -13,11 +13,19 @@ class Rekognisi extends Model
     protected $fillable = [
         'dosen_id',
         'nama_dosen',
+        'kategori',
         'bentuk_rekognisi',
         'tahun',
         'penyelenggara',
         'tingkat',
         'status',
+        'judul',
+        'kontributor',
+        'jenis',
+        'penerbit',
+        'jabatan',
+        'dana',
+        'sumber',
     ];
 
     public function dosen()

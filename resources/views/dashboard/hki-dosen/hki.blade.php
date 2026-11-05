@@ -333,12 +333,9 @@
                     <select id="searchTahunHki" name="searchTahunHki"
                         class="mt-1 block w-full px-4 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm">
                         <option value="">Pilih Tahun Hki</option>
-                        <option value="2025">2025</option>
-                        <option value="2024">2024</option>
-                        <option value="2023">2023</option>
-                        <option value="2022">2022</option>
-                        <option value="2021">2021</option>
-                        <!-- Tambahkan tahun lain sesuai kebutuhan -->
+                        @for ($y = 2030; $y >= 2020; $y--)
+                            <option value="{{ $y }}">{{ $y }}</option>
+                        @endfor
                     </select>
                 </div>
 

@@ -91,7 +91,21 @@
     }
 
     /* ── Kolaborasi ── */
-    function tambahKolaborasiRekognisiLainnya(dosenId, rekId) {
+    function tambahKolaborasiRekognisiLainnya(rekId) {
+        let dosenId = $('#dosen_kolaborator').val();
+
+        if (!dosenId) {
+            $("#helpKolaborator")
+                .text("Silahkan pilih dosen!")
+                .removeClass("is-safe")
+                .addClass("is-danger")
+                .removeClass("is-hidden");
+            $("#dosen_kolaborator").focus();
+            return;
+        }
+
+        $("#helpKolaborator").text("").removeClass("is-danger");
+
         $.ajax({
             url:  `/rekognisi-lainnya/${rekId}/kolaborasi`,
             type: 'POST',
@@ -518,34 +532,27 @@
                                 Tambah Kolaborasi
                             </span>
 
-                            {{-- Dropdown kolaborasi --}}
+                            {{-- Dropdown form tambah kolaborasi --}}
                             <div id="dropdownKolaborasi"
-                                 class="z-50 hidden w-75 sm:w-72 md:w-75 absolute right-0 mt-3 bg-white rounded-lg border border-gray-200 shadow-lg p-4 space-y-4">
-                                @foreach ($dosen as $d)
-                                    <div class="flex items-center gap-4 w-full p-4 bg-gray-100 rounded-lg shadow-lg">
-                                        @if ($d->foto_profile)
-                                            <img src="{{ asset($d->foto_profile) }}" alt="User"
-                                                 class="w-10 h-10 rounded-full object-cover">
-                                        @else
-                                            <div class="w-10 h-10 rounded-full bg-[#9ACBD0] flex items-center justify-center text-white font-bold text-sm">
-                                                {{ strtoupper(substr($d->nama_lengkap, 0, 1)) }}
-                                            </div>
-                                        @endif
-                                        <div class="flex justify-between w-full items-center">
-                                            <p class="text-gray-900 font-medium text-sm">{{ $d->nama_lengkap }}</p>
-                                            <button type="button"
-                                                    onclick="tambahKolaborasiRekognisiLainnya('{{ $d->id }}', '{{ $rekognisiLainnya->id }}')"
-                                                    class="flex items-center justify-center w-10 h-10">
-                                                <svg class="w-5 h-5 text-[#48A6A7] hover:text-[#006A71] transition"
-                                                     fill="currentColor" viewBox="0 0 20 20">
-                                                    <path fill-rule="evenodd"
-                                                          d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z"
-                                                          clip-rule="evenodd"/>
-                                                </svg>
-                                            </button>
-                                        </div>
-                                    </div>
-                                @endforeach
+                                 class="z-50 hidden w-75 sm:w-72 md:w-75 absolute right-0 mt-3 bg-white rounded-lg border border-gray-200 shadow-lg p-4">
+                                <form action="#" method="POST" class="space-y-3">
+                                    <label for="dosen_kolaborator"
+                                           class="block text-sm font-medium text-gray-700">Pilih Dosen:</label>
+                                    <select id="dosen_kolaborator" name="dosen_kolaborator"
+                                            class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5">
+                                        <option value="">Pilih Dosen</option>
+                                        @foreach ($dosen as $d)
+                                            @if ($d->id != $rekognisiLainnya->dosen_id)
+                                                <option value="{{ $d->id }}">{{ $d->nama_lengkap }}</option>
+                                            @endif
+                                        @endforeach
+                                    </select>
+                                    <p id="helpKolaborator" class="help is-hidden text-xs mb-4 text-red-400"></p>
+                                    <button type="button" onclick="tambahKolaborasiRekognisiLainnya('{{ $rekognisiLainnya->id }}')"
+                                            class="w-full text-white bg-[#5F9AB8] hover:bg-[#457B9D] focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-4 py-2 text-center transition">
+                                        Tambah Kolaborasi
+                                    </button>
+                                </form>
                             </div>
                         </div>
                     </div>

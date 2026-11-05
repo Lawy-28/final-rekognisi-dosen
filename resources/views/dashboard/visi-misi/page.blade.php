@@ -147,7 +147,7 @@
     <main :class="sidebarOpen ? 'sm:ml-64' : 'sm:ml-16'"
         class="transition-all duration-300 p-8 bg-gray-100 min-h-screen">
 
-        <x-navbar title="Data Dosen" description="Pantai dan kelola data dosen aktif dan tidak aktif di sini." />
+        <x-navbar title="Data Dosen" description="Pantau dan kelola data dosen aktif dan tidak aktif di sini." />
 
         <div class="flex flex-col md:flex-row gap-4">
             <div class="w-full md:w-1/2 bg-white rounded-xl shadow-md p-8">

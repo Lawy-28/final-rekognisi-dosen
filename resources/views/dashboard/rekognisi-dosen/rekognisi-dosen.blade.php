@@ -333,7 +333,7 @@
 
                         <!-- Pengabdian -->
                         <a href="{{ route('pengabdian.dosen') }}"
-                            class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition rounded-b-xl group">
+                            class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
                             <div class="shrink-0 flex items-center justify-center w-8 h-8 bg-[#E0F4F5] rounded-lg group-hover:bg-[#9ACBD0]">
                                 <svg class="w-4 h-4 text-[#006A71]" fill="currentColor" viewBox="0 0 22 21">
                                     <path fill-rule="evenodd" d="M6 2a2 2 0 0 0-2 2v15a3 3 0 0 0 3 3h12a1 1 0 1 0 0-2h-2v-2h2a1 1 0 0 0 1-1V4a2 2 0 0 0-2-2h-8v16h5v2H7a1 1 0 1 1 0-2h1V2H6Z" clip-rule="evenodd" />
@@ -342,6 +342,24 @@
                             <div>
                                 <p class="text-sm font-semibold text-gray-800">Pengabdian</p>
                                 <p class="text-xs text-gray-500">Tambah data pengabdian dosen</p>
+                            </div>
+                        </a>
+
+                        <hr class="border-gray-100">
+
+                        <!-- Visiting Lecture -->
+                        <a href="{{ route('visiting-lecture.index') }}"
+                            class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition rounded-b-xl group">
+                            <div class="shrink-0 flex items-center justify-center w-8 h-8 bg-[#E0F4F5] rounded-lg group-hover:bg-[#9ACBD0]">
+                                <svg class="w-4 h-4 text-[#006A71]" fill="currentColor" viewBox="0 0 24 24">
+                                    <path fill-rule="evenodd" d="M10 4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3v2h1.5a.75.75 0 0 1 0 1.5h-5a.75.75 0 0 1 0-1.5H16v-2h-4a2 2 0 0 1-2-2V4zm2 .5a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-7z" clip-rule="evenodd" />
+                                    <circle cx="5" cy="7" r="2.5" />
+                                    <path d="M0 16.5C0 14.015 2.239 12 5 12s5 2.015 5 4.5V18H0v-1.5z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm font-semibold text-gray-800">Visiting Lecture</p>
+                                <p class="text-xs text-gray-500">Tambah data visiting lecture dosen</p>
                             </div>
                         </a>
                     </div>
@@ -363,7 +381,7 @@
                     </div>
 
                     <!-- Tombol Ekspor Excel -->
-                    <a href="{{ route('download.rekognisi') }}"
+                    <a href="{{ route('download.rekognisi.hub') }}"
                         class="flex items-center gap-2 bg-[#5F9AB8] text-white px-4 py-2 rounded-lg hover:bg-[#457B9D] transition duration-300 w-full sm:w-auto">
                         <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -406,11 +424,9 @@
                     <select id="searchTahunRekognisi" name="searchTahunRekognisi"
                         class="mt-1 block w-full px-4 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm">
                         <option value="">Pilih Tahun Rekognisi</option>
-                        <option value="2025">2025</option>
-                        <option value="2024">2024</option>
-                        <option value="2023">2023</option>
-                        <option value="2022">2022</option>
-                        <option value="2021">2021</option>
+                        @for ($y = 2030; $y >= 2020; $y--)
+                            <option value="{{ $y }}">{{ $y }}</option>
+                        @endfor
                     </select>
                 </div>
 
@@ -421,12 +437,12 @@
                 <table class="w-full text-sm text-left text-gray-700 mb-8">
                     <thead class="text-xs text-gray-700 uppercase bg-[#9ACBD0]">
                         <tr>
-                            <th scope="col" class="px-4 py-3">No</th>
-                            <th scope="col" class="px-4 py-3">Nama Lengkap</th>
-                            <th scope="col" class="px-4 py-3">Jenis Rekognisi</th>
-                            <th scope="col" class="px-4 py-3">Tahun</th>
-                            <th scope="col" class="px-4 py-3">Status</th>
-                            <th scope="col" class="px-4 py-3">Aksi</th>
+                            <th scope="col" class="px-4 py-3 w-16">No</th>
+                            <th scope="col" class="px-4 py-3 w-[32%]">Nama Lengkap</th>
+                            <th scope="col" class="px-4 py-3 w-[28%]">Jenis Rekognisi</th>
+                            <th scope="col" class="px-4 py-3 w-[14%]">Tahun</th>
+                            <th scope="col" class="px-4 py-3 w-[14%]">Status</th>
+                            <th scope="col" class="px-4 py-3 w-28">Aksi</th>
                         </tr>
                     </thead>
                     <tbody id="tabelRekognisiDosen">

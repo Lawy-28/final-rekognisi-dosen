@@ -22,6 +22,8 @@ class DatabaseSeeder extends Seeder
             HkiSeeder::class,
             PenelitianSeeder::class,
             RekognisiSeeder::class,
+            VisitingLectureSeeder::class,
+            RekognisiLainnyaSeeder::class,
         ]);
     }
 }
