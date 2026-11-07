@@ -3,47 +3,40 @@
 
 <script>
     $(document).ready(function () {
-
-        // Search by keyword
-        $('#search').on('keyup', function () {
-            let query = $(this).val();
-            if (query !== "") {
-                cariRekognisiLainnya(query);
-            } else {
-                window.location.reload();
-            }
+        // Search by keyword (live search)
+        $('#search').on('input keyup', function () {
+            cariRekognisiLainnya();
         });
 
         // Filter by tahun
         $('#filterTahun').on('change', function () {
-            let tahun = $(this).val();
-            if (tahun !== "") {
-                cariRekognisiLainnya(tahun);
-            } else {
-                window.location.reload();
-            }
+            cariRekognisiLainnya();
         });
 
         // Filter by status tab
         $('.tab-status').on('click', function (e) {
             e.preventDefault();
-            let status = $(this).data('status');
             $('.tab-status').removeClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
             $(this).addClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
-            if (status !== "Semua") {
-                cariRekognisiLainnya(status);
-            } else {
-                window.location.reload();
-            }
+            cariRekognisiLainnya();
         });
     });
 
     /* ── AJAX Search ── */
-    function cariRekognisiLainnya(query) {
+    function cariRekognisiLainnya() {
+        let activeStatus  = $('.tab-status.font-semibold').data('status') || 'Semua';
+        let selectedTahun = $('#filterTahun').val() || '';
+        let keyword       = $('#search').val() || '';
+
         $.ajax({
             url: "{{ route('rekognisi-lainnya.search') }}",
             type: "GET",
-            data: { _token: "{{ csrf_token() }}", keyword: query },
+            data: {
+                _token: "{{ csrf_token() }}",
+                keyword: keyword,
+                status: activeStatus !== 'Semua' ? activeStatus : '',
+                tahun: selectedTahun,
+            },
             success: function (data) {
                 let tbody = $("#tabelRekognisiLainnya");
                 tbody.empty();
@@ -387,7 +380,7 @@
                 <div class="w-full max-w-xs">
                     <select id="filterTahun"
                             class="mt-1 block w-full px-4 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm">
-                        <option value="">Pilih Tahun Rekognisi</option>
+                        <option value="">Pilih Tahun Rekognisi Lainnya</option>
                         @for ($y = 2030; $y >= 2020; $y--)
                             <option value="{{ $y }}">{{ $y }}</option>
                         @endfor

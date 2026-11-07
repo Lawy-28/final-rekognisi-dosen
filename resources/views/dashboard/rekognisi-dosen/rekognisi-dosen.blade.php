@@ -2,37 +2,22 @@
 
 <script>
     $(document).ready(function() {
-        // Search by keyword
-        $('#search').on('keyup', function() {
-            let query = $(this).val();
-            if (query !== "") {
-                searchDataRekognisiDosen(query);
-            } else {
-                window.location.reload();
-            }
+        // Search by keyword (live search di setiap huruf)
+        $('#search').on('input keyup', function() {
+            searchDataRekognisiDosen();
         });
 
         // Filter by tahun
         $('#searchTahunRekognisi').on('change', function() {
-            let tahun = $(this).val();
-            if (tahun !== "") {
-                searchDataRekognisiDosen(tahun);
-            } else {
-                window.location.reload();
-            }
+            searchDataRekognisiDosen();
         });
 
         // Filter by status tab
         $('.tab-status').on('click', function(e) {
             e.preventDefault();
-            let status = $(this).data('status');
             $('.tab-status').removeClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
             $(this).addClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
-            if (status !== "Semua") {
-                searchDataRekognisiDosen(status);
-            } else {
-                window.location.reload();
-            }
+            searchDataRekognisiDosen();
         });
 
         // Dropdown "+ Rekognisi Dosen" (animasi buka/tutup + panah berputar)
@@ -58,21 +43,13 @@
         });
     });
 
-    function searchDataRekognisiDosen(query) {
+    function searchDataRekognisiDosen() {
         let activeStatus = $('.tab-status.font-semibold').data('status') || 'Semua';
         let selectedTahun = $('#searchTahunRekognisi').val() || '';
         let keyword = $('#search').val() || '';
 
-        if (['Draft', 'Diajukan', 'Disetujui', 'Ditolak', 'Semua'].includes(query)) {
-            activeStatus = query;
-        } else if (/^\d{4}$/.test(query)) {
-            selectedTahun = query;
-        } else if (query !== undefined && query !== null) {
-            keyword = query;
-        }
-
         $.ajax({
-            url: "{{ route('search.rekognisi') }}",
+            url: "{{ route('search.rekognisi.hub') }}",
             type: "GET",
             data: {
                 _token: "{{ csrf_token() }}",
@@ -96,8 +73,8 @@
                         }
                         let jenisRekognisi = data[i].kategori || data[i].bentuk_rekognisi || '-';
                         let tahun = data[i].tahun || '-';
-                        let detailUrl = `/detail-rekognisi/${data[i].id}`;
-                        let deleteUrl = `/delete-rekognisi/${data[i].id}`;
+                        let detailUrl = data[i].detail_url || `/detail-rekognisi/${data[i].id}`;
+                        let deleteAction = data[i].delete_url ? `deleteDataRekognisiHub('${data[i].delete_url}')` : `deleteDataRekognisi('${data[i].id}')`;
                         tbody.append(
                             `<tr class="bg-white border-b">
                                 <td class="px-4 py-3">${i + 1}</td>
@@ -121,7 +98,7 @@
                                         </a>
 
                                         <!-- Button Delete -->
-                                        <button class="relative group flex items-center justify-center w-10 h-10" type="button" onclick="deleteDataRekognisi('${data[i].id}')">
+                                        <button class="relative group flex items-center justify-center w-10 h-10" type="button" onclick="${deleteAction}">
                                             <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
                                                 fill="currentColor" viewBox="0 0 20 20">
                                                 <path fill-rule="evenodd"
@@ -349,7 +326,7 @@
 
                         <!-- Visiting Lecture -->
                         <a href="{{ route('visiting-lecture.index') }}"
-                            class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition rounded-b-xl group">
+                            class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
                             <div class="shrink-0 flex items-center justify-center w-8 h-8 bg-[#E0F4F5] rounded-lg group-hover:bg-[#9ACBD0]">
                                 <svg class="w-4 h-4 text-[#006A71]" fill="currentColor" viewBox="0 0 24 24">
                                     <path fill-rule="evenodd" d="M10 4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3v2h1.5a.75.75 0 0 1 0 1.5h-5a.75.75 0 0 1 0-1.5H16v-2h-4a2 2 0 0 1-2-2V4zm2 .5a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-7z" clip-rule="evenodd" />
@@ -360,6 +337,60 @@
                             <div>
                                 <p class="text-sm font-semibold text-gray-800">Visiting Lecture</p>
                                 <p class="text-xs text-gray-500">Tambah data visiting lecture dosen</p>
+                            </div>
+                        </a>
+
+                        <hr class="border-gray-100">
+
+                        <!-- Penghargaan -->
+                        <a href="{{ route('penghargaan.index') }}"
+                            class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
+                            <div class="shrink-0 flex items-center justify-center w-8 h-8 bg-[#E0F4F5] rounded-lg group-hover:bg-[#9ACBD0]">
+                                <svg class="w-4 h-4 text-[#006A71]" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M12 2a6 6 0 0 0-6 6c0 1.92.9 3.63 2.31 4.73L6.2 19.86a.75.75 0 0 0 1.05.97L12 18.2l4.75 2.63a.75.75 0 0 0 1.05-.97l-2.11-7.13A5.99 5.99 0 0 0 18 8a6 6 0 0 0-6-6zm0 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm font-semibold text-gray-800">Penghargaan</p>
+                                <p class="text-xs text-gray-500">Tambah data penghargaan dosen</p>
+                            </div>
+                        </a>
+
+                        <hr class="border-gray-100">
+
+                        <!-- Sertifikasi -->
+                        <a href="{{ route('sertifikasi.index') }}"
+                            class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
+                            <div class="shrink-0 flex items-center justify-center w-8 h-8 bg-[#E0F4F5] rounded-lg group-hover:bg-[#9ACBD0]">
+                                <svg class="w-4 h-4 text-[#006A71]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                    <circle cx="10" cy="8" r="4" />
+                                    <path d="M4 20c0-3.3 2.7-6 6-6 1.1 0 2.2.3 3 .8" />
+                                    <circle cx="17.5" cy="17.5" r="3.5" />
+                                    <path d="m16 17.5 1 1 2-2" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm font-semibold text-gray-800">Sertifikasi</p>
+                                <p class="text-xs text-gray-500">Tambah data sertifikasi dosen</p>
+                            </div>
+                        </a>
+
+                        <hr class="border-gray-100">
+
+                        <!-- Anggota Profesi -->
+                        <a href="{{ route('anggota-profesi.index') }}"
+                            class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition rounded-b-xl group">
+                            <div class="shrink-0 flex items-center justify-center w-8 h-8 bg-[#E0F4F5] rounded-lg group-hover:bg-[#9ACBD0]">
+                                <svg class="w-4 h-4 text-[#006A71]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                                    <circle cx="9" cy="7" r="4" />
+                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm font-semibold text-gray-800">Anggota Profesi</p>
+                                <p class="text-xs text-gray-500">Tambah data anggota profesi dosen</p>
                             </div>
                         </a>
                     </div>
@@ -423,7 +454,7 @@
                 <div class="w-full max-w-xs">
                     <select id="searchTahunRekognisi" name="searchTahunRekognisi"
                         class="mt-1 block w-full px-4 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm">
-                        <option value="">Pilih Tahun Rekognisi</option>
+                        <option value="">Pilih Tahun Rekognisi Dosen</option>
                         @for ($y = 2030; $y >= 2020; $y--)
                             <option value="{{ $y }}">{{ $y }}</option>
                         @endfor
@@ -465,7 +496,7 @@
                                 <td class="px-4 py-3">
                                     <div class="flex items-center justify-start gap-3">
                                         <!-- Button View -->
-                                        <a href="{{ url('/detail-rekognisi/' . $data->id) }}"
+                                        <a href="{{ $data->detail_url ?? url('/detail-rekognisi/' . $data->id) }}"
                                             class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition"
                                                 fill="currentColor" viewBox="0 0 20 20">
@@ -479,7 +510,7 @@
                                         </a>
 
                                         <!-- Button Delete -->
-                                        <button type="button" onclick="deleteDataRekognisi('{{ $data->id }}')"
+                                        <button type="button" onclick="{{ isset($data->delete_url) ? "deleteDataRekognisiHub('{$data->delete_url}')" : "deleteDataRekognisi('{$data->id}')" }}"
                                             class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
                                                 fill="currentColor" viewBox="0 0 20 20">

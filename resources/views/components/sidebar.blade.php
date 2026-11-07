@@ -74,7 +74,7 @@
 
             <li>
                 <a href="{{ route('rekognisi.dosen.hub') }}"
-                    class="sidebar-link flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:shadow-xl group {{ request()->routeIs('rekognisi.dosen.*') || request()->is('rekognisi-dosen*') ? 'bg-[#48A6A7] text-white shadow-xl' : '' }}">
+                    class="sidebar-link flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:shadow-xl group {{ request()->routeIs('rekognisi.dosen.*') || request()->is('rekognisi-dosen*') || request()->is('penghargaan*') || request()->is('detail-penghargaan*') || request()->is('sertifikasi*') || request()->is('detail-sertifikasi*') || request()->is('anggota-profesi*') || request()->is('detail-anggota-profesi*') || request()->is('visiting-lecture*') || request()->is('detail-visiting-lecture*') ? 'bg-[#48A6A7] text-white shadow-xl' : '' }}">
                     <div
                         class="shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
                         <svg class="w-4 h-4 text-[#006A71] transition duration-75 group-hover:text-white"

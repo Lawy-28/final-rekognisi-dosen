@@ -271,8 +271,18 @@ class RekognisiLainnyaController extends Controller
     public function search(Request $request)
     {
         $keyword = $request->keyword;
+        $status  = $request->status;
+        $tahun   = $request->tahun;
         $user    = Auth::user();
         $query   = RekognisiLainnya::query();
+
+        if (in_array($keyword, ['Draft', 'Diajukan', 'Disetujui', 'Ditolak']) && empty($status)) {
+            $status  = $keyword;
+            $keyword = null;
+        } elseif (is_numeric($keyword) && strlen($keyword) === 4 && (int)$keyword >= 2000 && (int)$keyword <= 2050 && empty($tahun)) {
+            $tahun   = $keyword;
+            $keyword = null;
+        }
 
         if ($user->role !== 'admin') {
             $dosenId = $user->dosen?->id;
@@ -285,7 +295,15 @@ class RekognisiLainnyaController extends Controller
             });
         }
 
-        if ($keyword) {
+        if ($status && $status !== 'Semua') {
+            $query->where('status', $status);
+        }
+
+        if ($tahun) {
+            $query->where('tahun_rekognisi', $tahun);
+        }
+
+        if ($keyword !== null && trim($keyword) !== '') {
             $query->where(function ($q) use ($keyword) {
                 $q->where('nama_dosen',              'like', "%{$keyword}%")
                   ->orWhere('judul_rekognisi',        'like', "%{$keyword}%")

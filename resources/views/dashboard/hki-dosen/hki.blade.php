@@ -2,49 +2,35 @@
 
 <script>
     $(document).ready(function() {
-        $('#search').on('keyup', function() {
-            let query = $(this).val();
-            if (query != "") {
-                searchDataHki(query);
-            } else {
-                window.location.reload();
-            }
+        $('#search').on('input keyup', function() {
+            searchDataHki();
         });
 
         $('#searchTahunHki').on('change', function() {
-            let tahun = $(this).val();
-            let query = $('#searchTahunHki').val();
-
-            if (tahun !== "") {
-                searchDataHki(query);
-            } else {
-                window.location.reload();
-            }
+            searchDataHki();
         });
 
         $('.tab-status').on('click', function(e) {
             e.preventDefault();
-
-            let status = $(this).data('status');
-
             $('.tab-status').removeClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
             $(this).addClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
-
-            if (status !== "Semua") {
-                searchDataHki(status);
-            } else {
-                window.location.reload();
-            }
+            searchDataHki();
         });
     });
 
-    function searchDataHki(query) {
+    function searchDataHki() {
+        let activeStatus = $('.tab-status.font-semibold').data('status') || 'Semua';
+        let selectedTahun = $('#searchTahunHki').val() || '';
+        let keyword = $('#search').val() || '';
+
         $.ajax({
             url: "{{ route('search.hki') }}",
             type: "GET",
             data: {
                 _token: "{{ csrf_token() }}",
-                keyword: query,
+                keyword: keyword,
+                status: activeStatus !== 'Semua' ? activeStatus : '',
+                tahun: selectedTahun,
             },
             success: function(data) {
                 console.log(data);

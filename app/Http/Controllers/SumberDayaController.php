@@ -85,14 +85,13 @@ class SumberDayaController extends Controller
 
     public function searchSumberDaya(Request $request)
     {
-        $request->validate(rules: [
-            'keyword' => 'required|string',
-        ]);
-
         $keyword = $request->get('keyword');
 
-        $results = SumberDaya::where('nama_file', 'LIKE', '%' . $keyword . '%')->get();
+        $query = SumberDaya::query();
+        if ($keyword !== null && trim($keyword) !== '') {
+            $query->where('nama_file', 'LIKE', '%' . $keyword . '%');
+        }
 
-        return response()->json($results);
+        return response()->json($query->get());
     }
 }

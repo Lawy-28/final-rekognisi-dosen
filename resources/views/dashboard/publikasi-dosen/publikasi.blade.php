@@ -2,49 +2,35 @@
 
 <script>
     $(document).ready(function() {
-        $('#search').on('keyup', function() {
-            let query = $(this).val();
-            if (query != "") {
-                searchDataPublikasi(query);
-            } else {
-                window.location.reload();
-            }
+        $('#search').on('input keyup', function() {
+            searchDataPublikasi();
         });
 
         $('#searchTahunPublikasi').on('change', function() {
-            let tahun = $(this).val();
-            let query = $('#searchTahunPublikasi').val();
-
-            if (tahun !== "") {
-                searchDataPublikasi(query);
-            } else {
-                window.location.reload();
-            }
+            searchDataPublikasi();
         });
 
         $('.tab-status').on('click', function(e) {
             e.preventDefault();
-
-            let status = $(this).data('status');
-
             $('.tab-status').removeClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
             $(this).addClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
-
-            if (status !== "Semua") {
-                searchDataPublikasi(status);
-            } else {
-                window.location.reload();
-            }
+            searchDataPublikasi();
         });
     });
 
-    function searchDataPublikasi(query) {
+    function searchDataPublikasi() {
+        let activeStatus = $('.tab-status.font-semibold').data('status') || 'Semua';
+        let selectedTahun = $('#searchTahunPublikasi').val() || '';
+        let keyword = $('#search').val() || '';
+
         $.ajax({
             url: "{{ route('search.publikasi') }}",
             type: "GET",
             data: {
                 _token: "{{ csrf_token() }}",
-                keyword: query,
+                keyword: keyword,
+                status: activeStatus !== 'Semua' ? activeStatus : '',
+                tahun: selectedTahun,
             },
             success: function(data) {
                 console.log(data);

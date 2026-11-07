@@ -1,0 +1,607 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Dosen;
+use App\Models\User;
+use App\Models\Notifikasi;
+use App\Models\AnggotaProfesi;
+use App\Models\FileAnggotaProfesi;
+use App\Models\KomentarAnggotaProfesi;
+use App\Models\KolaboratorAnggotaProfesi;
+use App\Models\Rekognisi;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use App\Exports\AnggotaProfesiExport;
+use Maatwebsite\Excel\Facades\Excel;
+
+class AnggotaProfesiController extends Controller
+{
+    use \App\Http\Controllers\Concerns\MenyimpanBukti;
+
+    /* ═══════════════════════════════════════════════════════
+     |  INDEX — Daftar Anggota Profesi
+     ═══════════════════════════════════════════════════════ */
+    public function index()
+    {
+        $dosen = [];
+
+        if (Auth::user()->role === 'admin') {
+            $anggotaProfesi = AnggotaProfesi::orderByDesc('created_at')->get();
+            $dosen          = Dosen::all();
+        } else {
+            $dosenId        = Auth::user()->dosen?->id;
+            $anggotaProfesi = $dosenId
+                ? AnggotaProfesi::where('dosen_id', $dosenId)
+                    ->orWhereIn('id', function ($query) use ($dosenId) {
+                        $query->select('anggota_profesi_id')
+                            ->from('kolaborator_anggota_profesis')
+                            ->where('dosen_id', $dosenId);
+                    })
+                    ->orderByDesc('created_at')
+                    ->get()
+                : collect();
+        }
+
+        return view('dashboard.anggota-profesi-dosen.anggota-profesi', [
+            'anggotaProfesi' => $anggotaProfesi,
+            'dosen'          => $dosen,
+        ]);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  DETAIL — Detail Anggota Profesi
+     ═══════════════════════════════════════════════════════ */
+    public function detailDataAnggotaProfesi($id)
+    {
+        $anggotaProfesi = AnggotaProfesi::where('id', $id)->first();
+
+        if (!$anggotaProfesi) {
+            return redirect('/home')->with('error', 'Data anggota profesi sudah dihapus atau tidak lagi tersedia.');
+        }
+
+        $fileAnggotaProfesi     = FileAnggotaProfesi::where('anggota_profesi_id', $anggotaProfesi->id)->get();
+        $komentarAnggotaProfesi = KomentarAnggotaProfesi::where('anggota_profesi_id', $anggotaProfesi->id)->get();
+        $kolaborator            = KolaboratorAnggotaProfesi::with('dosen')->where('anggota_profesi_id', $anggotaProfesi->id)->get();
+        $dosen                  = Dosen::all();
+
+        return view('dashboard.anggota-profesi-dosen.detail-anggota-profesi', [
+            'anggotaProfesi'         => $anggotaProfesi,
+            'fileAnggotaProfesi'     => $fileAnggotaProfesi,
+            'komentarAnggotaProfesi' => $komentarAnggotaProfesi,
+            'kolaborator'            => $kolaborator,
+            'dosen'                  => $dosen,
+        ]);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  STORE — Simpan data baru
+     ═══════════════════════════════════════════════════════ */
+    public function addDataAnggotaProfesi(Request $request)
+    {
+        $user = Auth::user();
+
+        if ($user->role === 'admin') {
+            $request->validate([
+                'id_dosen'            => 'required|exists:dosen,id',
+                'nama_dosen'          => 'required|string',
+                'nama_organisasi'     => 'required|string|max:255',
+                'jenis_organisasi'    => 'required|string|max:255',
+                'peran_jabatan'       => 'required|string|max:255',
+                'periode_keanggotaan' => 'required|string|max:255',
+                'instansi_profesi'    => 'required|string|max:255',
+                'bukti'               => 'nullable|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+            ], $this->pesanValidasiBukti());
+            $dosenId   = $request->id_dosen;
+            $namaDosen = $request->nama_dosen;
+        } elseif ($user->role === 'dosen') {
+            $request->validate([
+                'nama_organisasi'     => 'required|string|max:255',
+                'jenis_organisasi'    => 'required|string|max:255',
+                'peran_jabatan'       => 'required|string|max:255',
+                'periode_keanggotaan' => 'required|string|max:255',
+                'instansi_profesi'    => 'required|string|max:255',
+                'bukti'               => 'nullable|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+            ], $this->pesanValidasiBukti());
+            $dosen = $user->dosen;
+            if (!$dosen) {
+                return response()->json(['error' => 'Profil dosen belum lengkap.'], 400);
+            }
+            $dosenId   = $dosen->id;
+            $namaDosen = $dosen->nama_lengkap;
+        } else {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $data = AnggotaProfesi::create([
+            'dosen_id'            => $dosenId,
+            'nama_dosen'          => $namaDosen,
+            'nama_organisasi'     => $request->nama_organisasi,
+            'jenis_organisasi'    => $request->jenis_organisasi,
+            'peran_jabatan'       => $request->peran_jabatan,
+            'periode_keanggotaan' => $request->periode_keanggotaan,
+            'instansi_profesi'    => $request->instansi_profesi,
+            'status'              => 'Draft',
+        ]);
+
+        // Ekstrak tahun dari periode jika memungkinkan
+        $tahun = date('Y');
+        if (preg_match('/(\d{4})/', $request->periode_keanggotaan, $matches)) {
+            $tahun = (int) $matches[1];
+        }
+
+        // Sinkronisasi ke tabel utama rekognisi
+        Rekognisi::create([
+            'dosen_id'         => $dosenId,
+            'nama_dosen'       => $namaDosen,
+            'bentuk_rekognisi' => $request->nama_organisasi . ' - ' . $request->peran_jabatan,
+            'kategori'         => 'Anggota Profesi',
+            'tahun'            => $tahun,
+            'penyelenggara'    => $request->instansi_profesi,
+            'tingkat'          => $request->jenis_organisasi,
+            'status'           => 'Draft',
+        ]);
+
+        // Simpan file bukti jika ada yang dilampirkan pada modal tambah
+        $fileBukti = $request->file('bukti') ?? $request->file('bukti_anggota_profesi');
+        if ($fileBukti) {
+            $this->simpanBerkasKeTabelFile($data->id, $fileBukti, $fileBukti->getClientOriginalName());
+        }
+
+        return response()->json(['message' => 'Data Anggota Profesi berhasil ditambahkan!', 'data' => $data], 200);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  UPDATE — Ubah data & status
+     ═══════════════════════════════════════════════════════ */
+    public function updateDataAnggotaProfesi(Request $request)
+    {
+        $request->validate([
+            'id'                  => 'required|exists:anggota_profesis,id',
+            'nama_organisasi'     => 'required|string|max:255',
+            'jenis_organisasi'    => 'required|string|max:255',
+            'peran_jabatan'       => 'required|string|max:255',
+            'periode_keanggotaan' => 'required|string|max:255',
+            'instansi_profesi'    => 'required|string|max:255',
+            'status'              => 'nullable|string',
+        ]);
+
+        $auth = Auth::user();
+
+        if ($auth->role === 'dosen') {
+            $dosen = $auth->dosen;
+            if (!$dosen) {
+                return response()->json(['error' => 'Profil dosen belum lengkap.'], 400);
+            }
+            $userSend = $dosen;
+        } else {
+            $userSend = $auth->admin;
+        }
+
+        $anggotaProfesi = AnggotaProfesi::find($request->id);
+        if (!$anggotaProfesi) {
+            return response()->json(['error' => 'Data anggota profesi tidak ditemukan'], 404);
+        }
+
+        $oldBentuk = $anggotaProfesi->nama_organisasi . ' - ' . $anggotaProfesi->peran_jabatan;
+
+        $anggotaProfesi->nama_organisasi     = $request->nama_organisasi;
+        $anggotaProfesi->jenis_organisasi    = $request->jenis_organisasi;
+        $anggotaProfesi->peran_jabatan       = $request->peran_jabatan;
+        $anggotaProfesi->periode_keanggotaan = $request->periode_keanggotaan;
+        $anggotaProfesi->instansi_profesi    = $request->instansi_profesi;
+
+        if ($request->filled('status')) {
+            $anggotaProfesi->status = $request->status;
+        }
+        $anggotaProfesi->save();
+
+        // Notifikasi ke user terkait
+        $dosenUser = $anggotaProfesi->dosen?->user;
+        $id        = $request->id;
+
+        if ($request->status === 'Diajukan') {
+            Notifikasi::create([
+                'nama_pengirim'    => $userSend->nama_lengkap,
+                'profile_pengirim' => $userSend->foto_profile,
+                'user_id'          => 2,
+                'komentar'         => "Data anggota profesi telah diajukan untuk diperiksa.",
+                'created_at'       => now(),
+                'url'              => 'detail-anggota-profesi/' . $id,
+            ]);
+        } elseif ($request->status === 'Ditolak' && $dosenUser) {
+            Notifikasi::create([
+                'nama_pengirim'    => $userSend->nama_lengkap,
+                'profile_pengirim' => $userSend->foto_profile,
+                'user_id'          => $dosenUser->id,
+                'komentar'         => "Data anggota profesi anda telah ditolak silahkan cek detail anggota profesi.",
+                'created_at'       => now(),
+                'url'              => 'detail-anggota-profesi/' . $id,
+            ]);
+        } elseif ($request->status === 'Disetujui' && $dosenUser) {
+            Notifikasi::create([
+                'nama_pengirim'    => $userSend->nama_lengkap,
+                'profile_pengirim' => $userSend->foto_profile,
+                'user_id'          => $dosenUser->id,
+                'komentar'         => "Data anggota profesi anda telah disetujui cek detail anggota profesi.",
+                'created_at'       => now(),
+                'url'              => 'detail-anggota-profesi/' . $id,
+            ]);
+        }
+
+        $tahun = date('Y');
+        if (preg_match('/(\d{4})/', $anggotaProfesi->periode_keanggotaan, $matches)) {
+            $tahun = (int) $matches[1];
+        }
+
+        // Sinkronisasi pembaruan ke tabel utama rekognisi
+        Rekognisi::where('kategori', 'Anggota Profesi')
+            ->where('dosen_id', $anggotaProfesi->dosen_id)
+            ->where('bentuk_rekognisi', $oldBentuk)
+            ->update([
+                'bentuk_rekognisi' => $anggotaProfesi->nama_organisasi . ' - ' . $anggotaProfesi->peran_jabatan,
+                'tahun'            => $tahun,
+                'penyelenggara'    => $anggotaProfesi->instansi_profesi,
+                'tingkat'          => $anggotaProfesi->jenis_organisasi,
+                'status'           => $anggotaProfesi->status,
+            ]);
+
+        return response()->json(['message' => 'Data anggota profesi berhasil diubah!'], 200);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  FILE — Upload / Download / Delete
+     ═══════════════════════════════════════════════════════ */
+    public function uploadFileAnggotaProfesi(Request $request)
+    {
+        $targetId = $request->id ?? $request->anggota_profesi_id;
+        $request->merge(['id' => $targetId]);
+
+        $request->validate([
+            'id'       => 'required|exists:anggota_profesis,id',
+            'file'     => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+            'nama'     => 'nullable|string|max:255',
+            'namaFile' => 'nullable|string|max:255',
+        ], $this->pesanValidasiBukti());
+
+        $file     = $request->file('file');
+        $fileSize = $file->getSize();
+        $ext      = $file->getClientOriginalExtension();
+
+        $namaInput = $request->nama ?? $request->namaFile;
+        if (!empty($namaInput)) {
+            $inputName = $namaInput;
+            $inputName = preg_replace('/\.' . preg_quote($ext, '/') . '$/i', '', $inputName);
+            $inputName = preg_replace('/[^\w\-. ()]/u', '_', $inputName);
+            $fileName  = $inputName . '.' . $ext;
+        } else {
+            $fileName = $file->getClientOriginalName();
+        }
+
+        $subfolder     = uniqid();
+        $targetDir     = 'storage/file/file-anggota-profesi/' . $subfolder;
+        $fullTargetDir = public_path($targetDir);
+        if (!file_exists($fullTargetDir)) {
+            mkdir($fullTargetDir, 0777, true);
+        }
+        $file->move($fullTargetDir, $fileName);
+        $filePath = $targetDir . '/' . $fileName;
+
+        $mime = $file->getClientMimeType();
+        $tipe = 'none';
+        if ($mime == 'application/pdf') {
+            $tipe = 'pdf';
+        } elseif ($mime == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+            $tipe = 'docx';
+        } elseif ($mime == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+            $tipe = 'xlsx';
+        } elseif (in_array($mime, ['image/jpeg', 'image/png', 'image/jpg'])) {
+            $tipe = 'gambar';
+        }
+
+        $fileRecord = FileAnggotaProfesi::create([
+            'anggota_profesi_id' => $request->id,
+            'file_path'          => $filePath,
+            'nama_file'          => $fileName,
+            'tipe'               => $tipe,
+            'size'               => (string)$fileSize,
+        ]);
+
+        return response()->json([
+            'message' => 'File berhasil diunggah!',
+            'file'    => $fileRecord,
+        ], 200);
+    }
+
+    public function downloadFileAnggotaProfesi($id)
+    {
+        $file = FileAnggotaProfesi::findOrFail($id);
+        $p    = public_path($file->file_path);
+
+        if (!file_exists($p)) {
+            return response()->json(['error' => 'File tidak ditemukan di server.'], 404);
+        }
+
+        return response()->download($p, $file->nama_file);
+    }
+
+    public function deleteFileAnggotaProfesi($id)
+    {
+        $file = FileAnggotaProfesi::find($id);
+        if (!$file) {
+            return response()->json(['error' => 'File tidak ditemukan.'], 404);
+        }
+
+        $p = public_path($file->file_path);
+        if (file_exists($p)) {
+            unlink($p);
+        }
+        $file->delete();
+
+        return response()->json(['message' => 'File berhasil dihapus.'], 200);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  DESTROY — Hapus data
+     ═══════════════════════════════════════════════════════ */
+    public function deleteDataAnggotaProfesi($id)
+    {
+        DB::beginTransaction();
+        try {
+            $ap = AnggotaProfesi::find($id);
+
+            $files = FileAnggotaProfesi::where('anggota_profesi_id', $id)->get();
+            foreach ($files as $f) {
+                $p = public_path($f->file_path);
+                if (file_exists($p)) {
+                    unlink($p);
+                }
+                $f->delete();
+            }
+
+            KolaboratorAnggotaProfesi::where('anggota_profesi_id', $id)->delete();
+            KomentarAnggotaProfesi::where('anggota_profesi_id', $id)->delete();
+
+            // Hapus sinkronisasi dari tabel utama rekognisi
+            if ($ap) {
+                Rekognisi::where('kategori', 'Anggota Profesi')
+                    ->where('dosen_id', $ap->dosen_id)
+                    ->where('bentuk_rekognisi', $ap->nama_organisasi . ' - ' . $ap->peran_jabatan)
+                    ->delete();
+            }
+
+            AnggotaProfesi::where('id', $id)->delete();
+            Notifikasi::where('url', 'detail-anggota-profesi/' . $id)->delete();
+
+            DB::commit();
+            return response()->json(['message' => 'Data anggota profesi berhasil dihapus.'], 200);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['message' => $e->getMessage()], 500);
+        }
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  KOMENTAR
+     ═══════════════════════════════════════════════════════ */
+    public function addKomentarAnggotaProfesi(Request $request)
+    {
+        $request->validate([
+            'isi_komentar'       => 'required|string',
+            'anggota_profesi_id' => 'required|exists:anggota_profesis,id',
+        ]);
+
+        $auth = Auth::user();
+        if ($auth->role === 'admin') {
+            $userSend = $auth->admin;
+        } else {
+            $userSend = $auth->dosen;
+        }
+
+        $anggotaProfesi = AnggotaProfesi::find($request->anggota_profesi_id);
+        if (!$anggotaProfesi) {
+            return response()->json(['error' => 'Data anggota profesi tidak ditemukan'], 404);
+        }
+
+        KomentarAnggotaProfesi::create([
+            'anggota_profesi_id' => $anggotaProfesi->id,
+            'foto_profile'       => $userSend->foto_profile ?? 'storage/images/profiles/profile.jpeg',
+            'nama_lengkap'       => $userSend->nama_lengkap,
+            'komentar'           => $request->isi_komentar,
+        ]);
+
+        $targetUserId = ($auth->role === 'admin')
+            ? $anggotaProfesi->dosen?->user?->id
+            : 2; // admin user_id
+
+        if ($targetUserId) {
+            Notifikasi::create([
+                'nama_pengirim'    => $userSend->nama_lengkap,
+                'profile_pengirim' => $userSend->foto_profile,
+                'user_id'          => $targetUserId,
+                'komentar'         => 'Anggota Profesi mendapatkan komentar baru: "' . Str::limit($request->isi_komentar, 50) . '"',
+                'created_at'       => now(),
+                'url'              => 'detail-anggota-profesi/' . $anggotaProfesi->id,
+            ]);
+        }
+
+        return response()->json(['message' => 'Komentar berhasil ditambahkan!'], 200);
+    }
+
+    public function deleteKomentarAnggotaProfesi($id)
+    {
+        $komentar = KomentarAnggotaProfesi::find($id);
+        if (!$komentar) {
+            return response()->json(['error' => 'Komentar tidak ditemukan.'], 404);
+        }
+        $komentar->delete();
+        return response()->json(['message' => 'Komentar berhasil dihapus.'], 200);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  KOLABORATOR
+     ═══════════════════════════════════════════════════════ */
+    public function addKolaborasiAnggotaProfesi(Request $request)
+    {
+        $request->validate([
+            'dosen_id'           => 'required|exists:dosen,id',
+            'anggota_profesi_id' => 'required|exists:anggota_profesis,id',
+        ]);
+
+        $exists = KolaboratorAnggotaProfesi::where('anggota_profesi_id', $request->anggota_profesi_id)
+            ->where('dosen_id', $request->dosen_id)
+            ->first();
+
+        if ($exists) {
+            return response()->json(['error' => 'Dosen sudah menjadi kolaborator.'], 422);
+        }
+
+        $kolaborator = KolaboratorAnggotaProfesi::create([
+            'anggota_profesi_id' => $request->anggota_profesi_id,
+            'dosen_id'           => $request->dosen_id,
+        ]);
+
+        $anggotaProfesi = AnggotaProfesi::find($request->anggota_profesi_id);
+        $dosen          = Dosen::find($request->dosen_id);
+        $auth           = Auth::user();
+        $sender         = ($auth->role === 'admin') ? $auth->admin : $auth->dosen;
+
+        if ($dosen && $dosen->user) {
+            Notifikasi::create([
+                'nama_pengirim'    => $sender->nama_lengkap,
+                'profile_pengirim' => $sender->foto_profile,
+                'user_id'          => $dosen->user->id,
+                'komentar'         => 'Anda ditambahkan sebagai kolaborator pada anggota profesi: ' . $anggotaProfesi->nama_organisasi,
+                'created_at'       => now(),
+                'url'              => 'detail-anggota-profesi/' . $anggotaProfesi->id,
+            ]);
+        }
+
+        return response()->json(['message' => 'Kolaborator berhasil ditambahkan!'], 200);
+    }
+
+    public function deleteKolaborasiAnggotaProfesi($id)
+    {
+        $kol = KolaboratorAnggotaProfesi::find($id);
+        if (!$kol) {
+            return response()->json(['error' => 'Kolaborator tidak ditemukan.'], 404);
+        }
+        $kol->delete();
+        return response()->json(['message' => 'Kolaborator berhasil dihapus.'], 200);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  SEARCH & FILTER
+     ═══════════════════════════════════════════════════════ */
+    public function searchDataAnggotaProfesi(Request $request)
+    {
+        $keyword = $request->keyword;
+        $status  = $request->status;
+        $tahun   = $request->tahun;
+
+        if (Auth::user()->role === 'admin') {
+            $query = AnggotaProfesi::query();
+        } else {
+            $dosenId = Auth::user()->dosen?->id;
+            $query   = AnggotaProfesi::where(function ($q) use ($dosenId) {
+                $q->where('dosen_id', $dosenId)
+                  ->orWhereIn('id', function ($sq) use ($dosenId) {
+                      $sq->select('anggota_profesi_id')
+                         ->from('kolaborator_anggota_profesis')
+                         ->where('dosen_id', $dosenId);
+                  });
+            });
+        }
+
+        if ($status && $status !== 'Semua') {
+            $query->where('status', $status);
+        }
+
+        if ($tahun) {
+            $query->where('periode_keanggotaan', 'like', "%{$tahun}%");
+        }
+
+        if ($keyword !== null && trim($keyword) !== '') {
+            $query->where(function ($q) use ($keyword) {
+                $q->where('nama_dosen',          'like', "%{$keyword}%")
+                  ->orWhere('nama_organisasi',     'like', "%{$keyword}%")
+                  ->orWhere('jenis_organisasi',    'like', "%{$keyword}%")
+                  ->orWhere('peran_jabatan',       'like', "%{$keyword}%")
+                  ->orWhere('periode_keanggotaan', 'like', "%{$keyword}%")
+                  ->orWhere('instansi_profesi',    'like', "%{$keyword}%")
+                  ->orWhere('status',              'like', "%{$keyword}%");
+            });
+        }
+
+        return response()->json($query->orderByDesc('created_at')->get());
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  EXPORT EXCEL
+     ═══════════════════════════════════════════════════════ */
+    public function downloadDataAnggotaProfesi()
+    {
+        return Excel::download(new AnggotaProfesiExport, 'data-anggota-profesi.xlsx');
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  HELPER UNGGAH BERKAS BUKTI
+     ═══════════════════════════════════════════════════════ */
+    private function simpanBerkasKeTabelFile($anggotaProfesiId, $file, $inputName): FileAnggotaProfesi
+    {
+        $fileSize = $file->getSize();
+        $ext      = $file->getClientOriginalExtension();
+
+        if (empty($inputName)) {
+            $fileName = $file->getClientOriginalName();
+        } else {
+            $inputName = preg_replace('/\.' . preg_quote($ext, '/') . '$/i', '', $inputName);
+            $inputName = preg_replace('/[^\w\-. ()]/u', '_', $inputName);
+            $fileName  = $inputName . '.' . $ext;
+        }
+
+        $subfolder     = uniqid();
+        $targetDir     = 'storage/file/file-anggota-profesi/' . $subfolder;
+        $fullTargetDir = public_path($targetDir);
+        if (!file_exists($fullTargetDir)) {
+            mkdir($fullTargetDir, 0777, true);
+        }
+        $file->move($fullTargetDir, $fileName);
+        $filePath = $targetDir . '/' . $fileName;
+
+        $mime = $file->getClientMimeType();
+        $tipe = 'none';
+        if ($mime == 'application/pdf') {
+            $tipe = 'pdf';
+        } elseif ($mime == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+            $tipe = 'docx';
+        } elseif ($mime == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+            $tipe = 'xlsx';
+        } elseif (in_array($mime, ['image/jpeg', 'image/png', 'image/jpg'])) {
+            $tipe = 'gambar';
+        }
+
+        return FileAnggotaProfesi::create([
+            'anggota_profesi_id' => $anggotaProfesiId,
+            'file_path'          => $filePath,
+            'nama_file'          => $fileName,
+            'tipe'               => $tipe,
+            'size'               => (string)$fileSize,
+        ]);
+    }
+
+    private function pesanValidasiBukti(): array
+    {
+        return [
+            'file.file'      => 'Berkas bukti harus berupa file yang valid.',
+            'file.max'       => 'Ukuran berkas bukti terlalu besar. Maksimal 5 MB.',
+            'file.mimes'     => 'Format berkas bukti tidak didukung. Gunakan PDF, DOCX, PPT, XLSX, XLS, JPG, JPEG, atau PNG.',
+            'bukti.file'     => 'Berkas bukti harus berupa file yang valid.',
+            'bukti.max'      => 'Ukuran berkas bukti terlalu besar. Maksimal 5 MB.',
+            'bukti.mimes'    => 'Format berkas bukti tidak didukung. Gunakan PDF, DOCX, PPT, XLSX, XLS, JPG, JPEG, atau PNG.',
+        ];
+    }
+}

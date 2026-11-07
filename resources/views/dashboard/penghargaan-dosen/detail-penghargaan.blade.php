@@ -1,0 +1,1021 @@
+<x-header></x-header>
+
+<script>
+    function ubahPenghargaan(id) {
+        if ($('#btnUbahPenghargaan').is(':disabled') || $('#nama_penghargaan').prop('disabled')) {
+            return;
+        }
+
+        let nama_penghargaan    = $("#nama_penghargaan").val();
+        let jenis_penghargaan   = $("#jenis_penghargaan").val();
+        let instansi_pemberi    = $("#instansi_pemberi").val();
+        let tingkat_penghargaan = $("#tingkat_penghargaan").val();
+        let tahun               = $("#tahun").val();
+
+        if (nama_penghargaan == "" || jenis_penghargaan == "" || instansi_pemberi == "" || tingkat_penghargaan == "" || tahun == "") {
+            Swal.fire({
+                title: "Info",
+                text: "Semua field wajib diisi!",
+                icon: "info",
+                confirmButtonText: "Oke",
+            }).then(() => {
+                window.location.reload();
+            });
+            return;
+        }
+
+        $.ajax({
+            type: "POST",
+            url: "{{ route('update.penghargaan') }}",
+            data: {
+                _token: "{{ csrf_token() }}",
+                id: id,
+                nama_penghargaan: nama_penghargaan,
+                jenis_penghargaan: jenis_penghargaan,
+                instansi_pemberi: instansi_pemberi,
+                tingkat_penghargaan: tingkat_penghargaan,
+                tahun: tahun,
+                status: "Draft",
+            },
+            success: function(response) {
+                Swal.fire({
+                    title: "Berhasil",
+                    text: "Data penghargaan berhasil diubah!",
+                    icon: "success",
+                    confirmButtonText: "Oke",
+                }).then(() => {
+                    window.location.reload();
+                });
+            },
+            error: function(xhr) {
+                Swal.fire({
+                    title: "Gagal",
+                    text: xhr.responseJSON?.message || "Gagal mengubah data.",
+                    icon: "error",
+                    confirmButtonText: "Oke",
+                });
+            }
+        });
+    }
+
+    function ajukanPenghargaan(id) {
+        let nama_penghargaan    = $("#nama_penghargaan").val();
+        let jenis_penghargaan   = $("#jenis_penghargaan").val();
+        let instansi_pemberi    = $("#instansi_pemberi").val();
+        let tingkat_penghargaan = $("#tingkat_penghargaan").val();
+        let tahun               = $("#tahun").val();
+
+        if (nama_penghargaan == "" || jenis_penghargaan == "" || instansi_pemberi == "" || tingkat_penghargaan == "" || tahun == "") {
+            Swal.fire({
+                title: "Info",
+                text: "Semua field wajib diisi!",
+                icon: "info",
+                confirmButtonText: "Oke",
+            }).then(() => {
+                window.location.reload();
+            });
+            return;
+        }
+
+        $.ajax({
+            type: "POST",
+            url: "{{ route('update.penghargaan') }}",
+            data: {
+                _token: "{{ csrf_token() }}",
+                id: id,
+                nama_penghargaan: nama_penghargaan,
+                jenis_penghargaan: jenis_penghargaan,
+                instansi_pemberi: instansi_pemberi,
+                tingkat_penghargaan: tingkat_penghargaan,
+                tahun: tahun,
+                status: "Diajukan",
+            },
+            success: function(response) {
+                Swal.fire({
+                    title: "Berhasil",
+                    text: "Penghargaan telah diajukan mohon menunggu notifikasi dari admin!",
+                    icon: "success",
+                    confirmButtonText: "Oke",
+                }).then(() => {
+                    window.location.reload();
+                });
+            },
+            error: function(xhr) {
+                Swal.fire({
+                    title: "Gagal",
+                    text: xhr.responseJSON?.message || "Gagal mengajukan data.",
+                    icon: "error",
+                    confirmButtonText: "Oke",
+                });
+            }
+        });
+    }
+
+    function terimaPenghargaan(id) {
+        let nama_penghargaan    = $("#nama_penghargaan").val();
+        let jenis_penghargaan   = $("#jenis_penghargaan").val();
+        let instansi_pemberi    = $("#instansi_pemberi").val();
+        let tingkat_penghargaan = $("#tingkat_penghargaan").val();
+        let tahun               = $("#tahun").val();
+
+        $.ajax({
+            type: "POST",
+            url: "{{ route('update.penghargaan') }}",
+            data: {
+                _token: "{{ csrf_token() }}",
+                id: id,
+                nama_penghargaan: nama_penghargaan,
+                jenis_penghargaan: jenis_penghargaan,
+                instansi_pemberi: instansi_pemberi,
+                tingkat_penghargaan: tingkat_penghargaan,
+                tahun: tahun,
+                status: "Disetujui",
+            },
+            success: function(response) {
+                Swal.fire({
+                    title: "Berhasil",
+                    text: "Penghargaan telah disetujui!",
+                    icon: "success",
+                    confirmButtonText: "Oke",
+                }).then(() => {
+                    window.location.reload();
+                });
+            },
+            error: function(xhr) {
+                Swal.fire({
+                    title: "Gagal",
+                    text: xhr.responseJSON?.message || "Gagal menyetujui data.",
+                    icon: "error",
+                    confirmButtonText: "Oke",
+                });
+            }
+        });
+    }
+
+    function tolakPenghargaan(id) {
+        let nama_penghargaan    = $("#nama_penghargaan").val();
+        let jenis_penghargaan   = $("#jenis_penghargaan").val();
+        let instansi_pemberi    = $("#instansi_pemberi").val();
+        let tingkat_penghargaan = $("#tingkat_penghargaan").val();
+        let tahun               = $("#tahun").val();
+
+        $.ajax({
+            type: "POST",
+            url: "{{ route('update.penghargaan') }}",
+            data: {
+                _token: "{{ csrf_token() }}",
+                id: id,
+                nama_penghargaan: nama_penghargaan,
+                jenis_penghargaan: jenis_penghargaan,
+                instansi_pemberi: instansi_pemberi,
+                tingkat_penghargaan: tingkat_penghargaan,
+                tahun: tahun,
+                status: "Ditolak",
+            },
+            success: function(response) {
+                Swal.fire({
+                    title: "Berhasil",
+                    text: "Penghargaan telah ditolak!",
+                    icon: "success",
+                    confirmButtonText: "Oke",
+                }).then(() => {
+                    window.location.reload();
+                });
+            },
+            error: function(xhr) {
+                Swal.fire({
+                    title: "Gagal",
+                    text: xhr.responseJSON?.message || "Gagal menolak data.",
+                    icon: "error",
+                    confirmButtonText: "Oke",
+                });
+            }
+        });
+    }
+
+    function uploadFile(penghargaan_id) {
+        let namaFile = $('#namaFile').val();
+        let fileInput = document.getElementById('filePenghargaan');
+        let file = fileInput.files[0];
+
+        if (!namaFile || namaFile.trim() === '') {
+            $("#helpJudul")
+                .text("Silahkan masukan nama file!")
+                .removeClass("is-safe")
+                .addClass("is-danger")
+                .removeClass("is-hidden");
+            $("#namaFile").focus();
+            return;
+        } else {
+            $("#helpJudul").text("").addClass("is-hidden");
+        }
+
+        if (!file) {
+            $("#helpFilePenghargaan")
+                .text("Silahkan pilih file terlebih dahulu!")
+                .removeClass("is-safe")
+                .addClass("is-danger")
+                .removeClass("is-hidden");
+            return;
+        } else {
+            $("#helpFilePenghargaan").text("").addClass("is-hidden");
+        }
+
+        let formData = new FormData();
+        formData.append('_token', "{{ csrf_token() }}");
+        formData.append('namaFile', namaFile);
+        formData.append('penghargaan_id', penghargaan_id);
+        formData.append('file', file);
+
+        $.ajax({
+            type: "POST",
+            url: "{{ route('upload.file.penghargaan') }}",
+            data: formData,
+            contentType: false,
+            processData: false,
+            success: function(response) {
+                Swal.fire({
+                    title: "Berhasil",
+                    text: "Bukti penghargaan berhasil diunggah!",
+                    icon: "success",
+                    confirmButtonText: "Oke",
+                }).then(() => {
+                    window.location.reload();
+                });
+            },
+            error: function(xhr) {
+                let msg = "Terjadi kesalahan saat mengunggah file.";
+                if (xhr.responseJSON && xhr.responseJSON.errors) {
+                    msg = Object.values(xhr.responseJSON.errors).flat().join('<br>');
+                } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                    msg = xhr.responseJSON.message;
+                }
+                Swal.fire({
+                    title: "Gagal",
+                    html: msg,
+                    icon: "error",
+                    confirmButtonText: "Oke",
+                });
+            }
+        });
+    }
+
+    function hapusFilePenghargaan(file_id) {
+        konfirmasiHapus('Apakah Anda yakin ingin menghapus file bukti ini?').then(function(ok) {
+            if (ok) {
+                $.ajax({
+                    type: "GET",
+                    url: `/delete-file-penghargaan/${file_id}`,
+                    data: { _token: "{{ csrf_token() }}" },
+                    success: function() {
+                        Swal.fire({
+                            title: "Berhasil",
+                            text: "Berkas berhasil dihapus!",
+                            icon: "success",
+                            confirmButtonText: "Oke",
+                        }).then(() => {
+                            window.location.reload();
+                        });
+                    },
+                    error: function(xhr) {
+                        Swal.fire({
+                            title: "Gagal",
+                            text: xhr.responseJSON?.error || "Gagal menghapus berkas.",
+                            icon: "error",
+                            confirmButtonText: "Oke",
+                        });
+                    }
+                });
+            }
+        });
+    }
+
+    function addKomentar(penghargaan_id) {
+        let komentar = $('#komentar').val();
+
+        if (!komentar || komentar.trim() === '') {
+            $("#helpKomentar")
+                .text("Silahkan masukan komentar!")
+                .removeClass("is-safe")
+                .addClass("is-danger")
+                .removeClass("is-hidden");
+            $("#komentar").focus();
+            return;
+        }
+        $("#helpKomentar").text("").addClass("is-hidden");
+
+        $.ajax({
+            url: "{{ route('add.komentar.penghargaan') }}",
+            type: 'POST',
+            data: {
+                isi_komentar: komentar,
+                penghargaan_id: penghargaan_id,
+                _token: '{{ csrf_token() }}'
+            },
+            success: function(response) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: 'Komentar berhasil ditambahkan!',
+                }).then(() => {
+                    location.reload();
+                });
+            },
+            error: function(xhr) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: xhr.responseJSON?.error || 'Terjadi kesalahan saat menambahkan komentar!',
+                });
+            }
+        });
+    }
+
+    function deleteKomentar(komentar_id) {
+        konfirmasiHapus('Apakah Anda yakin ingin menghapus komentar ini?').then(function(ok) {
+            if (ok) {
+                $.ajax({
+                    url: `/delete-komentar-penghargaan/${komentar_id}`,
+                    type: 'GET',
+                    data: { _token: '{{ csrf_token() }}' },
+                    success: function(response) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Berhasil',
+                            text: 'Komentar berhasil dihapus!',
+                        }).then(() => {
+                            location.reload();
+                        });
+                    },
+                    error: function(xhr) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: 'Terjadi kesalahan saat menghapus komentar!',
+                        });
+                    }
+                });
+            }
+        });
+    }
+
+    function addKolaborasi(penghargaan_id) {
+        let dosen_id = $('#dosen_kolaborator').val();
+
+        if (!dosen_id) {
+            $("#helpKolaborator")
+                .text("Silahkan pilih dosen!")
+                .removeClass("is-safe")
+                .addClass("is-danger")
+                .removeClass("is-hidden");
+            $("#dosen_kolaborator").focus();
+            return;
+        }
+        $("#helpKolaborator").text("").addClass("is-hidden");
+
+        $.ajax({
+            url: "{{ route('add.kolaborasi.penghargaan') }}",
+            type: 'POST',
+            data: {
+                dosen_id: dosen_id,
+                penghargaan_id: penghargaan_id,
+                _token: '{{ csrf_token() }}'
+            },
+            success: function(response) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil',
+                    text: 'Kolaborasi berhasil ditambahkan!',
+                }).then(() => {
+                    location.reload();
+                });
+            },
+            error: function(xhr) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: xhr.responseJSON?.error || 'Terjadi kesalahan saat menambahkan data!',
+                });
+            }
+        });
+    }
+
+    function deleteKolaborasi(kolaborasi_id) {
+        konfirmasiHapus('Apakah Anda yakin ingin menghapus kolaborasi ini?').then(function(ok) {
+            if (ok) {
+                $.ajax({
+                    url: `/delete-kolaborasi-penghargaan/${kolaborasi_id}`,
+                    type: 'GET',
+                    data: { _token: '{{ csrf_token() }}' },
+                    success: function(response) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Berhasil',
+                            text: 'Kolaborasi berhasil dihapus!',
+                        }).then(() => {
+                            location.reload();
+                        });
+                    },
+                    error: function(xhr) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: 'Terjadi kesalahan saat menghapus kolaborasi!',
+                        });
+                    }
+                });
+            }
+        });
+    }
+
+    /* Animasi panah chevron tingkat penghargaan */
+    document.addEventListener('DOMContentLoaded', function () {
+        const sel = document.getElementById('tingkat_penghargaan');
+        const arrow = document.getElementById('tingkat_penghargaan_chevron');
+        if (!sel || !arrow) return;
+        let open = false;
+        const render = () => arrow.style.transform = open ? 'rotate(90deg)' : 'rotate(0deg)';
+        sel.addEventListener('mousedown', () => { if (!sel.disabled) { open = !open; render(); } });
+        sel.addEventListener('change', () => { open = false; render(); });
+        sel.addEventListener('blur', () => { open = false; render(); });
+        sel.addEventListener('keydown', e => {
+            if (sel.disabled) return;
+            if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { open = true; render(); }
+            if (e.key === 'Escape') { open = false; render(); }
+        });
+    });
+</script>
+
+@include('components.konfirmasi-hapus')
+
+<body class="bg-gray-100" x-data="{ sidebarOpen: false }">
+
+    <x-sidebar></x-sidebar>
+
+    <!-- Konten utama -->
+    <main :class="sidebarOpen ? 'sm:ml-64' : 'sm:ml-16'"
+        class="transition-all duration-300 p-8 bg-gray-100 min-h-screen">
+
+        <x-navbar title="Detail Penghargaan" description="Pantau dan kelola data penghargaan dari {{ $penghargaan->nama_dosen }}" />
+
+        {{-- Tombol Kembali ke Halaman Sebelumnya --}}
+        <div class="mb-4">
+            <a href="{{ route('penghargaan.index') }}"
+                class="inline-flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-[#006A71] bg-white px-4 py-2 rounded-lg border border-gray-300 shadow-sm hover:bg-gray-50 transition duration-200">
+                <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+                <span>Kembali ke Daftar Penghargaan</span>
+            </a>
+        </div>
+
+        <div class="flex flex-col lg:flex-row gap-4 w-full h-[700px]">
+            <!-- Layout 70% (Kiri) -->
+            <div class="bg-white w-full lg:w-[70%] p-6 shadow rounded overflow-y-auto h-full">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-y-3 mb-4">
+                    @php
+                        $status = $penghargaan->status;
+                        $warnaBorder = match ($status) {
+                            'Draft'     => '#457B9D',
+                            'Diajukan'  => '#F4A261',
+                            'Ditolak'   => '#DC2626',
+                            'Disetujui', 'Diterima' => '#006A71',
+                            default     => '#EF4444',
+                        };
+                        $warnaTeks = $warnaBorder;
+                    @endphp
+
+                    <div class="flex gap-4">
+                        <h1 class="text-md py-1 font-semibold text-gray-900">Status Penghargaan</h1>
+                        <div class="px-8 py-1 rounded-md" style="border: 2px solid {{ $warnaBorder }}">
+                            <p class="text-sm font-medium" style="color: {{ $warnaTeks }}">{{ $status }}</p>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Edit Penghargaan -->
+                    <button type="button" onclick="addEdit()"
+                        class="flex items-center gap-2 text-[#48A6A7] px-4 py-2 hover:text-[#006A71] transition duration-300 w-full md:w-auto hover:underline">
+                        <!-- Icon Edit (Pencil) -->
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M17.414 2.586a2 2 0 0 0-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 0 0 0-2.828zM4 15h12v2H4v-2z" />
+                        </svg>
+                        Edit Penghargaan
+                    </button>
+
+                    <script>
+                        window.addEdit = function() {
+                            $('input:disabled, select:disabled, textarea:disabled, button:disabled').each(function() {
+                                $(this).removeAttr('disabled');
+                            });
+                            $('input, select, textarea, button').removeClass('cursor-not-allowed opacity-50');
+                        }
+                    </script>
+                </div>
+
+                <!-- Form Isian Penghargaan -->
+                <div class="mt-6">
+                    <form class="space-y-4" action="#">
+                        <div class="flex flex-col md:flex-row gap-4">
+                            <!-- Kolom Kiri -->
+                            <div class="w-full md:w-1/2 space-y-4">
+                                <!-- 1. Nama Penghargaan -->
+                                <div>
+                                    <label for="nama_penghargaan" class="block mb-2 text-sm font-medium text-gray-900">Nama Penghargaan</label>
+                                    <input type="text" name="nama_penghargaan" id="nama_penghargaan"
+                                        class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
+                                        placeholder="Masukkan nama penghargaan" value="{{ $penghargaan->nama_penghargaan }}" required disabled />
+                                </div>
+
+                                <!-- 2. Tahun -->
+                                <div>
+                                    <label for="tahun" class="block mb-2 text-sm font-medium text-gray-900">Tahun Penghargaan</label>
+                                    <input type="number" name="tahun" id="tahun"
+                                        class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
+                                        value="{{ $penghargaan->tahun }}" placeholder="Masukkan tahun penghargaan" min="2000" max="2030" required disabled />
+                                </div>
+
+                                <!-- 3. Tingkat Penghargaan -->
+                                <div>
+                                    <label for="tingkat_penghargaan" class="block mb-2 text-sm font-medium text-gray-900">Tingkat Penghargaan</label>
+                                    <div style="position:relative;">
+                                        <select id="tingkat_penghargaan" name="tingkat_penghargaan"
+                                            style="-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:none;"
+                                            class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 pr-10 cursor-pointer"
+                                            required disabled>
+                                            <option value="" disabled {{ empty($penghargaan->tingkat_penghargaan) ? 'selected' : '' }}>Pilih Tingkat Penghargaan</option>
+                                            <option value="Internasional" {{ $penghargaan->tingkat_penghargaan == 'Internasional' ? 'selected' : '' }}>Internasional</option>
+                                            <option value="Nasional" {{ $penghargaan->tingkat_penghargaan == 'Nasional' ? 'selected' : '' }}>Nasional</option>
+                                            <option value="Wilayah" {{ $penghargaan->tingkat_penghargaan == 'Wilayah' ? 'selected' : '' }}>Wilayah</option>
+                                            <option value="Lokal" {{ $penghargaan->tingkat_penghargaan == 'Lokal' ? 'selected' : '' }}>Lokal</option>
+                                        </select>
+                                        <svg id="tingkat_penghargaan_chevron" style="position:absolute;right:0.75rem;top:50%;margin-top:-0.5rem;width:1rem;height:1rem;color:#6b7280;pointer-events:none;transition:transform 0.3s ease-in-out;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Kolom Kanan -->
+                            <div class="w-full md:w-1/2 space-y-4">
+                                <!-- 4. Jenis Penghargaan -->
+                                <div>
+                                    <label for="jenis_penghargaan" class="block mb-2 text-sm font-medium text-gray-900">Jenis Penghargaan</label>
+                                    <input type="text" name="jenis_penghargaan" id="jenis_penghargaan"
+                                        class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
+                                        placeholder="Masukkan jenis penghargaan" value="{{ $penghargaan->jenis_penghargaan }}" required disabled />
+                                </div>
+
+                                <!-- 5. Instansi Pemberi -->
+                                <div>
+                                    <label for="instansi_pemberi" class="block mb-2 text-sm font-medium text-gray-900">Instansi Pemberi</label>
+                                    <textarea name="instansi_pemberi" id="instansi_pemberi"
+                                        class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 h-32 sm:h-36 resize-none"
+                                        placeholder="Masukkan instansi pemberi penghargaan" required disabled>{{ $penghargaan->instansi_pemberi }}</textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Bagian Bukti Penghargaan -->
+                <div class="mt-12 border-t-2 border-gray-300">
+                    <div class="flex items-center justify-between mb-4 mt-6">
+                        <h1 class="text-xl font-semibold text-gray-900">Bukti Penghargaan</h1>
+                        <!-- Tombol Unggah Bukti -->
+                        <button data-modal-target="uploadBuktiPenghargaanModal"
+                            data-modal-toggle="uploadBuktiPenghargaanModal" type="button"
+                            class="flex items-center gap-2 text-[#48A6A7] px-4 py-2 hover:text-[#006A71] transition duration-300 w-full md:w-auto hover:underline">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 20 20"
+                                fill="currentColor">
+                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 13V4M7 14H5a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1h-2m-1-5-4 5-4-5m9 8h.01" />
+                            </svg>
+                            Unggah Bukti
+                        </button>
+                    </div>
+
+                    <!-- Bukti Penghargaan -->
+                    <div class="mt-4 space-y-5">
+                        <p class="text-sm text-gray-500">Unggah bukti penghargaan yang telah dilakukan. Pastikan file yang diunggah sesuai dengan format yang ditentukan.</p>
+
+                        <!-- Kartu Bukti Penghargaan -->
+                        @if ($filePenghargaan->isEmpty())
+                            <div class="text-center text-gray-500 font-medium p-4">
+                                Anda belum mengunggah bukti penghargaan.
+                            </div>
+                        @else
+                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                                @foreach ($filePenghargaan as $file)
+                                    @php
+                                        $ext = strtolower(pathinfo($file->nama_file, PATHINFO_EXTENSION));
+                                        if ($ext === 'pdf' || $file->tipe === 'pdf') {
+                                            $icon = asset('assets/images/icons/icon-pdf.svg');
+                                            $tipe = 'PDF';
+                                        } elseif ($ext === 'png') {
+                                            $icon = asset('assets/images/icons/icon-png.svg');
+                                            $tipe = 'PNG';
+                                        } elseif ($ext === 'jpg' || $ext === 'jpeg') {
+                                            $icon = asset('assets/images/icons/icon-jpg.svg');
+                                            $tipe = 'JPG';
+                                        } elseif ($file->tipe === 'gambar') {
+                                            $icon = asset('assets/images/icons/icon-jpg.svg');
+                                            $tipe = 'Gambar';
+                                        } elseif ($ext === 'docx' || $file->tipe === 'docx') {
+                                            $icon = asset('assets/images/icons/icon-docx.svg');
+                                            $tipe = 'DOCX';
+                                        } elseif ($ext === 'xlsx' || $file->tipe === 'xlsx') {
+                                            $icon = asset('assets/images/icons/icon-xlsx.svg');
+                                            $tipe = 'XLSX';
+                                        } else {
+                                            $icon = asset('assets/images/icons/icon-file.svg');
+                                            $tipe = strtoupper($ext ?: 'File');
+                                        }
+
+                                        $fileBytes = floatval($file->size ?? 0);
+                                        if ($fileBytes <= 0 && !empty($file->ukuran_file)) {
+                                            $fileBytes = floatval($file->ukuran_file);
+                                        }
+                                        if ($fileBytes <= 0 && !empty($file->file_path) && file_exists(public_path($file->file_path))) {
+                                            $fileBytes = filesize(public_path($file->file_path));
+                                        }
+                                        $sizeKb = number_format($fileBytes / 1024, 2);
+                                    @endphp
+
+                                    <div class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100 shawdow-lg">
+                                        <div class="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mb-4 overflow-hidden">
+                                            <img src="{{ $icon }}" alt="File Icon" class="w-12 h-12 object-contain"
+                                                onerror="this.src='{{ asset('assets/images/icons/icon-file.svg') }}'">
+                                        </div>
+                                        <div class="flex flex-col items-start w-full">
+                                            <h3 class="text-sm text-gray-800 mb-4 text-start truncate w-full" title="{{ $file->nama_file }}">{{ preg_replace('/-\d{9,11}(\.[^.]+)$/', '$1', $file->nama_file) }}</h3>
+                                            <p class="text-sm text-gray-600">Type: {{ $tipe }}</p>
+                                            <p class="text-sm text-gray-600 mb-4">Size: {{ $sizeKb }} KB</p>
+                                        </div>
+
+                                        <div class="flex gap-4">
+                                            {{-- Tombol Hapus --}}
+                                            <button type="button" onclick="hapusFilePenghargaan('{{ $file->id }}')"
+                                                class="relative group flex items-center justify-center w-10 h-10">
+                                                <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
+                                                    fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd"
+                                                        d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z"
+                                                        clip-rule="evenodd" />
+                                                </svg>
+                                                <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
+                                                    Hapus
+                                                </span>
+                                            </button>
+
+                                            {{-- Tombol Download --}}
+                                            <a href="{{ route('download.file.penghargaan', $file->id) }}"
+                                                class="relative group flex items-center justify-center w-10 h-10">
+                                                <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition"
+                                                    fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill="currentColor"
+                                                        d="M3 16a2 2 0 002 2h10a2 2 0 002-2v-3h-2v3H5v-3H3v3zm7-1a1 1 0 001-1V5a1 1 0 10-2 0v9a1 1 0 001 1zm-3-3a1 1 0 011.707-.707L10 13.586l1.293-1.293A1 1 0 1112.707 13.707l-2 2a1 1 0 01-1.414 0l-2-2A1 1 0 017 12z" />
+                                                </svg>
+                                                <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
+                                                    Download
+                                                </span>
+                                            </a>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        <div class="flex flex-wrap items-center justify-start gap-4 mt-6">
+                            <button type="button" id="btnUbahPenghargaan" disabled onclick="ubahPenghargaan('{{ $penghargaan->id }}')"
+                                class="cursor-not-allowed opacity-50 bg-[#5F9AB8] border-2 border-[#457B9D] hover:bg-white text-white hover:text-[#457B9D] font-medium py-2 px-4 rounded-lg transition duration-300">
+                                Ubah Penghargaan
+                            </button>
+                            @if ($penghargaan->status != 'Diajukan')
+                                <button type="button" onclick="ajukanPenghargaan('{{ $penghargaan->id }}')"
+                                    class="bg-[#48A6A7] border-2 border-[#006A71] hover:bg-white text-white hover:text-[#006A71] font-medium py-2 px-4 rounded-lg transition duration-300">
+                                    Ajukan Penghargaan
+                                </button>
+                            @endif
+                            @if (Auth::user()->role == 'admin' && $penghargaan->status != 'Draft')
+                                <button type="button" onclick="terimaPenghargaan('{{ $penghargaan->id }}')"
+                                    class="bg-[#48A6A7] border-2 border-[#006A71] hover:bg-white text-white hover:text-[#006A71] font-medium py-2 px-4 rounded-lg transition duration-300">
+                                    Setujui Penghargaan
+                                </button>
+                                <button type="button" onclick="tolakPenghargaan('{{ $penghargaan->id }}')"
+                                    class="bg-[#EF4444] border-2 border-[#DC2626] hover:bg-white text-white hover:text-[#DC2626] font-medium py-2 px-4 rounded-lg transition duration-300">
+                                    Tolak Penghargaan
+                                </button>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Layout 30% (atas-bawah) -->
+            <div class="w-full lg:w-[30%] flex flex-col gap-4 h-full">
+                <!-- Card Komentar -->
+                <div class="bg-white w-full p-4 shadow rounded overflow-y-auto h-[50%]">
+                    <div class="flex items-center justify-between mb-4">
+                        <p class="text-gray-900 font-semibold">Komentar</p>
+
+                        <!-- Tombol tambah komentar dengan dropdown -->
+                        <div class="relative group">
+                            @if (Auth::user()->role == 'admin')
+                                <!-- Tombol utama -->
+                                <button id="dropdownKomentarButton" data-dropdown-toggle="dropdownKomentar"
+                                    class="flex items-center justify-center w-10 h-10 transition">
+                                    <svg class="w-6 h-6 text-[#5F9AB8] group-hover:text-[#457B9D] transition-colors"
+                                        fill="currentColor" viewBox="0 0 20 20">
+                                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                            stroke-width="2" d="M5 12h14m-7 7V5" />
+                                    </svg>
+                                </button>
+                            @endif
+
+                            <!-- Tooltip -->
+                            <span
+                                class="absolute z-50 top-full left-1/2 transform -translate-x-1/2 mt-2 bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
+                                Tambah Komentar
+                            </span>
+
+                            <!-- Dropdown tambah komentar -->
+                            <div id="dropdownKomentar"
+                                class="z-50 hidden w-75 sm:w-72 md:w-75 absolute right-0 mt-3 bg-white rounded-lg border border-gray-200 shadow-lg p-4">
+                                <form action="#" method="POST" class="space-y-3">
+                                    <label for="komentar"
+                                        class="block text-sm font-medium text-gray-700">Komentar:</label>
+                                    <textarea id="komentar" name="komentar" rows="4"
+                                        class="w-full p-2 text-sm border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
+                                        placeholder="Tulis komentar Anda..."></textarea>
+                                    <p id="helpKomentar" class="help is-hidden text-xs mb-4 text-red-400"></p>
+                                    <button type="button" onclick="addKomentar('{{ $penghargaan->id }}')"
+                                        class="w-full text-white bg-[#5F9AB8] hover:bg-[#457B9D] focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-4 py-2 text-center transition">
+                                        Kirim Komentar
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        @if ($komentarPenghargaan->isEmpty())
+                            <div class="text-center text-gray-500 font-medium p-4">
+                                Belum ada komentar.
+                            </div>
+                        @else
+                            @foreach ($komentarPenghargaan as $data)
+                                <div class="bg-gray-100 p-4 rounded-lg shadow-md max-w-md w-full">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <div class="flex items-center gap-3">
+                                            <img src="{{ $data->foto_profile ? asset($data->foto_profile) : 'https://ui-avatars.com/api/?name=' . urlencode($data->nama_lengkap ?? 'User') . '&background=random' }}" alt="User"
+                                                class="w-10 h-10 rounded-full object-cover">
+                                            <div>
+                                                <p class="text-sm font-semibold text-gray-800">{{ $data->nama_lengkap }}</p>
+                                                <p class="text-xs text-gray-500">{{ $data->created_at ? $data->created_at->diffForHumans() : '' }}</p>
+                                            </div>
+                                        </div>
+                                        @if (Auth::user()->role == 'admin')
+                                            <button type="button" onclick="deleteKomentar('{{ $data->id }}')"
+                                                class="relative group w-6 h-6 flex items-center justify-center bg-green-100 hover:bg-green-200 rounded-full transition">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-green-600"
+                                                    viewBox="0 0 20 20" fill="currentColor">
+                                                    <path fill-rule="evenodd"
+                                                        d="M16.707 5.293a1 1 0 00-1.414 0L8 12.586 4.707 9.293a1 1 0 00-1.414 1.414l4 4a1 1 0 001.414 0l8-8a1 1 0 000-1.414z"
+                                                        clip-rule="evenodd" />
+                                                </svg>
+                                                <span
+                                                    class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
+                                                    Telah Selesai
+                                                </span>
+                                            </button>
+                                        @endif
+                                    </div>
+                                    <p class="text-sm text-gray-800 mb-1">{{ $data->komentar }}</p>
+                                </div>
+                            @endforeach
+                        @endif
+                    </div>
+                </div>
+
+                <!-- Card Kolaborasi -->
+                <div class="bg-white w-full p-4 shadow rounded overflow-y-auto h-[50%]">
+                    <div class="flex items-center justify-between mb-4">
+                        <p class="text-gray-900 font-semibold">Kolaborasi</p>
+
+                        <!-- Tombol tambah kolaborasi -->
+                        <div class="relative group">
+                            <button id="dropdownKolaborasiButton" data-dropdown-toggle="dropdownKolaborasi"
+                                class="flex items-center justify-center w-10 h-10 transition">
+                                <svg class="w-6 h-6 text-[#5F9AB8] group-hover:text-[#457B9D] transition-colors"
+                                    fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd"
+                                        d="M9 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm-2 9a4 4 0 0 0-4 4v1a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-1a4 4 0 0 0-4-4H7Zm8-1a1 1 0 0 1 1-1h1v-1a1 1 0 1 1 2 0v1h1a1 1 0 1 1 0 2h-1v1a1 1 0 1 1-2 0v-1h-1a1 1 0 0 1-1-1Z"
+                                        clip-rule="evenodd" />
+                                </svg>
+                            </button>
+
+                            <!-- Tooltip -->
+                            <span
+                                class="absolute z-50 top-full left-1/2 transform -translate-x-1/2 mt-2 bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
+                                Tambah Kolaborasi
+                            </span>
+
+                            <!-- Dropdown form tambah kolaborasi -->
+                            <div id="dropdownKolaborasi"
+                                class="z-50 hidden w-75 sm:w-72 md:w-75 absolute right-0 mt-3 bg-white rounded-lg border border-gray-200 shadow-lg p-4">
+                                <form action="#" method="POST" class="space-y-3">
+                                    <label for="dosen_kolaborator"
+                                        class="block text-sm font-medium text-gray-700">Pilih Dosen:</label>
+                                    <select id="dosen_kolaborator" name="dosen_kolaborator"
+                                        class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5">
+                                        <option value="">Pilih Dosen</option>
+                                        @foreach ($dosen as $itemDosen)
+                                            @if ($itemDosen->id != $penghargaan->dosen_id)
+                                                <option value="{{ $itemDosen->id }}">{{ $itemDosen->nama_lengkap }}</option>
+                                            @endif
+                                        @endforeach
+                                    </select>
+                                    <p id="helpKolaborator" class="help is-hidden text-xs mb-4 text-red-400"></p>
+                                    <button type="button" onclick="addKolaborasi('{{ $penghargaan->id }}')"
+                                        class="w-full text-white bg-[#5F9AB8] hover:bg-[#457B9D] focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-4 py-2 text-center transition">
+                                        Tambah Kolaborasi
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        @if ($kolaborator->isEmpty())
+                            <div class="text-center text-gray-500 font-medium p-4">
+                                Anda belum menambahkan kolaborator.
+                            </div>
+                        @else
+                            @foreach ($kolaborator as $data)
+                                <div class="flex items-center gap-4 w-full p-4 bg-gray-100 rounded-lg shadow-lg">
+                                    <img src="{{ $data->dosen?->foto_profile ? asset($data->dosen->foto_profile) : 'https://ui-avatars.com/api/?name=' . urlencode($data->dosen?->nama_lengkap ?? 'User') . '&background=random' }}" alt="User"
+                                        class="w-10 h-10 rounded-full object-cover">
+                                    <div class="flex justify-between w-full items-center">
+                                        <p class="text-gray-900 font-medium text-sm">{{ $data->dosen?->nama_lengkap ?? '-' }}</p>
+                                        <button type="button" onclick="deleteKolaborasi('{{ $data->id }}')"
+                                            class="relative group flex items-center justify-center w-10 h-10">
+                                            <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
+                                                fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd"
+                                                    d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z"
+                                                    clip-rule="evenodd" />
+                                            </svg>
+                                            <span
+                                                class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
+                                                Hapus Kolaborasi
+                                            </span>
+                                        </button>
+                                    </div>
+                                </div>
+                            @endforeach
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal Unggah Bukti Penghargaan -->
+    <div id="uploadBuktiPenghargaanModal" tabindex="-1" aria-hidden="true"
+        class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
+        <div class="relative p-4 w-full max-w-2xl max-h-full">
+            <div class="relative bg-white rounded-lg shadow-lg">
+                <div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t border-gray-200">
+                    <h3 class="text-xl font-semibold text-[#006A71]">
+                        Unggah Bukti Penghargaan
+                    </h3>
+                    <button type="button"
+                        class="bg-transparent text-red-400 hover:bg-gray-100 hover:text-red-600 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center"
+                        data-modal-hide="uploadBuktiPenghargaanModal">
+                        <svg class="w-3 h-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none"
+                            viewBox="0 0 14 14">
+                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6" />
+                        </svg>
+                        <span class="sr-only">Close modal</span>
+                    </button>
+                </div>
+                <div class="p-4 md:p-5 max-h-96 overflow-y-auto">
+                    <form class="space-y-4" action="#">
+                        <div>
+                            <label for="namaFile" class="block mb-2 text-sm font-medium text-gray-900">Nama File</label>
+                            <input type="text" name="namaFile" id="namaFile"
+                                class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
+                                placeholder="Masukan nama file" required />
+                            <p id="helpJudul" class="help is-hidden text-xs mt-2 text-red-400"></p>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block mb-2 text-sm font-medium text-gray-900">Unggah Bukti Penghargaan</label>
+
+                            <div id="drop-area-penghargaan"
+                                class="flex flex-col items-center justify-center w-full p-6 border-2 border-dashed border-gray-300 rounded-lg bg-gray-100 hover:border-gray-400 cursor-pointer hover:bg-gray-200 transition">
+                                <p class="text-sm text-gray-700 mt-4">Tarik dan letakkan gambar atau file di sini atau klik untuk unggah</p>
+                                <input type="file" id="filePenghargaan" class="hidden"
+                                    onchange="handleFilesPenghargaan(this.files)">
+                                <button type="button" onclick="document.getElementById('filePenghargaan').click()"
+                                    class="mt-4 mb-6 text-white bg-[#48A6A7] hover:bg-[#006A71] font-medium rounded px-4 py-1 text-sm">
+                                    Pilih File
+                                </button>
+                            </div>
+                            <p id="helpFilePenghargaan" class="help is-hidden text-xs mt-2 mb-4 text-red-400"></p>
+                            <div id="preview-penghargaan" class="mt-4 space-y-4"></div>
+                        </div>
+
+                        <script>
+                            const dropAreaP = document.getElementById('drop-area-penghargaan');
+                            const previewP = document.getElementById('preview-penghargaan');
+                            const fileInputP = document.getElementById('filePenghargaan');
+
+                            dropAreaP.addEventListener('click', (e) => {
+                                if (e.target.tagName !== 'BUTTON' && !e.target.closest('button') && !e.target.closest('#preview-penghargaan')) {
+                                    fileInputP.click();
+                                }
+                            });
+
+                            dropAreaP.addEventListener('dragover', (e) => {
+                                e.preventDefault();
+                                dropAreaP.classList.add('bg-gray-200');
+                            });
+
+                            dropAreaP.addEventListener('dragleave', () => {
+                                dropAreaP.classList.remove('bg-gray-200');
+                            });
+
+                            dropAreaP.addEventListener('drop', (e) => {
+                                e.preventDefault();
+                                dropAreaP.classList.remove('bg-gray-200');
+                                const files = e.dataTransfer.files;
+                                if (files && files.length > 0) {
+                                    fileInputP.files = files;
+                                    $('#helpFilePenghargaan').text('').addClass('is-hidden');
+                                    handleFilesPenghargaan(files);
+                                }
+                            });
+
+                            function handleFilesPenghargaan(files) {
+                                previewP.innerHTML = '';
+                                if (!files || files.length === 0) return;
+
+                                const namaFileInput = document.getElementById('namaFile');
+                                if (namaFileInput && (!namaFileInput.value || namaFileInput.value.trim() === '')) {
+                                    namaFileInput.value = files[0].name.replace(/\.[^/.]+$/, "");
+                                }
+                                $('#helpFilePenghargaan').text('').addClass('is-hidden');
+
+                                for (const file of files) {
+                                    const fileItem = document.createElement('div');
+                                    fileItem.className = 'p-4 border rounded bg-white shadow-sm relative';
+
+                                    const closeBtn = document.createElement('button');
+                                    closeBtn.type = 'button';
+                                    closeBtn.innerHTML = '×';
+                                    closeBtn.className = 'absolute top-2 right-2 text-red-500 hover:text-red-700 text-xl font-bold';
+                                    closeBtn.onclick = (e) => {
+                                        e.stopPropagation();
+                                        fileItem.remove();
+                                        fileInputP.value = '';
+                                    };
+
+                                    fileItem.innerHTML = `
+                                        <div class="flex items-center gap-2">
+                                            <svg class="w-6 h-6 text-gray-500" fill="currentColor" viewBox="0 0 20 20">
+                                                <path d="M8 2a1 1 0 00-1 1v1H5a1 1 0 00-1 1v10a2 2 0 002 2h6a2 2 0 002-2V5a1 1 0 00-1-1H8z" />
+                                            </svg>
+                                            <div>
+                                                <p class="font-medium break-words">${file.name}</p>
+                                                <p class="text-sm text-gray-600">Type: ${file.type || 'Unknown'}</p>
+                                                <p class="text-sm text-gray-600">Size: ${(file.size / 1024).toFixed(2)} KB</p>
+                                            </div>
+                                        </div>
+                                    `;
+                                    fileItem.appendChild(closeBtn);
+                                    previewP.appendChild(fileItem);
+                                }
+                            }
+                        </script>
+                    </form>
+                </div>
+                <!-- Modal footer -->
+                <div class="flex items-center p-4 md:p-5 border-t border-gray-200 rounded-b gap-4">
+                    <button type="button" onclick="uploadFile('{{ $penghargaan->id }}')"
+                        class="bg-[#5F9AB8] border-2 border-[#457B9D] hover:bg-white text-white hover:text-[#457B9D] font-medium py-2 px-4 rounded-lg transition duration-300">
+                        Unggah Bukti
+                    </button>
+                    <button data-modal-hide="uploadBuktiPenghargaanModal"
+                        class="bg-[#EF4444] border-2 border-[#DC2626] hover:bg-white text-white hover:text-[#DC2626] font-medium py-2 px-4 rounded-lg transition duration-300">
+                        Batal
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

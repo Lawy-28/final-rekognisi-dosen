@@ -24,6 +24,9 @@ class DatabaseSeeder extends Seeder
             RekognisiSeeder::class,
             VisitingLectureSeeder::class,
             RekognisiLainnyaSeeder::class,
+            PenghargaanSeeder::class,
+            SertifikasiSeeder::class,
+            AnggotaProfesiSeeder::class,
         ]);
     }
 }

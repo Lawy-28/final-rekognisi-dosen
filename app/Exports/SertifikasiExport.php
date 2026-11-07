@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Exports;
+
+use App\Models\Sertifikasi;
+use Illuminate\Support\Facades\Auth;
+use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithMapping;
+use Maatwebsite\Excel\Concerns\WithStyles;
+use Maatwebsite\Excel\Concerns\WithEvents;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+use Maatwebsite\Excel\Events\AfterSheet;
+
+class SertifikasiExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents
+{
+    public function collection()
+    {
+        if (Auth::user()->role === 'admin') {
+            return Sertifikasi::all();
+        } else {
+            $dosenId = Auth::user()->dosen?->id;
+            return $dosenId
+                ? Sertifikasi::where('dosen_id', $dosenId)
+                    ->orWhereIn('id', function ($query) use ($dosenId) {
+                        $query->select('sertifikasi_id')
+                            ->from('kolaborator_sertifikasis')
+                            ->where('dosen_id', $dosenId);
+                    })
+                    ->get()
+                : collect();
+        }
+    }
+
+    public function headings(): array
+    {
+        return [
+            'Nama Lengkap',
+            'Jenis Sertifikasi',
+            'No. Registrasi Pendidik',
+            'No. SK',
+            'Tahun Sertifikasi',
+            'Status',
+        ];
+    }
+
+    public function map($row): array
+    {
+        return [
+            $row->nama_dosen,
+            $row->jenis_sertifikasi,
+            $row->no_registrasi_pendidik,
+            $row->no_sk,
+            $row->tahun_sertifikasi,
+            $row->status,
+        ];
+    }
+
+    public function styles(Worksheet $sheet)
+    {
+        return [
+            1 => [
+                'font'      => ['bold' => true],
+                'alignment' => ['horizontal' => 'center'],
+            ],
+        ];
+    }
+
+    public function registerEvents(): array
+    {
+        return [
+            AfterSheet::class => function (AfterSheet $event) {
+                $sheet = $event->sheet;
+                $highestColumn = $sheet->getHighestColumn();
+                $highestRow    = $sheet->getHighestRow();
+
+                for ($col = 'A'; $col <= $highestColumn; $col++) {
+                    $sheet->getColumnDimension($col)->setAutoSize(true);
+                }
+
+                $sheet->getStyle("A1:{$highestColumn}1")->applyFromArray([
+                    'fill' => [
+                        'fillType'   => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                        'startColor' => ['rgb' => '9ACBD0'],
+                    ],
+                ]);
+
+                $sheet->getStyle("A1:{$highestColumn}{$highestRow}")->applyFromArray([
+                    'borders' => [
+                        'allBorders' => [
+                            'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
+                            'color'       => ['rgb' => '000000'],
+                        ],
+                    ],
+                ]);
+            },
+        ];
+    }
+}

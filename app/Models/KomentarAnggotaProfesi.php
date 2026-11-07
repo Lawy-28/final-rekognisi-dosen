@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+class KomentarAnggotaProfesi extends Model
+{
+    use HasFactory;
+
+    protected $table = 'komentar_anggota_profesis';
+
+    protected $fillable = [
+        'anggota_profesi_id',
+        'foto_profile',
+        'nama_lengkap',
+        'komentar',
+    ];
+
+    public function anggotaProfesi()
+    {
+        return $this->belongsTo(AnggotaProfesi::class, 'anggota_profesi_id');
+    }
+}

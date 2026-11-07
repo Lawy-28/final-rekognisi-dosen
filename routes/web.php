@@ -10,6 +10,9 @@ use App\Http\Controllers\PublikasiController;
 use App\Http\Controllers\RekognisiController;
 use App\Http\Controllers\RekognisiLainnyaController;
 use App\Http\Controllers\VisitingLectureController;
+use App\Http\Controllers\PenghargaanController;
+use App\Http\Controllers\SertifikasiController;
+use App\Http\Controllers\AnggotaProfesiController;
 use App\Http\Controllers\PenelitianController;
 use App\Http\Controllers\PengabdianController;
 use App\Http\Controllers\SumberDayaController;
@@ -140,6 +143,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('rekognisi-lainnya/simpan',             'store'          )->name('rekognisi-lainnya.store');
         // Wildcard routes
         Route::get ('rekognisi-lainnya/{id}',               'show'           )->name('rekognisi-lainnya.show');
+        Route::get ('detail-rekognisi-lainnya/{id}',        'show'           )->name('rekognisi-lainnya.detail');
         Route::post('rekognisi-lainnya/{id}/update',        'update'         )->name('rekognisi-lainnya.update');
         Route::get ('rekognisi-lainnya/{id}/hapus',         'destroy'        )->name('rekognisi-lainnya.destroy');
         // Komentar
@@ -169,6 +173,69 @@ Route::middleware(['auth'])->group(function () {
 
         Route::post('add-kolaborasi-visiting-lecture',     'addKolaborasiVisitingLecture')->name('add.kolaborasi.visiting-lecture');
         Route::get('delete-kolaborasi-visiting-lecture/{id}','deleteKolaborasiVisitingLecture')->name('delete.kolaborasi.visiting-lecture');
+    });
+
+    Route::controller(PenghargaanController::class)->group(function () {
+        Route::get('penghargaan',                          'index'                     )->name('penghargaan.index');
+        Route::get('penghargaan-dosen',                    'index'                     )->name('penghargaan.dosen');
+        Route::get('detail-penghargaan/{id}',              'detailDataPenghargaan'     )->name('detail.penghargaan');
+        Route::post('add-penghargaan',                     'addDataPenghargaan'        )->name('add.penghargaan');
+        Route::post('update-penghargaan',                  'updateDataPenghargaan'     )->name('update.penghargaan');
+        Route::get('search-penghargaan',                   'searchDataPenghargaan'     )->name('search.penghargaan');
+        Route::get('download-penghargaan',                 'downloadDataPenghargaan'   )->name('download.penghargaan');
+        Route::get('delete-penghargaan/{id}',              'deleteDataPenghargaan'     )->name('delete.penghargaan');
+
+        Route::post('upload-file-penghargaan',             'uploadFilePenghargaan'     )->name('upload.file.penghargaan');
+        Route::get('download-file-penghargaan/{id}',       'downloadFilePenghargaan'   )->name('download.file.penghargaan');
+        Route::get('delete-file-penghargaan/{id}',         'deleteFilePenghargaan'     )->name('delete.file.penghargaan');
+
+        Route::post('add-komentar-penghargaan',            'addKomentarPenghargaan'    )->name('add.komentar.penghargaan');
+        Route::get('delete-komentar-penghargaan/{id}',     'deleteKomentarPenghargaan' )->name('delete.komentar.penghargaan');
+
+        Route::post('add-kolaborasi-penghargaan',          'addKolaborasiPenghargaan'  )->name('add.kolaborasi.penghargaan');
+        Route::get('delete-kolaborasi-penghargaan/{id}',   'deleteKolaborasiPenghargaan')->name('delete.kolaborasi.penghargaan');
+    });
+
+    Route::controller(SertifikasiController::class)->group(function () {
+        Route::get('sertifikasi',                          'index'                     )->name('sertifikasi.index');
+        Route::get('sertifikasi-dosen',                    'index'                     )->name('sertifikasi.dosen');
+        Route::get('detail-sertifikasi/{id}',              'detailDataSertifikasi'     )->name('detail.sertifikasi');
+        Route::post('add-sertifikasi',                     'addDataSertifikasi'        )->name('add.sertifikasi');
+        Route::post('update-sertifikasi',                  'updateDataSertifikasi'     )->name('update.sertifikasi');
+        Route::get('search-sertifikasi',                   'searchDataSertifikasi'     )->name('search.sertifikasi');
+        Route::get('download-sertifikasi',                 'downloadDataSertifikasi'   )->name('download.sertifikasi');
+        Route::get('delete-sertifikasi/{id}',              'deleteDataSertifikasi'     )->name('delete.sertifikasi');
+
+        Route::post('upload-file-sertifikasi',             'uploadFileSertifikasi'     )->name('upload.file.sertifikasi');
+        Route::get('download-file-sertifikasi/{id}',       'downloadFileSertifikasi'   )->name('download.file.sertifikasi');
+        Route::get('delete-file-sertifikasi/{id}',         'deleteFileSertifikasi'     )->name('delete.file.sertifikasi');
+
+        Route::post('add-komentar-sertifikasi',            'addKomentarSertifikasi'    )->name('add.komentar.sertifikasi');
+        Route::get('delete-komentar-sertifikasi/{id}',     'deleteKomentarSertifikasi' )->name('delete.komentar.sertifikasi');
+
+        Route::post('add-kolaborasi-sertifikasi',          'addKolaborasiSertifikasi'  )->name('add.kolaborasi.sertifikasi');
+        Route::get('delete-kolaborasi-sertifikasi/{id}',   'deleteKolaborasiSertifikasi')->name('delete.kolaborasi.sertifikasi');
+    });
+
+    Route::controller(AnggotaProfesiController::class)->group(function () {
+        Route::get('anggota-profesi',                          'index'                     )->name('anggota-profesi.index');
+        Route::get('anggota-profesi-dosen',                    'index'                     )->name('anggota-profesi.dosen');
+        Route::get('detail-anggota-profesi/{id}',              'detailDataAnggotaProfesi'  )->name('detail.anggota-profesi');
+        Route::post('add-anggota-profesi',                     'addDataAnggotaProfesi'     )->name('add.anggota-profesi');
+        Route::post('update-anggota-profesi',                  'updateDataAnggotaProfesi'  )->name('update.anggota-profesi');
+        Route::get('search-anggota-profesi',                   'searchDataAnggotaProfesi'  )->name('search.anggota-profesi');
+        Route::get('download-anggota-profesi',                 'downloadDataAnggotaProfesi')->name('download.anggota-profesi');
+        Route::get('delete-anggota-profesi/{id}',              'deleteDataAnggotaProfesi'  )->name('delete.anggota-profesi');
+
+        Route::post('upload-file-anggota-profesi',             'uploadFileAnggotaProfesi'  )->name('upload.file.anggota-profesi');
+        Route::get('download-file-anggota-profesi/{id}',       'downloadFileAnggotaProfesi')->name('download.file.anggota-profesi');
+        Route::get('delete-file-anggota-profesi/{id}',         'deleteFileAnggotaProfesi'  )->name('delete.file.anggota-profesi');
+
+        Route::post('add-komentar-anggota-profesi',            'addKomentarAnggotaProfesi' )->name('add.komentar.anggota-profesi');
+        Route::get('delete-komentar-anggota-profesi/{id}',     'deleteKomentarAnggotaProfesi')->name('delete.komentar.anggota-profesi');
+
+        Route::post('add-kolaborasi-anggota-profesi',          'addKolaborasiAnggotaProfesi')->name('add.kolaborasi.anggota-profesi');
+        Route::get('delete-kolaborasi-anggota-profesi/{id}',   'deleteKolaborasiAnggotaProfesi')->name('delete.kolaborasi.anggota-profesi');
     });
 });
 

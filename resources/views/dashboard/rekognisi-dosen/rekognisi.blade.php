@@ -2,49 +2,35 @@
 
 <script>
     $(document).ready(function() {
-        $('#search').on('keyup', function() {
-            let query = $(this).val();
-            if (query != "") {
-                searchDataRekognisi(query);
-            } else {
-                window.location.reload();
-            }
+        $('#search').on('input keyup', function() {
+            searchDataRekognisi();
         });
 
         $('#searchTahunRekognisi').on('change', function() {
-            let tahun = $(this).val();
-            let query = $('#searchTahunRekognisi').val();
-
-            if (tahun !== "") {
-                searchDataRekognisi(query);
-            } else {
-                window.location.reload();
-            }
+            searchDataRekognisi();
         });
 
         $('.tab-status').on('click', function(e) {
             e.preventDefault();
-
-            let status = $(this).data('status');
-
             $('.tab-status').removeClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
             $(this).addClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
-
-            if (status !== "Semua") {
-                searchDataRekognisi(status);
-            } else {
-                window.location.reload();
-            }
+            searchDataRekognisi();
         });
     });
 
-    function searchDataRekognisi(query) {
+    function searchDataRekognisi() {
+        let activeStatus = $('.tab-status.font-semibold').data('status') || 'Semua';
+        let selectedTahun = $('#searchTahunRekognisi').val() || '';
+        let keyword = $('#search').val() || '';
+
         $.ajax({
             url: "{{ route('search.rekognisi') }}",
             type: "GET",
             data: {
                 _token: "{{ csrf_token() }}",
-                keyword: query,
+                keyword: keyword,
+                status: activeStatus !== 'Semua' ? activeStatus : '',
+                tahun: selectedTahun,
             },
             success: function(data) {
                 console.log(data);
@@ -356,7 +342,7 @@
                 <div class="w-full max-w-xs">
                     <select id="searchTahunRekognisi" name="searchTahunRekognisi"
                         class="mt-1 block w-full px-4 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm">
-                        <option value="">Pilih Tahun Rekognisi</option>
+                        <option value="">Pilih Tahun Rekognisi Dosen</option>
                         @for ($y = 2030; $y >= 2020; $y--)
                             <option value="{{ $y }}">{{ $y }}</option>
                         @endfor
@@ -502,7 +488,7 @@
                 <!-- Modal header -->
                 <div class="flex items-center justify-between p-4 md:p-5 border-b rounded-t border-gray-200">
                     <h3 class="text-xl font-semibold text-[#006A71]">
-                        Tambah Rekognisi Dosen
+                        Tambah Rekognisi
                     </h3>
                     <button type="button"
                         class="bg-transparent text-red-400 hover:bg-gray-100 hover:text-red-600 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center"

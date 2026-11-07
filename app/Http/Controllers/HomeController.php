@@ -9,6 +9,10 @@ use App\Models\Rekognisi;
 use App\Models\Penelitian;
 use App\Models\Pengabdian;
 use App\Models\RekognisiLainnya;
+use App\Models\VisitingLecture;
+use App\Models\Penghargaan;
+use App\Models\Sertifikasi;
+use App\Models\AnggotaProfesi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -26,11 +30,16 @@ class HomeController extends Controller
             $totalPengabdian = Pengabdian::count();
             $totalHki = Hki::count();
             $totalRekognisi = Rekognisi::count();
+            $totalRekognisiLainnya = RekognisiLainnya::count();
+            $totalVisitingLecture = VisitingLecture::count();
+            $totalPenghargaan = Penghargaan::count();
+            $totalSertifikasi = Sertifikasi::count();
+            $totalAnggotaProfesi = AnggotaProfesi::count();
 
             $totalPublikasiAktif = Publikasi::where('status', 'Disetujui')->count();
-            $totalPublikasiDitolak = Pengabdian::where('status', 'Ditolak')->count();
+            $totalPublikasiDitolak = Publikasi::where('status', 'Ditolak')->count();
 
-            $totalPenelitianiAktif = penelitian::where('status', 'Disetujui')->count();
+            $totalPenelitianiAktif = Penelitian::where('status', 'Disetujui')->count();
             $totalPenelitianDitolak = Penelitian::where('status', 'Ditolak')->count();
 
             $totalPengabdianAktif = Pengabdian::where('status', 'Disetujui')->count();
@@ -43,6 +52,19 @@ class HomeController extends Controller
             $totalRekognisiDitolak = Rekognisi::where('status', 'Ditolak')->count();
 
             $totalRekognisiLainnyaAktif = RekognisiLainnya::where('status', 'Disetujui')->count();
+            $totalRekognisiLainnyaDitolak = RekognisiLainnya::where('status', 'Ditolak')->count();
+
+            $totalVisitingLectureAktif = VisitingLecture::where('status', 'Disetujui')->count();
+            $totalVisitingLectureDitolak = VisitingLecture::where('status', 'Ditolak')->count();
+
+            $totalPenghargaanAktif = Penghargaan::where('status', 'Disetujui')->count();
+            $totalPenghargaanDitolak = Penghargaan::where('status', 'Ditolak')->count();
+
+            $totalSertifikasiAktif = Sertifikasi::where('status', 'Disetujui')->count();
+            $totalSertifikasiDitolak = Sertifikasi::where('status', 'Ditolak')->count();
+
+            $totalAnggotaProfesiAktif = AnggotaProfesi::where('status', 'Disetujui')->count();
+            $totalAnggotaProfesiDitolak = AnggotaProfesi::where('status', 'Ditolak')->count();
 
             $publikasiByYear = Publikasi::select(DB::raw('tahun, COUNT(*) as total'))
                 ->whereIn('tahun', $years)
@@ -73,6 +95,36 @@ class HomeController extends Controller
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')
                 ->toArray();
+
+            $rekognisiLainnyaByYear = RekognisiLainnya::select(DB::raw('tahun_rekognisi as tahun, COUNT(*) as total'))
+                ->whereIn('tahun_rekognisi', $years)
+                ->groupBy('tahun_rekognisi')
+                ->pluck('total', 'tahun')
+                ->toArray();
+
+            $visitingLectureByYear = VisitingLecture::select(DB::raw('tahun_kegiatan as tahun, COUNT(*) as total'))
+                ->whereIn('tahun_kegiatan', $years)
+                ->groupBy('tahun_kegiatan')
+                ->pluck('total', 'tahun')
+                ->toArray();
+
+            $penghargaanByYear = Penghargaan::select(DB::raw('tahun, COUNT(*) as total'))
+                ->whereIn('tahun', $years)
+                ->groupBy('tahun')
+                ->pluck('total', 'tahun')
+                ->toArray();
+
+            $sertifikasiByYear = Sertifikasi::select(DB::raw('tahun_sertifikasi as tahun, COUNT(*) as total'))
+                ->whereIn('tahun_sertifikasi', $years)
+                ->groupBy('tahun_sertifikasi')
+                ->pluck('total', 'tahun')
+                ->toArray();
+
+            $anggotaProfesiByYear = AnggotaProfesi::select(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4) as tahun, COUNT(*) as total'))
+                ->whereIn(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4)'), $years)
+                ->groupBy(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4)'))
+                ->pluck('total', 'tahun')
+                ->toArray();
         } else {
             $dosenId = Auth::user()->dosen?->id;
 
@@ -81,6 +133,11 @@ class HomeController extends Controller
             $totalPengabdian = $dosenId ? Pengabdian::where('dosen_id', $dosenId)->count() : 0;
             $totalHki = $dosenId ? Hki::where('dosen_id', $dosenId)->count() : 0;
             $totalRekognisi = $dosenId ? Rekognisi::where('dosen_id', $dosenId)->count() : 0;
+            $totalRekognisiLainnya = $dosenId ? RekognisiLainnya::where('dosen_id', $dosenId)->count() : 0;
+            $totalVisitingLecture = $dosenId ? VisitingLecture::where('dosen_id', $dosenId)->count() : 0;
+            $totalPenghargaan = $dosenId ? Penghargaan::where('dosen_id', $dosenId)->count() : 0;
+            $totalSertifikasi = $dosenId ? Sertifikasi::where('dosen_id', $dosenId)->count() : 0;
+            $totalAnggotaProfesi = $dosenId ? AnggotaProfesi::where('dosen_id', $dosenId)->count() : 0;
 
             $totalPublikasiAktif = $dosenId ? Publikasi::where('dosen_id', $dosenId)->where('status', 'Disetujui')->count() : 0;
             $totalPublikasiDitolak = $dosenId ? Publikasi::where('dosen_id', $dosenId)->where('status', 'Ditolak')->count() : 0;
@@ -98,6 +155,19 @@ class HomeController extends Controller
             $totalRekognisiDitolak = $dosenId ? Rekognisi::where('dosen_id', $dosenId)->where('status', 'Ditolak')->count() : 0;
 
             $totalRekognisiLainnyaAktif = $dosenId ? RekognisiLainnya::where('dosen_id', $dosenId)->where('status', 'Disetujui')->count() : 0;
+            $totalRekognisiLainnyaDitolak = $dosenId ? RekognisiLainnya::where('dosen_id', $dosenId)->where('status', 'Ditolak')->count() : 0;
+
+            $totalVisitingLectureAktif = $dosenId ? VisitingLecture::where('dosen_id', $dosenId)->where('status', 'Disetujui')->count() : 0;
+            $totalVisitingLectureDitolak = $dosenId ? VisitingLecture::where('dosen_id', $dosenId)->where('status', 'Ditolak')->count() : 0;
+
+            $totalPenghargaanAktif = $dosenId ? Penghargaan::where('dosen_id', $dosenId)->where('status', 'Disetujui')->count() : 0;
+            $totalPenghargaanDitolak = $dosenId ? Penghargaan::where('dosen_id', $dosenId)->where('status', 'Ditolak')->count() : 0;
+
+            $totalSertifikasiAktif = $dosenId ? Sertifikasi::where('dosen_id', $dosenId)->where('status', 'Disetujui')->count() : 0;
+            $totalSertifikasiDitolak = $dosenId ? Sertifikasi::where('dosen_id', $dosenId)->where('status', 'Ditolak')->count() : 0;
+
+            $totalAnggotaProfesiAktif = $dosenId ? AnggotaProfesi::where('dosen_id', $dosenId)->where('status', 'Disetujui')->count() : 0;
+            $totalAnggotaProfesiDitolak = $dosenId ? AnggotaProfesi::where('dosen_id', $dosenId)->where('status', 'Ditolak')->count() : 0;
 
             $publikasiByYear = $dosenId ? Publikasi::select(DB::raw('tahun, COUNT(*) as total'))
                 ->where('dosen_id', $dosenId)
@@ -133,6 +203,41 @@ class HomeController extends Controller
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')
                 ->toArray() : [];
+
+            $rekognisiLainnyaByYear = $dosenId ? RekognisiLainnya::select(DB::raw('tahun_rekognisi as tahun, COUNT(*) as total'))
+                ->where('dosen_id', $dosenId)
+                ->whereIn('tahun_rekognisi', $years)
+                ->groupBy('tahun_rekognisi')
+                ->pluck('total', 'tahun')
+                ->toArray() : [];
+
+            $visitingLectureByYear = $dosenId ? VisitingLecture::select(DB::raw('tahun_kegiatan as tahun, COUNT(*) as total'))
+                ->where('dosen_id', $dosenId)
+                ->whereIn('tahun_kegiatan', $years)
+                ->groupBy('tahun_kegiatan')
+                ->pluck('total', 'tahun')
+                ->toArray() : [];
+
+            $penghargaanByYear = $dosenId ? Penghargaan::select(DB::raw('tahun, COUNT(*) as total'))
+                ->where('dosen_id', $dosenId)
+                ->whereIn('tahun', $years)
+                ->groupBy('tahun')
+                ->pluck('total', 'tahun')
+                ->toArray() : [];
+
+            $sertifikasiByYear = $dosenId ? Sertifikasi::select(DB::raw('tahun_sertifikasi as tahun, COUNT(*) as total'))
+                ->where('dosen_id', $dosenId)
+                ->whereIn('tahun_sertifikasi', $years)
+                ->groupBy('tahun_sertifikasi')
+                ->pluck('total', 'tahun')
+                ->toArray() : [];
+
+            $anggotaProfesiByYear = $dosenId ? AnggotaProfesi::select(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4) as tahun, COUNT(*) as total'))
+                ->where('dosen_id', $dosenId)
+                ->whereIn(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4)'), $years)
+                ->groupBy(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4)'))
+                ->pluck('total', 'tahun')
+                ->toArray() : [];
         }
 
         $persenPublikasiDitolak = $totalPublikasi > 0 ? ($totalPublikasiDitolak / $totalPublikasi) * 100 : 0;
@@ -140,6 +245,11 @@ class HomeController extends Controller
         $persenPengabdianDitolak = $totalPengabdian > 0 ? ($totalPengabdianDitolak / $totalPengabdian) * 100 : 0;
         $persenHkiDitolak = $totalHki > 0 ? ($totalHkiDitolak / $totalHki) * 100 : 0;
         $persenRekognisiDitolak = $totalRekognisi > 0 ? ($totalRekognisiDitolak / $totalRekognisi) * 100 : 0;
+        $persenRekognisiLainnyaDitolak = $totalRekognisiLainnya > 0 ? ($totalRekognisiLainnyaDitolak / $totalRekognisiLainnya) * 100 : 0;
+        $persenVisitingLectureDitolak = $totalVisitingLecture > 0 ? ($totalVisitingLectureDitolak / $totalVisitingLecture) * 100 : 0;
+        $persenPenghargaanDitolak = $totalPenghargaan > 0 ? ($totalPenghargaanDitolak / $totalPenghargaan) * 100 : 0;
+        $persenSertifikasiDitolak = $totalSertifikasi > 0 ? ($totalSertifikasiDitolak / $totalSertifikasi) * 100 : 0;
+        $persenAnggotaProfesiDitolak = $totalAnggotaProfesi > 0 ? ($totalAnggotaProfesiDitolak / $totalAnggotaProfesi) * 100 : 0;
 
         $dosen = Dosen::take(3)->get();
 
@@ -161,17 +271,36 @@ class HomeController extends Controller
             'totalPengabdianDitolak' => $totalPengabdianDitolak,
             'totalRekognisiDitolak' => $totalRekognisiDitolak,
             'totalRekognisiLainnyaAktif' => $totalRekognisiLainnyaAktif,
+            'totalRekognisiLainnyaDitolak' => $totalRekognisiLainnyaDitolak,
+            'totalVisitingLectureAktif' => $totalVisitingLectureAktif,
+            'totalVisitingLectureDitolak' => $totalVisitingLectureDitolak,
+            'totalPenghargaanAktif' => $totalPenghargaanAktif,
+            'totalPenghargaanDitolak' => $totalPenghargaanDitolak,
+            'totalSertifikasiAktif' => $totalSertifikasiAktif,
+            'totalSertifikasiDitolak' => $totalSertifikasiDitolak,
+            'totalAnggotaProfesiAktif' => $totalAnggotaProfesiAktif,
+            'totalAnggotaProfesiDitolak' => $totalAnggotaProfesiDitolak,
             'persenPublikasiDitolak' => $persenPublikasiDitolak,
             'persenPenelitianDitolak' => $persenPenelitianDitolak,
             'persenPengabdianDitolak' => $persenPengabdianDitolak,
             'persenRekognisiDitolak' => $persenRekognisiDitolak,
             'persenHkiDitolak' => $persenHkiDitolak,
+            'persenRekognisiLainnyaDitolak' => $persenRekognisiLainnyaDitolak,
+            'persenVisitingLectureDitolak' => $persenVisitingLectureDitolak,
+            'persenPenghargaanDitolak' => $persenPenghargaanDitolak,
+            'persenSertifikasiDitolak' => $persenSertifikasiDitolak,
+            'persenAnggotaProfesiDitolak' => $persenAnggotaProfesiDitolak,
             'years' => $years,
             'publikasiByYear' => $publikasiByYear,
             'penelitianByYear' => $penelitianByYear,
             'pengabdianByYear' => $pengabdianByYear,
             'hkiByYear' => $hkiByYear,
             'rekognisiByYear' => $rekognisiByYear,
+            'rekognisiLainnyaByYear' => $rekognisiLainnyaByYear,
+            'visitingLectureByYear' => $visitingLectureByYear,
+            'penghargaanByYear' => $penghargaanByYear,
+            'sertifikasiByYear' => $sertifikasiByYear,
+            'anggotaProfesiByYear' => $anggotaProfesiByYear,
         ]);
     }
 }

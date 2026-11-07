@@ -10,6 +10,10 @@
 
     /* ── Update data / status ── */
     function kirimUpdateRekognisiLainnya(id, statusBaru) {
+        if (statusBaru === 'Draft' && ($('#btnUbah').is(':disabled') || $('#judul_rekognisi').prop('disabled'))) {
+            return;
+        }
+
         let judul         = $('#judul_rekognisi').val();
         let tahun         = $('#tahun_rekognisi').val();
         let tingkat       = $('#tingkat_rekognisi').val();
@@ -375,46 +379,33 @@
                         @endif
 
                         {{-- Tombol Aksi Status --}}
-                        <div class="flex justify-between">
-                            @if (Auth::user()->role === 'admin' && $rekognisiLainnya->status === 'Diajukan')
-                                <div class="flex items-center gap-4 mt-4 mb-4">
-                                    <button type="button"
-                                            onclick="kirimUpdateRekognisiLainnya('{{ $rekognisiLainnya->id }}', 'Disetujui')"
-                                            class="bg-[#48A6A7] border-2 border-[#006A71] hover:bg-white text-white hover:text-[#006A71] font-medium py-2 px-4 rounded-lg transition duration-300">
-                                        Setujui Rekognisi
-                                    </button>
-                                    <button type="button"
-                                            onclick="kirimUpdateRekognisiLainnya('{{ $rekognisiLainnya->id }}', 'Ditolak')"
-                                            class="bg-[#EF4444] border-2 border-[#DC2626] hover:bg-white text-white hover:text-[#DC2626] font-medium py-2 px-4 rounded-lg transition duration-300">
-                                        Tolak Rekognisi
-                                    </button>
-                                </div>
+                        <div class="flex flex-wrap items-center justify-start gap-4 mt-6">
+                            <button type="button"
+                                    id="btnUbah"
+                                    disabled
+                                    onclick="kirimUpdateRekognisiLainnya('{{ $rekognisiLainnya->id }}', 'Draft')"
+                                    class="cursor-not-allowed opacity-50 bg-[#5F9AB8] border-2 border-[#457B9D] hover:bg-white text-white hover:text-[#457B9D] font-medium py-2 px-4 rounded-lg transition duration-300">
+                                Ubah Rekognisi
+                            </button>
+                            @if ($rekognisiLainnya->status !== 'Diajukan')
+                                <button type="button"
+                                        onclick="kirimUpdateRekognisiLainnya('{{ $rekognisiLainnya->id }}', 'Diajukan')"
+                                        class="bg-[#48A6A7] border-2 border-[#006A71] hover:bg-white text-white hover:text-[#006A71] font-medium py-2 px-4 rounded-lg transition duration-300">
+                                    Ajukan Rekognisi
+                                </button>
                             @endif
-
-                            <div class="flex justify-end">
-                                <div class="flex items-center gap-4 mt-4 mb-4">
-                                    <a href="{{ route('rekognisi-lainnya.index') }}"
-                                        class="bg-gray-500 border-2 border-gray-600 hover:bg-white text-white hover:text-gray-700 font-medium py-2 px-4 rounded-lg transition duration-300 inline-flex items-center gap-1.5">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                                        </svg>
-                                        Kembali
-                                    </a>
-                                    <button type="button"
-                                            onclick="kirimUpdateRekognisiLainnya('{{ $rekognisiLainnya->id }}', 'Draft')"
-                                            class="cursor-not-allowed opacity-50 bg-[#5F9AB8] border-2 border-[#457B9D] hover:bg-white text-white hover:text-[#457B9D] font-medium py-2 px-4 rounded-lg transition duration-300"
-                                            id="btnUbah">
-                                        Ubah Rekognisi
-                                    </button>
-                                    @if ($rekognisiLainnya->status !== 'Diajukan')
-                                        <button type="button"
-                                                onclick="kirimUpdateRekognisiLainnya('{{ $rekognisiLainnya->id }}', 'Diajukan')"
-                                                class="bg-[#48A6A7] border-2 border-[#006A71] hover:bg-white text-white hover:text-[#006A71] font-medium py-2 px-4 rounded-lg transition duration-300">
-                                            Ajukan Rekognisi
-                                        </button>
-                                    @endif
-                                </div>
-                            </div>
+                            @if (Auth::user()->role === 'admin' && $rekognisiLainnya->status === 'Diajukan')
+                                <button type="button"
+                                        onclick="kirimUpdateRekognisiLainnya('{{ $rekognisiLainnya->id }}', 'Disetujui')"
+                                        class="bg-[#48A6A7] border-2 border-[#006A71] hover:bg-white text-white hover:text-[#006A71] font-medium py-2 px-4 rounded-lg transition duration-300">
+                                    Setujui Rekognisi
+                                </button>
+                                <button type="button"
+                                        onclick="kirimUpdateRekognisiLainnya('{{ $rekognisiLainnya->id }}', 'Ditolak')"
+                                        class="bg-[#EF4444] border-2 border-[#DC2626] hover:bg-white text-white hover:text-[#DC2626] font-medium py-2 px-4 rounded-lg transition duration-300">
+                                    Tolak Rekognisi
+                                </button>
+                            @endif
                         </div>
                     </div>
                 </div>

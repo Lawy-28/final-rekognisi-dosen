@@ -199,43 +199,55 @@ class PublikasiController extends Controller
 
     public function searchDataPublikasi(Request $request)
     {
-        $request->validate(rules: [
-            'keyword' => 'required|string',
-        ]);
-
         $keyword = $request->get('keyword');
+        $status  = $request->get('status');
+        $tahun   = $request->get('tahun');
+
+        if (in_array($keyword, ['Draft', 'Diajukan', 'Disetujui', 'Ditolak']) && empty($status)) {
+            $status  = $keyword;
+            $keyword = null;
+        } elseif (is_numeric($keyword) && strlen($keyword) === 4 && (int)$keyword >= 2000 && (int)$keyword <= 2050 && empty($tahun)) {
+            $tahun   = $keyword;
+            $keyword = null;
+        }
 
         $user = Auth::user();
-        if ($user->role !== 'dosen') {
-            $results = Publikasi::where('nama_dosen', 'LIKE', '%' . $keyword . '%')
-                ->orWhere('kontributor', 'LIKE', '%' . $keyword . '%')
-                ->orWhere('judul', 'LIKE', '%' . $keyword . '%')
-                ->orWhere('jenis', 'LIKE', '%' . $keyword . '%')
-                ->orWhere('penerbit', 'LIKE', '%' . $keyword . '%')
-                ->orWhere('tahun', 'LIKE', '%' . $keyword . '%')
-                ->orWhere('status', 'LIKE', '%' . $keyword . '%')
-                ->get();
-        } else {
+        $query = Publikasi::query();
+
+        if ($user->role === 'dosen') {
             $dosenId = $user->dosen?->id;
-            $results = $dosenId ? Publikasi::where(function ($query) use ($keyword) {
-                $query->where('nama_dosen', 'LIKE', '%' . $keyword . '%')
+            if (!$dosenId) {
+                return response()->json([]);
+            }
+            $query->where(function ($q) use ($dosenId) {
+                $q->where('dosen_id', $dosenId)
+                  ->orWhereIn('id', function ($sub) use ($dosenId) {
+                      $sub->select('publikasi_id')->from('kolaborator_publikasi')->where('dosen_id', $dosenId);
+                  });
+            });
+        }
+
+        if ($status && $status !== 'Semua') {
+            $query->where('status', $status);
+        }
+
+        if ($tahun) {
+            $query->where('tahun', $tahun);
+        }
+
+        if ($keyword !== null && trim($keyword) !== '') {
+            $query->where(function ($q) use ($keyword) {
+                $q->where('nama_dosen', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('kontributor', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('judul', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('jenis', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('penerbit', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('tahun', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('status', 'LIKE', '%' . $keyword . '%');
-            })
-                ->where(function ($q) use ($dosenId) {
-                    $q->where('dosen_id', $dosenId)
-                      ->orWhereIn('id', function ($sub) use ($dosenId) {
-                          $sub->select('publikasi_id')->from('kolaborator_publikasi')->where('dosen_id', $dosenId);
-                      });
-                })
-                ->get() : collect();
+            });
         }
 
-        return response()->json($results);
+        return response()->json($query->get());
     }
 
     public function downloadDataPublikasi()

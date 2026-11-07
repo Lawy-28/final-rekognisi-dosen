@@ -16,11 +16,18 @@ class RekognisiExport implements FromCollection, WithHeadings, WithMapping, With
 {
     public function collection()
     {
+        $filter = function ($q) {
+            $q->where(function ($sub) {
+                $sub->where('kategori', 'Rekognisi')
+                    ->orWhereNull('kategori');
+            });
+        };
+
         if (Auth::user()->role === 'admin') {
-            return Rekognisi::all();
+            return Rekognisi::where($filter)->get();
         } else {
             $dosenId = Auth::user()->dosen?->id;
-            return $dosenId ? Rekognisi::where('dosen_id', $dosenId)->get() : collect();
+            return $dosenId ? Rekognisi::where($filter)->where('dosen_id', $dosenId)->get() : collect();
         }
     }
 

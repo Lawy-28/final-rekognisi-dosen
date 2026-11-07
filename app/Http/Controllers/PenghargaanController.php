@@ -1,0 +1,599 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Dosen;
+use App\Models\User;
+use App\Models\Notifikasi;
+use App\Models\Penghargaan;
+use App\Models\FilePenghargaan;
+use App\Models\KomentarPenghargaan;
+use App\Models\KolaboratorPenghargaan;
+use App\Models\Rekognisi;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use App\Exports\PenghargaanExport;
+use Maatwebsite\Excel\Facades\Excel;
+
+class PenghargaanController extends Controller
+{
+    use \App\Http\Controllers\Concerns\MenyimpanBukti;
+
+    /* ═══════════════════════════════════════════════════════
+     |  INDEX — Daftar Penghargaan
+     ═══════════════════════════════════════════════════════ */
+    public function index()
+    {
+        $dosen = [];
+
+        if (Auth::user()->role === 'admin') {
+            $penghargaan = Penghargaan::orderByDesc('created_at')->get();
+            $dosen       = Dosen::all();
+        } else {
+            $dosenId     = Auth::user()->dosen?->id;
+            $penghargaan = $dosenId
+                ? Penghargaan::where('dosen_id', $dosenId)
+                    ->orWhereIn('id', function ($query) use ($dosenId) {
+                        $query->select('penghargaan_id')
+                            ->from('kolaborator_penghargaans')
+                            ->where('dosen_id', $dosenId);
+                    })
+                    ->orderByDesc('created_at')
+                    ->get()
+                : collect();
+        }
+
+        return view('dashboard.penghargaan-dosen.penghargaan', [
+            'penghargaan' => $penghargaan,
+            'dosen'       => $dosen,
+        ]);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  DETAIL — Detail Penghargaan
+     ═══════════════════════════════════════════════════════ */
+    public function detailDataPenghargaan($id)
+    {
+        $penghargaan = Penghargaan::where('id', $id)->first();
+
+        if (!$penghargaan) {
+            return redirect('/home')->with('error', 'Data penghargaan sudah dihapus atau tidak lagi tersedia.');
+        }
+
+        $filePenghargaan     = FilePenghargaan::where('penghargaan_id', $penghargaan->id)->get();
+        $komentarPenghargaan = KomentarPenghargaan::where('penghargaan_id', $penghargaan->id)->get();
+        $kolaborator         = KolaboratorPenghargaan::with('dosen')->where('penghargaan_id', $penghargaan->id)->get();
+        $dosen               = Dosen::all();
+
+        return view('dashboard.penghargaan-dosen.detail-penghargaan', [
+            'penghargaan'         => $penghargaan,
+            'filePenghargaan'     => $filePenghargaan,
+            'komentarPenghargaan' => $komentarPenghargaan,
+            'kolaborator'         => $kolaborator,
+            'dosen'               => $dosen,
+        ]);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  STORE — Simpan data baru
+     ═══════════════════════════════════════════════════════ */
+    public function addDataPenghargaan(Request $request)
+    {
+        $user = Auth::user();
+
+        if ($user->role === 'admin') {
+            $request->validate([
+                'id_dosen'            => 'required|exists:dosen,id',
+                'nama_dosen'          => 'required|string',
+                'nama_penghargaan'    => 'required|string',
+                'jenis_penghargaan'   => 'required|string|max:255',
+                'instansi_pemberi'    => 'required|string|max:255',
+                'tingkat_penghargaan' => 'required|string|max:255',
+                'tahun'               => 'required|integer|min:2000|max:2030',
+                'bukti'               => 'nullable|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+            ], $this->pesanValidasiBukti());
+            $dosenId   = $request->id_dosen;
+            $namaDosen = $request->nama_dosen;
+        } elseif ($user->role === 'dosen') {
+            $request->validate([
+                'nama_penghargaan'    => 'required|string',
+                'jenis_penghargaan'   => 'required|string|max:255',
+                'instansi_pemberi'    => 'required|string|max:255',
+                'tingkat_penghargaan' => 'required|string|max:255',
+                'tahun'               => 'required|integer|min:2000|max:2030',
+                'bukti'               => 'nullable|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+            ], $this->pesanValidasiBukti());
+            $dosen = $user->dosen;
+            if (!$dosen) {
+                return response()->json(['error' => 'Profil dosen belum lengkap.'], 400);
+            }
+            $dosenId   = $dosen->id;
+            $namaDosen = $dosen->nama_lengkap;
+        } else {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $data = Penghargaan::create([
+            'dosen_id'            => $dosenId,
+            'nama_dosen'          => $namaDosen,
+            'nama_penghargaan'    => $request->nama_penghargaan,
+            'jenis_penghargaan'   => $request->jenis_penghargaan,
+            'instansi_pemberi'    => $request->instansi_pemberi,
+            'tingkat_penghargaan' => $request->tingkat_penghargaan,
+            'tahun'               => $request->tahun,
+            'status'              => 'Draft',
+        ]);
+
+        // Sinkronisasi ke tabel utama rekognisi agar tampil di Rekognisi Dosen
+        Rekognisi::create([
+            'dosen_id'         => $dosenId,
+            'nama_dosen'       => $namaDosen,
+            'bentuk_rekognisi' => $request->nama_penghargaan,
+            'kategori'         => 'Penghargaan',
+            'tahun'            => $request->tahun,
+            'penyelenggara'    => $request->instansi_pemberi,
+            'tingkat'          => $request->tingkat_penghargaan,
+            'status'           => 'Draft',
+        ]);
+
+        // Simpan file bukti jika ada yang dilampirkan pada modal tambah
+        $fileBukti = $request->file('bukti') ?? $request->file('bukti_penghargaan');
+        if ($fileBukti) {
+            $this->simpanBerkasKeTabelFile($data->id, $fileBukti, $fileBukti->getClientOriginalName());
+        }
+
+        return response()->json(['message' => 'Data Penghargaan berhasil ditambahkan!', 'data' => $data], 200);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  UPDATE — Ubah data & status
+     ═══════════════════════════════════════════════════════ */
+    public function updateDataPenghargaan(Request $request)
+    {
+        $request->validate([
+            'id'                  => 'required|exists:penghargaans,id',
+            'nama_penghargaan'    => 'required|string',
+            'jenis_penghargaan'   => 'required|string|max:255',
+            'instansi_pemberi'    => 'required|string|max:255',
+            'tingkat_penghargaan' => 'required|string|max:255',
+            'tahun'               => 'required|integer|min:2000|max:2030',
+            'status'              => 'nullable|string',
+        ]);
+
+        $auth = Auth::user();
+
+        if ($auth->role === 'dosen') {
+            $dosen = $auth->dosen;
+            if (!$dosen) {
+                return response()->json(['error' => 'Profil dosen belum lengkap.'], 400);
+            }
+            $userSend = $dosen;
+        } else {
+            $userSend = $auth->admin;
+        }
+
+        $penghargaan = Penghargaan::find($request->id);
+        if (!$penghargaan) {
+            return response()->json(['error' => 'Data penghargaan tidak ditemukan'], 404);
+        }
+
+        $oldNamaPenghargaan = $penghargaan->nama_penghargaan;
+
+        $penghargaan->nama_penghargaan    = $request->nama_penghargaan;
+        $penghargaan->jenis_penghargaan   = $request->jenis_penghargaan;
+        $penghargaan->instansi_pemberi    = $request->instansi_pemberi;
+        $penghargaan->tingkat_penghargaan = $request->tingkat_penghargaan;
+        $penghargaan->tahun               = $request->tahun;
+
+        if ($request->filled('status')) {
+            $penghargaan->status = $request->status;
+        }
+        $penghargaan->save();
+
+        // Notifikasi ke user terkait
+        $dosenUser = $penghargaan->dosen?->user;
+        $id        = $request->id;
+
+        if ($request->status === 'Diajukan') {
+            Notifikasi::create([
+                'nama_pengirim'    => $userSend->nama_lengkap,
+                'profile_pengirim' => $userSend->foto_profile,
+                'user_id'          => 2,
+                'komentar'         => "Data penghargaan telah diajukan untuk diperiksa.",
+                'created_at'       => now(),
+                'url'              => 'detail-penghargaan/' . $id,
+            ]);
+        } elseif ($request->status === 'Ditolak' && $dosenUser) {
+            Notifikasi::create([
+                'nama_pengirim'    => $userSend->nama_lengkap,
+                'profile_pengirim' => $userSend->foto_profile,
+                'user_id'          => $dosenUser->id,
+                'komentar'         => "Data penghargaan anda telah ditolak silahkan cek detail penghargaan.",
+                'created_at'       => now(),
+                'url'              => 'detail-penghargaan/' . $id,
+            ]);
+        } elseif ($request->status === 'Disetujui' && $dosenUser) {
+            Notifikasi::create([
+                'nama_pengirim'    => $userSend->nama_lengkap,
+                'profile_pengirim' => $userSend->foto_profile,
+                'user_id'          => $dosenUser->id,
+                'komentar'         => "Data penghargaan anda telah disetujui cek detail penghargaan.",
+                'created_at'       => now(),
+                'url'              => 'detail-penghargaan/' . $id,
+            ]);
+        }
+
+        // Sinkronisasi pembaruan ke tabel utama rekognisi
+        Rekognisi::where('kategori', 'Penghargaan')
+            ->where('dosen_id', $penghargaan->dosen_id)
+            ->where('bentuk_rekognisi', $oldNamaPenghargaan)
+            ->update([
+                'bentuk_rekognisi' => $penghargaan->nama_penghargaan,
+                'tahun'            => $penghargaan->tahun,
+                'penyelenggara'    => $penghargaan->instansi_pemberi,
+                'tingkat'          => $penghargaan->tingkat_penghargaan,
+                'status'           => $penghargaan->status,
+            ]);
+
+        return response()->json(['message' => 'Data penghargaan berhasil diubah!'], 200);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  FILE — Upload / Download / Delete
+     ═══════════════════════════════════════════════════════ */
+    public function uploadFilePenghargaan(Request $request)
+    {
+        $targetId = $request->id ?? $request->penghargaan_id;
+        $request->merge(['id' => $targetId]);
+
+        $request->validate([
+            'id'   => 'required|exists:penghargaans,id',
+            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+            'nama' => 'nullable|string|max:255',
+            'namaFile' => 'nullable|string|max:255',
+        ], $this->pesanValidasiBukti());
+
+        $file     = $request->file('file');
+        $fileSize = $file->getSize();
+        $ext      = $file->getClientOriginalExtension();
+
+        $namaInput = $request->nama ?? $request->namaFile;
+        if (!empty($namaInput)) {
+            $inputName = $namaInput;
+            $inputName = preg_replace('/\.' . preg_quote($ext, '/') . '$/i', '', $inputName);
+            $inputName = preg_replace('/[^\w\-. ()]/u', '_', $inputName);
+            $fileName  = $inputName . '.' . $ext;
+        } else {
+            $fileName = $file->getClientOriginalName();
+        }
+
+        $subfolder     = uniqid();
+        $targetDir     = 'storage/file/file-penghargaan/' . $subfolder;
+        $fullTargetDir = public_path($targetDir);
+        if (!file_exists($fullTargetDir)) {
+            mkdir($fullTargetDir, 0777, true);
+        }
+        $file->move($fullTargetDir, $fileName);
+        $filePath = $targetDir . '/' . $fileName;
+
+        $mime = $file->getClientMimeType();
+        $tipe = 'none';
+        if ($mime == 'application/pdf') {
+            $tipe = 'pdf';
+        } elseif ($mime == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+            $tipe = 'docx';
+        } elseif ($mime == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+            $tipe = 'xlsx';
+        } elseif (in_array($mime, ['image/jpeg', 'image/png', 'image/jpg'])) {
+            $tipe = 'gambar';
+        }
+
+        $fileRecord = FilePenghargaan::create([
+            'penghargaan_id' => $request->id,
+            'file_path'      => $filePath,
+            'nama_file'      => $fileName,
+            'tipe'           => $tipe,
+            'size'           => (string)$fileSize,
+        ]);
+
+        return response()->json([
+            'message' => 'File berhasil diunggah!',
+            'file'    => $fileRecord,
+        ], 200);
+    }
+
+    public function downloadFilePenghargaan($id)
+    {
+        $file = FilePenghargaan::findOrFail($id);
+        $p    = public_path($file->file_path);
+
+        if (!file_exists($p)) {
+            return response()->json(['error' => 'File tidak ditemukan di server.'], 404);
+        }
+
+        return response()->download($p, $file->nama_file);
+    }
+
+    public function deleteFilePenghargaan($id)
+    {
+        $file = FilePenghargaan::find($id);
+        if (!$file) {
+            return response()->json(['error' => 'File tidak ditemukan.'], 404);
+        }
+
+        $p = public_path($file->file_path);
+        if (file_exists($p)) {
+            unlink($p);
+        }
+        $file->delete();
+
+        return response()->json(['message' => 'File berhasil dihapus.'], 200);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  DESTROY — Hapus data
+     ═══════════════════════════════════════════════════════ */
+    public function deleteDataPenghargaan($id)
+    {
+        DB::beginTransaction();
+        try {
+            $ph = Penghargaan::find($id);
+
+            $files = FilePenghargaan::where('penghargaan_id', $id)->get();
+            foreach ($files as $f) {
+                $p = public_path($f->file_path);
+                if (file_exists($p)) {
+                    unlink($p);
+                }
+                $f->delete();
+            }
+
+            KolaboratorPenghargaan::where('penghargaan_id', $id)->delete();
+            KomentarPenghargaan::where('penghargaan_id', $id)->delete();
+
+            // Hapus sinkronisasi dari tabel utama rekognisi
+            if ($ph) {
+                Rekognisi::where('kategori', 'Penghargaan')
+                    ->where('dosen_id', $ph->dosen_id)
+                    ->where('bentuk_rekognisi', $ph->nama_penghargaan)
+                    ->delete();
+            }
+
+            Penghargaan::where('id', $id)->delete();
+            Notifikasi::where('url', 'detail-penghargaan/' . $id)->delete();
+
+            DB::commit();
+            return response()->json(['message' => 'Data penghargaan berhasil dihapus.'], 200);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['message' => $e->getMessage()], 500);
+        }
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  KOMENTAR
+     ═══════════════════════════════════════════════════════ */
+    public function addKomentarPenghargaan(Request $request)
+    {
+        $request->validate([
+            'isi_komentar'   => 'required|string',
+            'penghargaan_id' => 'required|exists:penghargaans,id',
+        ]);
+
+        $auth = Auth::user();
+        if ($auth->role === 'admin') {
+            $userSend = $auth->admin;
+        } else {
+            $userSend = $auth->dosen;
+        }
+
+        $penghargaan = Penghargaan::find($request->penghargaan_id);
+        if (!$penghargaan) {
+            return response()->json(['error' => 'Data penghargaan tidak ditemukan'], 404);
+        }
+
+        KomentarPenghargaan::create([
+            'penghargaan_id' => $penghargaan->id,
+            'foto_profile'   => $userSend->foto_profile ?? 'storage/images/profiles/profile.jpeg',
+            'nama_lengkap'   => $userSend->nama_lengkap,
+            'komentar'       => $request->isi_komentar,
+        ]);
+
+        $targetUserId = ($auth->role === 'admin')
+            ? $penghargaan->dosen?->user?->id
+            : 2; // admin user_id
+
+        if ($targetUserId) {
+            Notifikasi::create([
+                'nama_pengirim'    => $userSend->nama_lengkap,
+                'profile_pengirim' => $userSend->foto_profile,
+                'user_id'          => $targetUserId,
+                'komentar'         => 'Penghargaan mendapatkan komentar baru: "' . Str::limit($request->isi_komentar, 50) . '"',
+                'created_at'       => now(),
+                'url'              => 'detail-penghargaan/' . $penghargaan->id,
+            ]);
+        }
+
+        return response()->json(['message' => 'Komentar berhasil ditambahkan!'], 200);
+    }
+
+    public function deleteKomentarPenghargaan($id)
+    {
+        $komentar = KomentarPenghargaan::find($id);
+        if (!$komentar) {
+            return response()->json(['error' => 'Komentar tidak ditemukan.'], 404);
+        }
+        $komentar->delete();
+        return response()->json(['message' => 'Komentar berhasil dihapus.'], 200);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  KOLABORATOR
+     ═══════════════════════════════════════════════════════ */
+    public function addKolaborasiPenghargaan(Request $request)
+    {
+        $request->validate([
+            'dosen_id'       => 'required|exists:dosen,id',
+            'penghargaan_id' => 'required|exists:penghargaans,id',
+        ]);
+
+        $exists = KolaboratorPenghargaan::where('penghargaan_id', $request->penghargaan_id)
+            ->where('dosen_id', $request->dosen_id)
+            ->first();
+
+        if ($exists) {
+            return response()->json(['error' => 'Dosen sudah menjadi kolaborator.'], 422);
+        }
+
+        $kolaborator = KolaboratorPenghargaan::create([
+            'penghargaan_id' => $request->penghargaan_id,
+            'dosen_id'       => $request->dosen_id,
+        ]);
+
+        $penghargaan = Penghargaan::find($request->penghargaan_id);
+        $dosen       = Dosen::find($request->dosen_id);
+        $auth        = Auth::user();
+        $sender      = ($auth->role === 'admin') ? $auth->admin : $auth->dosen;
+
+        if ($dosen && $dosen->user) {
+            Notifikasi::create([
+                'nama_pengirim'    => $sender->nama_lengkap,
+                'profile_pengirim' => $sender->foto_profile,
+                'user_id'          => $dosen->user->id,
+                'komentar'         => 'Anda ditambahkan sebagai kolaborator pada penghargaan: ' . $penghargaan->nama_penghargaan,
+                'created_at'       => now(),
+                'url'              => 'detail-penghargaan/' . $penghargaan->id,
+            ]);
+        }
+
+        return response()->json(['message' => 'Kolaborator berhasil ditambahkan!'], 200);
+    }
+
+    public function deleteKolaborasiPenghargaan($id)
+    {
+        $kol = KolaboratorPenghargaan::find($id);
+        if (!$kol) {
+            return response()->json(['error' => 'Kolaborator tidak ditemukan.'], 404);
+        }
+        $kol->delete();
+        return response()->json(['message' => 'Kolaborator berhasil dihapus.'], 200);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  SEARCH & FILTER
+     ═══════════════════════════════════════════════════════ */
+    public function searchDataPenghargaan(Request $request)
+    {
+        $keyword = $request->keyword;
+        $status  = $request->status;
+        $tahun   = $request->tahun;
+        $user    = Auth::user();
+
+        $query = Penghargaan::query();
+
+        if ($user->role !== 'admin') {
+            $dosenId = $user->dosen?->id;
+            $query->where(function ($q) use ($dosenId) {
+                $q->where('dosen_id', $dosenId)
+                  ->orWhereIn('id', function ($sub) use ($dosenId) {
+                      $sub->select('penghargaan_id')
+                          ->from('kolaborator_penghargaans')
+                          ->where('dosen_id', $dosenId);
+                  });
+            });
+        }
+
+        if ($status && $status !== 'Semua') {
+            $query->where('status', $status);
+        }
+
+        if ($tahun) {
+            $query->where('tahun', $tahun);
+        }
+
+        if ($keyword !== null && $keyword !== '') {
+            $query->where(function ($q) use ($keyword) {
+                $q->where('nama_dosen',          'like', "%{$keyword}%")
+                  ->orWhere('nama_penghargaan',    'like', "%{$keyword}%")
+                  ->orWhere('jenis_penghargaan',   'like', "%{$keyword}%")
+                  ->orWhere('instansi_pemberi',    'like', "%{$keyword}%")
+                  ->orWhere('tingkat_penghargaan', 'like', "%{$keyword}%")
+                  ->orWhere('tahun',               'like', "%{$keyword}%")
+                  ->orWhere('status',              'like', "%{$keyword}%");
+            });
+        }
+
+        return response()->json($query->orderByDesc('created_at')->get());
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  EXPORT EXCEL
+     ═══════════════════════════════════════════════════════ */
+    public function downloadDataPenghargaan()
+    {
+        return Excel::download(new PenghargaanExport, 'data-penghargaan.xlsx');
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  HELPER UNGGAH BERKAS BUKTI
+     ═══════════════════════════════════════════════════════ */
+    private function simpanBerkasKeTabelFile($penghargaanId, $file, $inputName): FilePenghargaan
+    {
+        $fileSize = $file->getSize();
+        $ext      = $file->getClientOriginalExtension();
+
+        if (empty($inputName)) {
+            $fileName = $file->getClientOriginalName();
+        } else {
+            $inputName = preg_replace('/\.' . preg_quote($ext, '/') . '$/i', '', $inputName);
+            $inputName = preg_replace('/[^\w\-. ()]/u', '_', $inputName);
+            $fileName  = $inputName . '.' . $ext;
+        }
+
+        $subfolder     = uniqid();
+        $targetDir     = 'storage/file/file-penghargaan/' . $subfolder;
+        $fullTargetDir = public_path($targetDir);
+        if (!file_exists($fullTargetDir)) {
+            mkdir($fullTargetDir, 0777, true);
+        }
+        $file->move($fullTargetDir, $fileName);
+        $filePath = $targetDir . '/' . $fileName;
+
+        $mime = $file->getClientMimeType();
+        $tipe = 'none';
+        if ($mime == 'application/pdf') {
+            $tipe = 'pdf';
+        } elseif ($mime == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+            $tipe = 'docx';
+        } elseif ($mime == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+            $tipe = 'xlsx';
+        } elseif (in_array($mime, ['image/jpeg', 'image/png', 'image/jpg'])) {
+            $tipe = 'gambar';
+        }
+
+        return FilePenghargaan::create([
+            'penghargaan_id' => $penghargaanId,
+            'file_path'      => $filePath,
+            'nama_file'      => $fileName,
+            'tipe'           => $tipe,
+            'size'           => (string)$fileSize,
+        ]);
+    }
+
+    private function pesanValidasiBukti(): array
+    {
+        return [
+            'file.file'      => 'Berkas bukti harus berupa file yang valid.',
+            'file.max'       => 'Ukuran berkas bukti terlalu besar. Maksimal 5 MB.',
+            'file.mimes'     => 'Format berkas bukti tidak didukung. Gunakan PDF, DOCX, PPT, XLSX, XLS, JPG, JPEG, atau PNG.',
+            'bukti.file'     => 'Berkas bukti harus berupa file yang valid.',
+            'bukti.max'      => 'Ukuran berkas bukti terlalu besar. Maksimal 5 MB.',
+            'bukti.mimes'    => 'Format berkas bukti tidak didukung. Gunakan PDF, JPG, JPEG, atau PNG.',
+            'file.uploaded'  => 'Berkas bukti gagal diunggah. Ukuran berkas melebihi batas yang diizinkan server.',
+            'bukti.uploaded' => 'Berkas bukti gagal diunggah. Ukuran berkas melebihi batas yang diizinkan server.',
+        ];
+    }
+}

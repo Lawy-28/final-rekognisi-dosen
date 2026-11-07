@@ -127,19 +127,21 @@ class DosenController extends Controller
 
     public function searchDataDosen(Request $request)
     {
-        $request->validate([
-            'keyword' => 'required|string',
-        ]);
-
         $keyword = $request->get('keyword');
-        $results = Dosen::where('nama_lengkap', 'LIKE', '%' . $keyword . '%')
-            ->orWhere('nip', 'LIKE', '%' . $keyword . '%')
-            ->orWhere('fakultas', 'LIKE', '%' . $keyword . '%')
-            ->orWhere('prodi', 'LIKE', '%' . $keyword . '%')
-            ->orWhere('no_telepon', 'LIKE', '%' . $keyword . '%')
-            ->get();
 
-        return response()->json($results);
+        $query = Dosen::query();
+
+        if ($keyword !== null && trim($keyword) !== '') {
+            $query->where(function ($q) use ($keyword) {
+                $q->where('nama_lengkap', 'LIKE', '%' . $keyword . '%')
+                    ->orWhere('nip', 'LIKE', '%' . $keyword . '%')
+                    ->orWhere('fakultas', 'LIKE', '%' . $keyword . '%')
+                    ->orWhere('prodi', 'LIKE', '%' . $keyword . '%')
+                    ->orWhere('no_telepon', 'LIKE', '%' . $keyword . '%');
+            });
+        }
+
+        return response()->json($query->get());
     }
 
     public function downloadDataDosen()

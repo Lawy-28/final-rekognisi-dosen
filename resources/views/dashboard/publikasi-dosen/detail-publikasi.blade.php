@@ -2,6 +2,10 @@
 
 <script>
     function ubahPublikasi(id) {
+        if ($('#btnUbahPublikasi').is(':disabled') || $('#judul').prop('disabled')) {
+            return;
+        }
+
         let kontributor = $("#kontributor").val();
         let judul = $("#judul").val();
         let tahun = $("#tahun").val();
@@ -600,42 +604,27 @@
                             </div>
                         @endif
 
-                        <div class="flex justify-between">
-                            @if (Auth::user()->role == 'admin' && $publikasi->status != 'Draft')
-                                <div class="flex justify-start">
-                                    <div class="flex items-center justify-between gap-4 mt-4 mb-4">
-                                        <button type="button" onclick="setujuiPublikasi('{{ $publikasi->id }}')"
-                                            class="bg-[#48A6A7] border-2 border-[#006A71] hover:bg-white text-white hover:text-[#006A71] font-medium py-2 px-4 rounded-lg transition duration-300">
-                                            Setujui Publikasi
-                                        </button>
-                                        <button type="button" onclick="tolakPublikasi('{{ $publikasi->id }}')"
-                                            class="bg-[#EF4444] border-2 border-[#DC2626] hover:bg-white text-white hover:text-[#DC2626] font-medium py-2 px-4 rounded-lg transition duration-300">
-                                            Tolak Publikasi
-                                        </button>
-                                    </div>
-                                </div>
+                        <div class="flex flex-wrap items-center justify-start gap-4 mt-6">
+                            <button type="button" id="btnUbahPublikasi" disabled onclick="ubahPublikasi('{{ $publikasi->id }}')"
+                                class="cursor-not-allowed opacity-50 bg-[#5F9AB8] border-2 border-[#457B9D] hover:bg-white text-white hover:text-[#457B9D] font-medium py-2 px-4 rounded-lg transition duration-300">
+                                Ubah Publikasi
+                            </button>
+                            @if ($publikasi->status != 'Diajukan')
+                                <button type="button" onclick="ajukanPublikasi('{{ $publikasi->id }}')"
+                                    class="bg-[#48A6A7] border-2 border-[#006A71] hover:bg-white text-white hover:text-[#006A71] font-medium py-2 px-4 rounded-lg transition duration-300">
+                                    Ajukan Publikasi
+                                </button>
                             @endif
-                            <div class="flex justify-end">
-                                <div class="flex items-center justify-between gap-4 mt-4 mb-4">
-                                    <a href="{{ route('publikasi.dosen') }}"
-                                        class="bg-gray-500 border-2 border-gray-600 hover:bg-white text-white hover:text-gray-700 font-medium py-2 px-4 rounded-lg transition duration-300 inline-flex items-center gap-1.5">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                                        </svg>
-                                        Kembali
-                                    </a>
-                                    <button type="button" onclick="ubahPublikasi('{{ $publikasi->id }}')"
-                                        class="cursor-not-allowed opacity-50 bg-[#5F9AB8] border-2 border-[#457B9D] hover:bg-white text-white hover:text-[#457B9D] font-medium py-2 px-4 rounded-lg transition duration-300">
-                                        Ubah Publikasi
-                                    </button>
-                                    @if ($publikasi->status != 'Diajukan')
-                                        <button type="button" onclick="ajukanPublikasi('{{ $publikasi->id }}')"
-                                            class="bg-[#48A6A7] border-2 border-[#006A71] hover:bg-white text-white hover:text-[#006A71] font-medium py-2 px-4 rounded-lg transition duration-300">
-                                            Ajukan Publikasi
-                                        </button>
-                                    @endif
-                                </div>
-                            </div>
+                            @if (Auth::user()->role == 'admin' && $publikasi->status != 'Draft')
+                                <button type="button" onclick="setujuiPublikasi('{{ $publikasi->id }}')"
+                                    class="bg-[#48A6A7] border-2 border-[#006A71] hover:bg-white text-white hover:text-[#006A71] font-medium py-2 px-4 rounded-lg transition duration-300">
+                                    Setujui Publikasi
+                                </button>
+                                <button type="button" onclick="tolakPublikasi('{{ $publikasi->id }}')"
+                                    class="bg-[#EF4444] border-2 border-[#DC2626] hover:bg-white text-white hover:text-[#DC2626] font-medium py-2 px-4 rounded-lg transition duration-300">
+                                    Tolak Publikasi
+                                </button>
+                            @endif
                         </div>
                     </div>
 

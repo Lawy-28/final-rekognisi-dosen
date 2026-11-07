@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Models\Rekognisi;
+use App\Http\Controllers\RekognisiController;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -16,18 +17,8 @@ class RekognisiDosenExport implements FromCollection, WithHeadings, WithMapping,
 {
     public function collection()
     {
-        if (Auth::user()->role === 'admin') {
-            return Rekognisi::all();
-        } else {
-            $dosenId = Auth::user()->dosen?->id;
-            return $dosenId ? Rekognisi::where('dosen_id', $dosenId)
-                ->orWhereIn('id', function ($query) use ($dosenId) {
-                    $query->select('rekognisi_id')
-                        ->from('kolaborator_rekognisi')
-                        ->where('dosen_id', $dosenId);
-                })
-                ->get() : collect();
-        }
+        $dosenId = Auth::user()->role === 'admin' ? null : Auth::user()->dosen?->id;
+        return RekognisiController::getConsolidatedRekognisiData($dosenId);
     }
 
     public function headings(): array

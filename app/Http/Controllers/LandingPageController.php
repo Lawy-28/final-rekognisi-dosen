@@ -129,7 +129,10 @@ class LandingPageController extends Controller
 
     public function viewPageRekognisi()
     {
-        $rekognisi = Rekognisi::all();
+        $rekognisi = Rekognisi::where(function ($q) {
+            $q->where('kategori', 'Rekognisi')
+              ->orWhereNull('kategori');
+        })->get();
 
         return view('landing-page.rekognisi', [
             'rekognisi' => $rekognisi,
@@ -198,11 +201,17 @@ class LandingPageController extends Controller
 
         $keyword = $request->get('keyword');
 
-        $results = Rekognisi::where('nama_dosen', 'LIKE', '%' . $keyword . '%')
-            ->orWhere('bentuk_rekognisi', 'LIKE', '%' . $keyword . '%')
-            ->orWhere('tahun', 'LIKE', '%' . $keyword . '%')
-            ->orWhere('penyelenggara', 'LIKE', '%' . $keyword . '%')
-            ->orWhere('tingkat', 'LIKE', '%' . $keyword . '%')
+        $results = Rekognisi::where(function ($q) {
+                $q->where('kategori', 'Rekognisi')
+                  ->orWhereNull('kategori');
+            })
+            ->where(function ($q) use ($keyword) {
+                $q->where('nama_dosen', 'LIKE', '%' . $keyword . '%')
+                  ->orWhere('bentuk_rekognisi', 'LIKE', '%' . $keyword . '%')
+                  ->orWhere('tahun', 'LIKE', '%' . $keyword . '%')
+                  ->orWhere('penyelenggara', 'LIKE', '%' . $keyword . '%')
+                  ->orWhere('tingkat', 'LIKE', '%' . $keyword . '%');
+            })
             ->get();
 
         return response()->json($results);

@@ -2,52 +2,26 @@
 
 <script>
     $(document).ready(function() {
-        $('#search').on('keyup', function() {
-            let query = $(this).val();
-            if (query != "") {
-                searchDataVisitingLecture(query);
-            } else {
-                window.location.reload();
-            }
+        $('#search').on('input keyup', function() {
+            searchDataVisitingLecture();
         });
 
         $('#searchTahunVisitingLecture').on('change', function() {
-            let tahun = $(this).val();
-            if (tahun !== "") {
-                searchDataVisitingLecture(tahun);
-            } else {
-                window.location.reload();
-            }
+            searchDataVisitingLecture();
         });
 
         $('.tab-status').on('click', function(e) {
             e.preventDefault();
-
-            let status = $(this).data('status');
-
             $('.tab-status').removeClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
             $(this).addClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
-
-            if (status !== "Semua") {
-                searchDataVisitingLecture(status);
-            } else {
-                window.location.reload();
-            }
+            searchDataVisitingLecture();
         });
     });
 
-    function searchDataVisitingLecture(query) {
+    function searchDataVisitingLecture() {
         let activeStatus = $('.tab-status.font-semibold').data('status') || 'Semua';
         let selectedTahun = $('#searchTahunVisitingLecture').val() || '';
         let keyword = $('#search').val() || '';
-
-        if (['Draft', 'Diajukan', 'Disetujui', 'Ditolak', 'Semua'].includes(query)) {
-            activeStatus = query;
-        } else if (/^\d{4}$/.test(query)) {
-            selectedTahun = query;
-        } else if (query !== undefined && query !== null) {
-            keyword = query;
-        }
 
         $.ajax({
             url: "{{ route('search.visiting-lecture') }}",
@@ -378,7 +352,7 @@
                 <div class="w-full max-w-xs">
                     <select id="searchTahunVisitingLecture" name="searchTahunVisitingLecture"
                         class="mt-1 block w-full px-4 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm">
-                        <option value="">Pilih Tahun Rekognisi</option>
+                        <option value="">Pilih Tahun Visiting Lecture</option>
                         @for ($y = 2030; $y >= 2020; $y--)
                             <option value="{{ $y }}">{{ $y }}</option>
                         @endfor

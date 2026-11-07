@@ -187,41 +187,54 @@ class HkiController extends Controller
 
     public function searchDataHki(Request $request)
     {
-        $request->validate(rules: [
-            'keyword' => 'required|string',
-        ]);
-
         $keyword = $request->get('keyword');
+        $status  = $request->get('status');
+        $tahun   = $request->get('tahun');
+
+        if (in_array($keyword, ['Draft', 'Diajukan', 'Disetujui', 'Ditolak']) && empty($status)) {
+            $status  = $keyword;
+            $keyword = null;
+        } elseif (is_numeric($keyword) && strlen($keyword) === 4 && (int)$keyword >= 2000 && (int)$keyword <= 2050 && empty($tahun)) {
+            $tahun   = $keyword;
+            $keyword = null;
+        }
 
         $user = Auth::user();
-        if ($user->role !== 'dosen') {
-            $results = Hki::where('nama_dosen', 'LIKE', '%' . $keyword . '%')
-                ->orWhere('hak_cipta', 'LIKE', '%' . $keyword . '%')
-                ->orWhere('judul', 'LIKE', '%' . $keyword . '%')
-                ->orWhere('jenis', 'LIKE', '%' . $keyword . '%')
-                ->orWhere('tahun', 'LIKE', '%' . $keyword . '%')
-                ->orWhere('status', 'LIKE', '%' . $keyword . '%')
-                ->get();
-        } else {
+        $query = Hki::query();
+
+        if ($user->role === 'dosen') {
             $dosenId = $user->dosen?->id;
-            $results = $dosenId ? Hki::where(function ($query) use ($keyword) {
-                $query->where('nama_dosen', 'LIKE', '%' . $keyword . '%')
+            if (!$dosenId) {
+                return response()->json([]);
+            }
+            $query->where(function ($q) use ($dosenId) {
+                $q->where('dosen_id', $dosenId)
+                  ->orWhereIn('id', function ($sub) use ($dosenId) {
+                      $sub->select('hki_id')->from('kolaborator_hki')->where('dosen_id', $dosenId);
+                  });
+            });
+        }
+
+        if ($status && $status !== 'Semua') {
+            $query->where('status', $status);
+        }
+
+        if ($tahun) {
+            $query->where('tahun', $tahun);
+        }
+
+        if ($keyword !== null && trim($keyword) !== '') {
+            $query->where(function ($q) use ($keyword) {
+                $q->where('nama_dosen', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('hak_cipta', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('judul', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('jenis', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('tahun', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('status', 'LIKE', '%' . $keyword . '%');
-            })
-                ->where(function ($q) use ($dosenId) {
-                    $q->where('dosen_id', $dosenId)
-                      ->orWhereIn('id', function ($sub) use ($dosenId) {
-                          $sub->select('hki_id')->from('kolaborator_hki')->where('dosen_id', $dosenId);
-                      });
-                })
-                ->get() : collect();
+            });
         }
 
-        return response()->json($results);
+        return response()->json($query->get());
     }
 
     public function downloadDataHki()
