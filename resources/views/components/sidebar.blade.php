@@ -1,3 +1,10 @@
+<style>
+    .w-56 { width: 14rem !important; }
+    @media (min-width: 640px) {
+        .sm\:ml-56 { margin-left: 14rem !important; }
+    }
+</style>
+
 <!-- Tombol hamburger hanya untuk mobile -->
 <button data-drawer-target="separator-sidebar" data-drawer-toggle="separator-sidebar" aria-controls="separator-sidebar"
     type="button"
