@@ -223,12 +223,12 @@
 </script>
 
 @include('components.konfirmasi-hapus')
-<body class="bg-gray-100" x-data="{ sidebarOpen: false }">
+<body class="bg-gray-100" x-data="{ sidebarOpen: localStorage.getItem('sidebarOpen') !== 'false' }">
 
     <x-sidebar></x-sidebar>
 
     <!-- Konten utama -->
-    <main :class="sidebarOpen ? 'sm:ml-64' : 'sm:ml-16'"
+    <main :class="sidebarOpen ? 'sm:ml-56' : 'sm:ml-16'"
         class="transition-all duration-300 p-8 bg-gray-100 min-h-screen">
 
         <x-navbar title="Hak Kekayaan Intelektual"

@@ -2,7 +2,7 @@
 <button data-drawer-target="separator-sidebar" data-drawer-toggle="separator-sidebar" aria-controls="separator-sidebar"
     type="button"
     class="inline-flex items-center p-2 mt-2 ms-3 text-sm text-gray-700 rounded-lg sm:hidden focus:outline-none focus:ring-2 focus:ring-gray-200"
-    @click="sidebarOpen = !sidebarOpen">
+    @click="sidebarOpen = !sidebarOpen; localStorage.setItem('sidebarOpen', sidebarOpen)">
     <span class="sr-only">Open sidebar</span>
     <svg class="w-8 h-8" aria-hidden="true" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
         <path clip-rule="evenodd" fill-rule="evenodd"
@@ -12,20 +12,20 @@
 </button>
 
 <!-- Sidebar -->
-<aside id="separator-sidebar" :class="sidebarOpen ? 'w-64' : 'w-0 md:w-16'"
+<aside id="separator-sidebar" :class="sidebarOpen ? 'w-56' : 'w-0 md:w-16'"
     class="fixed top-0 left-0 z-40 h-screen transition-all duration-300 bg-gray-100 sm:translate-x-0 overflow-hidden"
     aria-label="Sidebar">
 
     <!-- Tombol toggle sidebar -->
     <div
-        class="flex items-center justify-between px-3 py-4 border-b border-gray-400 border-opacity-100 sm:justify-center">
+        class="flex items-center justify-between px-3 py-4 border-b border-gray-400 border-opacity-100">
         <a href="#" class="flex items-center">
             <!-- Tulisan ini hanya tampil saat sidebar terbuka -->
-            <span class="self-center text-xl font-semibold whitespace-nowrap text-[#006A71] px-2" x-show="sidebarOpen"
+            <span class="self-center text-lg font-bold whitespace-nowrap text-[#006A71] px-1" x-show="sidebarOpen"
                 x-transition>Rekognisi Dosen</span>
         </a>
         <div class="flex justify-end py-2">
-            <button @click="sidebarOpen = !sidebarOpen" class="p-2 rounded-lg hover:bg-white hover:shadow-xl">
+            <button @click="sidebarOpen = !sidebarOpen; localStorage.setItem('sidebarOpen', sidebarOpen)" class="p-2 rounded-lg hover:bg-white hover:shadow-xl">
                 <svg class="w-6 h-6 text-gray-900 hover:text-[#006A71]" fill="none" stroke="currentColor"
                     stroke-width="2" viewBox="0 0 24 24">
                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
