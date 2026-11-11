@@ -5,6 +5,21 @@
     input::-ms-clear {
         display: none;
     }
+
+    @keyframes loadingDots {
+        0% { content: ''; }
+        25% { content: '.'; }
+        50% { content: '..'; }
+        75%, 100% { content: '...'; }
+    }
+
+    .loading-dots::after {
+        content: '';
+        display: inline-block;
+        animation: loadingDots 1.2s infinite steps(1, end);
+        width: 18px;
+        text-align: left;
+    }
 </style>
 
 <body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
@@ -61,9 +76,9 @@
                 </div>
 
                 <div class="pt-2">
-                    <button type="submit"
-                        class="w-full text-white bg-[#48A6A7] hover:bg-[#3d8c8d] active:bg-[#347879] font-bold rounded-xl text-base py-3 px-4 shadow-sm transition duration-200 cursor-pointer">
-                        Login
+                    <button type="submit" id="btnLogin"
+                        class="w-full flex items-center justify-center text-white bg-[#48A6A7] hover:bg-[#3d8c8d] active:bg-[#347879] font-bold rounded-xl text-base py-3 px-4 shadow-sm transition duration-200 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed">
+                        <span id="btnLoginText">Login</span>
                     </button>
                 </div>
             </form>
@@ -138,6 +153,11 @@
                 $("#helpPassword").text("").removeClass("is-safe").addClass("is-danger");
             }
 
+            // Ubah tombol jadi Loading... dengan animasi titik bergerak
+            const $btnLogin = $("#btnLogin");
+            $btnLogin.prop("disabled", true).addClass("opacity-75 cursor-not-allowed");
+            $btnLogin.html(`<span>Loading<span class="loading-dots"></span></span>`);
+
             $.ajax({
                 type: "POST",
                 url: "{{ route('login.check') }}",
@@ -157,6 +177,10 @@
                     });
                 },
                 error: function(xhr) {
+                    // Kembalikan tombol ke semula jika login gagal
+                    $btnLogin.prop("disabled", false).removeClass("opacity-75 cursor-not-allowed");
+                    $btnLogin.html("Login");
+
                     var errorResponse = {};
                     try {
                         errorResponse = JSON.parse(xhr.responseText);
