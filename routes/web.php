@@ -97,6 +97,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('kelola-dosen', 'viewManageDosen')->name('kelola.dosen');
         Route::get('detail-dosen/{dosen_id}', 'detailDataDosen')->name('detail.dosen');
         Route::post('update-dosen', 'updateDataDosen')->name('update.dosen');
+        Route::post('delete-foto-dosen', 'deleteFotoDosen')->name('delete.foto.dosen');
         Route::get('search-dosen', 'searchDataDosen')->name('search.dosen');
         Route::get('download-dosen', 'downloadDataDosen')->name('download.dosen');
         Route::post('read-notifikasi', 'readNotifikasi')->name('read.notifikasi');

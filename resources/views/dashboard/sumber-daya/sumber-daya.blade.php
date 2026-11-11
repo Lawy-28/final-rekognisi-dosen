@@ -3,8 +3,8 @@
 <script>
     $(document).ready(function() {
         $('#search').on('keyup', function() {
-            let query = $(this).val();
-            if (query != "") {
+            let query = $(this).val().trim();
+            if (query !== "") {
                 searchDataSumberDaya(query);
             } else {
                 window.location.reload();
@@ -12,6 +12,59 @@
         });
 
     });
+
+    function getPanduanCardHtml() {
+        return `
+            <div id="cardPanduanWebsite" style="background-color: #3B868B; border-color: #2F7378;" class="bg-[#3B868B] rounded-xl shadow-lg overflow-hidden flex flex-col justify-between border border-[#2F7378]">
+                <!-- Bagian Atas (Banner Ilustrasi) -->
+                <div style="background: linear-gradient(to right, #48A6A7, #5F9AB8); min-height: 120px;"
+                    class="p-4 rounded-b-xl shadow-md flex items-center justify-between gap-2 min-h-[120px]">
+                    <div style="width: 60%;" class="w-3/5 text-left">
+                        <h4 style="font-family: 'Montserrat', sans-serif; font-size: 11px; line-height: 1.35;" class="text-white font-bold text-[11px] leading-snug">
+                            Kelola Data Rekognisi Dosen Secara Mudah & Efisien
+                        </h4>
+                        <p style="font-family: 'Inter', sans-serif; font-size: 7px; color: rgba(255,255,255,0.9);" class="mt-1 text-white/90 text-[7px]">
+                            Fakultas Teknologi Informasi Universitas YARSI
+                        </p>
+                    </div>
+                    <div style="width: 40%;" class="w-2/5 flex justify-end">
+                        <img src="{{ asset('assets/images/hero.png') }}" alt="Ilustrasi Dosen"
+                            class="h-20 w-auto object-contain drop-shadow" />
+                    </div>
+                </div>
+
+                <!-- Bagian Bawah (Judul & Tombol Lihat) -->
+                <div class="p-5 flex flex-col items-center justify-center text-center flex-1">
+                    <h3 class="text-white font-bold text-xs sm:text-sm mb-4 tracking-wide">
+                        Panduan Penggunaan Website
+                    </h3>
+                    <button type="button" onclick="openPanduanModal()"
+                        style="background-color: #006A71;"
+                        onmouseover="this.style.backgroundColor='#005055'"
+                        onmouseout="this.style.backgroundColor='#006A71'"
+                        class="bg-[#006A71] hover:bg-[#005055] text-white font-bold text-xs sm:text-sm px-8 py-2 rounded-lg shadow transition duration-200 cursor-pointer">
+                        Lihat
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    function openPanduanModal() {
+        const modal = document.getElementById('panduanPenggunaModal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+    }
+
+    function closePanduanModal() {
+        const modal = document.getElementById('panduanPenggunaModal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }
 
     function searchDataSumberDaya(query) {
         $.ajax({
@@ -22,10 +75,13 @@
                 keyword: query,
             },
             success: function(data) {
-                console.log(data);
-                let container = $(
-                "#container"); 
+                let container = $("#container"); 
                 container.empty();
+
+                let matchPanduan = "panduan penggunaan website".includes(query.toLowerCase());
+                if (matchPanduan) {
+                    container.append(getPanduanCardHtml());
+                }
 
                 if (data.length > 0) {
                     data.forEach(file => {
@@ -86,9 +142,9 @@
                 </div>
             `);
                     });
-                } else {
+                } else if (!matchPanduan) {
                     container.append(
-                        `<div class="text-center text-gray-500">Tidak ada data ditemukan</div>`);
+                        `<div class="col-span-full text-center text-gray-500 py-8">Tidak ada data ditemukan</div>`);
                 }
             }
 
@@ -200,12 +256,12 @@
     <main :class="sidebarOpen ? 'sm:ml-56' : 'sm:ml-16'"
         class="transition-all duration-300 p-8 bg-gray-100 min-h-screen">
 
-        <x-navbar title="Sumber Daya" description="Download tamplate surat tugas dan juga panduan pengguna." />
+        <x-navbar title="Sumber Daya" description="Download template surat tugas dan juga panduan pengguna." />
 
-        <!-- Tabel Data SumberDaya -->
-        <div class="bg-white rounded-2xl shadow-lg p-6 mt-8">
+        <!-- Kontainer Utama Sumber Daya -->
+        <div class="bg-white rounded-2xl shadow-lg p-6 mt-8 min-h-[420px]">
 
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4 mt-4">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4 mt-2">
                 @if (Auth::user()->role == 'admin')
                 <!-- Tombol Tambah SumberDaya -->
                 <button data-modal-target="uploadBuktiSumberDayaModal" data-modal-toggle="uploadBuktiSumberDayaModal"
@@ -219,8 +275,8 @@
                 </button>
                 @endif
 
-                <!-- Bagian Pencarian dan Ekspor CSV -->
-                <div class="flex flex-row  items-stretch sm:items-center gap-4 w-full md:w-auto">
+                <!-- Bagian Pencarian -->
+                <div class="flex flex-row items-stretch sm:items-center gap-4 w-full md:w-auto">
                     <!-- Input Pencarian -->
                     <div class="relative w-full sm:w-64">
                         <input type="text" placeholder="Cari Sumber Daya" id="search"
@@ -236,88 +292,157 @@
                 </div>
             </div>
 
-
-        </div>
-
-        <!-- Card Sumber Daya -->
-        <div class="overflow-x-auto mt-10">
-            <div id="container" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-4">
-                <!-- Card 1 -->
-                @foreach ($fileSumberDaya as $file)
-                    @php
-                        $tipe = '';
-                        if ($file->tipe == 'pdf') {
-                            $icon = 'https://cdn-icons-png.flaticon.com/512/337/337946.png';
-                            $tipe = 'PDF';
-                        } elseif ($file->tipe == 'docx') {
-                            $icon = 'https://cdn-icons-png.flaticon.com/512/337/337932.png';
-                            $tipe = 'DOCX';
-                        } elseif ($file->tipe == 'xlsx') {
-                            $icon = 'https://cdn-icons-png.flaticon.com/512/337/337947.png';
-                            $tipe = 'XLSX';
-                        } elseif ($file->tipe == 'gambar') {
-                            $icon = asset('storage/file_rekognisi/' . $file->nama_file); // tampilkan gambar asli
-                            $tipe = 'Gambar';
-                        } else {
-                            $icon = 'https://cdn-icons-png.flaticon.com/512/337/337940.png';
-                            $tipe = 'File';
-                        }
-
-                        $sizeKb = number_format($file->ukuran_file / 1024, 2); // ukuran KB
-                    @endphp
-
-                    <div
-                        class="bg-white rounded-xl shadow-lg p-4 flex flex-col items-center text-center border-2 border-gray-100 shawdow-lg">
-                        <div
-                            class="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mb-4 overflow-hidden">
-                            <img src="{{ $icon }}" alt="File Icon" class="w-12 h-12 object-contain">
+            <!-- Grid Card Sumber Daya -->
+            <div class="overflow-x-auto mt-8">
+                <div id="container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    <!-- Card Panduan Penggunaan Website -->
+                    <div id="cardPanduanWebsite"
+                        style="background-color: #3B868B; border-color: #2F7378;"
+                        class="bg-[#3B868B] rounded-xl shadow-lg overflow-hidden flex flex-col justify-between border border-[#2F7378]">
+                        <!-- Bagian Atas (Banner Ilustrasi) -->
+                        <div style="background: linear-gradient(to right, #48A6A7, #5F9AB8); min-height: 120px;"
+                            class="p-4 rounded-b-xl shadow-md flex items-center justify-between gap-2 min-h-[120px]">
+                            <div style="width: 60%;" class="w-3/5 text-left">
+                                <h4 class="text-white font-bold text-[11px] leading-snug"
+                                    style="font-family: 'Montserrat', sans-serif; font-size: 11px; line-height: 1.35;">
+                                    Kelola Data Rekognisi Dosen Secara Mudah & Efisien
+                                </h4>
+                                <p class="mt-1 text-white/90 text-[7px]" style="font-family: 'Inter', sans-serif; font-size: 7px; color: rgba(255,255,255,0.9);">
+                                    Fakultas Teknologi Informasi Universitas YARSI
+                                </p>
+                            </div>
+                            <div style="width: 40%;" class="w-2/5 flex justify-end">
+                                <img src="{{ asset('assets/images/hero.png') }}" alt="Ilustrasi Dosen"
+                                    class="h-20 w-auto object-contain drop-shadow" />
+                            </div>
                         </div>
-                        <div class="flex flex-col items-start">
-                            <h3 class="text-sm text-gray-800 mb-4 text-start">{{ $file->nama_file }}
+
+                        <!-- Bagian Bawah (Judul & Tombol Lihat) -->
+                        <div class="p-5 flex flex-col items-center justify-center text-center flex-1">
+                            <h3 class="text-white font-bold text-xs sm:text-sm mb-4 tracking-wide">
+                                Panduan Penggunaan Website
                             </h3>
-                            <p class="text-sm text-gray-600">Type: {{ $tipe }}</p>
-                            <p class="text-sm text-gray-600 mb-4">Size: {{ $sizeKb }} KB</p>
-                        </div>
-
-                        <div class="flex gap-4">
-                            @if (Auth::user()->role == 'admin')
-                            {{-- Tombol Hapus --}}
-                            <button type="button" onclick="hapusFileSumberDaya('{{ $file->id }}')"
-                                class="relative group flex items-center justify-center w-10 h-10">
-                                <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
-                                    fill="currentColor" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd"
-                                        d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z"
-                                        clip-rule="evenodd" />
-                                </svg>
-                                <span
-                                    class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
-                                    Hapus
-                                </span>
+                            <button type="button" onclick="openPanduanModal()"
+                                style="background-color: #006A71;"
+                                onmouseover="this.style.backgroundColor='#005055'"
+                                onmouseout="this.style.backgroundColor='#006A71'"
+                                class="bg-[#006A71] hover:bg-[#005055] text-white font-bold text-xs sm:text-sm px-8 py-2 rounded-lg shadow transition duration-200 cursor-pointer">
+                                Lihat
                             </button>
-                            @endif
-
-                            {{-- Tombol Download --}}
-                            <a href="{{ route('download.sumber.daya', $file->id) }}"
-                                class="relative group flex items-center justify-center w-10 h-10">
-                                <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition"
-                                    fill="currentColor" viewBox="0 0 20 20">
-                                    <path fill="currentColor"
-                                        d="M3 16a2 2 0 002 2h10a2 2 0 002-2v-3h-2v3H5v-3H3v3zm7-1a1 1 0 001-1V5a1 1 0 10-2 0v9a1 1 0 001 1zm-3-3a1 1 0 011.707-.707L10 13.586l1.293-1.293A1 1 0 1112.707 13.707l-2 2a1 1 0 01-1.414 0l-2-2A1 1 0 017 12z" />
-                                </svg>
-                                <span
-                                    class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
-                                    Download
-                                </span>
-                            </a>
                         </div>
                     </div>
-                @endforeach
+
+                    <!-- Card File Sumber Daya Lainnya -->
+                    @foreach ($fileSumberDaya as $file)
+                        @php
+                            $tipe = '';
+                            if ($file->tipe == 'pdf') {
+                                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337946.png';
+                                $tipe = 'PDF';
+                            } elseif ($file->tipe == 'docx') {
+                                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337932.png';
+                                $tipe = 'DOCX';
+                            } elseif ($file->tipe == 'xlsx') {
+                                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337947.png';
+                                $tipe = 'XLSX';
+                            } elseif ($file->tipe == 'gambar') {
+                                $icon = asset('storage/file_rekognisi/' . $file->nama_file); // tampilkan gambar asli
+                                $tipe = 'Gambar';
+                            } else {
+                                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337940.png';
+                                $tipe = 'File';
+                            }
+
+                            $sizeKb = number_format($file->ukuran_file / 1024, 2); // ukuran KB
+                        @endphp
+
+                        <div
+                            class="bg-white rounded-xl shadow-lg p-4 flex flex-col items-center justify-center text-center border-2 border-gray-100">
+                            <div
+                                class="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mb-4 overflow-hidden">
+                                <img src="{{ $icon }}" alt="File Icon" class="w-12 h-12 object-contain">
+                            </div>
+                            <div class="flex flex-col items-start">
+                                <h3 class="text-sm text-gray-800 mb-4 text-start">{{ $file->nama_file }}
+                                </h3>
+                                <p class="text-sm text-gray-600">Type: {{ $tipe }}</p>
+                                <p class="text-sm text-gray-600 mb-4">Size: {{ $sizeKb }} KB</p>
+                            </div>
+
+                            <div class="flex gap-4">
+                                @if (Auth::user()->role == 'admin')
+                                {{-- Tombol Hapus --}}
+                                <button type="button" onclick="hapusFileSumberDaya('{{ $file->id }}')"
+                                    class="relative group flex items-center justify-center w-10 h-10">
+                                    <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
+                                        fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd"
+                                            d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z"
+                                            clip-rule="evenodd" />
+                                    </svg>
+                                    <span
+                                        class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
+                                        Hapus
+                                    </span>
+                                </button>
+                                @endif
+
+                                {{-- Tombol Download --}}
+                                <a href="{{ route('download.sumber.daya', $file->id) }}"
+                                    class="relative group flex items-center justify-center w-10 h-10">
+                                    <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition"
+                                        fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill="currentColor"
+                                            d="M3 16a2 2 0 002 2h10a2 2 0 002-2v-3h-2v3H5v-3H3v3zm7-1a1 1 0 001-1V5a1 1 0 10-2 0v9a1 1 0 001 1zm-3-3a1 1 0 011.707-.707L10 13.586l1.293-1.293A1 1 0 1112.707 13.707l-2 2a1 1 0 01-1.414 0l-2-2A1 1 0 017 12z" />
+                                    </svg>
+                                    <span
+                                        class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
+                                        Download
+                                    </span>
+                                </a>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
             </div>
 
         </div>
 
     </main>
+
+    <!-- Modal Detail Panduan Pengguna -->
+    <div id="panduanPenggunaModal" tabindex="-1" aria-hidden="true"
+        onclick="if(event.target === this) closePanduanModal()"
+        style="background-color: rgba(0, 0, 0, 0.5);"
+        class="hidden fixed inset-0 z-50 justify-center items-center w-full h-full bg-black/50 p-4 overflow-y-auto">
+        <div style="max-width: 48rem;" class="relative w-full max-w-3xl">
+            <!-- Modal Card -->
+            <div class="bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+                <!-- Area Konten Panduan (Kosongan untuk diisi oleh tim konten) -->
+                <div id="panduanContentArea" style="min-height: 400px;" class="bg-white min-h-[380px] sm:min-h-[440px] p-6 flex flex-col items-center justify-center">
+                    {{-- Isi konten panduan penggunaan sistem akan ditempatkan di sini oleh tim konten --}}
+                </div>
+
+                <!-- Footer Modal (Tombol Skip & Next) -->
+                <div style="background-color: #1D7A82;" class="bg-[#1D7A82] px-6 py-4 flex items-center justify-end gap-4">
+                    <button type="button" onclick="closePanduanModal()"
+                        style="background-color: #13636A; border: 1px solid rgba(255, 255, 255, 0.8);"
+                        onmouseover="this.style.backgroundColor='#0E4F55'"
+                        onmouseout="this.style.backgroundColor='#13636A'"
+                        class="bg-[#13636A] hover:bg-[#0E4F55] text-white font-bold text-base sm:text-lg px-8 py-2 rounded-lg border border-white/80 transition duration-200 cursor-pointer">
+                        Skip
+                    </button>
+                    <button type="button" id="btnNextPanduan"
+                        style="background-color: #13636A; border: 1px solid rgba(255, 255, 255, 0.8);"
+                        onmouseover="this.style.backgroundColor='#0E4F55'"
+                        onmouseout="this.style.backgroundColor='#13636A'"
+                        class="bg-[#13636A] hover:bg-[#0E4F55] text-white font-bold text-base sm:text-lg px-8 py-2 rounded-lg border border-white/80 transition duration-200 cursor-pointer">
+                        Next
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!--Modal Tambah Sumber Daya-->
     <!--Modal Unggah Sumber Daya SumberDaya-->

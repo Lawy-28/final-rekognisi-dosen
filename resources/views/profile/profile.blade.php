@@ -56,17 +56,41 @@
                         @php
                             $dosen = Auth::user()->getTableDatabase();
                             $fotoPath = $dosen?->foto_profile ?? $dosen?->foto ?? null;
-                            $inisial = strtoupper(substr($dosen?->nama_lengkap ?? Auth::user()->name ?? 'HA', 0, 2));
+                            $hasFoto = !empty($fotoPath) && file_exists(public_path($fotoPath));
                             $isAdmin = Auth::user()->role === 'admin';
                         @endphp
-                        <div class="rounded-full overflow-hidden border-4 border-[#48A6A7] shadow-md bg-[#48A6A7] flex items-center justify-center text-white text-5xl font-bold shrink-0"
-                            style="width: 220px; height: 220px; min-width: 220px; min-height: 220px; max-width: 220px; max-height: 220px; aspect-ratio: 1 / 1;">
-                            @if($fotoPath)
-                                <img id="avatarPreview" src="{{ asset($fotoPath) }}" alt="Foto Profil" class="w-full h-full object-cover" style="width: 100%; height: 100%; object-fit: cover; object-position: center; border-radius: 9999px;">
-                            @else
-                                <img id="avatarPreview" src="" alt="Foto Profil" class="w-full h-full object-cover hidden" style="width: 100%; height: 100%; object-fit: cover; object-position: center; border-radius: 9999px;">
-                                <span id="avatarInitials">{{ $inisial }}</span>
-                            @endif
+                        <div class="relative inline-block">
+                            <div class="rounded-full overflow-hidden border-4 border-[#48A6A7] shadow-md bg-[#CBD5E1] flex items-center justify-center text-white shrink-0"
+                                style="width: 220px; height: 220px; min-width: 220px; min-height: 220px; max-width: 220px; max-height: 220px; aspect-ratio: 1 / 1; background-color: #CBD5E1;">
+                                @if($hasFoto)
+                                    <img id="avatarPreview" src="{{ asset($fotoPath) }}" alt="Foto Profil" class="w-full h-full object-cover" style="width: 100%; height: 100%; object-fit: cover; object-position: center; border-radius: 9999px;">
+                                    <svg id="avatarInitials" class="hidden w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor" style="width: 85%; height: 85%; margin-top: 18%;">
+                                        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z"/>
+                                    </svg>
+                                @else
+                                    <img id="avatarPreview" src="" alt="Foto Profil" class="w-full h-full object-cover hidden" style="width: 100%; height: 100%; object-fit: cover; object-position: center; border-radius: 9999px;">
+                                    <svg id="avatarInitials" class="w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor" style="width: 85%; height: 85%; margin-top: 18%;">
+                                        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z"/>
+                                    </svg>
+                                @endif
+                            </div>
+
+                            <!-- Tombol Icon Hapus Foto Profil -->
+                            <button type="button" id="btnHapusFoto" onclick="konfirmasiHapusFoto()"
+                                title="Hapus Foto Profil"
+                                style="bottom: 8px; right: 8px; width: 42px; height: 42px; background-color: #EF4444; border: 2px solid #ffffff;"
+                                onmouseover="this.style.backgroundColor='#DC2626'"
+                                onmouseout="this.style.backgroundColor='#EF4444'"
+                                class="{{ $hasFoto ? 'flex' : 'hidden' }} absolute rounded-full text-white items-center justify-center shadow-lg transition duration-200 cursor-pointer group">
+                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd"
+                                        d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z"
+                                        clip-rule="evenodd" />
+                                </svg>
+                                <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-1.5 px-3 whitespace-nowrap">
+                                    Hapus Foto Profil
+                                </span>
+                            </button>
                         </div>
                     </div>
 
@@ -268,11 +292,78 @@
                         reader.onload = function (e) {
                             $('#avatarPreview').attr('src', e.target.result).removeClass('hidden');
                             $('#avatarInitials').addClass('hidden');
+                            $('#btnHapusFoto').removeClass('hidden').addClass('flex');
                         };
                         reader.readAsDataURL(input.files[0]);
                     } else {
                         label.textContent = 'Tidak ada file dipilih';
                     }
+                };
+
+                window.konfirmasiHapusFoto = function () {
+                    const hasSavedFoto = @json($hasFoto);
+                    const fileInput = document.getElementById('foto');
+
+                    Swal.fire({
+                        title: "Hapus Foto Profil?",
+                        text: "Apakah Anda yakin ingin menghapus foto profil ini?",
+                        icon: "warning",
+                        showCancelButton: true,
+                        confirmButtonColor: "#EF4444",
+                        cancelButtonColor: "#6B7280",
+                        confirmButtonText: "Ya, Hapus",
+                        cancelButtonText: "Batal",
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            if (!hasSavedFoto && fileInput && fileInput.files.length > 0) {
+                                fileInput.value = '';
+                                document.getElementById('file-name-label').textContent = 'Tidak ada file dipilih';
+                                $('#avatarPreview').attr('src', '').addClass('hidden');
+                                $('#avatarInitials').removeClass('hidden');
+                                $('#btnHapusFoto').addClass('hidden').removeClass('flex');
+                                Swal.fire({
+                                    title: "Berhasil",
+                                    text: "Foto profil telah dihapus.",
+                                    icon: "success",
+                                    confirmButtonText: "Oke",
+                                });
+                                return;
+                            }
+
+                            $.ajax({
+                                type: "POST",
+                                url: "{{ route('delete.foto.dosen') }}",
+                                data: {
+                                    _token: "{{ csrf_token() }}",
+                                    id: @json(Auth::user()->getTableDatabase()?->id),
+                                    is_self_profile: true,
+                                },
+                                success: function (response) {
+                                    Swal.fire({
+                                        title: "Berhasil",
+                                        text: response.msg || "Foto profil berhasil dihapus!",
+                                        icon: "success",
+                                        confirmButtonText: "Oke",
+                                    }).then(() => {
+                                        window.location.reload();
+                                    });
+                                },
+                                error: function (xhr) {
+                                    let msg = "Gagal menghapus foto profil.";
+                                    try {
+                                        const res = JSON.parse(xhr.responseText);
+                                        msg = res.message || msg;
+                                    } catch (e) {}
+                                    Swal.fire({
+                                        title: "Gagal",
+                                        text: msg,
+                                        icon: "error",
+                                        confirmButtonText: "Oke",
+                                    });
+                                }
+                            });
+                        }
+                    });
                 };
             </script>
 

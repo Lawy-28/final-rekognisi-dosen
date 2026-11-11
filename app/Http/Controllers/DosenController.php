@@ -94,6 +94,37 @@ class DosenController extends Controller
 
     }
 
+    public function deleteFotoDosen(Request $request)
+    {
+        $user = Auth::user();
+
+        if ($user->role !== 'admin' && $user->dosen?->id != $request->id) {
+            return response()->json(['message' => 'Anda tidak memiliki hak akses untuk menghapus foto profil ini.'], 403);
+        }
+
+        if ($user->role === 'admin' && $request->boolean('is_self_profile')) {
+            $profil = $user->admin;
+        } else {
+            $profil = Dosen::where('id', $request->id)->first();
+        }
+
+        if (!$profil) {
+            return response()->json(['message' => 'Data profil tidak ditemukan!'], 404);
+        }
+
+        if (!empty($profil->foto_profile) && $profil->foto_profile !== 'assets/images/profile.jpeg') {
+            $fullPath = public_path($profil->foto_profile);
+            if (file_exists($fullPath) && is_file($fullPath)) {
+                @unlink($fullPath);
+            }
+        }
+
+        $profil->foto_profile = '';
+        $profil->save();
+
+        return response()->json(['msg' => 'Foto profil berhasil dihapus.'], 200);
+    }
+
     public function addDataDosen(Request $request)
     {
         $request->validate([

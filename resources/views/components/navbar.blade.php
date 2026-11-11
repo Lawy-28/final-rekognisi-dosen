@@ -58,8 +58,17 @@
                             class="block">
                             <li
                                 class="flex items-start space-x-3 px-4 py-3 text-sm cursor-pointer {{ $data->status === 'read' ? 'bg-gray-100' : 'hover:bg-gray-100' }}">
-                                <img src="{{ asset($data->profile_pengirim) }}" alt="User"
-                                    class="w-10 h-10 rounded-full object-cover">
+                                @if(!empty($data->profile_pengirim) && file_exists(public_path($data->profile_pengirim)))
+                                    <img src="{{ asset($data->profile_pengirim) }}" alt="User"
+                                        class="w-10 h-10 rounded-full object-cover shrink-0">
+                                @else
+                                    <div style="background-color: #CBD5E1;"
+                                        class="w-10 h-10 rounded-full bg-[#CBD5E1] overflow-hidden flex items-center justify-center shrink-0">
+                                        <svg class="w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor" style="width: 85%; height: 85%; margin-top: 18%;">
+                                            <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z"/>
+                                        </svg>
+                                    </div>
+                                @endif
                                 <div>
                                     <p class="font-semibold text-gray-800 text-left mb-1">
                                         {{ $data->nama_pengirim ?? 'Pengguna' }}</p>
@@ -82,9 +91,23 @@
         <!-- Profile Dropdown Component -->
         <div class="relative">
             <!-- Profile Button -->
+            @php
+                $navProfil = Auth::user()->getTableDatabase();
+                $navFoto = $navProfil?->foto_profile;
+                $navHasFoto = !empty($navFoto) && file_exists(public_path($navFoto));
+            @endphp
             <button class="flex items-center space-x-2 peer">
-                <img src="{{ Auth::user()->getTableDatabase()?->foto_profile ? asset(Auth::user()->getTableDatabase()->foto_profile) : 'https://ui-avatars.com/api/?name=' . urlencode(Auth::user()->email) . '&background=random' }}" alt="Profile"
-                    class="w-12 h-12 rounded-full border-2 border-[#006A71] object-cover" />
+                @if ($navHasFoto)
+                    <img src="{{ asset($navFoto) }}" alt="Profile"
+                        class="w-12 h-12 rounded-full border-2 border-[#006A71] object-cover" />
+                @else
+                    <div style="background-color: #CBD5E1;"
+                        class="w-12 h-12 rounded-full border-2 border-[#006A71] bg-[#CBD5E1] overflow-hidden flex items-center justify-center">
+                        <svg class="w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor" style="width: 85%; height: 85%; margin-top: 18%;">
+                            <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z"/>
+                        </svg>
+                    </div>
+                @endif
 
                 <!-- Dropdown Icon -->
                 <svg class="w-4 h-4 text-[#006A71]" fill="currentColor" viewBox="0 0 20 20">

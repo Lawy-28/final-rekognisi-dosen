@@ -63,9 +63,22 @@
             <div class="mt-6">
                 <div class="flex flex-col md:flex-row gap-6 items-start">
                     <!-- Profile Image -->
-                    <div class="w-full md:w-1/5">
-                        <img src="{{ $dosen?->foto_profile ? asset($dosen->foto_profile) : 'https://ui-avatars.com/api/?name=' . urlencode($dosen?->user?->email ?? $dosen?->nama_lengkap ?? 'Dosen') . '&background=random' }}" alt="Profile Photo"
-                            class="w-full aspect-square object-cover rounded-full border-4 border-[#48A6A7] shadow-lg" />
+                    <div class="w-full md:w-1/5 flex justify-center">
+                        @php
+                            $detailFoto = $dosen?->foto_profile;
+                            $detailHasFoto = !empty($detailFoto) && file_exists(public_path($detailFoto));
+                        @endphp
+                        @if ($detailHasFoto)
+                            <img src="{{ asset($detailFoto) }}" alt="Profile Photo"
+                                class="w-full aspect-square object-cover rounded-full border-4 border-[#48A6A7] shadow-lg" />
+                        @else
+                            <div style="background-color: #CBD5E1; width: 200px; height: 200px;"
+                                class="rounded-full border-4 border-[#48A6A7] shadow-lg bg-[#CBD5E1] overflow-hidden flex items-center justify-center">
+                                <svg class="w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor" style="width: 85%; height: 85%; margin-top: 18%;">
+                                    <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z"/>
+                                </svg>
+                            </div>
+                        @endif
                     </div>
 
                     <!-- Form Section -->
