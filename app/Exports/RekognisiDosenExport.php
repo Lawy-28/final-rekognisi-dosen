@@ -20,7 +20,6 @@ class RekognisiDosenExport implements FromCollection, WithHeadings, WithMapping,
         $dosenId = Auth::user()->role === 'admin' ? null : Auth::user()->dosen?->id;
         return RekognisiController::getConsolidatedRekognisiData($dosenId);
     }
-    }
 
     public function headings(): array
     {
