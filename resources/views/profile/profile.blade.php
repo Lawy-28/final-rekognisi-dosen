@@ -187,9 +187,19 @@
                                 </div>
                                 <div>
                                     <label for="role" class="block mb-1.5 text-sm font-semibold text-gray-800">Peran</label>
-                                    <input type="text" name="role" id="role"
-                                        class="cursor-not-allowed bg-gray-100 border border-gray-400 text-gray-500 text-sm rounded-lg block w-full p-2.5 shadow-sm"
-                                        value="{{ ucfirst(Auth::user()->role ?? 'Dosen') }}" disabled readonly />
+                                    <div class="flex items-center rounded-lg border border-gray-400 overflow-hidden bg-gray-100 shadow-sm">
+                                        <div class="bg-[#48A6A7] px-3 py-2.5 flex items-center justify-center text-white shrink-0">
+                                            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M4 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4z"></path>
+                                                <circle cx="12" cy="8" r="2.5"></circle>
+                                                <path d="M8 14c0-1.5 1.8-2.5 4-2.5s4 1 4 2.5"></path>
+                                                <path d="M4 18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2"></path>
+                                            </svg>
+                                        </div>
+                                        <input type="text" name="role" id="role"
+                                            class="cursor-not-allowed bg-transparent text-gray-900 text-sm font-medium block w-full px-3 py-2.5 focus:outline-none"
+                                            value="{{ ucfirst(Auth::user()->role ?? 'Dosen') }}" disabled readonly />
+                                    </div>
                                 </div>
                             </div>
 

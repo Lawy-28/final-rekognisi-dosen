@@ -169,9 +169,10 @@
                 success: function(response) {
                     Swal.fire({
                         icon: "success",
-                        title: "Berhasil",
-                        text: "Selamat anda berhasil login!",
-                        confirmButtonText: "Oke",
+                        title: "Login Berhasil",
+                        text: "Selamat Anda berhasil login!",
+                        confirmButtonText: "Masuk",
+                        confirmButtonColor: "#48A6A7",
                     }).then(() => {
                         window.location.href = "{{ route('home') }}";
                     });
@@ -185,12 +186,23 @@
                     try {
                         errorResponse = JSON.parse(xhr.responseText);
                     } catch (e) {}
-                    var errorMessage = errorResponse.message || 'Pastikan email dan password telah sesuai!';
+
+                    var errorMessage = 'Username atau password yang Anda masukkan salah. Silakan periksa kembali.';
+                    if (errorResponse.message && !errorResponse.message.toLowerCase().includes('credentials do not match')) {
+                        errorMessage = errorResponse.message;
+                    } else if (errorResponse.errors && errorResponse.errors.email) {
+                        errorMessage = errorResponse.errors.email[0];
+                        if (errorMessage.toLowerCase().includes('credentials do not match')) {
+                            errorMessage = 'Username atau password yang Anda masukkan salah. Silakan periksa kembali.';
+                        }
+                    }
+
                     Swal.fire({
                         icon: "error",
                         title: "Login Gagal!",
                         text: errorMessage,
-                        confirmButtonText: "Oke",
+                        confirmButtonText: "Coba Lagi",
+                        confirmButtonColor: "#48A6A7",
                     });
                 }
             });

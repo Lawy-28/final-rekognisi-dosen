@@ -24,6 +24,9 @@ class AuthController extends Controller
         $request->validate([
             'email' => 'required|string',
             'password' => 'required|string',
+        ], [
+            'email.required' => 'Silakan masukkan username atau email Anda.',
+            'password.required' => 'Silakan masukkan password Anda.',
         ]);
 
         $input = trim($request->input('email'));
@@ -89,9 +92,12 @@ class AuthController extends Controller
         }
 
         if (!$user) {
-            throw ValidationException::withMessages([
-                'email' => trans('auth.failed')
-            ]);
+            return response()->json([
+                'message' => 'Username atau password yang Anda masukkan salah. Silakan periksa kembali.',
+                'errors' => [
+                    'email' => ['Username atau password yang Anda masukkan salah. Silakan periksa kembali.']
+                ]
+            ], 422);
         }
 
         $request->session()->regenerate();
