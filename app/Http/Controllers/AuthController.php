@@ -10,8 +10,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
@@ -67,72 +65,110 @@ class AuthController extends Controller
             ], 429)->header('Retry-After', RateLimiter::availableIn($throttleKey));
         }
 
-        // Siapkan kandidat email (jika user menginput username tanpa @yarsi.ac.id)
+        // Siapkan kandidat email untuk pencarian di database lokal
         $isEmail = filter_var($input, FILTER_VALIDATE_EMAIL);
+        $campusDomain = config('ldap.domain', 'yarsi.ac.id');
         $candidateEmails = [$input];
         if (!$isEmail) {
-            $candidateEmails[] = $input . '@' . config('ldap.domain', 'yarsi.ac.id');
+            $candidateEmails[] = $input . '@' . $campusDomain;
+            $candidateEmails[] = $input . '@students.' . $campusDomain;
         }
 
         $user = null;
+        $isLdapUnavailable = false;
 
-        // 1. Coba autentikasi menggunakan database lokal terlebih dahulu
-        foreach (array_unique($candidateEmails) as $candEmail) {
-            if (Auth::attempt(['email' => $candEmail, 'password' => $password], $remember)) {
-                $user = Auth::user();
-                break;
-            }
-        }
+        // Cari apakah akun sudah terdaftar di database
+        $existingUser = User::whereIn('email', array_unique($candidateEmails))->first();
 
-        // 2. Jika autentikasi lokal tidak cocok, coba autentikasi via LDAP YARSI
-        if (!$user) {
-            $ldapData = $ldapService->authenticate($input, $password);
-
-            if ($ldapData) {
-                $email = $ldapData['email'];
-                $user = User::where('email', $email)->first();
-
-                if (!$user) {
-                    // Daftarkan pengguna baru secara otomatis dengan role dosen
-                    $user = User::create([
-                        'email' => $email,
-                        'password' => Hash::make($password),
-                        'role' => 'dosen',
-                    ]);
-
-                    Dosen::create([
-                        'user_id' => $user->id,
-                        'nama_lengkap' => $ldapData['name'] ?? $ldapData['username'],
-                        'foto_profile' => 'storage/images/profiles/profile.jpeg',
-                    ]);
+        if ($existingUser) {
+            if ($existingUser->auth_provider === 'local') {
+                // 1. AKUN LOKAL: Hanya boleh menggunakan autentikasi lokal.
+                // Jika password lokal salah, akun lokal TIDAK PERNAH dikirim ke LDAP.
+                if (Auth::attempt(['email' => $existingUser->email, 'password' => $password], $remember)) {
+                    $user = Auth::user();
+                }
+            } elseif ($existingUser->auth_provider === 'ldap') {
+                // 2. AKUN LDAP: Wajib diverifikasi langsung melalui LDAP.
+                if (!$ldapService->isAvailable()) {
+                    $isLdapUnavailable = true;
                 } else {
-                    // Sinkronkan password hash lokal dengan password LDAP terbaru
-                    $user->update([
-                        'password' => Hash::make($password),
-                    ]);
+                    $ldapData = $ldapService->authenticate($input, $password);
 
-                    // Pastikan record profil dosen ada jika role adalah dosen
-                    if ($user->role === 'dosen' && !$user->dosen) {
+                    if ($ldapData) {
+                        $user = $existingUser;
+
+                        // Pastikan record profil dosen ada jika role adalah dosen
+                        if ($user->role === 'dosen' && !$user->dosen) {
+                            Dosen::create([
+                                'user_id' => $user->id,
+                                'nama_lengkap' => $ldapData['name'] ?? $ldapData['username'],
+                                'foto_profile' => 'storage/images/profiles/profile.jpeg',
+                            ]);
+                        }
+
+                        // PENTING: Password LDAP TIDAK BOLEH disimpan maupun diupdate ke database!
+                        Auth::login($user, $remember);
+                    } elseif ($ldapService->getLastErrorType() === LdapService::ERROR_UNAVAILABLE) {
+                        $isLdapUnavailable = true;
+                    }
+                }
+            }
+        } else {
+            // 3. Akun belum ada di database: Coba autentikasi via LDAP (First-time LDAP Login)
+            if (!$ldapService->isAvailable()) {
+                $isLdapUnavailable = true;
+            } else {
+                $ldapData = $ldapService->authenticate($input, $password);
+
+                if ($ldapData) {
+                    $email = strtolower($ldapData['email']);
+                    $user = User::where('email', $email)->first();
+
+                    if (!$user) {
+                        // Daftarkan pengguna baru dengan auth_provider 'ldap'
+                        // Gunakan kredensial acak yang aman untuk users.password, BUKAN password LDAP
+                        $user = User::create([
+                            'email' => $email,
+                            'password' => Hash::make(Str::random(40)),
+                            'role' => 'dosen',
+                            'auth_provider' => 'ldap',
+                        ]);
+
                         Dosen::create([
                             'user_id' => $user->id,
                             'nama_lengkap' => $ldapData['name'] ?? $ldapData['username'],
                             'foto_profile' => 'storage/images/profiles/profile.jpeg',
                         ]);
-                    }
-                }
 
-                Auth::login($user, $remember);
+                        Auth::login($user, $remember);
+                    } elseif ($user->auth_provider === 'ldap') {
+                        Auth::login($user, $remember);
+                    } else {
+                        // Jika akun di DB adalah lokal, jangan izinkan login lewat penemuan LDAP
+                        $user = null;
+                    }
+                } elseif ($ldapService->getLastErrorType() === LdapService::ERROR_UNAVAILABLE) {
+                    $isLdapUnavailable = true;
+                }
             }
         }
 
+        // Jika server LDAP mengalami gangguan / tidak dapat dijangkau
+        if ($isLdapUnavailable) {
+            return response()->json([
+                'message' => 'Sistem sedang mengalami gangguan. Silakan coba beberapa saat lagi.',
+            ], 503);
+        }
+
+        // Jika kredensial salah (NPM atau password salah)
         if (!$user) {
             // Catat kegagalan untuk kombinasi username/NPM + IP (berlaku 3 menit)
             RateLimiter::hit($throttleKey, self::LOGIN_DECAY_SECONDS);
 
             return response()->json([
-                'message' => 'Username atau password yang Anda masukkan salah. Silakan periksa kembali.',
+                'message' => 'NPM atau password salah.',
                 'errors' => [
-                    'email' => ['Username atau password yang Anda masukkan salah. Silakan periksa kembali.']
+                    'email' => ['NPM atau password salah.']
                 ]
             ], 422);
         }
@@ -150,7 +186,6 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-
         Auth::logout();
 
         $request->session()->invalidate();

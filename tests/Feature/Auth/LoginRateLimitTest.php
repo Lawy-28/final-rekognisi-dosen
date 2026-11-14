@@ -35,9 +35,13 @@ class LoginRateLimitTest extends TestCase
     private function mockLdapFailing(int $expectedCalls): void
     {
         $this->mock(LdapService::class, function (MockInterface $mock) use ($expectedCalls) {
+            $mock->shouldReceive('isAvailable')
+                ->andReturn(true);
             $mock->shouldReceive('authenticate')
                 ->times($expectedCalls)
                 ->andReturn(null);
+            $mock->shouldReceive('getLastErrorType')
+                ->andReturn(LdapService::ERROR_INVALID_CREDENTIALS);
         });
     }
 
@@ -48,7 +52,7 @@ class LoginRateLimitTest extends TestCase
         for ($i = 1; $i <= 5; $i++) {
             $this->attemptLogin(self::TEST_USER, self::WRONG_PASSWORD, self::IP_A)
                 ->assertStatus(422)
-                ->assertJsonPath('message', 'Username atau password yang Anda masukkan salah. Silakan periksa kembali.');
+                ->assertJsonPath('message', 'NPM atau password salah.');
         }
     }
 
@@ -69,14 +73,16 @@ class LoginRateLimitTest extends TestCase
 
     public function test_percobaan_keenam_ditolak_walau_password_benar(): void
     {
-        // 5 kegagalan: auth lokal gagal lalu LDAP (mock) dipanggil -> 5 panggilan.
-        // Percobaan ke-6 (password benar) harus 429 tanpa panggilan LDAP tambahan.
-        $this->mockLdapFailing(5);
+        // Akun lokal hanya diverifikasi via database lokal; LDAP tidak pernah dipanggil.
+        $this->mock(LdapService::class, function (MockInterface $mock) {
+            $mock->shouldReceive('authenticate')->never();
+        });
 
         User::create([
             'email' => 'admin.uji@example.test',
             'password' => 'password-uji-benar',
             'role' => 'admin',
+            'auth_provider' => 'local',
         ]);
 
         for ($i = 1; $i <= 5; $i++) {
@@ -143,13 +149,16 @@ class LoginRateLimitTest extends TestCase
 
     public function test_login_berhasil_menghapus_penghitung_kegagalan(): void
     {
-        // Admin lokal: login sukses lewat Auth::attempt, LDAP hanya dipanggil saat gagal
-        $this->mockLdapFailing(4 + 5);
+        // Akun lokal: verifikasi lokal saja, tidak memanggil LDAP
+        $this->mock(LdapService::class, function (MockInterface $mock) {
+            $mock->shouldReceive('authenticate')->never();
+        });
 
         User::create([
             'email' => 'admin.uji@example.test',
             'password' => 'password-uji-benar',
             'role' => 'admin',
+            'auth_provider' => 'local',
         ]);
 
         for ($i = 1; $i <= 4; $i++) {

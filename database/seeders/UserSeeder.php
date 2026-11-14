@@ -11,87 +11,104 @@ class UserSeeder extends Seeder
 {
     public function run()
     {
-        DB::table('users')->insert([
+        $users = [
             [
                 'id' => 2,
                 'email' => 'admin@gmail.com',
-                'password' => Hash::make('password'), // Ganti jika perlu
+                'password' => Hash::make('password'),
                 'role' => 'admin',
+                'auth_provider' => 'local',
                 'created_at' => Carbon::now(),
                 'updated_at' => Carbon::now(),
             ],
             [
                 'id' => 3,
-                'email' => 'andreas.febrian@yarsi.ac.id',
+                'email' => 'andreas.febrian@example.test',
                 'password' => Hash::make('password'),
                 'role' => 'dosen',
+                'auth_provider' => 'local',
                 'created_at' => Carbon::now(),
                 'updated_at' => Carbon::now(),
             ],
             [
                 'id' => 4,
-                'email' => 'herika.hayurani@yarsi.ac.id',
+                'email' => 'herika.hayurani@example.test',
                 'password' => Hash::make('password'),
                 'role' => 'dosen',
+                'auth_provider' => 'local',
                 'created_at' => Carbon::now(),
                 'updated_at' => Carbon::now(),
             ],
             [
                 'id' => 5,
-                'email' => 'mubarik.ahmad@yarsi.ac.id',
+                'email' => 'mubarik.ahmad@example.test',
                 'password' => Hash::make('password'),
                 'role' => 'dosen',
+                'auth_provider' => 'local',
                 'created_at' => Carbon::now(),
                 'updated_at' => Carbon::now(),
             ],
             [
                 'id' => 6,
-                'email' => 'elan.suherlan@yarsi.ac.id',
+                'email' => 'elan.suherlan@example.test',
                 'password' => Hash::make('password'),
                 'role' => 'dosen',
+                'auth_provider' => 'local',
                 'created_at' => Carbon::now(),
                 'updated_at' => Carbon::now(),
             ],
             [
                 'id' => 7,
-                'email' => 'chandra.prasetyo@yarsi.ac.id',
+                'email' => 'chandra.prasetyo@example.test',
                 'password' => Hash::make('password'),
                 'role' => 'dosen',
+                'auth_provider' => 'local',
                 'created_at' => Carbon::now(),
                 'updated_at' => Carbon::now(),
             ],
             [
                 'id' => 8,
-                'email' => 'ummi.azizah@yarsi.ac.id',
+                'email' => 'ummi.azizah@example.test',
                 'password' => Hash::make('password'),
                 'role' => 'dosen',
+                'auth_provider' => 'local',
                 'created_at' => Carbon::now(),
                 'updated_at' => Carbon::now(),
             ],
             [
                 'id' => 9,
-                'email' => 'ahmad.sabiq@yarsi.ac.id',
+                'email' => 'ahmad.sabiq@example.test',
                 'password' => Hash::make('password'),
                 'role' => 'dosen',
+                'auth_provider' => 'local',
                 'created_at' => Carbon::now(),
                 'updated_at' => Carbon::now(),
             ],
             [
                 'id' => 80,
-                'email' => 'enggar@gmail.com',
+                'email' => 'enggar@example.test',
                 'password' => Hash::make('password'),
                 'role' => 'dosen',
+                'auth_provider' => 'local',
                 'created_at' => Carbon::now(),
                 'updated_at' => Carbon::now(),
             ],
             [
                 'id' => 99,
-                'email' => 'haikal@gmail.com',
+                'email' => 'haikal@example.test',
                 'password' => Hash::make('password'),
                 'role' => 'dosen',
+                'auth_provider' => 'local',
                 'created_at' => Carbon::now(),
                 'updated_at' => Carbon::now(),
             ],
-        ]);
+        ];
+
+        foreach ($users as $user) {
+            DB::table('users')->updateOrInsert(
+                ['id' => $user['id']],
+                $user
+            );
+        }
     }
 }

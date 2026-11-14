@@ -22,6 +22,7 @@ class User extends Authenticatable
         'password',
         'role',
         'rememberToken',
+        'auth_provider',
     ];
 
     /**
@@ -45,6 +46,16 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function isLdap(): bool
+    {
+        return $this->auth_provider === 'ldap';
+    }
+
+    public function isLocal(): bool
+    {
+        return $this->auth_provider === 'local';
     }
 
     public function getTableDatabase()

@@ -11,11 +11,28 @@ class TestLdapCommand extends Command
 
     public function handle()
     {
-        $host = env('LDAP_HOSTS', 'pdc.yarsi.ac.id');
-        $port = (int) env('LDAP_PORT', 389);
-        $baseDn = env('LDAP_BASE_DN', 'dc=yarsi,dc=ac,dc=id');
-        $username = $this->argument('username') ?? env('LDAP_USERNAME', 'haikal.kamil');
-        $password = $this->argument('password') ?? trim(env('LDAP_PASSWORD', '967042'));
+        $host = (string) config('ldap.host', env('LDAP_HOSTS', 'pdc.yarsi.ac.id'));
+        $port = (int) config('ldap.port', env('LDAP_PORT', 389));
+        $baseDn = (string) config('ldap.base_dn', env('LDAP_BASE_DN', 'dc=yarsi,dc=ac,dc=id'));
+        $domain = (string) config('ldap.domain', env('LDAP_DOMAIN', 'yarsi.ac.id'));
+        $useSsl = (bool) config('ldap.use_ssl', env('LDAP_USE_SSL', false));
+        $useTls = (bool) config('ldap.use_tls', env('LDAP_USE_TLS', false));
+
+        $username = $this->argument('username') ?? env('LDAP_USERNAME');
+        $password = $this->argument('password') ?? env('LDAP_PASSWORD');
+
+        if (empty($username)) {
+            $username = $this->ask('Masukkan username/NPM LDAP');
+        }
+
+        if (empty($password)) {
+            $password = $this->secret('Masukkan password LDAP');
+        }
+
+        if (empty($username) || empty($password)) {
+            $this->error('Kredensial LDAP (username dan password) wajib diisi untuk pengujian.');
+            return 1;
+        }
 
         $this->info("Menghubungi LDAP Server: $host:$port ...");
 
@@ -29,8 +46,10 @@ class TestLdapCommand extends Command
         fclose($fp);
         $this->info("Port $port terbuka dan dapat dijangkau.");
 
-        // 2. Cek ldap_connect
-        $ldap = @ldap_connect($host, $port);
+        // 2. Inisiasi koneksi LDAP
+        $protocol = $useSsl ? 'ldaps://' : 'ldap://';
+        $ldapUri = "{$protocol}{$host}:{$port}";
+        $ldap = @ldap_connect($ldapUri);
         if (!$ldap) {
             $this->error("ldap_connect gagal dibuat.");
             return 1;
@@ -40,20 +59,37 @@ class TestLdapCommand extends Command
         ldap_set_option($ldap, LDAP_OPT_REFERRALS, 0);
         ldap_set_option($ldap, LDAP_OPT_NETWORK_TIMEOUT, 5);
 
-        // Active Directory dan OpenLDAP DN format variations
+        // Jika StartTLS diaktifkan (dan tidak menggunakan SSL direct)
+        if ($useTls && !$useSsl) {
+            if (!@ldap_start_tls($ldap)) {
+                $this->error("StartTLS diaktifkan tetapi gagal diinisiasi: " . @ldap_error($ldap));
+                $this->error("Koneksi dibatalkan untuk mencegah pengiriman kredensial tanpa enkripsi.");
+                @ldap_unbind($ldap);
+                return 1;
+            }
+            $this->info("StartTLS berhasil diinisiasi.");
+        }
+
+        // Sanitasi nilai input untuk DN dan filter
         $rawUser = str_contains($username, '@') ? explode('@', $username)[0] : $username;
+        $userUpn = str_contains($username, '@') ? $username : $username . '@' . $domain;
+
+        $escapedRawUserDn = function_exists('ldap_escape') ? ldap_escape($rawUser, '', LDAP_ESCAPE_DN) : addcslashes($rawUser, ',=+<>#;\"');
+        $escapedUserUpnDn = function_exists('ldap_escape') ? ldap_escape($userUpn, '', LDAP_ESCAPE_DN) : addcslashes($userUpn, ',=+<>#;\"');
+
+        $escapedRawUserFilter = function_exists('ldap_escape') ? ldap_escape($rawUser, '', LDAP_ESCAPE_FILTER) : addcslashes($rawUser, '\\*()\x00');
+        $escapedUserUpnFilter = function_exists('ldap_escape') ? ldap_escape($userUpn, '', LDAP_ESCAPE_FILTER) : addcslashes($userUpn, '\\*()\x00');
+
         $bindUserFormats = [
-            // UserPrincipalName / DOMAIN format (Active Directory)
-            str_contains($username, '@') ? $username : $username . '@yarsi.ac.id',
+            $userUpn,
             'YARSI\\' . $rawUser,
             $username,
-            // Full DN formats (OpenLDAP / Standard LDAP)
-            "uid=$rawUser,$baseDn",
-            "cn=$rawUser,$baseDn",
-            "uid=$rawUser,ou=People,$baseDn",
-            "uid=$rawUser,ou=Users,$baseDn",
-            "cn=$rawUser,ou=Users,$baseDn",
-            "mail=$rawUser@yarsi.ac.id,$baseDn",
+            "uid={$escapedRawUserDn},{$baseDn}",
+            "cn={$escapedRawUserDn},{$baseDn}",
+            "uid={$escapedRawUserDn},ou=People,{$baseDn}",
+            "uid={$escapedRawUserDn},ou=Users,{$baseDn}",
+            "cn={$escapedRawUserDn},ou=Users,{$baseDn}",
+            "mail={$escapedUserUpnDn},{$baseDn}",
         ];
 
         $bindSuccess = false;
@@ -63,8 +99,9 @@ class TestLdapCommand extends Command
                 $this->info("BERHASIL! Bind sukses menggunakan format: $userAttempt");
                 $bindSuccess = true;
 
-                // Ambil data atribut pengguna
-                $search = @ldap_search($ldap, "ou=Users,$baseDn", "(uid=$rawUser)");
+                // Ambil data atribut pengguna dengan filter yang telah disanitasi
+                $searchFilter = "(|(sAMAccountName={$escapedRawUserFilter})(uid={$escapedRawUserFilter})(mail={$escapedUserUpnFilter}))";
+                $search = @ldap_search($ldap, $baseDn, $searchFilter);
                 if ($search) {
                     $entries = @ldap_get_entries($ldap, $search);
                     if ($entries && $entries['count'] > 0) {
@@ -79,9 +116,11 @@ class TestLdapCommand extends Command
                 }
                 break;
             } else {
-                $this->warn("Gagal bind (" . ldap_error($ldap) . ")");
+                $this->warn("Gagal bind (" . @ldap_error($ldap) . ")");
             }
         }
+
+        @ldap_unbind($ldap);
 
         if (!$bindSuccess) {
             $this->error("Semua percobaan bind gagal. Periksa username dan password.");
@@ -92,4 +131,3 @@ class TestLdapCommand extends Command
         return 0;
     }
 }
-
