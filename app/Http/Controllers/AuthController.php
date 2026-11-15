@@ -7,8 +7,11 @@ use App\Models\Dosen;
 use App\Services\LdapService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class AuthController extends Controller
@@ -178,14 +181,48 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
+        // Session Limit (Single Active Session):
+        // Simpan ID sesi aktif terbaru dan putuskan sesi lain di browser/perangkat berbeda.
+        $currentSessionId = $request->session()->getId();
+        Cache::forever('active_session_user_' . $user->id, $currentSessionId);
+
+        if (config('session.driver') === 'database' && Schema::hasTable(config('session.table', 'sessions'))) {
+            DB::table(config('session.table', 'sessions'))
+                ->where('user_id', $user->id)
+                ->where('id', '!=', $currentSessionId)
+                ->delete();
+        }
+
         return response()->json([
             'msg' => 'Login berhasil.',
             'user' => $user,
         ], 200);
     }
 
+    public function sessionStatus(Request $request)
+    {
+        if (!Auth::check()) {
+            return response()->json([
+                'active' => false,
+                'reason' => 'logged_in_elsewhere',
+                'message' => 'Sesi Anda telah berakhir karena akun ini login di perangkat atau browser lain.',
+            ], 401);
+        }
+
+        return response()->json([
+            'active' => true,
+        ], 200);
+    }
+
     public function logout(Request $request)
     {
+        $userId = Auth::id();
+        $currentSessionId = $request->session()->getId();
+
+        if ($userId && Cache::get('active_session_user_' . $userId) === $currentSessionId) {
+            Cache::forget('active_session_user_' . $userId);
+        }
+
         Auth::logout();
 
         $request->session()->invalidate();

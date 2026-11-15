@@ -6,13 +6,12 @@
     {{-- End Navbar --}}
 
     {{-- Hero --}}
-    <section id="hero" style="background: linear-gradient(to right, #48A6A7, #5F9AB8);"
-        class="py-20 scroll-mt-[80px]">
+    <section id="hero" style="background: linear-gradient(to right, #48A6A7, #5F9AB8);" class="py-20 scroll-mt-[80px]">
         <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-2 items-center gap-12">
 
             <!-- Left: Text -->
-            <div class="ms-7">
-                <h1 class="text-white font-bold text-[48px] leading-tight" style="font-family: 'Montserrat', sans-serif;">
+            <div class="ms-0 md:ms-7">
+                <h1 class="text-white font-bold text-3xl sm:text-4xl md:text-[48px] leading-tight" style="font-family: 'Montserrat', sans-serif;">
                     Kelola Data Rekognisi Dosen Secara Mudah & Efisien
                 </h1>
                 <p class="mt-4 text-white text-[18px]" style="font-family: 'Inter', sans-serif;">
@@ -78,7 +77,8 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
                 <!-- Visi -->
-                <div data-aos="fade-right" data-aos-duration="1000" class="bg-white bg-opacity-10 backdrop-blur-md p-6 rounded-xl shadow-lg">
+                <div data-aos="fade-right" data-aos-duration="1000"
+                    class="bg-white bg-opacity-10 backdrop-blur-md p-6 rounded-xl shadow-lg">
                     <h3 class="text-2xl font-semibold mb-4">Visi</h3>
                     <ul class="list-disc pl-5 space-y-2 font-inter leading-relaxed">
                         @foreach ($visi as $data)
@@ -88,7 +88,8 @@
                 </div>
 
                 <!-- Misi -->
-                <div data-aos="fade-left" data-aos-duration="1000"class="bg-white bg-opacity-10 backdrop-blur-md p-6 rounded-xl shadow-lg">
+                <div data-aos="fade-left" data-aos-duration="1000"
+                    class="bg-white bg-opacity-10 backdrop-blur-md p-6 rounded-xl shadow-lg">
                     <h3 class="text-2xl font-semibold mb-4">Misi</h3>
                     <ul class="list-disc pl-5 space-y-2 font-inter leading-relaxed">
                         @foreach ($misi as $data)
@@ -200,7 +201,7 @@
 
 
     {{-- Statistik --}}
-    <section data-aos="fade-down" data-aos-easing="linear" data-aos-duration="1500"s id="statistik"
+    <section data-aos="fade-down" data-aos-easing="linear" data-aos-duration="1500" s id="statistik"
         class="bg-[#F8FAFC] py-16 px-6 scroll-mt-[80px]">
         <div class="max-w-7xl mx-auto">
             <div class="text-center mb-12">
@@ -242,45 +243,45 @@
             data: {
                 labels: years,
                 datasets: [{
-                        label: 'Rekognisi',
-                        data: rekognisiData,
-                        backgroundColor: 'rgba(108, 91, 123, 0.8)',
-                        borderRadius: 10,
-                        barPercentage: 0.6,
-                        categoryPercentage: 0.6,
-                    },
-                    {
-                        label: 'Publikasi',
-                        data: publikasiData,
-                        backgroundColor: 'rgba(42, 157, 143, 0.8)',
-                        borderRadius: 10,
-                        barPercentage: 0.6,
-                        categoryPercentage: 0.6,
-                    },
-                    {
-                        label: 'HKI',
-                        data: hkiData,
-                        backgroundColor: 'rgba(231, 111, 81, 0.8)',
-                        borderRadius: 10,
-                        barPercentage: 0.6,
-                        categoryPercentage: 0.6,
-                    },
-                    {
-                        label: 'Penelitian',
-                        data: penelitianData,
-                        backgroundColor: 'rgba(233, 196, 106, 0.8)',
-                        borderRadius: 10,
-                        barPercentage: 0.6,
-                        categoryPercentage: 0.6,
-                    },
-                    {
-                        label: 'Pengabdian',
-                        data: pengabdianData,
-                        backgroundColor: 'rgba(95, 154, 184, 0.8)',
-                        borderRadius: 10,
-                        barPercentage: 0.6,
-                        categoryPercentage: 0.6,
-                    }
+                    label: 'Rekognisi',
+                    data: rekognisiData,
+                    backgroundColor: 'rgba(108, 91, 123, 0.8)',
+                    borderRadius: 10,
+                    barPercentage: 0.6,
+                    categoryPercentage: 0.6,
+                },
+                {
+                    label: 'Publikasi',
+                    data: publikasiData,
+                    backgroundColor: 'rgba(42, 157, 143, 0.8)',
+                    borderRadius: 10,
+                    barPercentage: 0.6,
+                    categoryPercentage: 0.6,
+                },
+                {
+                    label: 'HKI',
+                    data: hkiData,
+                    backgroundColor: 'rgba(231, 111, 81, 0.8)',
+                    borderRadius: 10,
+                    barPercentage: 0.6,
+                    categoryPercentage: 0.6,
+                },
+                {
+                    label: 'Penelitian',
+                    data: penelitianData,
+                    backgroundColor: 'rgba(233, 196, 106, 0.8)',
+                    borderRadius: 10,
+                    barPercentage: 0.6,
+                    categoryPercentage: 0.6,
+                },
+                {
+                    label: 'Pengabdian',
+                    data: pengabdianData,
+                    backgroundColor: 'rgba(95, 154, 184, 0.8)',
+                    borderRadius: 10,
+                    barPercentage: 0.6,
+                    categoryPercentage: 0.6,
+                }
                 ]
             },
             options: {

@@ -5,6 +5,9 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <title>Navbar Landing Page</title>
     <style>
+      html, body {
+        overflow-x: clip;
+      }
       .scrolled-navbar {
         background: linear-gradient(to right, #48A6A7, #5F9AB8);
       }
@@ -62,10 +65,11 @@
 
       <!-- Mobile Menu -->
       <div id="mobile-menu" class="sm:hidden hidden fixed top-[80px] left-0 w-full bg-[#F8FAFC] shadow-lg z-[60] px-4 pt-4 pb-6 space-y-1 rounded-b-lg transition-all duration-500 ease-in-out">
-        <a href="/#hero" class="scroll-text block rounded-lg px-3 py-2 text-base font-medium text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">Beranda</a>
-        <a href="/#tentang" class="scroll-text block rounded-lg px-3 py-2 text-base font-medium text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">Tentang</a>
-        <a href="/#testimoni" class="scroll-text block rounded-lg px-3 py-2 text-base font-medium text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">Visi-Misi</a>
-        <a href="/#fitur" class="scroll-text block rounded-lg px-3 py-2 text-base font-medium text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">Feature</a>
+        <a href="/#hero" onclick="toggleMobileMenu()" class="scroll-text block rounded-lg px-3 py-2 text-base font-medium text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">Beranda</a>
+        <a href="/#tentang" onclick="toggleMobileMenu()" class="scroll-text block rounded-lg px-3 py-2 text-base font-medium text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">Tentang</a>
+        <a href="/#visi-misi" onclick="toggleMobileMenu()" class="scroll-text block rounded-lg px-3 py-2 text-base font-medium text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">Visi-Misi</a>
+        <a href="/#fitur" onclick="toggleMobileMenu()" class="scroll-text block rounded-lg px-3 py-2 text-base font-medium text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">Fitur</a>
+        <a href="/#statistik" onclick="toggleMobileMenu()" class="scroll-text block rounded-lg px-3 py-2 text-base font-medium text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">Statistik</a>
         <a href="/login" class="scroll-text block rounded-lg px-3 py-2 text-base font-medium text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">Login</a>
 
         <div class="relative">

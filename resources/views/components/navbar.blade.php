@@ -1,5 +1,15 @@
 @props(['title' => 'Dashboard', 'description' => 'Pantau dan kelola data dosen secara efisien'])
 
+<style>
+    @media (max-width: 639.98px) {
+        #notifDropdown {
+            right: -5.5rem !important;
+            width: calc(100vw - 3rem) !important;
+            max-width: 23.75rem !important;
+        }
+    }
+</style>
+
 <script>
     function readNotification(id, url) {
         $.ajax({
@@ -19,13 +29,13 @@
     }
 </script>
 <!-- Navbar -->
-<div class="flex items-center justify-between mb-6">
-    <div>
+<div class="flex items-center justify-between gap-3 mb-6">
+    <div class="min-w-0 pr-2">
         <h1 class="text-2xl font-semibold text-gray-800">{{ $title }}</h1>
         <p class="text-sm text-gray-600">{{ $description }}</p>
     </div>
 
-    <div class="flex justify-end space-x-6">
+    <div class="flex items-center justify-end space-x-4 sm:space-x-6 shrink-0" style="flex-shrink: 0;">
         <!-- Notifiaction Dropdown Component -->
         <div class="relative mt-2">
             <!-- Notification Button -->
@@ -43,7 +53,7 @@
             </button>
 
             <!-- Dropdown Notification -->
-            <div
+            <div id="notifDropdown"
                 class="absolute right-0 mt-2 w-95 bg-white rounded-xl shadow-lg border border-gray-100 opacity-0 scale-95 peer-focus:opacity-100 peer-focus:scale-100 transition-all duration-300 origin-top-right z-50 invisible peer-focus:visible">
                 <div class="flex justify-center border-b border-gray-400">
                     <p class="px-4 py-3 font-semibold text-gray-900">Notifikasi</p>
@@ -55,7 +65,7 @@
                 <ul class="max-h-100 overflow-y-auto">
                     @foreach ($notifikasi as $data)
                         <button type="button" onclick="readNotification('{{ $data->id }}', '{{ $data->url }}')"
-                            class="block">
+                            class="block w-full">
                             <li
                                 class="flex items-start space-x-3 px-4 py-3 text-sm cursor-pointer {{ $data->status === 'read' ? 'bg-gray-100' : 'hover:bg-gray-100' }}">
                                 @if(!empty($data->profile_pengirim) && file_exists(public_path($data->profile_pengirim)))
@@ -96,13 +106,14 @@
                 $navFoto = $navProfil?->foto_profile;
                 $navHasFoto = !empty($navFoto) && file_exists(public_path($navFoto));
             @endphp
-            <button class="flex items-center space-x-2 peer">
+            <button class="flex items-center space-x-2 peer shrink-0" style="flex-shrink: 0;">
                 @if ($navHasFoto)
                     <img src="{{ asset($navFoto) }}" alt="Profile"
-                        class="w-12 h-12 rounded-full border-2 border-[#006A71] object-cover" />
+                        style="width: 3rem; height: 3rem; min-width: 3rem; min-height: 3rem; flex-shrink: 0;"
+                        class="w-12 h-12 shrink-0 rounded-full border-2 border-[#006A71] object-cover" />
                 @else
-                    <div style="background-color: #CBD5E1;"
-                        class="w-12 h-12 rounded-full border-2 border-[#006A71] bg-[#CBD5E1] overflow-hidden flex items-center justify-center">
+                    <div style="background-color: #CBD5E1; width: 3rem; height: 3rem; min-width: 3rem; min-height: 3rem; flex-shrink: 0;"
+                        class="w-12 h-12 shrink-0 rounded-full border-2 border-[#006A71] bg-[#CBD5E1] overflow-hidden flex items-center justify-center">
                         <svg class="w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor" style="width: 85%; height: 85%; margin-top: 18%;">
                             <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z"/>
                         </svg>
@@ -110,7 +121,7 @@
                 @endif
 
                 <!-- Dropdown Icon -->
-                <svg class="w-4 h-4 text-[#006A71]" fill="currentColor" viewBox="0 0 20 20">
+                <svg class="w-4 h-4 shrink-0 text-[#006A71]" style="flex-shrink: 0;" fill="currentColor" viewBox="0 0 20 20">
                     <path fill-rule="evenodd"
                         d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.24a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z"
                         clip-rule="evenodd" />
@@ -155,6 +166,7 @@
                     </li>
                     <script>
                         window.logout = function() {
+                            window._isLoggingOut = true;
                             $.ajax({
                                 url: "{{ route('logout') }}",
                                 type: "POST",

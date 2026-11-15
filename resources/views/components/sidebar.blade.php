@@ -3,13 +3,18 @@
     @media (min-width: 640px) {
         .sm\:ml-56 { margin-left: 14rem !important; }
     }
+    @media (max-width: 639.98px) {
+        #separator-sidebar:not(.w-56) {
+            width: 0 !important;
+        }
+    }
 </style>
 
 <!-- Tombol hamburger hanya untuk mobile -->
-<button data-drawer-target="separator-sidebar" data-drawer-toggle="separator-sidebar" aria-controls="separator-sidebar"
+<button aria-controls="separator-sidebar"
     type="button"
     class="inline-flex items-center p-2 mt-2 ms-3 text-sm text-gray-700 rounded-lg sm:hidden focus:outline-none focus:ring-2 focus:ring-gray-200"
-    @click="sidebarOpen = !sidebarOpen; localStorage.setItem('sidebarOpen', sidebarOpen)">
+    @click="sidebarOpen = !sidebarOpen; if (window.innerWidth >= 640) localStorage.setItem('sidebarOpen', sidebarOpen)">
     <span class="sr-only">Open sidebar</span>
     <svg class="w-8 h-8" aria-hidden="true" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
         <path clip-rule="evenodd" fill-rule="evenodd"
@@ -19,7 +24,9 @@
 </button>
 
 <!-- Sidebar -->
-<aside id="separator-sidebar" :class="sidebarOpen ? 'w-56' : 'w-0 md:w-16'"
+<aside id="separator-sidebar"
+    x-init="if (window.innerWidth < 640) { sidebarOpen = false; }"
+    :class="sidebarOpen ? 'w-56' : 'w-0 md:w-16'"
     class="fixed top-0 left-0 z-40 h-screen transition-all duration-300 bg-gray-100 sm:translate-x-0 overflow-hidden"
     aria-label="Sidebar">
 
@@ -32,7 +39,7 @@
                 x-transition>Rekognisi Dosen</span>
         </a>
         <div class="flex justify-end py-2">
-            <button @click="sidebarOpen = !sidebarOpen; localStorage.setItem('sidebarOpen', sidebarOpen)" class="p-2 rounded-lg hover:bg-white hover:shadow-xl">
+            <button @click="sidebarOpen = !sidebarOpen; if (window.innerWidth >= 640) localStorage.setItem('sidebarOpen', sidebarOpen)" class="p-2 rounded-lg hover:bg-white hover:shadow-xl">
                 <svg class="w-6 h-6 text-gray-900 hover:text-[#006A71]" fill="none" stroke="currentColor"
                     stroke-width="2" viewBox="0 0 24 24">
                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -45,7 +52,7 @@
 
     <!-- Menu sidebar -->
     <div class="h-full px-2 py-4 overflow-y-auto">
-        <ul class="space-y-5 font-medium pb-4">
+        <ul class="space-y-5 font-medium pb-4" @click="if (window.innerWidth < 640 && $event.target.closest('.sidebar-link')) { sidebarOpen = false; }">
             <li>
                 <a href="/home"
                     class="sidebar-link relative group flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:shadow-xl group">
@@ -171,5 +178,40 @@
                 $(this).addClass("bg-[#48A6A7] text-white shadow-xl hover:text-gray-900");
             }
         });
+
+        // Monitor Sesi Aktif (Single Session Limit):
+        // Otomatis disconnect jika akun login di browser atau perangkat lain.
+        let sessionDisconnected = false;
+        let sessionCheckTimer = setInterval(function() {
+            if (window._isLoggingOut || sessionDisconnected) return;
+
+            $.ajax({
+                url: "{{ route('session.status') }}",
+                type: "GET",
+                cache: false,
+                error: function(xhr) {
+                    if (window._isLoggingOut || sessionDisconnected) return;
+                    if (xhr.status === 401) {
+                        sessionDisconnected = true;
+                        clearInterval(sessionCheckTimer);
+                        let msg = (xhr.responseJSON && xhr.responseJSON.message)
+                            ? xhr.responseJSON.message
+                            : "Sesi Anda telah berakhir karena akun ini login di perangkat atau browser lain.";
+
+                        Swal.fire({
+                            icon: "warning",
+                            title: "Sesi Berakhir",
+                            text: msg,
+                            confirmButtonText: "Login Kembali",
+                            confirmButtonColor: "#48A6A7",
+                            allowOutsideClick: false,
+                            allowEscapeKey: false,
+                        }).then(function() {
+                            window.location.href = "{{ route('login') }}";
+                        });
+                    }
+                }
+            });
+        }, 4000);
     });
 </script>

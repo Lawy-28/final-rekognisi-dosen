@@ -75,6 +75,7 @@ Route::controller(LandingPageController::class)->group(function () {
 Route::controller(AuthController::class)->group(function () {
     Route::get('login', 'viewLogin')->name('login');
     Route::post('login-check', 'loginCheck')->name('login.check');
+    Route::get('session-status', 'sessionStatus')->name('session.status');
 });
 
 

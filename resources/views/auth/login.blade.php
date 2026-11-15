@@ -20,6 +20,27 @@
         width: 18px;
         text-align: left;
     }
+
+    /* Khusus Mobile (< 768px): Opsi 2 - Banner hijau ringkas di atas form, tanpa gambar */
+    @media (max-width: 767.98px) {
+        .login-banner {
+            order: -1;
+            padding: 1.25rem 1.5rem !important;
+        }
+        .login-banner-title-wrap {
+            padding-top: 0 !important;
+        }
+        .login-banner-title {
+            font-size: 1.15rem !important;
+            line-height: 1.4 !important;
+        }
+        .login-banner-img {
+            display: none !important;
+        }
+        .login-form-panel {
+            padding: 1.5rem !important;
+        }
+    }
 </style>
 
 <body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
@@ -27,7 +48,7 @@
     <div class="w-full max-w-4xl bg-white rounded-3xl shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-2">
         
         <!-- Sisi Kiri: Form Login -->
-        <div class="p-8 sm:p-12 flex flex-col justify-center bg-white">
+        <div class="login-form-panel p-8 sm:p-12 flex flex-col justify-center bg-white">
             <!-- Judul Form dengan Ikon Profil -->
             <div class="flex items-center space-x-3 mb-6">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-gray-800 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -85,13 +106,13 @@
         </div>
 
         <!-- Sisi Kanan: Banner & Gambar -->
-        <div class="bg-[#48A6A7] text-white p-8 sm:p-10 flex flex-col justify-between items-center text-left">
-            <div class="w-full pt-4">
-                <h2 class="text-2xl sm:text-3xl font-bold leading-snug tracking-normal text-white">
+        <div class="login-banner bg-[#48A6A7] text-white p-8 sm:p-10 flex flex-col justify-between items-center text-left">
+            <div class="login-banner-title-wrap w-full pt-4">
+                <h2 class="login-banner-title text-2xl sm:text-3xl font-bold leading-snug tracking-normal text-white">
                     Kelola Data Rekognisi Dosen Secara Mudah &amp; Efisien
                 </h2>
             </div>
-            <div class="w-full flex justify-center items-end mt-8">
+            <div class="login-banner-img w-full flex justify-center items-end mt-8">
                 <img src="{{ asset('assets/images/hero.png') }}" alt="Hero" class="w-full h-auto object-cover max-w-xs sm:max-w-sm">
             </div>
         </div>
