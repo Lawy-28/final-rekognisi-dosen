@@ -82,6 +82,9 @@ class AuthController extends Controller
 
         // Cari apakah akun sudah terdaftar di database
         $existingUser = User::whereIn('email', array_unique($candidateEmails))->first();
+        if (!$existingUser && !$isEmail) {
+            $existingUser = User::where('email', 'like', $input . '@%')->first();
+        }
 
         if ($existingUser) {
             if ($existingUser->auth_provider === 'local') {
@@ -117,10 +120,8 @@ class AuthController extends Controller
                 }
             }
         } else {
-            // 3. Akun belum ada di database: Coba autentikasi via LDAP (First-time LDAP Login)
-            if (!$ldapService->isAvailable()) {
-                $isLdapUnavailable = true;
-            } else {
+            // 3. Akun belum ada di database: Coba autentikasi via LDAP (First-time LDAP Login) jika LDAP aktif dan tersedia
+            if ($ldapService->isAvailable()) {
                 $ldapData = $ldapService->authenticate($input, $password);
 
                 if ($ldapData) {
@@ -150,10 +151,9 @@ class AuthController extends Controller
                         // Jika akun di DB adalah lokal, jangan izinkan login lewat penemuan LDAP
                         $user = null;
                     }
-                } elseif ($ldapService->getLastErrorType() === LdapService::ERROR_UNAVAILABLE) {
-                    $isLdapUnavailable = true;
                 }
             }
+            // Jika akun belum terdaftar dan LDAP tidak tersedia / gagal, user tetap null dan akan menghasilkan pesan "Username atau password salah."
         }
 
         // Jika server LDAP mengalami gangguan / tidak dapat dijangkau

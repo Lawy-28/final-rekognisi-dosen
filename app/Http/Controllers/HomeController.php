@@ -29,7 +29,9 @@ class HomeController extends Controller
             $totalPenelitian = Penelitian::count();
             $totalPengabdian = Pengabdian::count();
             $totalHki = Hki::count();
-            $totalRekognisi = Rekognisi::count();
+            $totalRekognisi = Rekognisi::where(function ($q) {
+                $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
+            })->count();
             $totalRekognisiLainnya = RekognisiLainnya::count();
             $totalVisitingLecture = VisitingLecture::count();
             $totalPenghargaan = Penghargaan::count();
@@ -48,8 +50,12 @@ class HomeController extends Controller
             $totalHkiAktif = Hki::where('status', 'Disetujui')->count();
             $totalHkiDitolak = Hki::where('status', 'Ditolak')->count();
 
-            $totalRekognisiAktif = Rekognisi::where('status', 'Disetujui')->count();
-            $totalRekognisiDitolak = Rekognisi::where('status', 'Ditolak')->count();
+            $totalRekognisiAktif = Rekognisi::where(function ($q) {
+                $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
+            })->where('status', 'Disetujui')->count();
+            $totalRekognisiDitolak = Rekognisi::where(function ($q) {
+                $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
+            })->where('status', 'Ditolak')->count();
 
             $totalRekognisiLainnyaAktif = RekognisiLainnya::where('status', 'Disetujui')->count();
             $totalRekognisiLainnyaDitolak = RekognisiLainnya::where('status', 'Ditolak')->count();
@@ -85,6 +91,9 @@ class HomeController extends Controller
                 ->toArray();
 
             $rekognisiByYear = Rekognisi::select(DB::raw('tahun, COUNT(*) as total'))
+                ->where(function ($q) {
+                    $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
+                })
                 ->whereIn('tahun', $years)
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')
@@ -132,7 +141,9 @@ class HomeController extends Controller
             $totalPenelitian = $dosenId ? Penelitian::where('dosen_id', $dosenId)->count() : 0;
             $totalPengabdian = $dosenId ? Pengabdian::where('dosen_id', $dosenId)->count() : 0;
             $totalHki = $dosenId ? Hki::where('dosen_id', $dosenId)->count() : 0;
-            $totalRekognisi = $dosenId ? Rekognisi::where('dosen_id', $dosenId)->count() : 0;
+            $totalRekognisi = $dosenId ? Rekognisi::where('dosen_id', $dosenId)->where(function ($q) {
+                $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
+            })->count() : 0;
             $totalRekognisiLainnya = $dosenId ? RekognisiLainnya::where('dosen_id', $dosenId)->count() : 0;
             $totalVisitingLecture = $dosenId ? VisitingLecture::where('dosen_id', $dosenId)->count() : 0;
             $totalPenghargaan = $dosenId ? Penghargaan::where('dosen_id', $dosenId)->count() : 0;
@@ -151,8 +162,12 @@ class HomeController extends Controller
             $totalHkiAktif = $dosenId ? Hki::where('dosen_id', $dosenId)->where('status', 'Disetujui')->count() : 0;
             $totalHkiDitolak = $dosenId ? Hki::where('dosen_id', $dosenId)->where('status', 'Ditolak')->count() : 0;
 
-            $totalRekognisiAktif = $dosenId ? Rekognisi::where('dosen_id', $dosenId)->where('status', 'Disetujui')->count() : 0;
-            $totalRekognisiDitolak = $dosenId ? Rekognisi::where('dosen_id', $dosenId)->where('status', 'Ditolak')->count() : 0;
+            $totalRekognisiAktif = $dosenId ? Rekognisi::where('dosen_id', $dosenId)->where(function ($q) {
+                $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
+            })->where('status', 'Disetujui')->count() : 0;
+            $totalRekognisiDitolak = $dosenId ? Rekognisi::where('dosen_id', $dosenId)->where(function ($q) {
+                $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
+            })->where('status', 'Ditolak')->count() : 0;
 
             $totalRekognisiLainnyaAktif = $dosenId ? RekognisiLainnya::where('dosen_id', $dosenId)->where('status', 'Disetujui')->count() : 0;
             $totalRekognisiLainnyaDitolak = $dosenId ? RekognisiLainnya::where('dosen_id', $dosenId)->where('status', 'Ditolak')->count() : 0;
@@ -192,6 +207,9 @@ class HomeController extends Controller
 
             $rekognisiByYear = $dosenId ? Rekognisi::select(DB::raw('tahun, COUNT(*) as total'))
                 ->where('dosen_id', $dosenId)
+                ->where(function ($q) {
+                    $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
+                })
                 ->whereIn('tahun', $years)
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')

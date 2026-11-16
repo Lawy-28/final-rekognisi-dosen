@@ -11,6 +11,21 @@
         -ms-overflow-style: none !important;  /* IE and Edge */
         scrollbar-width: none !important;  /* Firefox */
     }
+
+    /* Scrollbar rapi untuk modal grafik */
+    #detailGrafikScrollAreaDashboard::-webkit-scrollbar {
+        width: 6px;
+    }
+    #detailGrafikScrollAreaDashboard::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    #detailGrafikScrollAreaDashboard::-webkit-scrollbar-thumb {
+        background-color: #cbd5e1;
+        border-radius: 9999px;
+    }
+    #detailGrafikScrollAreaDashboard::-webkit-scrollbar-thumb:hover {
+        background-color: #94a3b8;
+    }
 </style>
 
 <script>
@@ -253,7 +268,7 @@
                     </h2>
                     <button type="button" onclick="openModalDetailGrafik()"
                         class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#006A71] bg-[#E0F4F5] hover:bg-[#9ACBD0] hover:text-[#004f55] rounded-lg transition-colors border border-[#006A71]/30 cursor-pointer shadow-xs">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
                         </svg>
                         <span>Detail</span>
@@ -271,7 +286,7 @@
                 const years = @json($years);
 
                 function getDataByYear(data) {
-                    return years.map(year => data[year] ?? 0);
+                    return years.map(year => (data[year] ?? 0) * 0.1);
                 }
 
                 const rekognisiData = getDataByYear(@json($rekognisiByYear));
@@ -385,7 +400,13 @@
                                 titleColor: '#fff',
                                 bodyColor: '#fff',
                                 borderColor: '#e5e7eb',
-                                borderWidth: 1
+                                borderWidth: 1,
+                                callbacks: {
+                                    label: function(context) {
+                                        const actualValue = Math.round(context.raw * 10);
+                                        return `${context.dataset.label}: ${actualValue}`;
+                                    }
+                                }
                             }
                         },
                         scales: {
@@ -403,7 +424,14 @@
                             },
                             y: {
                                 beginAtZero: true,
+                                min: 0,
+                                suggestedMax: 1.0,
                                 ticks: {
+                                    stepSize: 0.1,
+                                    callback: function(value) {
+                                        const val = Number(value.toFixed(1));
+                                        return val === 0 ? '0' : val.toFixed(1);
+                                    },
                                     color: '#4B5563',
                                     font: {
                                         size: 13
@@ -500,7 +528,7 @@
                             switchEl.style.backgroundColor = '#006A71';
                         }
                         if (knobEl) {
-                            knobEl.style.transform = 'translateX(16px)';
+                            knobEl.style.transform = 'translateX(20px)';
                         }
                         if (btnEl) {
                             btnEl.style.opacity = '1';
@@ -518,7 +546,7 @@
                             countEl.style.opacity = '0.4';
                         }
                         if (switchEl) {
-                            switchEl.style.backgroundColor = '#d1d5db';
+                            switchEl.style.backgroundColor = '#cbd5e1';
                         }
                         if (knobEl) {
                             knobEl.style.transform = 'translateX(0px)';
@@ -553,7 +581,6 @@
                     });
                     const totalEl = document.getElementById('modal-total-count');
                     if (totalEl) totalEl.textContent = sum;
-                }
                 }
             </script>
 
@@ -782,32 +809,34 @@
     <div id="detailGrafikModal" tabindex="-1" aria-hidden="true"
         onclick="if(event.target === this) closeModalDetailGrafik()"
         class="hidden fixed inset-0 z-50 justify-center items-center w-full h-full p-4"
-        style="background-color: rgba(0, 0, 0, 0.25);">
-        <div class="relative bg-white rounded-2xl shadow-2xl border border-gray-100 flex flex-col"
-            style="width: 480px; max-width: 92vw; max-height: 530px; margin: auto;">
+        style="background-color: rgba(0, 0, 0, 0.4); backdrop-filter: blur(2px);">
+        <div class="relative flex flex-col"
+            style="width: 420px; max-width: 92vw; border-radius: 24px; background-color: #ffffff; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); border: 1px solid #f1f5f9; overflow: hidden; margin: auto;">
+            
             <!-- Modal header -->
-            <div class="flex items-start justify-between px-5 pt-4 pb-3 border-b border-gray-100">
-                <div class="pr-2">
-                    <h3 class="font-bold text-[#006A71]" style="font-size: 16px; line-height: 1.25;">
+            <div style="display: flex; align-items: flex-start; justify-content: space-between; padding: 22px 24px 16px 24px; border-bottom: 1px solid #f1f5f9;">
+                <div style="padding-right: 8px;">
+                    <h3 style="font-size: 18px; font-weight: 700; color: #006A71; line-height: 1.3; margin: 0;">
                         Grafik Rekognisi ({{ min($years) }}–{{ max($years) }})
                     </h3>
-                    <p style="font-size: 12px; color: #6b7280; margin-top: 3px; line-height: 1.35;">
+                    <p style="font-size: 12px; color: #64748b; margin-top: 4px; margin-bottom: 0; line-height: 1.4;">
                         Klik jenis rekognisi untuk sembunyi / tampilkan pada grafik
                     </p>
                 </div>
                 <!-- Tombol X Close -->
                 <button type="button" onclick="closeModalDetailGrafik()"
-                    style="width: 28px; height: 28px; min-width: 28px; border-radius: 9999px; background-color: #f3f4f6; color: #6b7280; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; transition: all 0.2s ease; margin-left: 8px; flex-shrink: 0;"
-                    onmouseover="this.style.backgroundColor='#e5e7eb'; this.style.color='#111827';"
-                    onmouseout="this.style.backgroundColor='#f3f4f6'; this.style.color='#6b7280';"
+                    style="width: 36px; height: 36px; min-width: 36px; border-radius: 50%; background-color: #f1f5f9; color: #64748b; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; transition: all 0.2s ease; margin-left: 12px; flex-shrink: 0;"
+                    onmouseover="this.style.backgroundColor='#e2e8f0'; this.style.color='#1e293b';"
+                    onmouseout="this.style.backgroundColor='#f1f5f9'; this.style.color='#64748b';"
                     title="Tutup">
-                    <svg style="width: 13px; height: 13px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
+                    <svg style="width: 18px; height: 18px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
             </div>
+
             <!-- Modal body (List 10 Rekognisi) -->
-            <div id="detailGrafikScrollAreaDashboard" class="p-4 overflow-y-auto space-y-1.5" style="max-height: 410px;">
+            <div id="detailGrafikScrollAreaDashboard" style="padding: 16px 20px; max-height: 350px; overflow-y: auto;">
                 @php
                     $countRekognisi = array_sum($rekognisiByYear);
                     $countPublikasi = array_sum($publikasiByYear);
@@ -838,36 +867,44 @@
 
                 @foreach ($legendItems as $item)
                     <button type="button" onclick="toggleDataset({{ $item['index'] }})" id="legend-btn-{{ $item['index'] }}"
-                        class="w-full flex items-center justify-between px-3 py-1.5 bg-transparent hover:bg-gray-50 rounded-lg cursor-pointer transition-colors group"
-                        style="border: none; outline: none; transition: all 0.2s ease;">
-                        <div class="flex items-center gap-2.5 min-w-0 pr-2">
+                        style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background-color: #f8fafc; border-radius: 16px; border: 1px solid transparent; cursor: pointer; transition: all 0.2s ease; outline: none; margin-bottom: 10px;"
+                        onmouseover="this.style.backgroundColor='#f1f5f9';"
+                        onmouseout="this.style.backgroundColor='#f8fafc';">
+                        
+                        <div style="display: flex; align-items: center; gap: 12px; min-width: 0; padding-right: 8px;">
                             <span id="legend-color-{{ $item['index'] }}"
-                                style="width: 12px; height: 12px; min-width: 12px; border-radius: 4px; background-color: {{ $item['color'] }}; transition: all 0.2s ease; display: inline-block;"></span>
-                            <span class="font-semibold text-gray-800 truncate text-left" id="legend-text-{{ $item['index'] }}"
-                                style="font-size: 13px; transition: all 0.2s ease;">
+                                style="width: 14px; height: 14px; min-width: 14px; border-radius: 4px; background-color: {{ $item['color'] }}; transition: all 0.2s ease; display: inline-block; flex-shrink: 0;"></span>
+                            <span style="font-size: 14px; font-weight: 500; color: #1e293b; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: all 0.2s ease;" id="legend-text-{{ $item['index'] }}">
                                 {{ $item['name'] }}
                             </span>
+                        </div>
+
+                        <div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0;">
+                            <!-- Badge jumlah data -->
                             <span id="legend-count-{{ $item['index'] }}"
-                                class="px-2 py-0.5 text-xs font-semibold text-gray-600 bg-gray-100 rounded-md transition-all">
+                                style="display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 26px; padding: 0 8px; font-size: 12px; font-weight: 600; color: #475569; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); transition: all 0.2s ease;">
                                 {{ $item['count'] }}
                             </span>
-                        </div>
-                        <!-- Modern Switch Toggle -->
-                        <div id="legend-switch-{{ $item['index'] }}"
-                            style="width: 36px; height: 20px; min-width: 36px; border-radius: 9999px; background-color: #006A71; padding: 2px; display: flex; align-items: center; transition: background-color 0.2s ease; cursor: pointer;">
-                            <div id="legend-knob-{{ $item['index'] }}"
-                                style="width: 16px; height: 16px; border-radius: 9999px; background-color: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); transform: translateX(16px); transition: transform 0.2s ease;"></div>
+                            <!-- Modern Switch Toggle -->
+                            <div id="legend-switch-{{ $item['index'] }}"
+                                style="width: 44px; height: 24px; min-width: 44px; border-radius: 9999px; background-color: #006A71; padding: 2px; display: flex; align-items: center; cursor: pointer; transition: background-color 0.2s ease;">
+                                <div id="legend-knob-{{ $item['index'] }}"
+                                    style="width: 20px; height: 20px; border-radius: 9999px; background-color: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.25); transform: translateX(20px); transition: transform 0.2s ease;"></div>
+                            </div>
                         </div>
                     </button>
                 @endforeach
             </div>
+
             <!-- Modal footer -->
-            <div class="flex items-center justify-between px-5 py-3 border-t border-gray-100 bg-gray-50/50 rounded-b-2xl">
-                <div class="text-xs sm:text-sm font-semibold text-gray-700">
-                    Total Rekognisi: <span id="modal-total-count" class="text-[#006A71] font-bold text-sm sm:text-base">{{ $totalSemuaRekognisi }}</span>
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-top: 1px solid #f1f5f9; background-color: #ffffff;">
+                <div style="font-size: 14px; font-weight: 500; color: #475569;">
+                    Total Rekognisi: <span id="modal-total-count" style="font-size: 18px; font-weight: 700; color: #006A71; margin-left: 4px;">{{ $totalSemuaRekognisi }}</span>
                 </div>
                 <button type="button" onclick="closeModalDetailGrafik()"
-                    class="px-4 py-1.5 text-xs font-semibold text-white bg-[#006A71] hover:bg-[#004f55] rounded-lg transition cursor-pointer shadow-xs">
+                    style="padding: 10px 26px; font-size: 14px; font-weight: 700; color: #ffffff; background-color: #006A71; border-radius: 12px; border: none; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.1);"
+                    onmouseover="this.style.backgroundColor='#004f55';"
+                    onmouseout="this.style.backgroundColor='#006A71';">
                     Tutup
                 </button>
             </div>

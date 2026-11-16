@@ -37,13 +37,17 @@ class LandingPageController extends Controller
         $totalPenelitian = Penelitian::count();
         $totalPengabdian = Pengabdian::count();
         $totalHki = Hki::count();
-        $totalRekognisi = Rekognisi::count();
+        $totalRekognisi = Rekognisi::where(function ($q) {
+            $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
+        })->count();
 
         $totalPublikasiAktif = Publikasi::where('status', 'Disetujui')->count();
         $totalPenelitianiAktif = penelitian::where('status', 'Disetujui')->count();
         $totalPengabdianAktif = Pengabdian::where('status', 'Disetujui')->count();
         $totalHkiAktif = Hki::where('status', 'Disetujui')->count();
-        $totalRekognisiAktif = Rekognisi::where('status', 'Disetujui')->count();
+        $totalRekognisiAktif = Rekognisi::where(function ($q) {
+            $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
+        })->where('status', 'Disetujui')->count();
 
         // $publikasiByYear = Publikasi::select(DB::raw('tahun, COUNT(*) as total'))
         //     ->whereIn('tahun', $years)
@@ -99,6 +103,9 @@ class LandingPageController extends Controller
             ->toArray();
 
         $rekognisiByYear = Rekognisi::select(DB::raw('tahun, COUNT(*) as total'))
+            ->where(function ($q) {
+                $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
+            })
             ->whereIn('tahun', $years)
             ->groupBy('tahun')
             ->pluck('total', 'tahun')
