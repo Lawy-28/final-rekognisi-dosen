@@ -180,6 +180,7 @@ class AuthController extends Controller
         RateLimiter::clear($throttleKey);
 
         $request->session()->regenerate();
+        $request->session()->put('login_time', now()->timestamp);
 
         // Session Limit (Single Active Session):
         // Simpan ID sesi aktif terbaru dan putuskan sesi lain di browser/perangkat berbeda.
