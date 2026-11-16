@@ -23,7 +23,7 @@ class UserSeeder extends Seeder
             ],
             [
                 'id' => 3,
-                'email' => 'andreas.febrian@example.test',
+                'email' => 'andreas.febrian@yarsi.ac.id',
                 'password' => Hash::make('password'),
                 'role' => 'dosen',
                 'auth_provider' => 'local',
@@ -32,7 +32,7 @@ class UserSeeder extends Seeder
             ],
             [
                 'id' => 4,
-                'email' => 'herika.hayurani@example.test',
+                'email' => 'herika.hayurani@yarsi.ac.id',
                 'password' => Hash::make('password'),
                 'role' => 'dosen',
                 'auth_provider' => 'local',
@@ -41,7 +41,7 @@ class UserSeeder extends Seeder
             ],
             [
                 'id' => 5,
-                'email' => 'mubarik.ahmad@example.test',
+                'email' => 'mubarik.ahmad@yarsi.ac.id',
                 'password' => Hash::make('password'),
                 'role' => 'dosen',
                 'auth_provider' => 'local',
@@ -50,7 +50,7 @@ class UserSeeder extends Seeder
             ],
             [
                 'id' => 6,
-                'email' => 'elan.suherlan@example.test',
+                'email' => 'elan.suherlan@yarsi.ac.id',
                 'password' => Hash::make('password'),
                 'role' => 'dosen',
                 'auth_provider' => 'local',
@@ -59,7 +59,7 @@ class UserSeeder extends Seeder
             ],
             [
                 'id' => 7,
-                'email' => 'chandra.prasetyo@example.test',
+                'email' => 'chandra.prasetyo@yarsi.ac.id',
                 'password' => Hash::make('password'),
                 'role' => 'dosen',
                 'auth_provider' => 'local',
@@ -68,7 +68,7 @@ class UserSeeder extends Seeder
             ],
             [
                 'id' => 8,
-                'email' => 'ummi.azizah@example.test',
+                'email' => 'ummi.azizah@yarsi.ac.id',
                 'password' => Hash::make('password'),
                 'role' => 'dosen',
                 'auth_provider' => 'local',
@@ -77,7 +77,7 @@ class UserSeeder extends Seeder
             ],
             [
                 'id' => 9,
-                'email' => 'ahmad.sabiq@example.test',
+                'email' => 'ahmad.sabiq@yarsi.ac.id',
                 'password' => Hash::make('password'),
                 'role' => 'dosen',
                 'auth_provider' => 'local',
@@ -86,7 +86,7 @@ class UserSeeder extends Seeder
             ],
             [
                 'id' => 80,
-                'email' => 'enggar@example.test',
+                'email' => 'enggar@gmail.com',
                 'password' => Hash::make('password'),
                 'role' => 'dosen',
                 'auth_provider' => 'local',
@@ -95,7 +95,7 @@ class UserSeeder extends Seeder
             ],
             [
                 'id' => 99,
-                'email' => 'haikal@example.test',
+                'email' => 'haikal@gmail.com',
                 'password' => Hash::make('password'),
                 'role' => 'dosen',
                 'auth_provider' => 'local',

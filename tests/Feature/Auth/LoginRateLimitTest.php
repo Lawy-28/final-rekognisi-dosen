@@ -52,7 +52,7 @@ class LoginRateLimitTest extends TestCase
         for ($i = 1; $i <= 5; $i++) {
             $this->attemptLogin(self::TEST_USER, self::WRONG_PASSWORD, self::IP_A)
                 ->assertStatus(422)
-                ->assertJsonPath('message', 'NPM atau password salah.');
+                ->assertJsonPath('message', 'Username atau password salah.');
         }
     }
 

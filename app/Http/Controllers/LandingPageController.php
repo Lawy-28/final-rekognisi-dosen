@@ -16,6 +16,11 @@ use App\Models\FilePublikasi;
 use App\Models\FileRekognisi;
 use App\Models\FilePenelitian;
 use App\Models\FilePengabdian;
+use App\Models\RekognisiLainnya;
+use App\Models\VisitingLecture;
+use App\Models\Penghargaan;
+use App\Models\Sertifikasi;
+use App\Models\AnggotaProfesi;
 use Illuminate\Support\Facades\DB;
 
 class LandingPageController extends Controller
@@ -105,6 +110,36 @@ class LandingPageController extends Controller
             ->pluck('total', 'tahun')
             ->toArray();
 
+        $rekognisiLainnyaByYear = RekognisiLainnya::select(DB::raw('tahun_rekognisi as tahun, COUNT(*) as total'))
+            ->whereIn('tahun_rekognisi', $years)
+            ->groupBy('tahun_rekognisi')
+            ->pluck('total', 'tahun')
+            ->toArray();
+
+        $visitingLectureByYear = VisitingLecture::select(DB::raw('tahun_kegiatan as tahun, COUNT(*) as total'))
+            ->whereIn('tahun_kegiatan', $years)
+            ->groupBy('tahun_kegiatan')
+            ->pluck('total', 'tahun')
+            ->toArray();
+
+        $penghargaanByYear = Penghargaan::select(DB::raw('tahun, COUNT(*) as total'))
+            ->whereIn('tahun', $years)
+            ->groupBy('tahun')
+            ->pluck('total', 'tahun')
+            ->toArray();
+
+        $sertifikasiByYear = Sertifikasi::select(DB::raw('tahun_sertifikasi as tahun, COUNT(*) as total'))
+            ->whereIn('tahun_sertifikasi', $years)
+            ->groupBy('tahun_sertifikasi')
+            ->pluck('total', 'tahun')
+            ->toArray();
+
+        $anggotaProfesiByYear = AnggotaProfesi::select(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4) as tahun, COUNT(*) as total'))
+            ->whereIn(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4)'), $years)
+            ->groupBy(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4)'))
+            ->pluck('total', 'tahun')
+            ->toArray();
+
         return view('landing-page.home', [
             'totalPublikasi' => $totalPublikasi,
             'totalPenelitian' => $totalPenelitian,
@@ -122,6 +157,11 @@ class LandingPageController extends Controller
             'pengabdianByYear' => $pengabdianByYear,
             'hkiByYear' => $hkiByYear,
             'rekognisiByYear' => $rekognisiByYear,
+            'rekognisiLainnyaByYear' => $rekognisiLainnyaByYear,
+            'visitingLectureByYear' => $visitingLectureByYear,
+            'penghargaanByYear' => $penghargaanByYear,
+            'sertifikasiByYear' => $sertifikasiByYear,
+            'anggotaProfesiByYear' => $anggotaProfesiByYear,
             'visi' => $visi,
             'misi' => $misi,
         ]);

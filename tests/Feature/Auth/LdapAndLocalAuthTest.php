@@ -69,7 +69,7 @@ class LdapAndLocalAuthTest extends TestCase
         $response = $this->attemptLogin('dosen.dummy@example.test', 'password-salah');
 
         $response->assertStatus(422)
-            ->assertJsonPath('message', 'NPM atau password salah.');
+            ->assertJsonPath('message', 'Username atau password salah.');
 
         $this->assertGuest();
     }
@@ -173,7 +173,7 @@ class LdapAndLocalAuthTest extends TestCase
 
         // Wajib ditolak 422: password lokal lama tidak boleh jadi backdoor
         $response->assertStatus(422)
-            ->assertJsonPath('message', 'NPM atau password salah.');
+            ->assertJsonPath('message', 'Username atau password salah.');
 
         $this->assertGuest();
     }
@@ -235,7 +235,7 @@ class LdapAndLocalAuthTest extends TestCase
         $this->assertFalse(Hash::check($newLdapPassword, $freshUser->password));
     }
 
-    public function test_login_ldap_gagal_menampilkan_pesan_npm_atau_password_salah(): void
+    public function test_login_ldap_gagal_menampilkan_pesan_username_atau_password_salah(): void
     {
         $this->mock(LdapService::class, function (MockInterface $mock) {
             $mock->shouldReceive('isAvailable')->andReturn(true);
@@ -246,7 +246,7 @@ class LdapAndLocalAuthTest extends TestCase
         $response = $this->attemptLogin('npm.salah@yarsi.ac.id', 'password-salah');
 
         $response->assertStatus(422)
-            ->assertJsonPath('message', 'NPM atau password salah.');
+            ->assertJsonPath('message', 'Username atau password salah.');
 
         $this->assertGuest();
     }

@@ -163,15 +163,15 @@ class AuthController extends Controller
             ], 503);
         }
 
-        // Jika kredensial salah (NPM atau password salah)
+        // Jika kredensial salah (Username atau password salah)
         if (!$user) {
             // Catat kegagalan untuk kombinasi username/NPM + IP (berlaku 3 menit)
             RateLimiter::hit($throttleKey, self::LOGIN_DECAY_SECONDS);
 
             return response()->json([
-                'message' => 'NPM atau password salah.',
+                'message' => 'Username atau password salah.',
                 'errors' => [
-                    'email' => ['NPM atau password salah.']
+                    'email' => ['Username atau password salah.']
                 ]
             ], 422);
         }

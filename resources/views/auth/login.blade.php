@@ -208,13 +208,13 @@
                         errorResponse = JSON.parse(xhr.responseText);
                     } catch (e) {}
 
-                    var errorMessage = 'NPM atau password salah.';
+                    var errorMessage = 'Username atau password salah.';
                     if (errorResponse.message && !errorResponse.message.toLowerCase().includes('credentials do not match')) {
                         errorMessage = errorResponse.message;
                     } else if (errorResponse.errors && errorResponse.errors.email) {
                         errorMessage = errorResponse.errors.email[0];
                         if (errorMessage.toLowerCase().includes('credentials do not match')) {
-                            errorMessage = 'NPM atau password salah.';
+                            errorMessage = 'Username atau password salah.';
                         }
                     }
 

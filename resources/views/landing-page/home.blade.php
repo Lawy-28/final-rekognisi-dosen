@@ -200,23 +200,51 @@
     {{-- End Statistik --}}
 
 
-    {{-- Statistik --}}
-    <section data-aos="fade-down" data-aos-easing="linear" data-aos-duration="1500" s id="statistik"
+    {{-- Grafik Rekognisi --}}
+    @php
+        $countRekognisi = array_sum($rekognisiByYear);
+        $countPublikasi = array_sum($publikasiByYear);
+        $countHki = array_sum($hkiByYear);
+        $countPenelitian = array_sum($penelitianByYear);
+        $countPengabdian = array_sum($pengabdianByYear);
+        $countRekognisiLainnya = array_sum($rekognisiLainnyaByYear);
+        $countVisitingLecture = array_sum($visitingLectureByYear);
+        $countPenghargaan = array_sum($penghargaanByYear);
+        $countSertifikasi = array_sum($sertifikasiByYear);
+        $countAnggotaProfesi = array_sum($anggotaProfesiByYear);
+        $totalSemuaRekognisi = $countRekognisi + $countPublikasi + $countHki + $countPenelitian + $countPengabdian + $countRekognisiLainnya + $countVisitingLecture + $countPenghargaan + $countSertifikasi + $countAnggotaProfesi;
+    @endphp
+    <section data-aos="fade-down" data-aos-easing="linear" data-aos-duration="1500" id="grafik-statistik"
         class="bg-[#F8FAFC] py-16 px-6 scroll-mt-[80px]">
         <div class="max-w-7xl mx-auto">
-            <div class="text-center mb-12">
-                <h2 class="text-3xl md:text-4xl font-bold text-[#1E293B] font-montserrat">Grafik Rekognisi (2021–2025)
+            <div class="text-center mb-10">
+                <h2 class="text-3xl md:text-4xl font-bold text-[#1E293B] font-montserrat">Grafik Rekognisi ({{ min($years) }}–{{ max($years) }})
                 </h2>
                 <p class="mt-2 text-lg text-[#334155] font-inter">Berikut grafik statistik jumlah data rekognisi dosen.
                 </p>
             </div>
 
-            <div class="flex justify-center">
-                <canvas id="rekognisiChart" class="w-full max-w-4xl" style="height: 350px;"></canvas>
+            <!-- Card Grafik seperti di dalam Dashboard -->
+            <div class="bg-white max-w-5xl mx-auto p-6 md:p-8 rounded-2xl shadow-lg border border-gray-100">
+                <!-- Tombol Detail di Pojok Kanan Atas Card -->
+                <div class="flex items-center justify-end mb-4">
+                    <button type="button" onclick="openModalDetailGrafik()"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#006A71] bg-[#E0F4F5] hover:bg-[#9ACBD0] hover:text-[#004f55] rounded-lg transition-colors border border-[#006A71]/30 cursor-pointer shadow-xs">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                        </svg>
+                        <span>Detail</span>
+                    </button>
+                </div>
+
+                <!-- Chart Container -->
+                <div class="relative h-[320px] md:h-[380px]">
+                    <canvas id="rekognisiChart"></canvas>
+                </div>
             </div>
         </div>
     </section>
-    {{-- End Statistik --}}
+    {{-- End Grafik Rekognisi --}}
 
 
     {{-- Footer --}}
@@ -231,57 +259,103 @@
             return years.map(year => data[year] ?? 0);
         }
 
+        const rekognisiData = getDataByYear(@json($rekognisiByYear));
         const publikasiData = getDataByYear(@json($publikasiByYear));
+        const hkiData = getDataByYear(@json($hkiByYear));
         const penelitianData = getDataByYear(@json($penelitianByYear));
         const pengabdianData = getDataByYear(@json($pengabdianByYear));
-        const hkiData = getDataByYear(@json($hkiByYear));
-        const rekognisiData = getDataByYear(@json($rekognisiByYear));
+        const rekognisiLainnyaData = getDataByYear(@json($rekognisiLainnyaByYear));
+        const visitingLectureData = getDataByYear(@json($visitingLectureByYear));
+        const penghargaanData = getDataByYear(@json($penghargaanByYear));
+        const sertifikasiData = getDataByYear(@json($sertifikasiByYear));
+        const anggotaProfesiData = getDataByYear(@json($anggotaProfesiByYear));
 
         const ctx = document.getElementById('rekognisiChart').getContext('2d');
-        const rekognisiBarChart = new Chart(ctx, {
+        window.rekognisiBarChart = new Chart(ctx, {
             type: 'bar',
             data: {
                 labels: years,
-                datasets: [{
-                    label: 'Rekognisi',
-                    data: rekognisiData,
-                    backgroundColor: 'rgba(108, 91, 123, 0.8)',
-                    borderRadius: 10,
-                    barPercentage: 0.6,
-                    categoryPercentage: 0.6,
-                },
-                {
-                    label: 'Publikasi',
-                    data: publikasiData,
-                    backgroundColor: 'rgba(42, 157, 143, 0.8)',
-                    borderRadius: 10,
-                    barPercentage: 0.6,
-                    categoryPercentage: 0.6,
-                },
-                {
-                    label: 'HKI',
-                    data: hkiData,
-                    backgroundColor: 'rgba(231, 111, 81, 0.8)',
-                    borderRadius: 10,
-                    barPercentage: 0.6,
-                    categoryPercentage: 0.6,
-                },
-                {
-                    label: 'Penelitian',
-                    data: penelitianData,
-                    backgroundColor: 'rgba(233, 196, 106, 0.8)',
-                    borderRadius: 10,
-                    barPercentage: 0.6,
-                    categoryPercentage: 0.6,
-                },
-                {
-                    label: 'Pengabdian',
-                    data: pengabdianData,
-                    backgroundColor: 'rgba(95, 154, 184, 0.8)',
-                    borderRadius: 10,
-                    barPercentage: 0.6,
-                    categoryPercentage: 0.6,
-                }
+                datasets: [
+                    {
+                        label: 'Rekognisi',
+                        data: rekognisiData,
+                        backgroundColor: 'rgba(108, 91, 123, 0.85)',
+                        borderRadius: 8,
+                        barPercentage: 0.8,
+                        categoryPercentage: 0.8,
+                    },
+                    {
+                        label: 'Publikasi',
+                        data: publikasiData,
+                        backgroundColor: 'rgba(42, 157, 143, 0.85)',
+                        borderRadius: 8,
+                        barPercentage: 0.8,
+                        categoryPercentage: 0.8,
+                    },
+                    {
+                        label: 'HKI',
+                        data: hkiData,
+                        backgroundColor: 'rgba(231, 111, 81, 0.85)',
+                        borderRadius: 8,
+                        barPercentage: 0.8,
+                        categoryPercentage: 0.8,
+                    },
+                    {
+                        label: 'Penelitian',
+                        data: penelitianData,
+                        backgroundColor: 'rgba(233, 196, 106, 0.85)',
+                        borderRadius: 8,
+                        barPercentage: 0.8,
+                        categoryPercentage: 0.8,
+                    },
+                    {
+                        label: 'Pengabdian',
+                        data: pengabdianData,
+                        backgroundColor: 'rgba(95, 154, 184, 0.85)',
+                        borderRadius: 8,
+                        barPercentage: 0.8,
+                        categoryPercentage: 0.8,
+                    },
+                    {
+                        label: 'Rekognisi Lainnya',
+                        data: rekognisiLainnyaData,
+                        backgroundColor: 'rgba(157, 78, 221, 0.85)',
+                        borderRadius: 8,
+                        barPercentage: 0.8,
+                        categoryPercentage: 0.8,
+                    },
+                    {
+                        label: 'Visiting Lecture',
+                        data: visitingLectureData,
+                        backgroundColor: 'rgba(2, 132, 199, 0.85)',
+                        borderRadius: 8,
+                        barPercentage: 0.8,
+                        categoryPercentage: 0.8,
+                    },
+                    {
+                        label: 'Penghargaan',
+                        data: penghargaanData,
+                        backgroundColor: 'rgba(245, 158, 11, 0.85)',
+                        borderRadius: 8,
+                        barPercentage: 0.8,
+                        categoryPercentage: 0.8,
+                    },
+                    {
+                        label: 'Sertifikasi',
+                        data: sertifikasiData,
+                        backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                        borderRadius: 8,
+                        barPercentage: 0.8,
+                        categoryPercentage: 0.8,
+                    },
+                    {
+                        label: 'Anggota Profesi',
+                        data: anggotaProfesiData,
+                        backgroundColor: 'rgba(0, 106, 113, 0.85)',
+                        borderRadius: 8,
+                        barPercentage: 0.8,
+                        categoryPercentage: 0.8,
+                    }
                 ]
             },
             options: {
@@ -289,14 +363,7 @@
                 maintainAspectRatio: false,
                 plugins: {
                     legend: {
-                        position: 'top',
-                        labels: {
-                            color: '#374151',
-                            font: {
-                                size: 14,
-                                weight: '500'
-                            }
-                        }
+                        display: false // Legenda di atas grafik disembunyikan
                     },
                     tooltip: {
                         backgroundColor: '#006A71',
@@ -334,6 +401,144 @@
                 }
             }
         });
+
+        function openModalDetailGrafik() {
+            const modal = document.getElementById('detailGrafikModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                
+                // Cegah scroll background tanpa mereset posisi scroll layar
+                window.addEventListener('wheel', preventBackgroundScroll, { passive: false });
+                window.addEventListener('touchmove', preventBackgroundScroll, { passive: false });
+                window.addEventListener('keydown', preventBackgroundKeyScroll, { passive: false });
+            }
+        }
+
+        function closeModalDetailGrafik() {
+            const modal = document.getElementById('detailGrafikModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                
+                // Kembalikan scroll background
+                window.removeEventListener('wheel', preventBackgroundScroll);
+                window.removeEventListener('touchmove', preventBackgroundScroll);
+                window.removeEventListener('keydown', preventBackgroundKeyScroll);
+            }
+        }
+
+        function preventBackgroundScroll(e) {
+            const scrollArea = document.getElementById('detailGrafikScrollArea');
+            if (scrollArea && scrollArea.contains(e.target)) {
+                return; // Izinkan scroll di dalam daftar modal jika ada
+            }
+            e.preventDefault();
+        }
+
+        const keysToPrevent = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
+        function preventBackgroundKeyScroll(e) {
+            if (e.key === 'Escape') {
+                closeModalDetailGrafik();
+                return;
+            }
+            if (keysToPrevent.includes(e.key)) {
+                const scrollArea = document.getElementById('detailGrafikScrollArea');
+                if (scrollArea && scrollArea.contains(document.activeElement)) {
+                    return;
+                }
+                e.preventDefault();
+            }
+        }
+
+        function toggleDataset(index) {
+            if (!window.rekognisiBarChart) return;
+
+            const isVisible = window.rekognisiBarChart.isDatasetVisible(index);
+            const newVisible = !isVisible;
+
+            // Toggle dataset di grafik
+            window.rekognisiBarChart.setDatasetVisibility(index, newVisible);
+            window.rekognisiBarChart.update();
+
+            // Update UI di pop up modal (coret jika dinonaktifkan & toggle switch)
+            const textEl = document.getElementById(`legend-text-${index}`);
+            const colorEl = document.getElementById(`legend-color-${index}`);
+            const countEl = document.getElementById(`legend-count-${index}`);
+            const switchEl = document.getElementById(`legend-switch-${index}`);
+            const knobEl = document.getElementById(`legend-knob-${index}`);
+            const btnEl = document.getElementById(`legend-btn-${index}`);
+
+            if (newVisible) {
+                if (textEl) {
+                    textEl.style.textDecoration = 'none';
+                    textEl.style.color = '#1f2937';
+                }
+                if (colorEl) {
+                    colorEl.style.opacity = '1';
+                    colorEl.style.filter = 'none';
+                }
+                if (countEl) {
+                    countEl.style.opacity = '1';
+                }
+                if (switchEl) {
+                    switchEl.style.backgroundColor = '#006A71';
+                }
+                if (knobEl) {
+                    knobEl.style.transform = 'translateX(16px)';
+                }
+                if (btnEl) {
+                    btnEl.style.opacity = '1';
+                }
+            } else {
+                if (textEl) {
+                    textEl.style.textDecoration = 'line-through';
+                    textEl.style.color = '#9ca3af';
+                }
+                if (colorEl) {
+                    colorEl.style.opacity = '0.3';
+                    colorEl.style.filter = 'grayscale(100%)';
+                }
+                if (countEl) {
+                    countEl.style.opacity = '0.4';
+                }
+                if (switchEl) {
+                    switchEl.style.backgroundColor = '#d1d5db';
+                }
+                if (knobEl) {
+                    knobEl.style.transform = 'translateX(0px)';
+                }
+                if (btnEl) {
+                    btnEl.style.opacity = '0.65';
+                }
+            }
+
+            updateModalTotal();
+        }
+
+        const legendCounts = [
+            {{ $countRekognisi ?? 0 }},
+            {{ $countPublikasi ?? 0 }},
+            {{ $countHki ?? 0 }},
+            {{ $countPenelitian ?? 0 }},
+            {{ $countPengabdian ?? 0 }},
+            {{ $countRekognisiLainnya ?? 0 }},
+            {{ $countVisitingLecture ?? 0 }},
+            {{ $countPenghargaan ?? 0 }},
+            {{ $countSertifikasi ?? 0 }},
+            {{ $countAnggotaProfesi ?? 0 }}
+        ];
+
+        function updateModalTotal() {
+            let sum = 0;
+            legendCounts.forEach((count, i) => {
+                if (window.rekognisiBarChart && window.rekognisiBarChart.isDatasetVisible(i)) {
+                    sum += count;
+                }
+            });
+            const totalEl = document.getElementById('modal-total-count');
+            if (totalEl) totalEl.textContent = sum;
+        }
     </script>
 
     <script>
@@ -346,6 +551,89 @@
     <script>
         AOS.init();
     </script>
+
+    <!-- Modal Detail & Filter Legenda Grafik -->
+    <div id="detailGrafikModal" tabindex="-1" aria-hidden="true"
+        onclick="if(event.target === this) closeModalDetailGrafik()"
+        class="hidden fixed inset-0 z-50 justify-center items-center w-full h-full p-4"
+        style="background-color: rgba(0, 0, 0, 0.35);">
+        <div class="relative bg-white rounded-2xl shadow-2xl border border-gray-100 flex flex-col"
+            style="width: 500px; max-width: 94vw; max-height: 560px; margin: auto;">
+            <!-- Modal header -->
+            <div class="flex items-start justify-between px-5 pt-4 pb-3 border-b border-gray-100">
+                <div class="pr-2">
+                    <h3 class="font-bold text-[#006A71]" style="font-size: 16px; line-height: 1.25;">
+                        Grafik Rekognisi ({{ min($years) }}–{{ max($years) }})
+                    </h3>
+                    <p style="font-size: 12px; color: #6b7280; margin-top: 3px; line-height: 1.35;">
+                        Klik jenis rekognisi untuk sembunyi / tampilkan pada grafik
+                    </p>
+                </div>
+                <!-- Tombol X Close -->
+                <button type="button" onclick="closeModalDetailGrafik()"
+                    style="width: 28px; height: 28px; min-width: 28px; border-radius: 9999px; background-color: #f3f4f6; color: #6b7280; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; transition: all 0.2s ease; margin-left: 8px; flex-shrink: 0;"
+                    onmouseover="this.style.backgroundColor='#e5e7eb'; this.style.color='#111827';"
+                    onmouseout="this.style.backgroundColor='#f3f4f6'; this.style.color='#6b7280';"
+                    title="Tutup">
+                    <svg style="width: 13px; height: 13px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <!-- Modal body (List 10 Rekognisi) -->
+            <div id="detailGrafikScrollArea" class="p-4 overflow-y-auto space-y-1.5" style="max-height: 410px;">
+                @php
+                    $legendItems = [
+                        ['index' => 0, 'name' => 'Rekognisi', 'color' => '#6C5B7B', 'count' => $countRekognisi],
+                        ['index' => 1, 'name' => 'Publikasi', 'color' => '#2A9D8F', 'count' => $countPublikasi],
+                        ['index' => 2, 'name' => 'HKI', 'color' => '#E76F51', 'count' => $countHki],
+                        ['index' => 3, 'name' => 'Penelitian', 'color' => '#E9C46A', 'count' => $countPenelitian],
+                        ['index' => 4, 'name' => 'Pengabdian', 'color' => '#5F9AB8', 'count' => $countPengabdian],
+                        ['index' => 5, 'name' => 'Rekognisi Lainnya', 'color' => '#9D4EDD', 'count' => $countRekognisiLainnya],
+                        ['index' => 6, 'name' => 'Visiting Lecture', 'color' => '#0284C7', 'count' => $countVisitingLecture],
+                        ['index' => 7, 'name' => 'Penghargaan', 'color' => '#F59E0B', 'count' => $countPenghargaan],
+                        ['index' => 8, 'name' => 'Sertifikasi', 'color' => '#10B981', 'count' => $countSertifikasi],
+                        ['index' => 9, 'name' => 'Anggota Profesi', 'color' => '#006A71', 'count' => $countAnggotaProfesi],
+                    ];
+                @endphp
+
+                @foreach ($legendItems as $item)
+                    <button type="button" onclick="toggleDataset({{ $item['index'] }})" id="legend-btn-{{ $item['index'] }}"
+                        class="w-full flex items-center justify-between px-3 py-1.5 bg-transparent hover:bg-gray-50 rounded-lg cursor-pointer transition-colors group"
+                        style="border: none; outline: none; transition: all 0.2s ease;">
+                        <div class="flex items-center gap-2.5 min-w-0 pr-2">
+                            <span id="legend-color-{{ $item['index'] }}"
+                                style="width: 12px; height: 12px; min-width: 12px; border-radius: 4px; background-color: {{ $item['color'] }}; transition: all 0.2s ease; display: inline-block;"></span>
+                            <span class="font-semibold text-gray-800 truncate text-left" id="legend-text-{{ $item['index'] }}"
+                                style="font-size: 13px; transition: all 0.2s ease;">
+                                {{ $item['name'] }}
+                            </span>
+                            <span id="legend-count-{{ $item['index'] }}"
+                                class="px-2 py-0.5 text-xs font-semibold text-gray-600 bg-gray-100 rounded-md transition-all">
+                                {{ $item['count'] }}
+                            </span>
+                        </div>
+                        <!-- Modern Switch Toggle -->
+                        <div id="legend-switch-{{ $item['index'] }}"
+                            style="width: 36px; height: 20px; min-width: 36px; border-radius: 9999px; background-color: #006A71; padding: 2px; display: flex; align-items: center; transition: background-color 0.2s ease; cursor: pointer;">
+                            <div id="legend-knob-{{ $item['index'] }}"
+                                style="width: 16px; height: 16px; border-radius: 9999px; background-color: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); transform: translateX(16px); transition: transform 0.2s ease;"></div>
+                        </div>
+                    </button>
+                @endforeach
+            </div>
+            <!-- Modal footer -->
+            <div class="flex items-center justify-between px-5 py-3 border-t border-gray-100 bg-gray-50/50 rounded-b-2xl">
+                <div class="text-xs sm:text-sm font-semibold text-gray-700">
+                    Total Rekognisi: <span id="modal-total-count" class="text-[#006A71] font-bold text-sm sm:text-base">{{ $totalSemuaRekognisi }}</span>
+                </div>
+                <button type="button" onclick="closeModalDetailGrafik()"
+                    class="px-4 py-1.5 text-xs font-semibold text-white bg-[#006A71] hover:bg-[#004f55] rounded-lg transition cursor-pointer shadow-xs">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
 
 </body>
 
