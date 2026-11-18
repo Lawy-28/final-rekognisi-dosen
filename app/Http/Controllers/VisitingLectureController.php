@@ -32,6 +32,18 @@ class VisitingLectureController extends Controller
         if (Auth::user()->role === 'admin') {
             $visitingLecture = VisitingLecture::orderByDesc('created_at')->get();
             $dosen           = Dosen::all();
+        } elseif (Auth::user()->role === 'penanggung_jawab') {
+            $dosenIds        = Auth::user()->accessibleDosenIds();
+            $visitingLecture = !empty($dosenIds)
+                ? VisitingLecture::whereIn('dosen_id', $dosenIds)
+                    ->orWhereIn('id', function ($query) use ($dosenIds) {
+                        $query->select('visiting_lecture_id')
+                            ->from('kolaborator_visiting_lectures')
+                            ->whereIn('dosen_id', $dosenIds);
+                    })
+                    ->orderByDesc('created_at')
+                    ->get()
+                : collect();
         } else {
             $dosenId         = Auth::user()->dosen?->id;
             $visitingLecture = $dosenId
@@ -68,6 +80,10 @@ class VisitingLectureController extends Controller
         $kolaborator             = KolaboratorVisitingLecture::with('dosen')->where('visiting_lecture_id', $visitingLecture->id)->get();
         $dosen                   = Dosen::all();
 
+        if (!Auth::user()->canAccessSubmission($visitingLecture->dosen_id, $kolaborator->pluck('dosen_id')->all())) {
+            abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
+        }
+
         return view('dashboard.visiting-lecture-dosen.detail-visiting-lecture', [
             'visitingLecture'         => $visitingLecture,
             'fileVisitingLecture'     => $fileVisitingLecture,
@@ -97,7 +113,7 @@ class VisitingLectureController extends Controller
             ], $this->pesanValidasiBukti());
             $dosenId   = $request->id_dosen;
             $namaDosen = $request->nama_dosen;
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'judul_kegiatan'    => 'required|string',
                 'institusi_tujuan'  => 'required|string|max:255',
@@ -165,6 +181,16 @@ class VisitingLectureController extends Controller
 
         $id   = $request->id;
         $data = VisitingLecture::findOrFail($id);
+        $auth = Auth::user();
+
+        if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
+            if (!$auth->canVerifyDosenId($data->dosen_id)) {
+                return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
+            }
+        } elseif ($auth->role !== 'admin' && (int) ($auth->dosen?->id) !== (int) $data->dosen_id) {
+            return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
+        }
+
         $oldJudul = $data->judul_kegiatan;
 
         $data->update([
@@ -199,28 +225,13 @@ class VisitingLectureController extends Controller
         $dosenUser = $data->dosen?->user;
 
         if ($request->status === 'Diajukan') {
-            $adminUsers = User::where('role', 'admin')->get();
-            if ($adminUsers->isNotEmpty()) {
-                foreach ($adminUsers as $admin) {
-                    Notifikasi::create([
-                        'nama_pengirim'    => $senderName,
-                        'profile_pengirim' => $senderProfile,
-                        'user_id'          => $admin->id,
-                        'komentar'         => 'Data visiting lecture telah diajukan untuk diperiksa.',
-                        'created_at'       => now(),
-                        'url'              => 'detail-visiting-lecture/' . $id,
-                    ]);
-                }
-            } else {
-                Notifikasi::create([
-                    'nama_pengirim'    => $senderName,
-                    'profile_pengirim' => $senderProfile,
-                    'user_id'          => 2,
-                    'komentar'         => 'Data visiting lecture telah diajukan untuk diperiksa.',
-                    'created_at'       => now(),
-                    'url'              => 'detail-visiting-lecture/' . $id,
-                ]);
-            }
+            User::notifyVerifiers(
+                $data->dosen_id,
+                $senderName,
+                $senderProfile,
+                'Data visiting lecture telah diajukan untuk diperiksa.',
+                'detail-visiting-lecture/' . $id
+            );
         } elseif ($request->status === 'Ditolak' && $dosenUser) {
             Notifikasi::create([
                 'nama_pengirim'    => $senderName,
@@ -351,6 +362,10 @@ class VisitingLectureController extends Controller
             return response()->json(['error' => 'Data visiting lecture tidak ditemukan.'], 404);
         }
 
+        if (!$auth->canVerifyDosenId($visiting->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
+        }
+
         $fotoProfile = $userSend?->foto_profile ?? 'storage/images/profiles/profile.jpeg';
         $namaLengkap = $userSend?->nama_lengkap ?? $auth->name ?? 'Pengguna';
 
@@ -362,7 +377,7 @@ class VisitingLectureController extends Controller
         ]);
 
         if ($visiting->dosen?->user) {
-            $targetUserId = ($auth->role === 'admin')
+            $targetUserId = in_array($auth->role, ['admin', 'penanggung_jawab'], true)
                 ? $visiting->dosen->user->id
                 : (User::where('role', 'admin')->first()?->id ?? 2);
 
@@ -458,7 +473,16 @@ class VisitingLectureController extends Controller
             $keyword = null;
         }
 
-        if ($user->role !== 'admin') {
+        if ($user->role === 'penanggung_jawab') {
+            $dosenIds = $user->accessibleDosenIds();
+            if (empty($dosenIds)) return response()->json([]);
+            $query->where(function ($q) use ($dosenIds) {
+                $q->whereIn('dosen_id', $dosenIds)
+                  ->orWhereIn('id', function ($sub) use ($dosenIds) {
+                      $sub->select('visiting_lecture_id')->from('kolaborator_visiting_lectures')->whereIn('dosen_id', $dosenIds);
+                  });
+            });
+        } elseif ($user->role !== 'admin') {
             $dosenId = $user->dosen?->id;
             if (!$dosenId) return response()->json([]);
             $query->where(function ($q) use ($dosenId) {

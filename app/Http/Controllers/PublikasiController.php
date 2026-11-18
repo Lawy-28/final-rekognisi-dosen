@@ -29,6 +29,15 @@ class PublikasiController extends Controller
         if (Auth::user()->role === 'admin') {
             $publikasi = Publikasi::all();
             $dosen = Dosen::all();
+        } elseif (Auth::user()->role === 'penanggung_jawab') {
+            $dosenIds = Auth::user()->accessibleDosenIds();
+            $publikasi = !empty($dosenIds) ? Publikasi::whereIn('dosen_id', $dosenIds)
+                ->orWhereIn('id', function ($query) use ($dosenIds) {
+                    $query->select('publikasi_id')
+                        ->from('kolaborator_publikasi')
+                        ->whereIn('dosen_id', $dosenIds);
+                })
+                ->get() : collect();
         } else {
             $dosenId = Auth::user()->dosen?->id;
             $publikasi = $dosenId ? Publikasi::where('dosen_id', $dosenId)
@@ -60,6 +69,10 @@ class PublikasiController extends Controller
         $dosen = Dosen::all();
         $kolaborator = KolaboratorPublikasi::where('publikasi_id', $publikasi->id)->get();
 
+        if (!Auth::user()->canAccessSubmission($publikasi->dosen_id, $kolaborator->pluck('dosen_id')->all())) {
+            abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
+        }
+
         return view('dashboard.publikasi-dosen.detail-publikasi', [
             'publikasi' => $publikasi,
             'filePublikasi' => $filePublikasi,
@@ -82,7 +95,7 @@ class PublikasiController extends Controller
 
         $auth = Auth::user();
 
-        if ($auth->role === 'dosen') {
+        if (in_array($auth->role, ['dosen', 'penanggung_jawab'], true)) {
             $dosen = $auth->dosen;
             if (!$dosen) {
                 return response()->json(['error' => 'Gagal: Profil dosen belum lengkap. Silakan lengkapi profil terlebih dahulu.'], 400);
@@ -95,6 +108,14 @@ class PublikasiController extends Controller
         $publikasi = Publikasi::find($request->id);
         if (!$publikasi) {
             return response()->json(['error' => 'Data publikasi tidak ditemukan'], 404);
+        }
+
+        if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
+            if (!$auth->canVerifyDosenId($publikasi->dosen_id)) {
+                return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
+            }
+        } elseif ($auth->role !== 'admin' && (int) ($auth->dosen?->id) !== (int) $publikasi->dosen_id) {
+            return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
         }
 
         $publikasi->kontributor = $request->kontributor;
@@ -110,19 +131,20 @@ class PublikasiController extends Controller
         $user = $publikasi->dosen->user;
 
         $id = $request->id;
+        $senderFoto = $userSend?->foto_profile ?? '';
+        $senderNama = $userSend?->nama_lengkap ?? 'Verifikator';
         if ($request->status === 'Diajukan') {
-            Notifikasi::create([
-                'nama_pengirim' => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
-                'user_id' => 2,
-                'komentar' => "Data publikasi dengan judul \"" . $request->judul . "\" telah diajukan untuk diperiksa.",
-                'created_at' => now(),
-                'url' => 'detail-publikasi/' . $id,
-            ]);
+            User::notifyVerifiers(
+                $publikasi->dosen_id,
+                $senderNama,
+                $senderFoto,
+                "Data publikasi dengan judul \"" . $request->judul . "\" telah diajukan untuk diperiksa.",
+                'detail-publikasi/' . $id
+            );
         } elseif ($request->status === 'Ditolak') {
             Notifikasi::create([
-                'nama_pengirim' => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
+                'nama_pengirim' => $senderNama,
+                'profile_pengirim' => $senderFoto,
                 'user_id' => $user->id,
                 'komentar' => "Data publikasi anda dengan judul \"" . $request->judul . "\" telah ditolak silahkan cek kembali.",
                 'created_at' => now(),
@@ -130,8 +152,8 @@ class PublikasiController extends Controller
             ]);
         } elseif ($request->status === 'Disetujui') {
             Notifikasi::create([
-                'nama_pengirim' => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
+                'nama_pengirim' => $senderNama,
+                'profile_pengirim' => $senderFoto,
                 'user_id' => $user->id,
                 'komentar' => "Data publikasi anda dengan judul \"" . $request->judul . "\" telah disetujui cek detail publikasi.",
                 'created_at' => now(),
@@ -160,7 +182,7 @@ class PublikasiController extends Controller
 
             $dosenId = $request->dosen_id;
             $namaDosen = $request->nama_dosen;
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'kontributor' => 'required|string',
                 'judul' => 'required|string',
@@ -214,7 +236,18 @@ class PublikasiController extends Controller
         $user = Auth::user();
         $query = Publikasi::query();
 
-        if ($user->role === 'dosen') {
+        if ($user->role === 'penanggung_jawab') {
+            $dosenIds = $user->accessibleDosenIds();
+            if (empty($dosenIds)) {
+                return response()->json([]);
+            }
+            $query->where(function ($q) use ($dosenIds) {
+                $q->whereIn('dosen_id', $dosenIds)
+                  ->orWhereIn('id', function ($sub) use ($dosenIds) {
+                      $sub->select('publikasi_id')->from('kolaborator_publikasi')->whereIn('dosen_id', $dosenIds);
+                  });
+            });
+        } elseif ($user->role === 'dosen') {
             $dosenId = $user->dosen?->id;
             if (!$dosenId) {
                 return response()->json([]);
@@ -360,44 +393,42 @@ class PublikasiController extends Controller
             'publikasi_id' => 'required|string',
         ]);
 
-        $admin = Auth::user()->admin;
-
-        if (!$admin) {
-            return response()->json(['error' => 'Admiin tidak ditemukan'], 404);
-        }
-
+        $auth = Auth::user();
         $publikasi = Publikasi::find($request->publikasi_id);
         if (!$publikasi) {
             return response()->json(['error' => 'Data publikasi tidak ditemukan'], 404);
         }
 
-        $user = $publikasi->dosen->user;
+        if (!$auth->canVerifyDosenId($publikasi->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
+        }
+
+        $userSend = $auth->role === 'admin' ? $auth->admin : $auth->dosen;
+        if (!$userSend) {
+            return response()->json(['error' => 'Profil verifikator tidak ditemukan'], 404);
+        }
+
+        $user = $publikasi->dosen?->user;
         $publikasi_id = $request->publikasi_id;
         $isi_komentar = $request->isi_komentar;
 
         $db_komentar = new KomentarPublikasi();
-        $db_komentar->foto_profile = $admin->foto_profile;
-        $db_komentar->nama_lengkap = $admin->nama_lengkap;
+        $db_komentar->foto_profile = $userSend->foto_profile;
+        $db_komentar->nama_lengkap = $userSend->nama_lengkap;
         $db_komentar->publikasi_id = $publikasi_id;
         $db_komentar->komentar = $request->isi_komentar;
         $db_komentar->save();
 
-        $auth = Auth::user();
-
-        if ($auth->role === 'admin') {
-            $userSend = $auth->admin;
-        } else {
-            $userSend = $auth->dosen;
+        if ($user) {
+            Notifikasi::create([
+                'nama_pengirim' => $userSend->nama_lengkap,
+                'profile_pengirim' => $userSend->foto_profile,
+                'user_id' => $user->id,
+                'komentar' => "Publikasi anda telah mendapatkan komentar  \"" . $isi_komentar . "\" silahkan cek detail publikasi.",
+                'created_at' => now(),
+                'url' => 'detail-publikasi/' . $publikasi_id,
+            ]);
         }
-
-        Notifikasi::create([
-            'nama_pengirim' => $userSend->nama_lengkap,
-            'profile_pengirim' => $userSend->foto_profile,
-            'user_id' => $user->id,
-            'komentar' => "Publikasi anda telah mendapatkan komentar  \"" . $isi_komentar . "\" silahkan cek detail publikasi.",
-            'created_at' => now(),
-            'url' => 'detail-publikasi/' . $publikasi_id,
-        ]);
 
         return response()->json(['message' => 'Komentar berhasil ditambahkan!'], 200);
     }

@@ -28,6 +28,16 @@ class RekognisiLainnyaController extends Controller
         if (Auth::user()->role === 'admin') {
             $rekognisiLainnya = RekognisiLainnya::orderByDesc('created_at')->get();
             $dosen            = Dosen::all();
+        } elseif (Auth::user()->role === 'penanggung_jawab') {
+            $dosenIds         = Auth::user()->accessibleDosenIds();
+            $rekognisiLainnya = !empty($dosenIds)
+                ? RekognisiLainnya::where(function ($q) use ($dosenIds) {
+                    $q->whereIn('dosen_id', $dosenIds)
+                      ->orWhereIn('id', function ($sub) use ($dosenIds) {
+                          $sub->select('rekognisi_lainnya_id')->from('kolaborator_rekognisi_lainnyas')->whereIn('dosen_id', $dosenIds);
+                      });
+                })->orderByDesc('created_at')->get()
+                : collect();
         } else {
             $dosenId          = Auth::user()->dosen?->id;
             $rekognisiLainnya = $dosenId
@@ -56,6 +66,10 @@ class RekognisiLainnyaController extends Controller
             ->join('dosen', 'kolaborator_rekognisi_lainnyas.dosen_id', '=', 'dosen.id')
             ->select('kolaborator_rekognisi_lainnyas.*', 'dosen.nama_lengkap', 'dosen.foto_profile')
             ->get();
+
+        if (!Auth::user()->canAccessSubmission($rekognisiLainnya->dosen_id, $kolaborator->pluck('dosen_id')->all())) {
+            abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
+        }
 
         $dosen = Dosen::all();
 
@@ -87,7 +101,7 @@ class RekognisiLainnyaController extends Controller
             $dosenId   = $request->dosen_id;
             $namaDosen = $request->nama_dosen;
 
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'judul_rekognisi'         => 'required|string',
                 'tahun_rekognisi'         => 'required|integer|min:2000|max:2030',
@@ -151,6 +165,16 @@ class RekognisiLainnyaController extends Controller
         ], $this->pesanValidasiBukti());
 
         $data   = RekognisiLainnya::findOrFail($id);
+        $auth   = Auth::user();
+
+        if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
+            if (!$auth->canVerifyDosenId($data->dosen_id)) {
+                return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
+            }
+        } elseif ($auth->role !== 'admin' && (int) ($auth->dosen?->id) !== (int) $data->dosen_id) {
+            return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
+        }
+
         $oldJudul = $data->judul_rekognisi;
         $fields = [
             'judul_rekognisi'         => $request->judul_rekognisi,
@@ -192,29 +216,13 @@ class RekognisiLainnyaController extends Controller
         $dosenUser = $data->dosen?->user;
 
         if ($request->status === 'Diajukan') {
-            // Notifikasi ke seluruh Admin agar memeriksa pengajuan
-            $adminUsers = User::where('role', 'admin')->get();
-            if ($adminUsers->isNotEmpty()) {
-                foreach ($adminUsers as $admin) {
-                    Notifikasi::create([
-                        'nama_pengirim'    => $senderName,
-                        'profile_pengirim' => $senderProfile,
-                        'user_id'          => $admin->id,
-                        'komentar'         => 'Data rekognisi lainnya telah diajukan untuk diperiksa.',
-                        'created_at'       => now(),
-                        'url'              => 'rekognisi-lainnya/' . $id,
-                    ]);
-                }
-            } else {
-                Notifikasi::create([
-                    'nama_pengirim'    => $senderName,
-                    'profile_pengirim' => $senderProfile,
-                    'user_id'          => 2,
-                    'komentar'         => 'Data rekognisi lainnya telah diajukan untuk diperiksa.',
-                    'created_at'       => now(),
-                    'url'              => 'rekognisi-lainnya/' . $id,
-                ]);
-            }
+            User::notifyVerifiers(
+                $data->dosen_id,
+                $senderName,
+                $senderProfile,
+                'Data rekognisi lainnya telah diajukan untuk diperiksa.',
+                'rekognisi-lainnya/' . $id
+            );
         } elseif ($request->status === 'Ditolak' && $dosenUser) {
             // Notifikasi ke Dosen bahwa rekognisi ditolak
             Notifikasi::create([
@@ -284,7 +292,16 @@ class RekognisiLainnyaController extends Controller
             $keyword = null;
         }
 
-        if ($user->role !== 'admin') {
+        if ($user->role === 'penanggung_jawab') {
+            $dosenIds = $user->accessibleDosenIds();
+            if (empty($dosenIds)) return response()->json([]);
+            $query->where(function ($q) use ($dosenIds) {
+                $q->whereIn('dosen_id', $dosenIds)
+                  ->orWhereIn('id', function ($sub) use ($dosenIds) {
+                      $sub->select('rekognisi_lainnya_id')->from('kolaborator_rekognisi_lainnyas')->whereIn('dosen_id', $dosenIds);
+                  });
+            });
+        } elseif ($user->role !== 'admin') {
             $dosenId = $user->dosen?->id;
             if (!$dosenId) return response()->json([]);
             $query->where(function ($q) use ($dosenId) {
@@ -324,7 +341,13 @@ class RekognisiLainnyaController extends Controller
     {
         $request->validate(['komentar' => 'required|string']);
 
-        $user          = Auth::user();
+        $user      = Auth::user();
+        $rekognisi = RekognisiLainnya::with('dosen.user')->findOrFail($id);
+
+        if (!$user->canVerifyDosenId($rekognisi->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
+        }
+
         $senderName    = ($user->role === 'admin' ? $user->admin?->nama_lengkap : $user->dosen?->nama_lengkap) ?? $user->name ?? 'Pengguna';
         $senderProfile = ($user->role === 'admin' ? $user->admin?->foto_profile : $user->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
@@ -336,9 +359,8 @@ class RekognisiLainnyaController extends Controller
         ]);
 
         // Notifikasi komentar
-        $rekognisi = RekognisiLainnya::with('dosen.user')->find($id);
-        if ($rekognisi && $rekognisi->dosen?->user) {
-            $targetUserId = ($user->role === 'admin')
+        if ($rekognisi->dosen?->user) {
+            $targetUserId = in_array($user->role, ['admin', 'penanggung_jawab'], true)
                 ? $rekognisi->dosen->user->id
                 : (User::where('role', 'admin')->first()?->id ?? 2);
 

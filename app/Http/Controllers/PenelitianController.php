@@ -29,6 +29,15 @@ class PenelitianController extends Controller
         if (Auth::user()->role === 'admin') {
             $penelitian = Penelitian::all();
             $dosen = Dosen::all();
+        } elseif (Auth::user()->role === 'penanggung_jawab') {
+            $dosenIds = Auth::user()->accessibleDosenIds();
+            $penelitian = !empty($dosenIds) ? Penelitian::whereIn('dosen_id', $dosenIds)
+                ->orWhereIn('id', function ($query) use ($dosenIds) {
+                    $query->select('penelitian_id')
+                        ->from('kolaborator_penelitian')
+                        ->whereIn('dosen_id', $dosenIds);
+                })
+                ->get() : collect();
         } else {
             $dosenId = Auth::user()->dosen?->id;
             $penelitian = $dosenId ? Penelitian::where('dosen_id', $dosenId)
@@ -56,6 +65,10 @@ class PenelitianController extends Controller
         $dosen = Dosen::all();
         $kolaborator = KolaboratorPenelitian::where('penelitian_id', $penelitian->id)->get();
 
+        if (!Auth::user()->canAccessSubmission($penelitian->dosen_id, $kolaborator->pluck('dosen_id')->all())) {
+            abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
+        }
+
         return view('dashboard.penelitian-dosen.detail-penelitian', [
             'penelitian' => $penelitian,
             'filePenelitian' => $filePenelitian,
@@ -78,7 +91,7 @@ class PenelitianController extends Controller
 
         $auth = Auth::user();
 
-        if ($auth->role === 'dosen') {
+        if (in_array($auth->role, ['dosen', 'penanggung_jawab'], true)) {
             $dosen = $auth->dosen;
             if (!$dosen) {
                 return response()->json(['error' => 'Gagal: Profil dosen belum lengkap. Silakan lengkapi profil terlebih dahulu.'], 400);
@@ -91,6 +104,14 @@ class PenelitianController extends Controller
         $penelitian = Penelitian::find($request->id);
         if (!$penelitian) {
             return response()->json(['error' => 'Data penelitian tidak ditemukan'], 404);
+        }
+
+        if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
+            if (!$auth->canVerifyDosenId($penelitian->dosen_id)) {
+                return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
+            }
+        } elseif ($auth->role !== 'admin' && (int) ($auth->dosen?->id) !== (int) $penelitian->dosen_id) {
+            return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
         }
 
         $penelitian->jabatan = $request->jabatan;
@@ -106,19 +127,20 @@ class PenelitianController extends Controller
         $user = $penelitian->dosen->user;
 
         $id = $request->id;
+        $senderFoto = $userSend?->foto_profile ?? '';
+        $senderNama = $userSend?->nama_lengkap ?? 'Verifikator';
         if ($request->status === 'Diajukan') {
-            Notifikasi::create([
-                'nama_pengirim' => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
-                'user_id' => 2,
-                'komentar' => "Data penelitian dengan judul \"" . $request->judul . "\" telah diajukan untuk diperiksa.",
-                'created_at' => now(),
-                'url' => 'detail-penelitian/' . $id,
-            ]);
+            User::notifyVerifiers(
+                $penelitian->dosen_id,
+                $senderNama,
+                $senderFoto,
+                "Data penelitian dengan judul \"" . $request->judul . "\" telah diajukan untuk diperiksa.",
+                'detail-penelitian/' . $id
+            );
         } elseif ($request->status === 'Ditolak') {
             Notifikasi::create([
-                'nama_pengirim' => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
+                'nama_pengirim' => $senderNama,
+                'profile_pengirim' => $senderFoto,
                 'user_id' => $user->id,
                 'komentar' => "Data penelitian anda dengan judul \"" . $request->judul . "\" telah ditolak silahkan cek kembali.",
                 'created_at' => now(),
@@ -126,8 +148,8 @@ class PenelitianController extends Controller
             ]);
         } elseif ($request->status === 'Disetujui') {
             Notifikasi::create([
-                'nama_pengirim' => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
+                'nama_pengirim' => $senderNama,
+                'profile_pengirim' => $senderFoto,
                 'user_id' => $user->id,
                 'komentar' => "Data penelitian anda dengan judul \"" . $request->judul . "\" telah disetujui cek detail penelitian.",
                 'created_at' => now(),
@@ -156,7 +178,7 @@ class PenelitianController extends Controller
 
             $dosenId = $request->dosen_id;
             $namaDosen = $request->nama_dosen;
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'jabatan' => 'required|string',
                 'judul' => 'required|string',
@@ -210,7 +232,18 @@ class PenelitianController extends Controller
         $user = Auth::user();
         $query = Penelitian::query();
 
-        if ($user->role === 'dosen') {
+        if ($user->role === 'penanggung_jawab') {
+            $dosenIds = $user->accessibleDosenIds();
+            if (empty($dosenIds)) {
+                return response()->json([]);
+            }
+            $query->where(function ($q) use ($dosenIds) {
+                $q->whereIn('dosen_id', $dosenIds)
+                  ->orWhereIn('id', function ($sub) use ($dosenIds) {
+                      $sub->select('penelitian_id')->from('kolaborator_penelitian')->whereIn('dosen_id', $dosenIds);
+                  });
+            });
+        } elseif ($user->role === 'dosen') {
             $dosenId = $user->dosen?->id;
             if (!$dosenId) {
                 return response()->json([]);
@@ -357,44 +390,42 @@ class PenelitianController extends Controller
             'penelitian_id' => 'required|string',
         ]);
 
-        $admin = Auth::user()->admin;
-
-        if (!$admin) {
-            return response()->json(['error' => 'Admiin tidak ditemukan'], 404);
-        }
-
+        $auth = Auth::user();
         $penelitian = Penelitian::find($request->penelitian_id);
         if (!$penelitian) {
             return response()->json(['error' => 'Data penelitian tidak ditemukan'], 404);
         }
 
-        $user = $penelitian->dosen->user;
+        if (!$auth->canVerifyDosenId($penelitian->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
+        }
+
+        $userSend = $auth->role === 'admin' ? $auth->admin : $auth->dosen;
+        if (!$userSend) {
+            return response()->json(['error' => 'Profil verifikator tidak ditemukan'], 404);
+        }
+
+        $user = $penelitian->dosen?->user;
         $penelitian_id = $request->penelitian_id;
         $isi_komentar = $request->isi_komentar;
 
         $db_komentar = new KomentarPenelitian();
-        $db_komentar->foto_profile = $admin->foto_profile;
-        $db_komentar->nama_lengkap = $admin->nama_lengkap;
+        $db_komentar->foto_profile = $userSend->foto_profile;
+        $db_komentar->nama_lengkap = $userSend->nama_lengkap;
         $db_komentar->penelitian_id = $penelitian_id;
         $db_komentar->komentar = $request->isi_komentar;
         $db_komentar->save();
 
-        $auth = Auth::user();
-
-        if ($auth->role === 'admin') {
-            $userSend = $auth->admin;
-        } else {
-            $userSend = $auth->dosen;
+        if ($user) {
+            Notifikasi::create([
+                'nama_pengirim' => $userSend->nama_lengkap,
+                'profile_pengirim' => $userSend->foto_profile,
+                'user_id' => $user->id,
+                'komentar' => "Penelitian anda telah mendapatkan komentar  \"" . $isi_komentar . "\" silahkan cek detail penelitian.",
+                'created_at' => now(),
+                'url' => 'detail-penelitian/' . $penelitian_id,
+            ]);
         }
-
-        Notifikasi::create([
-            'nama_pengirim' => $userSend->nama_lengkap,
-            'profile_pengirim' => $userSend->foto_profile,
-            'user_id' => $user->id,
-            'komentar' => "Penelitian anda telah mendapatkan komentar  \"" . $isi_komentar . "\" silahkan cek detail penelitian.",
-            'created_at' => now(),
-            'url' => 'detail-penelitian/' . $penelitian_id,
-        ]);
 
         return response()->json(['message' => 'Komentar berhasil ditambahkan!'], 200);
     }

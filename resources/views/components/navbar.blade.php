@@ -134,11 +134,11 @@
                 <div class="px-6 py-2 space-y-2 mt-2">
                     <p class="text-sm font-semibold text-gray-800">{{ Auth::user()->getTableDatabase()?->nama_lengkap ?? Auth::user()->email }}
                     </p>
-                    <p class="text-sm text-gray-700">{{ Auth::user()->role }}</p>
+                    <p class="text-sm text-gray-700">{{ Auth::user()->roleLabel() }}</p>
                 </div>
                 <div class="border-t border-gray-400"></div>
                 <ul class="py-1">
-                    @if (Auth::user()->role == 'dosen')
+                    @if (in_array(Auth::user()->role, ['dosen', 'penanggung_jawab']))
                         <li>
                             <a href="/profile"
                                 class="flex items-center space-x-2 px-4 py-3 text-sm text-gray-900 hover:bg-gray-100 transition-colors">

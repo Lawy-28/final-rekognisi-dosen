@@ -32,6 +32,18 @@ class PenghargaanController extends Controller
         if (Auth::user()->role === 'admin') {
             $penghargaan = Penghargaan::orderByDesc('created_at')->get();
             $dosen       = Dosen::all();
+        } elseif (Auth::user()->role === 'penanggung_jawab') {
+            $dosenIds    = Auth::user()->accessibleDosenIds();
+            $penghargaan = !empty($dosenIds)
+                ? Penghargaan::whereIn('dosen_id', $dosenIds)
+                    ->orWhereIn('id', function ($query) use ($dosenIds) {
+                        $query->select('penghargaan_id')
+                            ->from('kolaborator_penghargaans')
+                            ->whereIn('dosen_id', $dosenIds);
+                    })
+                    ->orderByDesc('created_at')
+                    ->get()
+                : collect();
         } else {
             $dosenId     = Auth::user()->dosen?->id;
             $penghargaan = $dosenId
@@ -68,6 +80,10 @@ class PenghargaanController extends Controller
         $kolaborator         = KolaboratorPenghargaan::with('dosen')->where('penghargaan_id', $penghargaan->id)->get();
         $dosen               = Dosen::all();
 
+        if (!Auth::user()->canAccessSubmission($penghargaan->dosen_id, $kolaborator->pluck('dosen_id')->all())) {
+            abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
+        }
+
         return view('dashboard.penghargaan-dosen.detail-penghargaan', [
             'penghargaan'         => $penghargaan,
             'filePenghargaan'     => $filePenghargaan,
@@ -97,7 +113,7 @@ class PenghargaanController extends Controller
             ], $this->pesanValidasiBukti());
             $dosenId   = $request->id_dosen;
             $namaDosen = $request->nama_dosen;
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'nama_penghargaan'    => 'required|string',
                 'jenis_penghargaan'   => 'required|string|max:255',
@@ -165,7 +181,7 @@ class PenghargaanController extends Controller
 
         $auth = Auth::user();
 
-        if ($auth->role === 'dosen') {
+        if (in_array($auth->role, ['dosen', 'penanggung_jawab'], true)) {
             $dosen = $auth->dosen;
             if (!$dosen) {
                 return response()->json(['error' => 'Profil dosen belum lengkap.'], 400);
@@ -178,6 +194,14 @@ class PenghargaanController extends Controller
         $penghargaan = Penghargaan::find($request->id);
         if (!$penghargaan) {
             return response()->json(['error' => 'Data penghargaan tidak ditemukan'], 404);
+        }
+
+        if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
+            if (!$auth->canVerifyDosenId($penghargaan->dosen_id)) {
+                return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
+            }
+        } elseif ($auth->role !== 'admin' && (int) ($auth->dosen?->id) !== (int) $penghargaan->dosen_id) {
+            return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
         }
 
         $oldNamaPenghargaan = $penghargaan->nama_penghargaan;
@@ -194,22 +218,23 @@ class PenghargaanController extends Controller
         $penghargaan->save();
 
         // Notifikasi ke user terkait
-        $dosenUser = $penghargaan->dosen?->user;
-        $id        = $request->id;
+        $dosenUser  = $penghargaan->dosen?->user;
+        $id         = $request->id;
+        $senderNama = $userSend?->nama_lengkap ?? 'Verifikator';
+        $senderFoto = $userSend?->foto_profile ?? '';
 
         if ($request->status === 'Diajukan') {
-            Notifikasi::create([
-                'nama_pengirim'    => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
-                'user_id'          => 2,
-                'komentar'         => "Data penghargaan telah diajukan untuk diperiksa.",
-                'created_at'       => now(),
-                'url'              => 'detail-penghargaan/' . $id,
-            ]);
+            User::notifyVerifiers(
+                $penghargaan->dosen_id,
+                $senderNama,
+                $senderFoto,
+                "Data penghargaan telah diajukan untuk diperiksa.",
+                'detail-penghargaan/' . $id
+            );
         } elseif ($request->status === 'Ditolak' && $dosenUser) {
             Notifikasi::create([
-                'nama_pengirim'    => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
+                'nama_pengirim'    => $senderNama,
+                'profile_pengirim' => $senderFoto,
                 'user_id'          => $dosenUser->id,
                 'komentar'         => "Data penghargaan anda telah ditolak silahkan cek detail penghargaan.",
                 'created_at'       => now(),
@@ -217,8 +242,8 @@ class PenghargaanController extends Controller
             ]);
         } elseif ($request->status === 'Disetujui' && $dosenUser) {
             Notifikasi::create([
-                'nama_pengirim'    => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
+                'nama_pengirim'    => $senderNama,
+                'profile_pengirim' => $senderFoto,
                 'user_id'          => $dosenUser->id,
                 'komentar'         => "Data penghargaan anda telah disetujui cek detail penghargaan.",
                 'created_at'       => now(),
@@ -395,6 +420,10 @@ class PenghargaanController extends Controller
             return response()->json(['error' => 'Data penghargaan tidak ditemukan'], 404);
         }
 
+        if (!$auth->canVerifyDosenId($penghargaan->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
+        }
+
         KomentarPenghargaan::create([
             'penghargaan_id' => $penghargaan->id,
             'foto_profile'   => $userSend->foto_profile ?? 'storage/images/profiles/profile.jpeg',
@@ -402,7 +431,7 @@ class PenghargaanController extends Controller
             'komentar'       => $request->isi_komentar,
         ]);
 
-        $targetUserId = ($auth->role === 'admin')
+        $targetUserId = in_array($auth->role, ['admin', 'penanggung_jawab'], true)
             ? $penghargaan->dosen?->user?->id
             : 2; // admin user_id
 
@@ -494,7 +523,18 @@ class PenghargaanController extends Controller
 
         $query = Penghargaan::query();
 
-        if ($user->role !== 'admin') {
+        if ($user->role === 'penanggung_jawab') {
+            $dosenIds = $user->accessibleDosenIds();
+            if (empty($dosenIds)) return response()->json([]);
+            $query->where(function ($q) use ($dosenIds) {
+                $q->whereIn('dosen_id', $dosenIds)
+                  ->orWhereIn('id', function ($sub) use ($dosenIds) {
+                      $sub->select('penghargaan_id')
+                          ->from('kolaborator_penghargaans')
+                          ->whereIn('dosen_id', $dosenIds);
+                  });
+            });
+        } elseif ($user->role !== 'admin') {
             $dosenId = $user->dosen?->id;
             $query->where(function ($q) use ($dosenId) {
                 $q->where('dosen_id', $dosenId)

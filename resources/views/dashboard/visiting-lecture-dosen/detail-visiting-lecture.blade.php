@@ -598,7 +598,7 @@
                                     Ajukan Visiting Lecture
                                 </button>
                             @endif
-                            @if (Auth::user()->role == 'admin' && $visitingLecture->status != 'Draft')
+                            @if (Auth::user()->isVerifier() && $visitingLecture->status != 'Draft')
                                 <button type="button" onclick="setujuiVisitingLecture('{{ $visitingLecture->id }}')"
                                     class="bg-[#48A6A7] border-2 border-[#006A71] hover:bg-white text-white hover:text-[#006A71] font-medium py-2 px-4 rounded-lg transition duration-300">
                                     Setujui Visiting Lecture
@@ -625,7 +625,7 @@
 
                         <!-- Tombol tambah komentar dengan dropdown -->
                         <div class="relative group">
-                            @if (Auth::user()->role == 'admin')
+                            @if (Auth::user()->isVerifier())
                                 <button id="dropdownKomentarButton" data-dropdown-toggle="dropdownKomentar"
                                     class="flex items-center justify-center w-10 h-10 transition">
                                     <svg class="w-6 h-6 text-[#5F9AB8] group-hover:text-[#457B9D] transition-colors"
@@ -720,7 +720,7 @@
                                                 <p class="text-xs text-gray-500">{{ $data->created_at ? $data->created_at->diffForHumans() : '-' }}</p>
                                             </div>
                                         </div>
-                                        @if (Auth::user()->role == 'admin')
+                                        @if (Auth::user()->isVerifier())
                                             <button type="button" onclick="deleteKomentar('{{ $data->id }}')"
                                                 class="relative group w-6 h-6 flex items-center justify-center bg-green-100 hover:bg-green-200 rounded-full transition">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-green-600"

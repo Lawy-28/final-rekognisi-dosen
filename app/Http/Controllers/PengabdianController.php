@@ -29,6 +29,15 @@ class PengabdianController extends Controller
         if (Auth::user()->role === 'admin') {
             $pengabdian = Pengabdian::all();
             $dosen = Dosen::all();
+        } elseif (Auth::user()->role === 'penanggung_jawab') {
+            $dosenIds = Auth::user()->accessibleDosenIds();
+            $pengabdian = !empty($dosenIds) ? Pengabdian::whereIn('dosen_id', $dosenIds)
+                ->orWhereIn('id', function ($query) use ($dosenIds) {
+                    $query->select('pengabdian_id')
+                        ->from('kolaborator_pengabdian')
+                        ->whereIn('dosen_id', $dosenIds);
+                })
+                ->get() : collect();
         } else {
             $dosenId = Auth::user()->dosen?->id;
 
@@ -58,6 +67,10 @@ class PengabdianController extends Controller
         $dosen = Dosen::all();
         $kolaborator = KolaboratorPengabdian::where('pengabdian_id', $pengabdian->id)->get();
 
+        if (!Auth::user()->canAccessSubmission($pengabdian->dosen_id, $kolaborator->pluck('dosen_id')->all())) {
+            abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
+        }
+
         return view('dashboard.pengabdian-dosen.detail-pengabdian', [
             'pengabdian' => $pengabdian,
             'filePengabdian' => $filePengabdian,
@@ -79,7 +92,7 @@ class PengabdianController extends Controller
 
         $auth = Auth::user();
 
-        if ($auth->role === 'dosen') {
+        if (in_array($auth->role, ['dosen', 'penanggung_jawab'], true)) {
             $dosen = $auth->dosen;
             if (!$dosen) {
                 return response()->json(['error' => 'Gagal: Profil dosen belum lengkap. Silakan lengkapi profil terlebih dahulu.'], 400);
@@ -94,6 +107,14 @@ class PengabdianController extends Controller
             return response()->json(['error' => 'Data pengabdian tidak ditemukan'], 404);
         }
 
+        if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
+            if (!$auth->canVerifyDosenId($pengabdian->dosen_id)) {
+                return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
+            }
+        } elseif ($auth->role !== 'admin' && (int) ($auth->dosen?->id) !== (int) $pengabdian->dosen_id) {
+            return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
+        }
+
         $pengabdian->jabatan = $request->jabatan;
         $pengabdian->tahun = $request->tahun;
         $pengabdian->besaran_dana = $request->besaran_dana;
@@ -106,19 +127,20 @@ class PengabdianController extends Controller
         $user = $pengabdian->dosen->user;
 
         $id = $request->id;
+        $senderFoto = $userSend?->foto_profile ?? '';
+        $senderNama = $userSend?->nama_lengkap ?? 'Verifikator';
         if ($request->status === 'Diajukan') {
-            Notifikasi::create([
-                'nama_pengirim' => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
-                'user_id' => 2,
-                'komentar' => "Data pengabdian telah diajukan untuk diperiksa.",
-                'created_at' => now(),
-                'url' => 'detail-pengabdian/' . $id,
-            ]);
+            User::notifyVerifiers(
+                $pengabdian->dosen_id,
+                $senderNama,
+                $senderFoto,
+                "Data pengabdian telah diajukan untuk diperiksa.",
+                'detail-pengabdian/' . $id
+            );
         } elseif ($request->status === 'Ditolak') {
             Notifikasi::create([
-                'nama_pengirim' => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
+                'nama_pengirim' => $senderNama,
+                'profile_pengirim' => $senderFoto,
                 'user_id' => $user->id,
                 'komentar' => "Data pengabdian anda telah ditolak silahkan cek kembali.",
                 'created_at' => now(),
@@ -126,8 +148,8 @@ class PengabdianController extends Controller
             ]);
         } elseif ($request->status === 'Disetujui') {
             Notifikasi::create([
-                'nama_pengirim' => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
+                'nama_pengirim' => $senderNama,
+                'profile_pengirim' => $senderFoto,
                 'user_id' => $user->id,
                 'komentar' => "Data pengabdian anda telah disetujui cek detail pengabdian.",
                 'created_at' => now(),
@@ -155,7 +177,7 @@ class PengabdianController extends Controller
 
             $dosenId = $request->dosen_id;
             $namaDosen = $request->nama_dosen;
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'jabatan' => 'required|string',
                 'tahun' => 'required|integer',
@@ -207,7 +229,18 @@ class PengabdianController extends Controller
         $user = Auth::user();
         $query = Pengabdian::query();
 
-        if ($user->role === 'dosen') {
+        if ($user->role === 'penanggung_jawab') {
+            $dosenIds = $user->accessibleDosenIds();
+            if (empty($dosenIds)) {
+                return response()->json([]);
+            }
+            $query->where(function ($q) use ($dosenIds) {
+                $q->whereIn('dosen_id', $dosenIds)
+                  ->orWhereIn('id', function ($sub) use ($dosenIds) {
+                      $sub->select('pengabdian_id')->from('kolaborator_pengabdian')->whereIn('dosen_id', $dosenIds);
+                  });
+            });
+        } elseif ($user->role === 'dosen') {
             $dosenId = $user->dosen?->id;
             if (!$dosenId) {
                 return response()->json([]);
@@ -353,44 +386,42 @@ class PengabdianController extends Controller
             'pengabdian_id' => 'required|string',
         ]);
 
-        $admin = Auth::user()->admin;
-
-        if (!$admin) {
-            return response()->json(['error' => 'Admiin tidak ditemukan'], 404);
-        }
-
+        $auth = Auth::user();
         $pengabdian = Pengabdian::find($request->pengabdian_id);
         if (!$pengabdian) {
             return response()->json(['error' => 'Data pengabdian tidak ditemukan'], 404);
         }
 
-        $user = $pengabdian->dosen->user;
+        if (!$auth->canVerifyDosenId($pengabdian->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
+        }
+
+        $userSend = $auth->role === 'admin' ? $auth->admin : $auth->dosen;
+        if (!$userSend) {
+            return response()->json(['error' => 'Profil verifikator tidak ditemukan'], 404);
+        }
+
+        $user = $pengabdian->dosen?->user;
         $pengabdian_id = $request->pengabdian_id;
         $isi_komentar = $request->isi_komentar;
 
         $db_komentar = new KomentarPengabdian();
-        $db_komentar->foto_profile = $admin->foto_profile;
-        $db_komentar->nama_lengkap = $admin->nama_lengkap;
+        $db_komentar->foto_profile = $userSend->foto_profile;
+        $db_komentar->nama_lengkap = $userSend->nama_lengkap;
         $db_komentar->pengabdian_id = $pengabdian_id;
         $db_komentar->komentar = $request->isi_komentar;
         $db_komentar->save();
 
-        $auth = Auth::user();
-
-        if ($auth->role === 'admin') {
-            $userSend = $auth->admin;
-        } else {
-            $userSend = $auth->dosen;
+        if ($user) {
+            Notifikasi::create([
+                'nama_pengirim' => $userSend->nama_lengkap,
+                'profile_pengirim' => $userSend->foto_profile,
+                'user_id' => $user->id,
+                'komentar' => "Pengabdian anda telah mendapatkan komentar  \"" . $isi_komentar . "\" silahkan cek detail pengabdian.",
+                'created_at' => now(),
+                'url' => 'detail-pengabdian/' . $pengabdian_id,
+            ]);
         }
-
-        Notifikasi::create([
-            'nama_pengirim' => $userSend->nama_lengkap,
-            'profile_pengirim' => $userSend->foto_profile,
-            'user_id' => $user->id,
-            'komentar' => "Pengabdian anda telah mendapatkan komentar  \"" . $isi_komentar . "\" silahkan cek detail pengabdian.",
-            'created_at' => now(),
-            'url' => 'detail-pengabdian/' . $pengabdian_id,
-        ]);
 
         return response()->json(['message' => 'Komentar berhasil ditambahkan!'], 200);
     }

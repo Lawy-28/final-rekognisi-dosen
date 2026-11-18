@@ -198,7 +198,7 @@
                                         </div>
                                         <input type="text" name="role" id="role"
                                             class="cursor-not-allowed bg-transparent text-gray-900 text-sm font-medium block w-full px-3 py-2.5 focus:outline-none"
-                                            value="{{ ucfirst(Auth::user()->role ?? 'Dosen') }}" disabled readonly />
+                                            value="{{ Auth::user()->roleLabel() }}" disabled readonly />
                                     </div>
                                 </div>
                             </div>

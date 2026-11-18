@@ -32,6 +32,18 @@ class AnggotaProfesiController extends Controller
         if (Auth::user()->role === 'admin') {
             $anggotaProfesi = AnggotaProfesi::orderByDesc('created_at')->get();
             $dosen          = Dosen::all();
+        } elseif (Auth::user()->role === 'penanggung_jawab') {
+            $dosenIds       = Auth::user()->accessibleDosenIds();
+            $anggotaProfesi = !empty($dosenIds)
+                ? AnggotaProfesi::whereIn('dosen_id', $dosenIds)
+                    ->orWhereIn('id', function ($query) use ($dosenIds) {
+                        $query->select('anggota_profesi_id')
+                            ->from('kolaborator_anggota_profesis')
+                            ->whereIn('dosen_id', $dosenIds);
+                    })
+                    ->orderByDesc('created_at')
+                    ->get()
+                : collect();
         } else {
             $dosenId        = Auth::user()->dosen?->id;
             $anggotaProfesi = $dosenId
@@ -68,6 +80,10 @@ class AnggotaProfesiController extends Controller
         $kolaborator            = KolaboratorAnggotaProfesi::with('dosen')->where('anggota_profesi_id', $anggotaProfesi->id)->get();
         $dosen                  = Dosen::all();
 
+        if (!Auth::user()->canAccessSubmission($anggotaProfesi->dosen_id, $kolaborator->pluck('dosen_id')->all())) {
+            abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
+        }
+
         return view('dashboard.anggota-profesi-dosen.detail-anggota-profesi', [
             'anggotaProfesi'         => $anggotaProfesi,
             'fileAnggotaProfesi'     => $fileAnggotaProfesi,
@@ -97,7 +113,7 @@ class AnggotaProfesiController extends Controller
             ], $this->pesanValidasiBukti());
             $dosenId   = $request->id_dosen;
             $namaDosen = $request->nama_dosen;
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'nama_organisasi'     => 'required|string|max:255',
                 'jenis_organisasi'    => 'required|string|max:255',
@@ -171,7 +187,7 @@ class AnggotaProfesiController extends Controller
 
         $auth = Auth::user();
 
-        if ($auth->role === 'dosen') {
+        if (in_array($auth->role, ['dosen', 'penanggung_jawab'], true)) {
             $dosen = $auth->dosen;
             if (!$dosen) {
                 return response()->json(['error' => 'Profil dosen belum lengkap.'], 400);
@@ -184,6 +200,14 @@ class AnggotaProfesiController extends Controller
         $anggotaProfesi = AnggotaProfesi::find($request->id);
         if (!$anggotaProfesi) {
             return response()->json(['error' => 'Data anggota profesi tidak ditemukan'], 404);
+        }
+
+        if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
+            if (!$auth->canVerifyDosenId($anggotaProfesi->dosen_id)) {
+                return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
+            }
+        } elseif ($auth->role !== 'admin' && (int) ($auth->dosen?->id) !== (int) $anggotaProfesi->dosen_id) {
+            return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
         }
 
         $oldBentuk = $anggotaProfesi->nama_organisasi . ' - ' . $anggotaProfesi->peran_jabatan;
@@ -200,22 +224,23 @@ class AnggotaProfesiController extends Controller
         $anggotaProfesi->save();
 
         // Notifikasi ke user terkait
-        $dosenUser = $anggotaProfesi->dosen?->user;
-        $id        = $request->id;
+        $dosenUser  = $anggotaProfesi->dosen?->user;
+        $id         = $request->id;
+        $senderNama = $userSend?->nama_lengkap ?? 'Verifikator';
+        $senderFoto = $userSend?->foto_profile ?? '';
 
         if ($request->status === 'Diajukan') {
-            Notifikasi::create([
-                'nama_pengirim'    => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
-                'user_id'          => 2,
-                'komentar'         => "Data anggota profesi telah diajukan untuk diperiksa.",
-                'created_at'       => now(),
-                'url'              => 'detail-anggota-profesi/' . $id,
-            ]);
+            User::notifyVerifiers(
+                $anggotaProfesi->dosen_id,
+                $senderNama,
+                $senderFoto,
+                "Data anggota profesi telah diajukan untuk diperiksa.",
+                'detail-anggota-profesi/' . $id
+            );
         } elseif ($request->status === 'Ditolak' && $dosenUser) {
             Notifikasi::create([
-                'nama_pengirim'    => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
+                'nama_pengirim'    => $senderNama,
+                'profile_pengirim' => $senderFoto,
                 'user_id'          => $dosenUser->id,
                 'komentar'         => "Data anggota profesi anda telah ditolak silahkan cek detail anggota profesi.",
                 'created_at'       => now(),
@@ -223,8 +248,8 @@ class AnggotaProfesiController extends Controller
             ]);
         } elseif ($request->status === 'Disetujui' && $dosenUser) {
             Notifikasi::create([
-                'nama_pengirim'    => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
+                'nama_pengirim'    => $senderNama,
+                'profile_pengirim' => $senderFoto,
                 'user_id'          => $dosenUser->id,
                 'komentar'         => "Data anggota profesi anda telah disetujui cek detail anggota profesi.",
                 'created_at'       => now(),
@@ -406,6 +431,10 @@ class AnggotaProfesiController extends Controller
             return response()->json(['error' => 'Data anggota profesi tidak ditemukan'], 404);
         }
 
+        if (!$auth->canVerifyDosenId($anggotaProfesi->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
+        }
+
         KomentarAnggotaProfesi::create([
             'anggota_profesi_id' => $anggotaProfesi->id,
             'foto_profile'       => $userSend->foto_profile ?? 'storage/images/profiles/profile.jpeg',
@@ -413,7 +442,7 @@ class AnggotaProfesiController extends Controller
             'komentar'           => $request->isi_komentar,
         ]);
 
-        $targetUserId = ($auth->role === 'admin')
+        $targetUserId = in_array($auth->role, ['admin', 'penanggung_jawab'], true)
             ? $anggotaProfesi->dosen?->user?->id
             : 2; // admin user_id
 
@@ -504,6 +533,17 @@ class AnggotaProfesiController extends Controller
 
         if (Auth::user()->role === 'admin') {
             $query = AnggotaProfesi::query();
+        } elseif (Auth::user()->role === 'penanggung_jawab') {
+            $dosenIds = Auth::user()->accessibleDosenIds();
+            if (empty($dosenIds)) return response()->json([]);
+            $query = AnggotaProfesi::where(function ($q) use ($dosenIds) {
+                $q->whereIn('dosen_id', $dosenIds)
+                  ->orWhereIn('id', function ($sq) use ($dosenIds) {
+                      $sq->select('anggota_profesi_id')
+                         ->from('kolaborator_anggota_profesis')
+                         ->whereIn('dosen_id', $dosenIds);
+                  });
+            });
         } else {
             $dosenId = Auth::user()->dosen?->id;
             $query   = AnggotaProfesi::where(function ($q) use ($dosenId) {

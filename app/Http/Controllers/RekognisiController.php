@@ -38,6 +38,18 @@ class RekognisiController extends Controller
         if (Auth::user()->role === 'admin') {
             $rekognisi = Rekognisi::where($filterRekognisiOnly)->get();
             $dosen = Dosen::all();
+        } elseif (Auth::user()->role === 'penanggung_jawab') {
+            $dosenIds = Auth::user()->accessibleDosenIds();
+            $rekognisi = !empty($dosenIds) ? Rekognisi::where($filterRekognisiOnly)
+                ->where(function ($query) use ($dosenIds) {
+                    $query->whereIn('dosen_id', $dosenIds)
+                        ->orWhereIn('id', function ($sub) use ($dosenIds) {
+                            $sub->select('rekognisi_id')
+                                ->from('kolaborator_rekognisi')
+                                ->whereIn('dosen_id', $dosenIds);
+                        });
+                })
+                ->get() : collect();
         } else {
             $dosenId = Auth::user()->dosen?->id;
 
@@ -59,22 +71,31 @@ class RekognisiController extends Controller
         ]);
     }
 
-    public static function getConsolidatedRekognisiData(?int $dosenId = null)
+    public static function getConsolidatedRekognisiData(int|array|null $dosenFilter = null)
     {
         $items = collect();
+        $dosenIds = is_array($dosenFilter) ? $dosenFilter : ($dosenFilter !== null ? [$dosenFilter] : null);
+        $applyFilter = function ($q, string $collabTable, string $fkCol) use ($dosenIds) {
+            if ($dosenIds === null) {
+                return;
+            }
+            if (empty($dosenIds)) {
+                $q->whereRaw('1 = 0');
+                return;
+            }
+            $q->where(function ($sub) use ($dosenIds, $collabTable, $fkCol) {
+                $sub->whereIn('dosen_id', $dosenIds)
+                    ->orWhereIn('id', function ($c) use ($dosenIds, $collabTable, $fkCol) {
+                        $c->select($fkCol)->from($collabTable)->whereIn('dosen_id', $dosenIds);
+                    });
+            });
+        };
 
         // 1. Rekognisi
         $q = Rekognisi::where(function ($q) {
             $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
         });
-        if ($dosenId) {
-            $q->where(function ($sub) use ($dosenId) {
-                $sub->where('dosen_id', $dosenId)
-                    ->orWhereIn('id', function ($c) use ($dosenId) {
-                        $c->select('rekognisi_id')->from('kolaborator_rekognisi')->where('dosen_id', $dosenId);
-                    });
-            });
-        }
+        $applyFilter($q, 'kolaborator_rekognisi', 'rekognisi_id');
         foreach ($q->get() as $r) {
             $items->push((object)[
                 'id' => $r->id,
@@ -92,14 +113,7 @@ class RekognisiController extends Controller
 
         // 2. Publikasi
         $q = \App\Models\Publikasi::query();
-        if ($dosenId) {
-            $q->where(function ($sub) use ($dosenId) {
-                $sub->where('dosen_id', $dosenId)
-                    ->orWhereIn('id', function ($c) use ($dosenId) {
-                        $c->select('publikasi_id')->from('kolaborator_publikasi')->where('dosen_id', $dosenId);
-                    });
-            });
-        }
+        $applyFilter($q, 'kolaborator_publikasi', 'publikasi_id');
         foreach ($q->get() as $r) {
             $items->push((object)[
                 'id' => $r->id,
@@ -117,14 +131,7 @@ class RekognisiController extends Controller
 
         // 3. Hak Kekayaan Intelektual (HKI)
         $q = \App\Models\Hki::query();
-        if ($dosenId) {
-            $q->where(function ($sub) use ($dosenId) {
-                $sub->where('dosen_id', $dosenId)
-                    ->orWhereIn('id', function ($c) use ($dosenId) {
-                        $c->select('hki_id')->from('kolaborator_hki')->where('dosen_id', $dosenId);
-                    });
-            });
-        }
+        $applyFilter($q, 'kolaborator_hki', 'hki_id');
         foreach ($q->get() as $r) {
             $items->push((object)[
                 'id' => $r->id,
@@ -142,14 +149,7 @@ class RekognisiController extends Controller
 
         // 4. Penelitian
         $q = \App\Models\Penelitian::query();
-        if ($dosenId) {
-            $q->where(function ($sub) use ($dosenId) {
-                $sub->where('dosen_id', $dosenId)
-                    ->orWhereIn('id', function ($c) use ($dosenId) {
-                        $c->select('penelitian_id')->from('kolaborator_penelitian')->where('dosen_id', $dosenId);
-                    });
-            });
-        }
+        $applyFilter($q, 'kolaborator_penelitian', 'penelitian_id');
         foreach ($q->get() as $r) {
             $items->push((object)[
                 'id' => $r->id,
@@ -167,14 +167,7 @@ class RekognisiController extends Controller
 
         // 5. Pengabdian
         $q = \App\Models\Pengabdian::query();
-        if ($dosenId) {
-            $q->where(function ($sub) use ($dosenId) {
-                $sub->where('dosen_id', $dosenId)
-                    ->orWhereIn('id', function ($c) use ($dosenId) {
-                        $c->select('pengabdian_id')->from('kolaborator_pengabdian')->where('dosen_id', $dosenId);
-                    });
-            });
-        }
+        $applyFilter($q, 'kolaborator_pengabdian', 'pengabdian_id');
         foreach ($q->get() as $r) {
             $items->push((object)[
                 'id' => $r->id,
@@ -192,14 +185,7 @@ class RekognisiController extends Controller
 
         // 6. Visiting Lecture
         $q = \App\Models\VisitingLecture::query();
-        if ($dosenId) {
-            $q->where(function ($sub) use ($dosenId) {
-                $sub->where('dosen_id', $dosenId)
-                    ->orWhereIn('id', function ($c) use ($dosenId) {
-                        $c->select('visiting_lecture_id')->from('kolaborator_visiting_lectures')->where('dosen_id', $dosenId);
-                    });
-            });
-        }
+        $applyFilter($q, 'kolaborator_visiting_lectures', 'visiting_lecture_id');
         foreach ($q->get() as $r) {
             $items->push((object)[
                 'id' => $r->id,
@@ -217,14 +203,7 @@ class RekognisiController extends Controller
 
         // 7. Rekognisi Lainnya
         $q = \App\Models\RekognisiLainnya::query();
-        if ($dosenId) {
-            $q->where(function ($sub) use ($dosenId) {
-                $sub->where('dosen_id', $dosenId)
-                    ->orWhereIn('id', function ($c) use ($dosenId) {
-                        $c->select('rekognisi_lainnya_id')->from('kolaborator_rekognisi_lainnyas')->where('dosen_id', $dosenId);
-                    });
-            });
-        }
+        $applyFilter($q, 'kolaborator_rekognisi_lainnyas', 'rekognisi_lainnya_id');
         foreach ($q->get() as $r) {
             $items->push((object)[
                 'id' => $r->id,
@@ -242,14 +221,7 @@ class RekognisiController extends Controller
 
         // 8. Penghargaan
         $q = \App\Models\Penghargaan::query();
-        if ($dosenId) {
-            $q->where(function ($sub) use ($dosenId) {
-                $sub->where('dosen_id', $dosenId)
-                    ->orWhereIn('id', function ($c) use ($dosenId) {
-                        $c->select('penghargaan_id')->from('kolaborator_penghargaans')->where('dosen_id', $dosenId);
-                    });
-            });
-        }
+        $applyFilter($q, 'kolaborator_penghargaans', 'penghargaan_id');
         foreach ($q->get() as $r) {
             $items->push((object)[
                 'id' => $r->id,
@@ -267,14 +239,7 @@ class RekognisiController extends Controller
 
         // 9. Sertifikasi
         $q = \App\Models\Sertifikasi::query();
-        if ($dosenId) {
-            $q->where(function ($sub) use ($dosenId) {
-                $sub->where('dosen_id', $dosenId)
-                    ->orWhereIn('id', function ($c) use ($dosenId) {
-                        $c->select('sertifikasi_id')->from('kolaborator_sertifikasis')->where('dosen_id', $dosenId);
-                    });
-            });
-        }
+        $applyFilter($q, 'kolaborator_sertifikasis', 'sertifikasi_id');
         foreach ($q->get() as $r) {
             $items->push((object)[
                 'id' => $r->id,
@@ -292,14 +257,7 @@ class RekognisiController extends Controller
 
         // 10. Anggota Profesi
         $q = \App\Models\AnggotaProfesi::query();
-        if ($dosenId) {
-            $q->where(function ($sub) use ($dosenId) {
-                $sub->where('dosen_id', $dosenId)
-                    ->orWhereIn('id', function ($c) use ($dosenId) {
-                        $c->select('anggota_profesi_id')->from('kolaborator_anggota_profesis')->where('dosen_id', $dosenId);
-                    });
-            });
-        }
+        $applyFilter($q, 'kolaborator_anggota_profesis', 'anggota_profesi_id');
         foreach ($q->get() as $r) {
             $th = (int) date('Y');
             if (preg_match('/(\d{4})/', $r->periode_keanggotaan, $m)) {
@@ -324,9 +282,12 @@ class RekognisiController extends Controller
 
     public function viewPageRekognisiDosen()
     {
-        $dosenId = Auth::user()->role === 'admin' ? null : Auth::user()->dosen?->id;
-        $rekognisi = self::getConsolidatedRekognisiData($dosenId);
-        $dosen = Auth::user()->role === 'admin' ? Dosen::all() : [];
+        $user = Auth::user();
+        $dosenFilter = $user->role === 'admin'
+            ? null
+            : ($user->role === 'penanggung_jawab' ? $user->accessibleDosenIds() : ($user->dosen ? [$user->dosen->id] : []));
+        $rekognisi = self::getConsolidatedRekognisiData($dosenFilter);
+        $dosen = $user->role === 'admin' ? Dosen::all() : [];
 
         return view('dashboard.rekognisi-dosen.rekognisi-dosen', [
             'rekognisi' => $rekognisi,
@@ -348,8 +309,11 @@ class RekognisiController extends Controller
             $keyword = null;
         }
 
-        $dosenId = Auth::user()->role === 'admin' ? null : Auth::user()->dosen?->id;
-        $collection = self::getConsolidatedRekognisiData($dosenId);
+        $user = Auth::user();
+        $dosenFilter = $user->role === 'admin'
+            ? null
+            : ($user->role === 'penanggung_jawab' ? $user->accessibleDosenIds() : ($user->dosen ? [$user->dosen->id] : []));
+        $collection = self::getConsolidatedRekognisiData($dosenFilter);
 
         if ($status && $status !== 'Semua') {
             $collection = $collection->filter(function ($item) use ($status) {
@@ -439,6 +403,10 @@ class RekognisiController extends Controller
         $dosen = Dosen::all();
         $kolaborator = KolaboratorRekognisi::where('rekognisi_id', $rekognisi->id)->get();
 
+        if (!Auth::user()->canAccessSubmission($rekognisi->dosen_id, $kolaborator->pluck('dosen_id')->all())) {
+            abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
+        }
+
         return view('dashboard.rekognisi-dosen.detail-rekognisi', [
             'rekognisi' => $rekognisi,
             'fileRekognisi' => $fileRekognisi,
@@ -460,7 +428,7 @@ class RekognisiController extends Controller
 
         $auth = Auth::user();
 
-        if ($auth->role === 'dosen') {
+        if (in_array($auth->role, ['dosen', 'penanggung_jawab'], true)) {
             $dosen = $auth->dosen;
             if (!$dosen) {
                 return response()->json(['error' => 'Gagal: Profil dosen belum lengkap. Silakan lengkapi profil terlebih dahulu.'], 400);
@@ -475,6 +443,14 @@ class RekognisiController extends Controller
             return response()->json(['error' => 'Data rekognisi tidak ditemukan'], 404);
         }
 
+        if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
+            if (!$auth->canVerifyDosenId($rekognisi->dosen_id)) {
+                return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
+            }
+        } elseif ($auth->role !== 'admin' && (int) ($auth->dosen?->id) !== (int) $rekognisi->dosen_id) {
+            return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
+        }
+
         $rekognisi->bentuk_rekognisi = $request->bentuk_rekognisi;
         $rekognisi->tahun = $request->tahun;
         $rekognisi->penyelenggara = $request->penyelenggara;
@@ -487,19 +463,20 @@ class RekognisiController extends Controller
         $user = $rekognisi->dosen->user;
 
         $id = $request->id;
+        $senderFoto = $userSend?->foto_profile ?? '';
+        $senderNama = $userSend?->nama_lengkap ?? 'Verifikator';
         if ($request->status === 'Diajukan') {
-            Notifikasi::create([
-                'nama_pengirim' => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
-                'user_id' => 2,
-                'komentar' => "Data rekognisi telah diajukan untuk diperiksa.",
-                'created_at' => now(),
-                'url' => 'detail-rekognisi/' . $id,
-            ]);
+            User::notifyVerifiers(
+                $rekognisi->dosen_id,
+                $senderNama,
+                $senderFoto,
+                "Data rekognisi telah diajukan untuk diperiksa.",
+                'detail-rekognisi/' . $id
+            );
         } elseif ($request->status === 'Ditolak') {
             Notifikasi::create([
-                'nama_pengirim' => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
+                'nama_pengirim' => $senderNama,
+                'profile_pengirim' => $senderFoto,
                 'user_id' => $user->id,
                 'komentar' => "Data rekognisi anda telah ditolak silahkan cek kembali.",
                 'created_at' => now(),
@@ -507,8 +484,8 @@ class RekognisiController extends Controller
             ]);
         } elseif ($request->status === 'Disetujui') {
             Notifikasi::create([
-                'nama_pengirim' => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
+                'nama_pengirim' => $senderNama,
+                'profile_pengirim' => $senderFoto,
                 'user_id' => $user->id,
                 'komentar' => "Data rekognisi anda telah disetujui cek detail rekognisi.",
                 'created_at' => now(),
@@ -567,7 +544,7 @@ class RekognisiController extends Controller
 
             $dosenId = $request->dosen_id;
             $namaDosen = $request->nama_dosen;
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'bentuk_rekognisi' => 'required|string',
                 'tahun' => 'required|integer',
@@ -628,7 +605,18 @@ class RekognisiController extends Controller
             });
         }
 
-        if ($user->role === 'dosen') {
+        if ($user->role === 'penanggung_jawab') {
+            $dosenIds = $user->accessibleDosenIds();
+            if (empty($dosenIds)) {
+                return response()->json([]);
+            }
+            $query->where(function ($q) use ($dosenIds) {
+                $q->whereIn('dosen_id', $dosenIds)
+                  ->orWhereIn('id', function ($sub) use ($dosenIds) {
+                      $sub->select('rekognisi_id')->from('kolaborator_rekognisi')->whereIn('dosen_id', $dosenIds);
+                  });
+            });
+        } elseif ($user->role === 'dosen') {
             $dosenId = $user->dosen?->id;
             if (!$dosenId) {
                 return response()->json([]);
@@ -812,44 +800,42 @@ class RekognisiController extends Controller
             'rekognisi_id' => 'required|string',
         ]);
 
-        $admin = Auth::user()->admin;
-
-        if (!$admin) {
-            return response()->json(['error' => 'Admiin tidak ditemukan'], 404);
-        }
-
+        $auth = Auth::user();
         $rekognisi = Rekognisi::find($request->rekognisi_id);
         if (!$rekognisi) {
             return response()->json(['error' => 'Data rekognisi tidak ditemukan'], 404);
         }
 
-        $user = $rekognisi->dosen->user;
+        if (!$auth->canVerifyDosenId($rekognisi->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
+        }
+
+        $userSend = $auth->role === 'admin' ? $auth->admin : $auth->dosen;
+        if (!$userSend) {
+            return response()->json(['error' => 'Profil verifikator tidak ditemukan'], 404);
+        }
+
+        $user = $rekognisi->dosen?->user;
         $rekognisi_id = $request->rekognisi_id;
         $isi_komentar = $request->isi_komentar;
 
         $db_komentar = new KomentarRekognisi();
-        $db_komentar->foto_profile = $admin->foto_profile;
-        $db_komentar->nama_lengkap = $admin->nama_lengkap;
+        $db_komentar->foto_profile = $userSend->foto_profile ?? '';
+        $db_komentar->nama_lengkap = $userSend->nama_lengkap;
         $db_komentar->rekognisi_id = $rekognisi_id;
         $db_komentar->komentar = $request->isi_komentar;
         $db_komentar->save();
 
-        $auth = Auth::user();
-
-        if ($auth->role === 'admin') {
-            $userSend = $auth->admin;
-        } else {
-            $userSend = $auth->dosen;
+        if ($user) {
+            Notifikasi::create([
+                'nama_pengirim' => $userSend->nama_lengkap,
+                'profile_pengirim' => $userSend->foto_profile ?? '',
+                'user_id' => $user->id,
+                'komentar' => "Rekognisi anda telah mendapatkan komentar  \"" . $isi_komentar . "\" silahkan cek detail rekognisi.",
+                'created_at' => now(),
+                'url' => 'detail-rekognisi/' . $rekognisi_id,
+            ]);
         }
-
-        Notifikasi::create([
-            'nama_pengirim' => $userSend->nama_lengkap,
-            'profile_pengirim' => $userSend->foto_profile,
-            'user_id' => $user->id,
-            'komentar' => "Rekognisi anda telah mendapatkan komentar  \"" . $isi_komentar . "\" silahkan cek detail rekognisi.",
-            'created_at' => now(),
-            'url' => 'detail-rekognisi/' . $rekognisi_id,
-        ]);
 
         return response()->json(['message' => 'Komentar berhasil ditambahkan!'], 200);
     }

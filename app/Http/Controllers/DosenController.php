@@ -22,7 +22,7 @@ class DosenController extends Controller
     {
         // Gate::authorize('viewPage', User::class);
 
-        $dosen = Dosen::all();
+        $dosen = Dosen::with('user')->get();
         return view('dashboard.kelola-dosen.dosen', compact('dosen'));
     }
 
@@ -30,7 +30,7 @@ class DosenController extends Controller
     {
         // Gate::authorize('viewPage', User::class);
 
-        $dosen = Dosen::where('id', $id)->first();
+        $dosen = Dosen::with('user')->where('id', $id)->first();
         return view('dashboard.kelola-dosen.detail-dosen', ['dosen' => $dosen]);
     }
 
@@ -89,6 +89,14 @@ class DosenController extends Controller
         $dosen->no_telepon = $request->nomerTelpon;
 
         $dosen->update();
+
+        // Admin dapat mengubah peran dosen menjadi Penanggung Jawab ('penanggung_jawab') atau kembali ke 'dosen'
+        if ($user->role === 'admin' && $request->filled('role') && in_array($request->role, ['dosen', 'penanggung_jawab'], true)) {
+            if ($dosen->user) {
+                $dosen->user->role = $request->role;
+                $dosen->user->save();
+            }
+        }
 
         return response()->json(['msg' => 'Data profil berhasil diubah.'], 200);
 

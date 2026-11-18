@@ -58,6 +58,134 @@ class User extends Authenticatable
         return $this->auth_provider === 'local';
     }
 
+    public function isPenanggungJawab(): bool
+    {
+        return $this->role === 'penanggung_jawab';
+    }
+
+    public function isVerifier(): bool
+    {
+        return in_array($this->role, ['admin', 'penanggung_jawab'], true);
+    }
+
+    public function isDosenOrPj(): bool
+    {
+        return in_array($this->role, ['dosen', 'penanggung_jawab'], true);
+    }
+
+    public function roleLabel(): string
+    {
+        return match ($this->role) {
+            'admin' => 'Admin',
+            'penanggung_jawab' => 'Penanggung Jawab',
+            default => 'Dosen',
+        };
+    }
+
+    /**
+     * Daftar ID dosen yang berada dalam kewenangan Program Studi Penanggung Jawab.
+     */
+    public function accessibleDosenIds(): array
+    {
+        $myDosen = $this->dosen;
+        if (!$myDosen) {
+            return [];
+        }
+
+        $prodi = trim((string) $myDosen->prodi);
+        if ($prodi === '') {
+            return [$myDosen->id];
+        }
+
+        return Dosen::whereRaw('LOWER(TRIM(prodi)) = ?', [strtolower($prodi)])
+            ->pluck('id')
+            ->push($myDosen->id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Periksa apakah pengguna berwenang memverifikasi pengajuan milik dosen tertentu.
+     */
+    public function canVerifyDosenId(?int $targetDosenId): bool
+    {
+        if ($this->role === 'admin') {
+            return true;
+        }
+
+        if ($this->role !== 'penanggung_jawab' || !$targetDosenId) {
+            return false;
+        }
+
+        $myProdi = trim((string) ($this->dosen?->prodi ?? ''));
+        if ($myProdi === '') {
+            return false;
+        }
+
+        $targetProdi = trim((string) (Dosen::where('id', $targetDosenId)->value('prodi') ?? ''));
+
+        return $targetProdi !== '' && strcasecmp($myProdi, $targetProdi) === 0;
+    }
+
+    /**
+     * Periksa apakah pengguna boleh melihat detail pengajuan (milik sendiri, kolaborator, atau prodi kewenangan PJ/Admin).
+     */
+    public function canAccessSubmission(?int $ownerDosenId, array $collaboratorDosenIds = []): bool
+    {
+        if ($this->role === 'admin') {
+            return true;
+        }
+
+        $myDosenId = $this->dosen?->id;
+        if ($myDosenId && ($myDosenId === (int) $ownerDosenId || in_array($myDosenId, array_map('intval', $collaboratorDosenIds), true))) {
+            return true;
+        }
+
+        if ($this->role === 'penanggung_jawab') {
+            return $this->canVerifyDosenId($ownerDosenId);
+        }
+
+        return false;
+    }
+
+    /**
+     * Kirim notifikasi pengajuan baru ke Admin dan seluruh Penanggung Jawab yang satu Prodi dengan dosen pengaju.
+     */
+    public static function notifyVerifiers(?int $ownerDosenId, ?string $senderName, ?string $senderProfile, string $komentar, string $url): void
+    {
+        $recipientIds = self::where('role', 'admin')->pluck('id');
+
+        if ($recipientIds->isEmpty()) {
+            $recipientIds = collect([2]);
+        }
+
+        $ownerProdi = $ownerDosenId
+            ? trim((string) (Dosen::where('id', $ownerDosenId)->value('prodi') ?? ''))
+            : '';
+
+        $pjQuery = self::where('role', 'penanggung_jawab');
+        if ($ownerProdi !== '') {
+            $pjQuery->whereHas('dosen', function ($q) use ($ownerProdi) {
+                $q->whereRaw('LOWER(TRIM(prodi)) = ?', [strtolower($ownerProdi)]);
+            });
+        }
+
+        $pjIds = $pjQuery->pluck('id');
+        $allRecipientIds = $recipientIds->merge($pjIds)->unique()->values();
+
+        foreach ($allRecipientIds as $uid) {
+            Notifikasi::create([
+                'nama_pengirim'    => $senderName ?? 'Dosen',
+                'profile_pengirim' => $senderProfile ?? '',
+                'user_id'          => $uid,
+                'komentar'         => $komentar,
+                'created_at'       => now(),
+                'url'              => $url,
+            ]);
+        }
+    }
+
     public function getTableDatabase()
     {
         if ($this->role == 'admin') {

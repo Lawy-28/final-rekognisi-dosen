@@ -177,7 +177,30 @@
                                         placeholder="Masukkan nomer telepon" value="{{ $dosen?->no_telepon ?? '' }}" required
                                         disabled />
                                 </div>
-                                @if (Auth::user()->role == 'admin')
+                                <div class="w-full md:w-1/2">
+                                    <label for="role" class="block mb-2 text-sm font-medium text-gray-900">Peran</label>
+                                    @php
+                                        $currentRole = $dosen?->user?->role ?? 'dosen';
+                                    @endphp
+                                    @if (Auth::user()->role == 'admin')
+                                        <select id="role" name="role"
+                                            class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
+                                            disabled>
+                                            <option value="dosen" {{ $currentRole === 'dosen' ? 'selected' : '' }}>Dosen</option>
+                                            <option value="penanggung_jawab" {{ $currentRole === 'penanggung_jawab' ? 'selected' : '' }}>Penanggung Jawab</option>
+                                        </select>
+                                    @else
+                                        <input type="text" id="role"
+                                            class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg block w-full p-2.5"
+                                            value="{{ $currentRole === 'penanggung_jawab' ? 'Penanggung Jawab' : 'Dosen' }}"
+                                            disabled readonly />
+                                    @endif
+                                </div>
+                            </div>
+
+                            @if (Auth::user()->role == 'admin')
+                                <!-- Row 4: Unggah Foto Baru -->
+                                <div class="flex flex-col md:flex-row gap-4">
                                     <div class="w-full md:w-1/2">
                                         <label for="foto"
                                             class="block mb-2 text-sm font-medium text-gray-900">Unggah
@@ -189,8 +212,8 @@
                                            transition-all duration-200"
                                             disabled />
                                     </div>
-                                @endif
-                            </div>
+                                </div>
+                            @endif
                         </form>
                     </div>
                 </div>
@@ -250,6 +273,9 @@
                         form_data.append("nip", nip);
                     }
                     form_data.append("nomerTelpon", nomerTelpon);
+                    if ($("#role").length && $("#role").val()) {
+                        form_data.append("role", $("#role").val());
+                    }
 
                     return form_data;
                 }

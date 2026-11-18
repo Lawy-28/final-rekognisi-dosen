@@ -29,6 +29,15 @@ class HkiController extends Controller
         if (Auth::user()->role === 'admin') {
             $hki = Hki::all();
             $dosen = Dosen::all();
+        } elseif (Auth::user()->role === 'penanggung_jawab') {
+            $dosenIds = Auth::user()->accessibleDosenIds();
+            $hki = !empty($dosenIds) ? Hki::whereIn('dosen_id', $dosenIds)
+                ->orWhereIn('id', function ($query) use ($dosenIds) {
+                    $query->select('hki_id')
+                        ->from('kolaborator_hki')
+                        ->whereIn('dosen_id', $dosenIds);
+                })
+                ->get() : collect();
         } else {
             $dosenId = Auth::user()->dosen?->id;
             $hki = $dosenId ? Hki::where('dosen_id', $dosenId)
@@ -57,6 +66,10 @@ class HkiController extends Controller
         $dosen = Dosen::all();
         $kolaborator = KolaboratorHki::where('hki_id', $hki->id)->get();
 
+        if (!Auth::user()->canAccessSubmission($hki->dosen_id, $kolaborator->pluck('dosen_id')->all())) {
+            abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
+        }
+
         return view('dashboard.hki-dosen.detail-hki', [
             'hki' => $hki,
             'fileHki' => $fileHki,
@@ -77,7 +90,7 @@ class HkiController extends Controller
 
         $auth = Auth::user();
 
-        if ($auth->role === 'dosen') {
+        if (in_array($auth->role, ['dosen', 'penanggung_jawab'], true)) {
             $dosen = $auth->dosen;
             if (!$dosen) {
                 return response()->json(['error' => 'Gagal: Profil dosen belum lengkap. Silakan lengkapi profil terlebih dahulu.'], 400);
@@ -92,6 +105,14 @@ class HkiController extends Controller
             return response()->json(['error' => 'Data hki tidak ditemukan'], 404);
         }
 
+        if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
+            if (!$auth->canVerifyDosenId($hki->dosen_id)) {
+                return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
+            }
+        } elseif ($auth->role !== 'admin' && (int) ($auth->dosen?->id) !== (int) $hki->dosen_id) {
+            return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
+        }
+
         $hki->judul = $request->judul;
         $hki->jenis = $request->jenis;
         $hki->tahun = $request->tahun;
@@ -103,19 +124,20 @@ class HkiController extends Controller
         $user = $hki->dosen->user;
 
         $id = $request->id;
+        $senderFoto = $userSend?->foto_profile ?? '';
+        $senderNama = $userSend?->nama_lengkap ?? 'Verifikator';
         if ($request->status === 'Diajukan') {
-            Notifikasi::create([
-                'nama_pengirim' => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
-                'user_id' => 2,
-                'komentar' => "Data hki dengan judul \"" . $request->judul . "\" telah diajukan untuk diperiksa.",
-                'created_at' => now(),
-                'url' => 'detail-hki/' . $id,
-            ]);
+            User::notifyVerifiers(
+                $hki->dosen_id,
+                $senderNama,
+                $senderFoto,
+                "Data hki dengan judul \"" . $request->judul . "\" telah diajukan untuk diperiksa.",
+                'detail-hki/' . $id
+            );
         } elseif ($request->status === 'Ditolak') {
             Notifikasi::create([
-                'nama_pengirim' => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
+                'nama_pengirim' => $senderNama,
+                'profile_pengirim' => $senderFoto,
                 'user_id' => $user->id,
                 'komentar' => "Data hki anda dengan judul \"" . $request->judul . "\" telah ditolak silahkan cek kembali.",
                 'created_at' => now(),
@@ -123,8 +145,8 @@ class HkiController extends Controller
             ]);
         } elseif ($request->status === 'Disetujui') {
             Notifikasi::create([
-                'nama_pengirim' => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
+                'nama_pengirim' => $senderNama,
+                'profile_pengirim' => $senderFoto,
                 'user_id' => $user->id,
                 'komentar' => "Data hki anda dengan judul \"" . $request->judul . "\" telah disetujui cek detail hki.",
                 'created_at' => now(),
@@ -151,7 +173,7 @@ class HkiController extends Controller
 
             $dosenId = $request->dosen_id;
             $namaDosen = $request->nama_dosen;
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'judul' => 'required|string',
                 'jenis' => 'required|string',
@@ -202,7 +224,18 @@ class HkiController extends Controller
         $user = Auth::user();
         $query = Hki::query();
 
-        if ($user->role === 'dosen') {
+        if ($user->role === 'penanggung_jawab') {
+            $dosenIds = $user->accessibleDosenIds();
+            if (empty($dosenIds)) {
+                return response()->json([]);
+            }
+            $query->where(function ($q) use ($dosenIds) {
+                $q->whereIn('dosen_id', $dosenIds)
+                  ->orWhereIn('id', function ($sub) use ($dosenIds) {
+                      $sub->select('hki_id')->from('kolaborator_hki')->whereIn('dosen_id', $dosenIds);
+                  });
+            });
+        } elseif ($user->role === 'dosen') {
             $dosenId = $user->dosen?->id;
             if (!$dosenId) {
                 return response()->json([]);
@@ -348,44 +381,42 @@ class HkiController extends Controller
             'hki_id' => 'required|string',
         ]);
 
-        $admin = Auth::user()->admin;
-
-        if (!$admin) {
-            return response()->json(['error' => 'Admiin tidak ditemukan'], 404);
-        }
-
+        $auth = Auth::user();
         $hki = Hki::find($request->hki_id);
         if (!$hki) {
             return response()->json(['error' => 'Data hki tidak ditemukan'], 404);
         }
 
-        $user = $hki->dosen->user;
+        if (!$auth->canVerifyDosenId($hki->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
+        }
+
+        $userSend = $auth->role === 'admin' ? $auth->admin : $auth->dosen;
+        if (!$userSend) {
+            return response()->json(['error' => 'Profil verifikator tidak ditemukan'], 404);
+        }
+
+        $user = $hki->dosen?->user;
         $hki_id = $request->hki_id;
         $isi_komentar = $request->isi_komentar;
 
         $db_komentar = new KomentarHki();
-        $db_komentar->foto_profile = $admin->foto_profile;
-        $db_komentar->nama_lengkap = $admin->nama_lengkap;
+        $db_komentar->foto_profile = $userSend->foto_profile;
+        $db_komentar->nama_lengkap = $userSend->nama_lengkap;
         $db_komentar->hki_id = $hki_id;
         $db_komentar->komentar = $request->isi_komentar;
         $db_komentar->save();
 
-        $auth = Auth::user();
-
-        if ($auth->role === 'admin') {
-            $userSend = $auth->admin;
-        } else {
-            $userSend = $auth->dosen;
+        if ($user) {
+            Notifikasi::create([
+                'nama_pengirim' => $userSend->nama_lengkap,
+                'profile_pengirim' => $userSend->foto_profile,
+                'user_id' => $user->id,
+                'komentar' => "Hki anda telah mendapatkan komentar  \"" . $isi_komentar . "\" silahkan cek detail hki.",
+                'created_at' => now(),
+                'url' => 'detail-hki/' . $hki_id,
+            ]);
         }
-
-        Notifikasi::create([
-            'nama_pengirim' => $userSend->nama_lengkap,
-            'profile_pengirim' => $userSend->foto_profile,
-            'user_id' => $user->id,
-            'komentar' => "Hki anda telah mendapatkan komentar  \"" . $isi_komentar . "\" silahkan cek detail hki.",
-            'created_at' => now(),
-            'url' => 'detail-hki/' . $hki_id,
-        ]);
 
         return response()->json(['message' => 'Komentar berhasil ditambahkan!'], 200);
     }

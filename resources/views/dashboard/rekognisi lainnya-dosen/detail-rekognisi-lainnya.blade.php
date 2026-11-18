@@ -394,7 +394,7 @@
                                     Ajukan Rekognisi
                                 </button>
                             @endif
-                            @if (Auth::user()->role === 'admin' && $rekognisiLainnya->status === 'Diajukan')
+                            @if (Auth::user()->isVerifier() && $rekognisiLainnya->status === 'Diajukan')
                                 <button type="button"
                                         onclick="kirimUpdateRekognisiLainnya('{{ $rekognisiLainnya->id }}', 'Disetujui')"
                                         class="bg-[#48A6A7] border-2 border-[#006A71] hover:bg-white text-white hover:text-[#006A71] font-medium py-2 px-4 rounded-lg transition duration-300">
@@ -422,7 +422,7 @@
                         <p class="text-gray-900 font-semibold">Komentar</p>
 
                         <div class="relative group">
-                            @if (Auth::user()->role === 'admin')
+                            @if (Auth::user()->isVerifier())
                                 <button id="dropdownKomentarButton"
                                         data-dropdown-toggle="dropdownKomentar"
                                         class="flex items-center justify-center w-10 h-10 transition">
@@ -481,7 +481,7 @@
                                                 <p class="text-xs text-gray-500">{{ $km->created_at?->format('d M Y, H:i') }}</p>
                                             </div>
                                         </div>
-                                        @if (Auth::user()->role === 'admin')
+                                        @if (Auth::user()->isVerifier())
                                             <button type="button"
                                                     onclick="hapusKomentarRekognisiLainnya('{{ $km->id }}')"
                                                     class="relative group w-6 h-6 flex items-center justify-center bg-green-100 hover:bg-green-200 rounded-full transition">

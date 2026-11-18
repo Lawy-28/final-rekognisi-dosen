@@ -25,6 +25,9 @@ class RekognisiExport implements FromCollection, WithHeadings, WithMapping, With
 
         if (Auth::user()->role === 'admin') {
             return Rekognisi::where($filter)->get();
+        } elseif (Auth::user()->role === 'penanggung_jawab') {
+            $dosenIds = Auth::user()->accessibleDosenIds();
+            return !empty($dosenIds) ? Rekognisi::where($filter)->whereIn('dosen_id', $dosenIds)->get() : collect();
         } else {
             $dosenId = Auth::user()->dosen?->id;
             return $dosenId ? Rekognisi::where($filter)->where('dosen_id', $dosenId)->get() : collect();

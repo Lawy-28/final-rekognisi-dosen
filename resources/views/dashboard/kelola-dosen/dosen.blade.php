@@ -388,7 +388,14 @@
                         @foreach ($dosen as $data)
                             <tr class="bg-white border-b">
                                 <td class="px-4 py-3">{{ $loop->iteration }}</td>
-                                <td class="px-4 py-3 font-medium text-gray-900">{{ $data->nama_lengkap }}</td>
+                                <td class="px-4 py-3 font-medium text-gray-900">
+                                    <span>{{ $data->nama_lengkap }}</span>
+                                    @if ($data->user?->role === 'penanggung_jawab')
+                                        <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#E6F4F4] text-[#006A71] border border-[#48A6A7]">
+                                            Penanggung Jawab
+                                        </span>
+                                    @endif
+                                </td>
                                 <td class="px-4 py-3">{{ $data->nip }}</td>
                                 <td class="px-4 py-3">{{ $data->fakultas }}</td>
                                 <td class="px-4 py-3">{{ $data->prodi }}</td>

@@ -103,8 +103,8 @@ class AuthController extends Controller
                     if ($ldapData) {
                         $user = $existingUser;
 
-                        // Pastikan record profil dosen ada jika role adalah dosen
-                        if ($user->role === 'dosen' && !$user->dosen) {
+                        // Pastikan record profil dosen ada jika role adalah dosen atau penanggung_jawab
+                        if (in_array($user->role, ['dosen', 'penanggung_jawab'], true) && !$user->dosen) {
                             Dosen::create([
                                 'user_id' => $user->id,
                                 'nama_lengkap' => $ldapData['name'] ?? $ldapData['username'],

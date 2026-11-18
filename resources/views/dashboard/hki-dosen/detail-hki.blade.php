@@ -593,7 +593,7 @@
                                     Ajukan Hki
                                 </button>
                             @endif
-                            @if (Auth::user()->role == 'admin' && $hki->status != 'Draft')
+                            @if (Auth::user()->isVerifier() && $hki->status != 'Draft')
                                 <button type="button" onclick="setujuiHki('{{ $hki->id }}')"
                                     class="bg-[#48A6A7] border-2 border-[#006A71] hover:bg-white text-white hover:text-[#006A71] font-medium py-2 px-4 rounded-lg transition duration-300">
                                     Setujui Hki
@@ -618,7 +618,7 @@
 
                         <!-- Tombol tambah komentar dengan dropdown -->
                         <div class="relative group">
-                            @if (Auth::user()->role == 'admin')
+                            @if (Auth::user()->isVerifier())
                                 <!-- Tombol utama -->
                                 <button id="dropdownKomentarButton" data-dropdown-toggle="dropdownKomentar"
                                     class="flex items-center justify-center w-10 h-10 transition">
@@ -727,7 +727,7 @@
                                             </div>
                                         </div>
                                         <!-- Tombol Ceklis -->
-                                        @if (Auth::user()->role == 'admin')
+                                        @if (Auth::user()->isVerifier())
                                             <button type="button" onclick="deleteKomentar('{{ $data->id }}')"
                                                 class="relative group w-6 h-6 flex items-center justify-center bg-green-100 hover:bg-green-200 rounded-full transition">
                                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-green-600"
