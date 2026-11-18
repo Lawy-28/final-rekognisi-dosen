@@ -105,9 +105,18 @@ class AuthController extends Controller
 
                         // Pastikan record profil dosen ada jika role adalah dosen atau penanggung_jawab
                         if (in_array($user->role, ['dosen', 'penanggung_jawab'], true) && !$user->dosen) {
+                            $rawLdapName = $ldapData['name'] ?? $ldapData['username'] ?? 'Dosen';
+                            $safeLdapName = is_string($rawLdapName) ? trim($rawLdapName) : 'Dosen';
+                            if ($safeLdapName === '') {
+                                $safeLdapName = is_string($ldapData['username'] ?? null) && trim($ldapData['username']) !== ''
+                                    ? trim($ldapData['username'])
+                                    : 'Dosen';
+                            }
+                            $safeLdapName = mb_substr($safeLdapName, 0, 255);
+
                             Dosen::create([
                                 'user_id' => $user->id,
-                                'nama_lengkap' => $ldapData['name'] ?? $ldapData['username'],
+                                'nama_lengkap' => $safeLdapName,
                                 'foto_profile' => 'storage/images/profiles/profile.jpeg',
                             ]);
                         }
@@ -120,8 +129,10 @@ class AuthController extends Controller
                 }
             }
         } else {
-            // 3. Akun belum ada di database: Coba autentikasi via LDAP (First-time LDAP Login) jika LDAP aktif dan tersedia
-            if ($ldapService->isAvailable()) {
+            // 3. Akun belum ada di database: Coba autentikasi via LDAP (First-time LDAP Login)
+            if (!$ldapService->isAvailable()) {
+                $isLdapUnavailable = true;
+            } else {
                 $ldapData = $ldapService->authenticate($input, $password);
 
                 if ($ldapData) {
@@ -138,9 +149,18 @@ class AuthController extends Controller
                             'auth_provider' => 'ldap',
                         ]);
 
+                        $rawLdapName = $ldapData['name'] ?? $ldapData['username'] ?? 'Dosen';
+                        $safeLdapName = is_string($rawLdapName) ? trim($rawLdapName) : 'Dosen';
+                        if ($safeLdapName === '') {
+                            $safeLdapName = is_string($ldapData['username'] ?? null) && trim($ldapData['username']) !== ''
+                                ? trim($ldapData['username'])
+                                : 'Dosen';
+                        }
+                        $safeLdapName = mb_substr($safeLdapName, 0, 255);
+
                         Dosen::create([
                             'user_id' => $user->id,
-                            'nama_lengkap' => $ldapData['name'] ?? $ldapData['username'],
+                            'nama_lengkap' => $safeLdapName,
                             'foto_profile' => 'storage/images/profiles/profile.jpeg',
                         ]);
 
@@ -151,9 +171,10 @@ class AuthController extends Controller
                         // Jika akun di DB adalah lokal, jangan izinkan login lewat penemuan LDAP
                         $user = null;
                     }
+                } elseif ($ldapService->getLastErrorType() === LdapService::ERROR_UNAVAILABLE) {
+                    $isLdapUnavailable = true;
                 }
             }
-            // Jika akun belum terdaftar dan LDAP tidak tersedia / gagal, user tetap null dan akan menghasilkan pesan "Username atau password salah."
         }
 
         // Jika server LDAP mengalami gangguan / tidak dapat dijangkau

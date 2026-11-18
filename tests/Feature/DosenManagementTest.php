@@ -99,7 +99,7 @@ class DosenManagementTest extends TestCase
         $response = $this->actingAs($this->admin)->postJson(route('update.dosen'), [
             'id' => $this->dosen1->id,
             'namaLengkap' => 'Dosen Satu Diperbarui, M.Kom.',
-            'nip' => '111222333-UPDATED',
+            'nip' => '11122233399',
             'fakultas' => 'Teknologi Informasi',
             'prodi' => 'Teknik Informatika',
             'nomerTelpon' => '0899999999',
@@ -109,7 +109,7 @@ class DosenManagementTest extends TestCase
         $this->assertDatabaseHas('dosen', [
             'id' => $this->dosen1->id,
             'nama_lengkap' => 'Dosen Satu Diperbarui, M.Kom.',
-            'nip' => '111222333-UPDATED',
+            'nip' => '11122233399',
         ]);
     }
 

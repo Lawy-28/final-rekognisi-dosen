@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Validator;
-
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class DosenController extends Controller
@@ -38,13 +38,47 @@ class DosenController extends Controller
     {
         $user = Auth::user();
 
+        $id = $request->id;
+        $dosen = Dosen::where('id', $id)->first();
+
+        if (!$dosen) {
+            return response()->json(['message' => 'Data dosen tidak ditemukan!'], 404);
+        }
+
         // Hak akses: Admin boleh mengedit siapa saja, Dosen hanya boleh mengedit profil miliknya sendiri
-        if ($user->role !== 'admin' && $user->dosen?->id != $request->id) {
+        if ($user->role !== 'admin' && (int) ($user->dosen?->id) !== (int) $dosen->id) {
             return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah data profil ini.'], 403);
         }
 
+        // Dukung baik namaLengkap maupun nama_lengkap
+        if (!$request->has('namaLengkap') && $request->has('nama_lengkap')) {
+            $request->merge(['namaLengkap' => $request->input('nama_lengkap')]);
+        }
+
         $validator = Validator::make($request->all(), [
-            'nip' => 'nullable|string|unique:dosen,nip,' . $request->id,
+            'namaLengkap' => [
+                'required',
+                'string',
+                'max:255',
+                'regex:/^[\pL\s.,\'\-]+$/u',
+            ],
+            'nip' => [
+                'nullable',
+                'string',
+                'regex:/^[0-9]+$/',
+                'min:8',
+                'max:25',
+                Rule::unique('dosen', 'nip')->ignore($dosen->id),
+            ],
+        ], [
+            'namaLengkap.required' => 'Nama lengkap wajib diisi.',
+            'namaLengkap.string' => 'Nama lengkap harus berupa teks.',
+            'namaLengkap.max' => 'Nama lengkap tidak boleh lebih dari 255 karakter.',
+            'namaLengkap.regex' => 'Format nama lengkap tidak valid. Hanya boleh mengandung huruf, spasi, titik, koma, tanda hubung, dan apostrof.',
+            'nip.regex' => 'NIP hanya boleh berisi angka.',
+            'nip.min' => 'NIP minimal 8 angka.',
+            'nip.max' => 'NIP maksimal 25 angka.',
+            'nip.unique' => 'NIP tersebut telah terdaftar.',
         ]);
 
         if ($validator->fails()) {
@@ -52,12 +86,6 @@ class DosenController extends Controller
                 return response()->json(['message' => 'Email sudah digunakan!'], 422);
             }
             return response()->json(['errors' => $validator->errors()], 422);
-        }
-        $id = $request->id;
-        $dosen = Dosen::where('id', $id)->first();
-
-        if (!$dosen) {
-            return response()->json(['message' => 'Data dosen tidak ditemukan!'], 404);
         }
 
         if ($request->hasFile('foto')) {
@@ -135,14 +163,42 @@ class DosenController extends Controller
 
     public function addDataDosen(Request $request)
     {
+        // Dukung baik namaLengkap maupun nama_lengkap
+        if (!$request->has('namaLengkap') && $request->has('nama_lengkap')) {
+            $request->merge(['namaLengkap' => $request->input('nama_lengkap')]);
+        }
+
         $request->validate([
             'email' => 'required|email|unique:users',
             'password' => 'required|min:6',
-            'nip' => 'required|string|unique:dosen,nip',
+            'namaLengkap' => [
+                'required',
+                'string',
+                'max:255',
+                'regex:/^[\pL\s.,\'\-]+$/u',
+            ],
+            'nip' => [
+                'required',
+                'string',
+                'regex:/^[0-9]+$/',
+                'min:8',
+                'max:25',
+                'unique:dosen,nip',
+            ],
             'fakultas' => 'required',
             'prodi' => 'required',
             'no_telepon' => 'nullable|string',
             'foto_profile' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+        ], [
+            'namaLengkap.required' => 'Nama lengkap wajib diisi.',
+            'namaLengkap.string' => 'Nama lengkap harus berupa teks.',
+            'namaLengkap.max' => 'Nama lengkap tidak boleh lebih dari 255 karakter.',
+            'namaLengkap.regex' => 'Format nama lengkap tidak valid. Hanya boleh mengandung huruf, spasi, titik, koma, tanda hubung, dan apostrof.',
+            'nip.required' => 'NIP wajib diisi.',
+            'nip.regex' => 'NIP hanya boleh berisi angka.',
+            'nip.min' => 'NIP minimal 8 angka.',
+            'nip.max' => 'NIP maksimal 25 angka.',
+            'nip.unique' => 'NIP tersebut telah terdaftar.',
         ]);
 
         $user = User::create([
@@ -158,7 +214,7 @@ class DosenController extends Controller
             'nip' => $request->nip,
             'fakultas' => $request->fakultas,
             'prodi' => $request->prodi,
-            'no_telepon' => $request->nomerTelepon,
+            'no_telepon' => $request->nomerTelepon ?? $request->no_telepon,
         ]);
 
         return response()->json(['message' => 'Registrasi berhasil.'], 200);
