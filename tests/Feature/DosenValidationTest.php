@@ -117,37 +117,49 @@ class DosenValidationTest extends TestCase
     }
 
     /**
-     * 3. NIP yang mengandung simbol atau payload SQL injection ditolak.
+     * 3. NIP yang mengandung simbol atau payload SQL injection ditolak (HTTP 422) dan tidak mengubah data di database.
      */
     public function test_nip_yang_mengandung_simbol_atau_payload_ditolak(): void
     {
-        $sqlPayload = "' OR 1=1--";
+        $payloads = [
+            "' OR 1=1--",
+            "12345678' OR '1'='1",
+        ];
 
-        // Tambah dosen dengan payload SQL
-        $responseAdd = $this->actingAs($this->admin)->postJson(route('add.dosen'), [
-            'email' => 'dosen.sqli@example.test',
-            'password' => 'password123',
-            'namaLengkap' => 'Dosen SQLi, M.T.',
-            'nip' => $sqlPayload,
-            'fakultas' => 'Fakultas Teknologi Informasi',
-            'prodi' => 'Teknik Informatika',
-        ]);
+        foreach ($payloads as $sqlPayload) {
+            // Tambah dosen dengan payload SQL
+            $responseAdd = $this->actingAs($this->admin)->postJson(route('add.dosen'), [
+                'email' => 'dosen.sqli.' . md5($sqlPayload) . '@example.test',
+                'password' => 'password123',
+                'namaLengkap' => 'Dosen SQLi, M.T.',
+                'nip' => $sqlPayload,
+                'fakultas' => 'Fakultas Teknologi Informasi',
+                'prodi' => 'Teknik Informatika',
+            ]);
 
-        $responseAdd->assertStatus(422)
-            ->assertJsonValidationErrors(['nip']);
+            $responseAdd->assertStatus(422)
+                ->assertJsonValidationErrors(['nip']);
 
-        // Edit dosen dengan payload SQL
-        $responseEdit = $this->actingAs($this->admin)->postJson(route('update.dosen'), [
+            // Edit dosen dengan payload SQL
+            $responseEdit = $this->actingAs($this->admin)->postJson(route('update.dosen'), [
+                'id' => $this->dosen1->id,
+                'namaLengkap' => 'Dosen Satu, M.Kom.',
+                'nip' => $sqlPayload,
+            ]);
+
+            $responseEdit->assertStatus(422)
+                ->assertJsonValidationErrors(['nip']);
+
+            // Pastikan tidak ada NIP bertuliskan payload SQL di database
+            $this->assertDatabaseMissing('dosen', ['nip' => $sqlPayload]);
+        }
+
+        // Pastikan data dosen yang sudah ada tetap utuh dan query tidak termanipulasi
+        $this->assertDatabaseHas('dosen', [
             'id' => $this->dosen1->id,
-            'namaLengkap' => 'Dosen Satu, M.Kom.',
-            'nip' => $sqlPayload,
+            'nip' => '1234567890',
+            'nama_lengkap' => 'Dosen Satu, M.Kom.',
         ]);
-
-        $responseEdit->assertStatus(422)
-            ->assertJsonValidationErrors(['nip']);
-
-        // Pastikan tidak ada NIP bertuliskan payload SQL di database
-        $this->assertDatabaseMissing('dosen', ['nip' => $sqlPayload]);
     }
 
     /**

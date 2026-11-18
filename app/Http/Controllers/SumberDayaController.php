@@ -60,14 +60,15 @@ class SumberDayaController extends Controller
     function deleteSumberDaya($id)
     {
         $file_rekognisi = SumberDaya::find($id);
-        $filePath = public_path($file_rekognisi->file_path);
         if ($file_rekognisi) {
+            $filePath = public_path($file_rekognisi->file_path);
             if (file_exists($filePath)) {
                 unlink($filePath);
             }
             $file_rekognisi->delete();
+            return response()->json(['success' => 'File rekognisi berhasil dihapus.'], 200);
         }
-        return response()->json(['success' => 'File rekognisi berhasil dihapus.'], 200);
+        return response()->json(['error' => 'File tidak ditemukan atau telah dihapus.'], 404);
     }
 
     public function downloadSumberDaya($id)

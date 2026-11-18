@@ -305,8 +305,8 @@ class VisitingLectureController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function deleteDataVisitingLecture($id)
     {
-        DB::beginTransaction();
         try {
+            DB::beginTransaction();
             $vl = VisitingLecture::find($id);
 
             $files = FileVisitingLecture::where('visiting_lecture_id', $id)->get();
@@ -336,7 +336,12 @@ class VisitingLectureController extends Controller
             return response()->json(['message' => 'Data visiting lecture berhasil dihapus.'], 200);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['message' => $e->getMessage()], 500);
+            \Illuminate\Support\Facades\Log::error('Gagal menghapus data visiting lecture: ' . $e->getMessage(), [
+                'visiting_lecture_id' => $id,
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+            return response()->json(['message' => 'Terjadi kesalahan saat menghapus data visiting lecture. Silakan coba lagi.'], 500);
         }
     }
 
@@ -570,7 +575,7 @@ class VisitingLectureController extends Controller
         ]);
     }
 
-    private function pesanValidasiBukti(): array
+    protected function pesanValidasiBukti(): array
     {
         return [
             'file.file'      => 'Berkas bukti harus berupa file yang valid.',

@@ -42,38 +42,37 @@
 
                 if (data.length > 0) {
                     for (let i = 0; i < data.length; i++) {
-                        tabelPublikasi.append(
-                            `<tr class="bg-white border-b">
-                                <td class="px-4 py-3">${i + 1}</td>
-                                <td class="px-4 py-3 font-medium text-gray-900">${data[i].nama_dosen}</td>
-                                <td class="px-4 py-3">${data[i].kontributor}</td>
-                                <td class="px-4 py-3">${data[i].judul}</td>
-                                <td class="px-4 py-3">${data[i].jenis}</td>
-                                <td class="px-4 py-3">${data[i].penerbit}</td>
-                                <td class="px-4 py-3">${data[i].tahun}</td>
-                                <td class="px-4 py-3">
-                                    <div class="flex items-center justify-start gap-3">
-                                        <!-- Button View -->
-                                        <button type="button" onclick="viewFilePublikasi('${data[i].id}')" class="relative group flex items-center justify-center w-10 h-10">
-                                        <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition"
-                                            fill="currentColor" viewBox="0 0 20 20">
-                                            <path
-                                                d="M10 3C5 3 1 8 1 8s4 5 9 5 9-5 9-5-4-5-9-5zm0 8a3 3 0 110-6 3 3 0 010 6z" />
-                                        </svg>
-                                        <span
-                                            class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
-                                            Lihat
-                                        </span>
-                                    </button>
-                                    </div>
-                                </td>
-                            </tr>`
+                        let item = data[i];
+                        let $row = $('<tr class="bg-white border-b"></tr>');
+                        let addCell = function(value, extraClass) {
+                            $row.append($('<td></td>').addClass('px-4 py-3 ' + (extraClass || '')).text(value ?? ''));
+                        };
+                        addCell(i + 1);
+                        addCell(item.nama_dosen, 'font-medium text-gray-900');
+                        addCell(item.kontributor);
+                        addCell(item.judul);
+                        addCell(item.jenis);
+                        addCell(item.penerbit);
+                        addCell(item.tahun);
+
+                        let $viewBtn = $('<button type="button" class="relative group flex items-center justify-center w-10 h-10"></button>')
+                            .append('<svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3C5 3 1 8 1 8s4 5 9 5 9-5 9-5-4-5-9-5zm0 8a3 3 0 110-6 3 3 0 010 6z" /></svg>')
+                            .append($('<span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Lihat'))
+                            .on('click', function() {
+                                viewFilePublikasi(item.id);
+                            });
+
+                        $row.append(
+                            $('<td class="px-4 py-3"></td>').append(
+                                $('<div class="flex items-center justify-start gap-3"></div>').append($viewBtn)
+                            )
                         );
+                        tabelPublikasi.append($row);
                     }
 
                 } else {
                     tabelPublikasi.append(
-                        '<tr class="bg-white border-b"><td colspan="9" class="text-center">Tidak ada data ditemukan</td></tr>'
+                        '<tr class="bg-white border-b"><td colspan="8" class="text-center">Tidak ada data ditemukan</td></tr>'
                     );
                 }
             },
@@ -85,8 +84,9 @@
     }
 
     function viewFilePublikasi(id) {
+        let cleanId = encodeURIComponent(id);
         $.ajax({
-            url: `/detail-file-publikasi/${id}`,
+            url: `/detail-file-publikasi/${cleanId}`,
             type: "GET",
             success: function(data) {
                 $('#modalContent').html(data)

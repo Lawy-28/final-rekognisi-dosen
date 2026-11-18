@@ -668,8 +668,8 @@ class RekognisiController extends Controller
 
     public function deleteDataRekognisi($id)
     {
-        DB::beginTransaction();
         try {
+            DB::beginTransaction();
             $rekognisi = Rekognisi::find($id);
             if ($rekognisi && $rekognisi->kategori === 'Visiting Lecture') {
                 $vl = VisitingLecture::where('dosen_id', $rekognisi->dosen_id)
@@ -708,7 +708,12 @@ class RekognisiController extends Controller
             return response()->json(['message' => 'Data rekognisi berhasil dihapus.'], 200);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['message' => $e->getMessage()], 500);
+            \Illuminate\Support\Facades\Log::error('Gagal menghapus data rekognisi: ' . $e->getMessage(), [
+                'rekognisi_id' => $id,
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+            return response()->json(['message' => 'Terjadi kesalahan saat menghapus data rekognisi. Silakan coba lagi.'], 500);
         }
     }
 

@@ -276,9 +276,8 @@ class DosenController extends Controller
 
     public function deleteDataDosen($id)
     {
-
-        DB::beginTransaction();
         try {
+            DB::beginTransaction();
             Dosen::where('user_id', $id)->delete();
 
             User::where('id', $id)->delete();
@@ -287,7 +286,12 @@ class DosenController extends Controller
             return response()->json(['message' => 'Data dosen berhasil dihapus.'], 200);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['message' => $e->getMessage()], 500);
+            \Illuminate\Support\Facades\Log::error('Gagal menghapus data dosen: ' . $e->getMessage(), [
+                'user_id' => $id,
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+            return response()->json(['message' => 'Terjadi kesalahan saat menghapus data dosen. Silakan coba lagi.'], 500);
         }
     }
 

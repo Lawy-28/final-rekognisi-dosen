@@ -282,8 +282,8 @@ class PengabdianController extends Controller
 
     public function deleteDataPengabdian($id)
     {
-        DB::beginTransaction();
         try {
+            DB::beginTransaction();
             FilePengabdian::where('pengabdian_id', $id)->delete();
             Notifikasi::where('url', 'detail-pengabdian/' . $id)->delete();
             KolaboratorPengabdian::where('pengabdian_id', $id)->delete();
@@ -294,7 +294,12 @@ class PengabdianController extends Controller
             return response()->json(['message' => 'Data pengabdian berhasil dihapus.'], 200);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['message' => $e->getMessage()], 500);
+            \Illuminate\Support\Facades\Log::error('Gagal menghapus data pengabdian: ' . $e->getMessage(), [
+                'pengabdian_id' => $id,
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+            return response()->json(['message' => 'Terjadi kesalahan saat menghapus data pengabdian. Silakan coba lagi.'], 500);
         }
     }
 

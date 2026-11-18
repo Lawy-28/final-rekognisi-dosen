@@ -374,8 +374,8 @@ class AnggotaProfesiController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function deleteDataAnggotaProfesi($id)
     {
-        DB::beginTransaction();
         try {
+            DB::beginTransaction();
             $ap = AnggotaProfesi::find($id);
 
             $files = FileAnggotaProfesi::where('anggota_profesi_id', $id)->get();
@@ -405,7 +405,12 @@ class AnggotaProfesiController extends Controller
             return response()->json(['message' => 'Data anggota profesi berhasil dihapus.'], 200);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['message' => $e->getMessage()], 500);
+            \Illuminate\Support\Facades\Log::error('Gagal menghapus data anggota profesi: ' . $e->getMessage(), [
+                'anggota_profesi_id' => $id,
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+            return response()->json(['message' => 'Terjadi kesalahan saat menghapus data anggota profesi. Silakan coba lagi.'], 500);
         }
     }
 
@@ -633,7 +638,7 @@ class AnggotaProfesiController extends Controller
         ]);
     }
 
-    private function pesanValidasiBukti(): array
+    protected function pesanValidasiBukti(): array
     {
         return [
             'file.file'      => 'Berkas bukti harus berupa file yang valid.',

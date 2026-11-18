@@ -363,8 +363,8 @@ class PenghargaanController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function deleteDataPenghargaan($id)
     {
-        DB::beginTransaction();
         try {
+            DB::beginTransaction();
             $ph = Penghargaan::find($id);
 
             $files = FilePenghargaan::where('penghargaan_id', $id)->get();
@@ -394,7 +394,12 @@ class PenghargaanController extends Controller
             return response()->json(['message' => 'Data penghargaan berhasil dihapus.'], 200);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['message' => $e->getMessage()], 500);
+            \Illuminate\Support\Facades\Log::error('Gagal menghapus data penghargaan: ' . $e->getMessage(), [
+                'penghargaan_id' => $id,
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+            return response()->json(['message' => 'Terjadi kesalahan saat menghapus data penghargaan. Silakan coba lagi.'], 500);
         }
     }
 
@@ -623,7 +628,7 @@ class PenghargaanController extends Controller
         ]);
     }
 
-    private function pesanValidasiBukti(): array
+    protected function pesanValidasiBukti(): array
     {
         return [
             'file.file'      => 'Berkas bukti harus berupa file yang valid.',

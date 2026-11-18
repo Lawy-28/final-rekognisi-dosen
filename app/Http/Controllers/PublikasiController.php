@@ -290,8 +290,8 @@ class PublikasiController extends Controller
 
     public function deleteDataPublikasi($id)
     {
-        DB::beginTransaction();
         try {
+            DB::beginTransaction();
             FilePublikasi::where('publikasi_id', $id)->delete();
             KolaboratorPublikasi::where('publikasi_id', $id)->delete();
             KomentarPublikasi::where('publikasi_id', $id)->delete();
@@ -301,7 +301,12 @@ class PublikasiController extends Controller
             return response()->json(['message' => 'Data publikasi berhasil dihapus.'], 200);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['message' => $e->getMessage()], 500);
+            \Illuminate\Support\Facades\Log::error('Gagal menghapus data publikasi: ' . $e->getMessage(), [
+                'publikasi_id' => $id,
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+            return response()->json(['message' => 'Terjadi kesalahan saat menghapus data publikasi. Silakan coba lagi.'], 500);
         }
     }
 

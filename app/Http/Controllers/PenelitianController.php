@@ -286,8 +286,8 @@ class PenelitianController extends Controller
 
     public function deleteDataPenelitian($id)
     {
-        DB::beginTransaction();
         try {
+            DB::beginTransaction();
             FilePenelitian::where('penelitian_id', $id)->delete();
             Notifikasi::where('url', 'detail-penelitian/' . $id)->delete();
             KolaboratorPenelitian::where('penelitian_id', $id)->delete();
@@ -298,7 +298,12 @@ class PenelitianController extends Controller
             return response()->json(['message' => 'Data penelitian berhasil dihapus.'], 200);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['message' => $e->getMessage()], 500);
+            \Illuminate\Support\Facades\Log::error('Gagal menghapus data penelitian: ' . $e->getMessage(), [
+                'penelitian_id' => $id,
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+            return response()->json(['message' => 'Terjadi kesalahan saat menghapus data penelitian. Silakan coba lagi.'], 500);
         }
     }
 

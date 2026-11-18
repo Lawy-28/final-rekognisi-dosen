@@ -47,44 +47,37 @@
                             default:          statusColor = '#000000';
                         }
 
-                        tbody.append(
-                            `<tr class="bg-white border-b hover:bg-gray-50 transition">
-                                <td class="px-4 py-3">${i + 1}</td>
-                                <td class="px-4 py-3 font-medium text-gray-900">${data[i].nama_dosen || '-'}</td>
-                                <td class="px-4 py-3">${data[i].jenis_sertifikasi || '-'}</td>
-                                <td class="px-4 py-3">${data[i].no_registrasi_pendidik || '-'}</td>
-                                <td class="px-4 py-3">${data[i].no_sk || '-'}</td>
-                                <td class="px-4 py-3">${data[i].tahun_sertifikasi || '-'}</td>
-                                <td class="px-4 py-3" style="color: ${statusColor}; font-weight: 600;">${data[i].status || '-'}</td>
-                                <td class="px-4 py-3">
-                                    <div class="flex items-center justify-start gap-3">
-                                        <!-- Button View -->
-                                        <a href="/detail-sertifikasi/${data[i].id}" class="relative group flex items-center justify-center w-10 h-10">
-                                            <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition"
-                                                fill="currentColor" viewBox="0 0 20 20">
-                                                <path d="M10 3C5 3 1 8 1 8s4 5 9 5 9-5 9-5-4-5-9-5zm0 8a3 3 0 110-6 3 3 0 010 6z" />
-                                            </svg>
-                                            <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
-                                                Lihat
-                                            </span>
-                                        </a>
+                        let item = data[i];
+                        let $row = $('<tr class="bg-white border-b hover:bg-gray-50 transition"></tr>');
+                        let addCell = function(value, extraClass) {
+                            return $('<td></td>').addClass('px-4 py-3 ' + (extraClass || '')).text(value || '-').appendTo($row);
+                        };
+                        $('<td></td>').addClass('px-4 py-3').text(i + 1).appendTo($row);
+                        addCell(item.nama_dosen, 'font-medium text-gray-900');
+                        addCell(item.jenis_sertifikasi);
+                        addCell(item.no_registrasi_pendidik);
+                        addCell(item.no_sk);
+                        addCell(item.tahun_sertifikasi);
+                        addCell(item.status).css({'color': statusColor, 'font-weight': '600'});
 
-                                        <!-- Button Delete -->
-                                        <button type="button" onclick="deleteDataSertifikasi('${data[i].id}')" class="relative group flex items-center justify-center w-10 h-10">
-                                            <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
-                                                fill="currentColor" viewBox="0 0 20 20">
-                                                <path fill-rule="evenodd"
-                                                    d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z"
-                                                    clip-rule="evenodd" />
-                                            </svg>
-                                            <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
-                                                Hapus
-                                            </span>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>`
+                        let $viewLink = $('<a class="relative group flex items-center justify-center w-10 h-10"></a>')
+                            .attr('href', '/detail-sertifikasi/' + encodeURIComponent(item.id))
+                            .append('<svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3C5 3 1 8 1 8s4 5 9 5 9-5 9-5-4-5-9-5zm0 8a3 3 0 110-6 3 3 0 010 6z" /></svg>')
+                            .append($('<span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Lihat'));
+
+                        let $deleteBtn = $('<button type="button" class="relative group flex items-center justify-center w-10 h-10"></button>')
+                            .append('<svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z" clip-rule="evenodd" /></svg>')
+                            .append($('<span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Hapus'))
+                            .on('click', function() {
+                                deleteDataSertifikasi(item.id);
+                            });
+
+                        $row.append(
+                            $('<td class="px-4 py-3"></td>').append(
+                                $('<div class="flex items-center justify-start gap-3"></div>').append($viewLink, $deleteBtn)
+                            )
                         );
+                        tbody.append($row);
                     }
                 } else {
                     tbody.append('<tr><td colspan="8" class="text-center py-6 text-gray-500">Tidak ada data ditemukan</td></tr>');
@@ -200,9 +193,10 @@
     function deleteDataSertifikasi(id) {
         konfirmasiHapus('Apakah Anda yakin ingin menghapus data sertifikasi ini?').then(function(ok) {
             if (ok) {
+                let cleanId = encodeURIComponent(id);
                 $.ajax({
                     type: "GET",
-                    url: `/delete-sertifikasi/${id}`,
+                    url: `/delete-sertifikasi/${cleanId}`,
                     data: { _token: "{{ csrf_token() }}" },
                     success: function() {
                         Swal.fire({

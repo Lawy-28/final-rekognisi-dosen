@@ -1033,10 +1033,12 @@
                                         <svg class="w-6 h-6 text-[#48A6A7]" fill="currentColor" viewBox="0 0 20 20">
                                             <path d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"/>
                                         </svg>
-                                        <span class="text-sm text-gray-700">${file.name}</span>
+                                        <span class="text-sm text-gray-700 preview-name"></span>
                                     </div>
-                                    <button type="button" onclick="previewVL.innerHTML=''; fileInputVL.value='';" class="text-red-500 hover:text-red-700 text-sm font-semibold">Hapus</button>
+                                    <button type="button" class="text-red-500 hover:text-red-700 text-sm font-semibold btn-hapus-preview">Hapus</button>
                                 `;
+                                fileItem.querySelector('.preview-name').textContent = file.name;
+                                fileItem.querySelector('.btn-hapus-preview').onclick = () => { previewVL.innerHTML = ''; fileInputVL.value = ''; };
                                 previewVL.appendChild(fileItem);
                             }
                         </script>

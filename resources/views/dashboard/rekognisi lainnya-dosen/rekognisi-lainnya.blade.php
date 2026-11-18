@@ -44,32 +44,37 @@
                 if (data.length > 0) {
                     for (let i = 0; i < data.length; i++) {
                         let statusColor = getStatusColor(data[i].status);
-                        tbody.append(`
-                            <tr class="bg-white border-b hover:bg-gray-50 transition">
-                                <td class="px-6 py-4">${i + 1}</td>
-                                <td class="px-6 py-4 font-medium text-gray-900">${data[i].nama_dosen || '-'}</td>
-                                <td class="px-6 py-4">${data[i].judul_rekognisi || '-'}</td>
-                                <td class="px-6 py-4">${data[i].penyelenggara_rekognisi || '-'}</td>
-                                <td class="px-6 py-4">${data[i].tingkat_rekognisi || '-'}</td>
-                                <td class="px-6 py-4">${data[i].tahun_rekognisi || '-'}</td>
-                                <td class="px-6 py-4 font-semibold" style="color:${statusColor};">${data[i].status || '-'}</td>
-                                <td class="px-6 py-4">
-                                    <div class="flex items-center justify-start gap-3">
-                                        <a href="/rekognisi-lainnya/${data[i].id}" class="relative group flex items-center justify-center w-10 h-10">
-                                            <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20">
-                                                <path d="M10 3C5 3 1 8 1 8s4 5 9 5 9-5 9-5-4-5-9-5zm0 8a3 3 0 110-6 3 3 0 010 6z"/>
-                                            </svg>
-                                            <span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">Lihat</span>
-                                        </a>
-                                        <button type="button" onclick="hapusRekognisiLainnya('${data[i].id}')" class="relative group flex items-center justify-center w-10 h-10">
-                                            <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition" fill="currentColor" viewBox="0 0 20 20">
-                                                <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z" clip-rule="evenodd"/>
-                                            </svg>
-                                            <span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">Hapus</span>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>`);
+                        let item = data[i];
+                        let $row = $('<tr class="bg-white border-b hover:bg-gray-50 transition"></tr>');
+                        let addCell = function(value, extraClass) {
+                            return $('<td></td>').addClass('px-6 py-4 ' + (extraClass || '')).text(value || '-').appendTo($row);
+                        };
+                        $('<td></td>').addClass('px-6 py-4').text(i + 1).appendTo($row);
+                        addCell(item.nama_dosen, 'font-medium text-gray-900');
+                        addCell(item.judul_rekognisi);
+                        addCell(item.penyelenggara_rekognisi);
+                        addCell(item.tingkat_rekognisi);
+                        addCell(item.tahun_rekognisi);
+                        addCell(item.status, 'font-semibold').css('color', statusColor);
+
+                        let $viewLink = $('<a class="relative group flex items-center justify-center w-10 h-10"></a>')
+                            .attr('href', '/rekognisi-lainnya/' + encodeURIComponent(item.id))
+                            .append('<svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3C5 3 1 8 1 8s4 5 9 5 9-5 9-5-4-5-9-5zm0 8a3 3 0 110-6 3 3 0 010 6z"/></svg>')
+                            .append($('<span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Lihat'));
+
+                        let $deleteBtn = $('<button type="button" class="relative group flex items-center justify-center w-10 h-10"></button>')
+                            .append('<svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z" clip-rule="evenodd"/></svg>')
+                            .append($('<span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Hapus'))
+                            .on('click', function() {
+                                hapusRekognisiLainnya(item.id);
+                            });
+
+                        $row.append(
+                            $('<td class="px-6 py-4"></td>').append(
+                                $('<div class="flex items-center justify-start gap-3"></div>').append($viewLink, $deleteBtn)
+                            )
+                        );
+                        tbody.append($row);
                     }
                 } else {
                     tbody.append('<tr><td colspan="8" class="text-center py-6 text-gray-500">Tidak ada data ditemukan</td></tr>');
@@ -159,9 +164,10 @@
             cancelButtonText:    'Batal'
         }).then((result) => {
             if (result.isConfirmed) {
+                let cleanId = encodeURIComponent(id);
                 $.ajax({
                     type: "GET",
-                    url:  `/rekognisi-lainnya/${id}/hapus`,
+                    url:  `/rekognisi-lainnya/${cleanId}/hapus`,
                     data: { _token: "{{ csrf_token() }}" },
                     success: function () {
                         Swal.fire({ title: 'Berhasil', text: 'Data berhasil dihapus!', icon: 'success', confirmButtonText: 'Oke' })

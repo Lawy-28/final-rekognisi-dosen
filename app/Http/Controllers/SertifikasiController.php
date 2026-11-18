@@ -357,8 +357,8 @@ class SertifikasiController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function deleteDataSertifikasi($id)
     {
-        DB::beginTransaction();
         try {
+            DB::beginTransaction();
             $st = Sertifikasi::find($id);
 
             $files = FileSertifikasi::where('sertifikasi_id', $id)->get();
@@ -388,7 +388,12 @@ class SertifikasiController extends Controller
             return response()->json(['message' => 'Data sertifikasi berhasil dihapus.'], 200);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['message' => $e->getMessage()], 500);
+            \Illuminate\Support\Facades\Log::error('Gagal menghapus data sertifikasi: ' . $e->getMessage(), [
+                'sertifikasi_id' => $id,
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+            return response()->json(['message' => 'Terjadi kesalahan saat menghapus data sertifikasi. Silakan coba lagi.'], 500);
         }
     }
 
@@ -616,7 +621,7 @@ class SertifikasiController extends Controller
         ]);
     }
 
-    private function pesanValidasiBukti(): array
+    protected function pesanValidasiBukti(): array
     {
         return [
             'file.file'      => 'Berkas bukti harus berupa file yang valid.',

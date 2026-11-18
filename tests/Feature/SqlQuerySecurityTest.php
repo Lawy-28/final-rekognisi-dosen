@@ -90,29 +90,34 @@ class SqlQuerySecurityTest extends TestCase
     }
 
     /**
-     * 1. Input pencarian ' OR 1=1-- tidak membuat query mengembalikan seluruh data secara tidak semestinya.
+     * 1. Input pencarian ' OR 1=1-- dan 12345678' OR '1'='1 tidak membuat query mengembalikan seluruh data secara tidak semestinya.
      */
     public function test_pencarian_dengan_payload_sqli_or_1_equals_1_tidak_mengembalikan_seluruh_data(): void
     {
-        $payload = "' OR 1=1--";
+        $payloads = [
+            "' OR 1=1--",
+            "12345678' OR '1'='1",
+        ];
 
-        // Cari dosen dengan payload SQLi
-        $responseDosen = $this->actingAs($this->admin)->getJson(route('search.dosen', ['keyword' => $payload]));
-        $responseDosen->assertStatus(200);
+        foreach ($payloads as $payload) {
+            // Cari dosen dengan payload SQLi
+            $responseDosen = $this->actingAs($this->admin)->getJson(route('search.dosen', ['keyword' => $payload]));
+            $responseDosen->assertStatus(200);
 
-        // Jika rentan SQLi, seluruh dosen (2 data) akan terambil karena kondisi OR 1=1
-        // Karena aman dan berparameter, query mencari teks literal "' OR 1=1--" sehingga harus 0 hasil
-        $responseDosen->assertJsonCount(0);
+            // Jika rentan SQLi, seluruh dosen (2 data) akan terambil karena kondisi OR 1=1
+            // Karena aman dan berparameter, query mencari teks literal sehingga harus 0 hasil
+            $responseDosen->assertJsonCount(0);
 
-        // Cari rekognisi dashboard dengan payload SQLi
-        $responseRekognisi = $this->actingAs($this->admin)->getJson(route('search.rekognisi', ['keyword' => $payload]));
-        $responseRekognisi->assertStatus(200);
-        $responseRekognisi->assertJsonCount(0);
+            // Cari rekognisi dashboard dengan payload SQLi
+            $responseRekognisi = $this->actingAs($this->admin)->getJson(route('search.rekognisi', ['keyword' => $payload]));
+            $responseRekognisi->assertStatus(200);
+            $responseRekognisi->assertJsonCount(0);
 
-        // Cari rekognisi public landing page dengan payload SQLi
-        $responseLanding = $this->getJson(route('search.daftar.rekognisi', ['keyword' => $payload]));
-        $responseLanding->assertStatus(200);
-        $responseLanding->assertJsonCount(0);
+            // Cari rekognisi public landing page dengan payload SQLi
+            $responseLanding = $this->getJson(route('search.daftar.rekognisi', ['keyword' => $payload]));
+            $responseLanding->assertStatus(200);
+            $responseLanding->assertJsonCount(0);
+        }
     }
 
     /**

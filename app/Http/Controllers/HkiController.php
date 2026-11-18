@@ -278,8 +278,8 @@ class HkiController extends Controller
 
     public function deleteDataHki($id)
     {
-        DB::beginTransaction();
         try {
+            DB::beginTransaction();
             FileHki::where('hki_id', $id)->delete();
             Notifikasi::where('url', 'detail-hki/' . $id)->delete();
             KolaboratorHki::where('hki_id', $id)->delete();
@@ -290,7 +290,12 @@ class HkiController extends Controller
             return response()->json(['message' => 'Data hki berhasil dihapus.'], 200);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['message' => $e->getMessage()], 500);
+            \Illuminate\Support\Facades\Log::error('Gagal menghapus data HKI: ' . $e->getMessage(), [
+                'hki_id' => $id,
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+            return response()->json(['message' => 'Terjadi kesalahan saat menghapus data HKI. Silakan coba lagi.'], 500);
         }
     }
 

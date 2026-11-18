@@ -428,7 +428,7 @@ class RekognisiLainnyaController extends Controller
     /**
      * Pesan kesalahan validasi berkas bukti (bahasa Indonesia, spesifik per penyebab).
      */
-    private function pesanValidasiBukti(): array
+    protected function pesanValidasiBukti(): array
     {
         return [
             'bukti_rekognisi.file'     => 'Bukti rekognisi harus berupa berkas yang valid.',

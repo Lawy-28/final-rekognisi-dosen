@@ -215,20 +215,26 @@ class LandingPageController extends Controller
                 $tipe = 'File';
             }
 
-            $sizeKb = number_format($file->ukuran_file / 1024, 2);
+            $fileSize = (float) ($file->ukuran_file ?? $file->size ?? 0);
+            $sizeKb = number_format($fileSize / 1024, 2);
+            $safeId = (int) $file->id;
+            $safeNamaFile = e($file->nama_file);
+            $safeTipe = e($tipe);
+            $safeIcon = e($icon);
+
             $html .= '
-        <div id="file-rekognisi-' . $file->id . '" class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100">
+        <div id="file-rekognisi-' . $safeId . '" class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100">
             <div class="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mb-4 overflow-hidden">
-                <img src="' . $icon . '" alt="File Icon" class="w-12 h-12 object-contain">
+                <img src="' . $safeIcon . '" alt="File Icon" class="w-12 h-12 object-contain">
             </div>
             <div class="flex flex-col items-start w-full">
-                <h3 class="text-sm text-gray-800 mb-4 text-start break-words">' . $file->nama_file . '</h3>
-                <p class="text-sm text-gray-600">Type: ' . $tipe . '</p>
+                <h3 class="text-sm text-gray-800 mb-4 text-start break-words">' . $safeNamaFile . '</h3>
+                <p class="text-sm text-gray-600">Type: ' . $safeTipe . '</p>
                 <p class="text-sm text-gray-600 mb-4">Size: ' . $sizeKb . ' KB</p>
             </div>
             <div class="flex gap-4">
 
-                <a href="' . route('download.file.rekognisi', $file->id) . '" class="relative group flex items-center justify-center w-10 h-10">
+                <a href="' . route('download.file.rekognisi', $safeId) . '" class="relative group flex items-center justify-center w-10 h-10">
                     <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20">
                         <path d="M3 16a2 2 0 002 2h10a2 2 0 002-2v-3h-2v3H5v-3H3v3zm7-1a1 1 0 001-1V5a1 1 0 10-2 0v9a1 1 0 001 1zm-3-3a1 1 0 011.707-.707L10 13.586l1.293-1.293A1 1 0 1112.707 13.707l-2 2a1 1 0 01-1.414 0l-2-2A1 1 0 017 12z"/>
                     </svg>
@@ -302,20 +308,26 @@ class LandingPageController extends Controller
                 $tipe = 'File';
             }
 
-            $sizeKb = number_format($file->ukuran_file / 1024, 2);
+            $fileSize = (float) ($file->ukuran_file ?? $file->size ?? 0);
+            $sizeKb = number_format($fileSize / 1024, 2);
+            $safeId = (int) $file->id;
+            $safeNamaFile = e($file->nama_file);
+            $safeTipe = e($tipe);
+            $safeIcon = e($icon);
+
             $html .= '
-        <div id="file-rekognisi-' . $file->id . '" class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100">
+        <div id="file-rekognisi-' . $safeId . '" class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100">
             <div class="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mb-4 overflow-hidden">
-                <img src="' . $icon . '" alt="File Icon" class="w-12 h-12 object-contain">
+                <img src="' . $safeIcon . '" alt="File Icon" class="w-12 h-12 object-contain">
             </div>
             <div class="flex flex-col items-start w-full">
-                <h3 class="text-sm text-gray-800 mb-4 text-start break-words">' . $file->nama_file . '</h3>
-                <p class="text-sm text-gray-600">Type: ' . $tipe . '</p>
+                <h3 class="text-sm text-gray-800 mb-4 text-start break-words">' . $safeNamaFile . '</h3>
+                <p class="text-sm text-gray-600">Type: ' . $safeTipe . '</p>
                 <p class="text-sm text-gray-600 mb-4">Size: ' . $sizeKb . ' KB</p>
             </div>
             <div class="flex gap-4">
 
-                <a href="' . route('download.file.hki', $file->id) . '" class="relative group flex items-center justify-center w-10 h-10">
+                <a href="' . route('download.file.hki', $safeId) . '" class="relative group flex items-center justify-center w-10 h-10">
                     <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20">
                         <path d="M3 16a2 2 0 002 2h10a2 2 0 002-2v-3h-2v3H5v-3H3v3zm7-1a1 1 0 001-1V5a1 1 0 10-2 0v9a1 1 0 001 1zm-3-3a1 1 0 011.707-.707L10 13.586l1.293-1.293A1 1 0 1112.707 13.707l-2 2a1 1 0 01-1.414 0l-2-2A1 1 0 017 12z"/>
                     </svg>
@@ -383,20 +395,26 @@ class LandingPageController extends Controller
                 $tipe = 'File';
             }
 
-            $sizeKb = number_format($file->ukuran_file / 1024, 2);
+            $fileSize = (float) ($file->ukuran_file ?? $file->size ?? 0);
+            $sizeKb = number_format($fileSize / 1024, 2);
+            $safeId = (int) $file->id;
+            $safeNamaFile = e($file->nama_file);
+            $safeTipe = e($tipe);
+            $safeIcon = e($icon);
+
             $html .= '
-        <div id="file-rekognisi-' . $file->id . '" class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100">
+        <div id="file-rekognisi-' . $safeId . '" class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100">
             <div class="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mb-4 overflow-hidden">
-                <img src="' . $icon . '" alt="File Icon" class="w-12 h-12 object-contain">
+                <img src="' . $safeIcon . '" alt="File Icon" class="w-12 h-12 object-contain">
             </div>
             <div class="flex flex-col items-start w-full">
-                <h3 class="text-sm text-gray-800 mb-4 text-start break-words">' . $file->nama_file . '</h3>
-                <p class="text-sm text-gray-600">Type: ' . $tipe . '</p>
+                <h3 class="text-sm text-gray-800 mb-4 text-start break-words">' . $safeNamaFile . '</h3>
+                <p class="text-sm text-gray-600">Type: ' . $safeTipe . '</p>
                 <p class="text-sm text-gray-600 mb-4">Size: ' . $sizeKb . ' KB</p>
             </div>
             <div class="flex gap-4">
 
-                <a href="' . route('download.file.pengabdian', $file->id) . '" class="relative group flex items-center justify-center w-10 h-10">
+                <a href="' . route('download.file.pengabdian', $safeId) . '" class="relative group flex items-center justify-center w-10 h-10">
                     <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20">
                         <path d="M3 16a2 2 0 002 2h10a2 2 0 002-2v-3h-2v3H5v-3H3v3zm7-1a1 1 0 001-1V5a1 1 0 10-2 0v9a1 1 0 001 1zm-3-3a1 1 0 011.707-.707L10 13.586l1.293-1.293A1 1 0 1112.707 13.707l-2 2a1 1 0 01-1.414 0l-2-2A1 1 0 017 12z"/>
                     </svg>
@@ -464,20 +482,26 @@ class LandingPageController extends Controller
                 $tipe = 'File';
             }
 
-            $sizeKb = number_format($file->ukuran_file / 1024, 2);
+            $fileSize = (float) ($file->ukuran_file ?? $file->size ?? 0);
+            $sizeKb = number_format($fileSize / 1024, 2);
+            $safeId = (int) $file->id;
+            $safeNamaFile = e($file->nama_file);
+            $safeTipe = e($tipe);
+            $safeIcon = e($icon);
+
             $html .= '
-        <div id="file-rekognisi-' . $file->id . '" class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100">
+        <div id="file-rekognisi-' . $safeId . '" class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100">
             <div class="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mb-4 overflow-hidden">
-                <img src="' . $icon . '" alt="File Icon" class="w-12 h-12 object-contain">
+                <img src="' . $safeIcon . '" alt="File Icon" class="w-12 h-12 object-contain">
             </div>
             <div class="flex flex-col items-start w-full">
-                <h3 class="text-sm text-gray-800 mb-4 text-start break-words">' . $file->nama_file . '</h3>
-                <p class="text-sm text-gray-600">Type: ' . $tipe . '</p>
+                <h3 class="text-sm text-gray-800 mb-4 text-start break-words">' . $safeNamaFile . '</h3>
+                <p class="text-sm text-gray-600">Type: ' . $safeTipe . '</p>
                 <p class="text-sm text-gray-600 mb-4">Size: ' . $sizeKb . ' KB</p>
             </div>
             <div class="flex gap-4">
 
-                <a href="' . route('download.file.penelitian', $file->id) . '" class="relative group flex items-center justify-center w-10 h-10">
+                <a href="' . route('download.file.penelitian', $safeId) . '" class="relative group flex items-center justify-center w-10 h-10">
                     <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20">
                         <path d="M3 16a2 2 0 002 2h10a2 2 0 002-2v-3h-2v3H5v-3H3v3zm7-1a1 1 0 001-1V5a1 1 0 10-2 0v9a1 1 0 001 1zm-3-3a1 1 0 011.707-.707L10 13.586l1.293-1.293A1 1 0 1112.707 13.707l-2 2a1 1 0 01-1.414 0l-2-2A1 1 0 017 12z"/>
                     </svg>
@@ -546,20 +570,26 @@ class LandingPageController extends Controller
                 $tipe = 'File';
             }
 
-            $sizeKb = number_format($file->ukuran_file / 1024, 2);
+            $fileSize = (float) ($file->ukuran_file ?? $file->size ?? 0);
+            $sizeKb = number_format($fileSize / 1024, 2);
+            $safeId = (int) $file->id;
+            $safeNamaFile = e($file->nama_file);
+            $safeTipe = e($tipe);
+            $safeIcon = e($icon);
+
             $html .= '
-        <div id="file-rekognisi-' . $file->id . '" class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100">
+        <div id="file-rekognisi-' . $safeId . '" class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100">
             <div class="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mb-4 overflow-hidden">
-                <img src="' . $icon . '" alt="File Icon" class="w-12 h-12 object-contain">
+                <img src="' . $safeIcon . '" alt="File Icon" class="w-12 h-12 object-contain">
             </div>
             <div class="flex flex-col items-start w-full">
-                <h3 class="text-sm text-gray-800 mb-4 text-start break-words">' . $file->nama_file . '</h3>
-                <p class="text-sm text-gray-600">Type: ' . $tipe . '</p>
+                <h3 class="text-sm text-gray-800 mb-4 text-start break-words">' . $safeNamaFile . '</h3>
+                <p class="text-sm text-gray-600">Type: ' . $safeTipe . '</p>
                 <p class="text-sm text-gray-600 mb-4">Size: ' . $sizeKb . ' KB</p>
             </div>
             <div class="flex gap-4">
 
-                <a href="' . route('download.file.publikasi', $file->id) . '" class="relative group flex items-center justify-center w-10 h-10">
+                <a href="' . route('download.file.publikasi', $safeId) . '" class="relative group flex items-center justify-center w-10 h-10">
                     <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20">
                         <path d="M3 16a2 2 0 002 2h10a2 2 0 002-2v-3h-2v3H5v-3H3v3zm7-1a1 1 0 001-1V5a1 1 0 10-2 0v9a1 1 0 001 1zm-3-3a1 1 0 011.707-.707L10 13.586l1.293-1.293A1 1 0 1112.707 13.707l-2 2a1 1 0 01-1.414 0l-2-2A1 1 0 017 12z"/>
                     </svg>

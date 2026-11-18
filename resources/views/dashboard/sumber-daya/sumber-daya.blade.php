@@ -452,7 +452,7 @@
                             icon = 'https://cdn-icons-png.flaticon.com/512/337/337947.png';
                             tipe = 'XLSX';
                         } else if (file.tipe === 'gambar') {
-                            icon = `/storage/file_rekognisi/${file.nama_file}`; // Gambar asli
+                            icon = '/storage/file_rekognisi/' + encodeURIComponent(file.nama_file); // Gambar asli
                             tipe = 'Gambar';
                         } else {
                             icon = 'https://cdn-icons-png.flaticon.com/512/337/337940.png';
@@ -461,40 +461,40 @@
 
                         let sizeKb = (file.ukuran_file / 1024).toFixed(2);
 
-                        container.append(`
-                <div style="width: 300px; min-width: 300px; max-width: 300px; height: 260px; border-radius: 20px;" class="bg-white shadow-md p-5 flex flex-col items-center justify-between text-center border border-gray-100 hover:shadow-xl transition-all duration-300">
-                    <div class="bg-gray-50 rounded-full w-20 h-20 flex items-center justify-center overflow-hidden my-auto">
-                        <img src="${icon}" alt="File Icon" class="w-12 h-12 object-contain">
-                    </div>
-                    <div class="flex flex-col items-center w-full mb-3">
-                        <h3 class="text-sm font-semibold text-gray-800 text-center truncate w-full mb-1" title="${file.nama_file}">${file.nama_file}</h3>
-                        <p class="text-xs text-gray-500">${tipe} • ${sizeKb} KB</p>
-                    </div>
-                    <div class="flex items-center gap-3">
+                        let $card = $('<div style="width: 300px; min-width: 300px; max-width: 300px; height: 260px; border-radius: 20px;" class="bg-white shadow-md p-5 flex flex-col items-center justify-between text-center border border-gray-100 hover:shadow-xl transition-all duration-300"></div>');
+
+                        let $iconWrap = $('<div class="bg-gray-50 rounded-full w-20 h-20 flex items-center justify-center overflow-hidden my-auto"></div>');
+                        $('<img>').addClass('w-12 h-12 object-contain').attr('alt', 'File Icon').attr('src', icon).appendTo($iconWrap);
+                        $card.append($iconWrap);
+
+                        let $infoWrap = $('<div class="flex flex-col items-center w-full mb-3"></div>');
+                        $('<h3></h3>')
+                            .addClass('text-sm font-semibold text-gray-800 text-center truncate w-full mb-1')
+                            .attr('title', file.nama_file)
+                            .text(file.nama_file)
+                            .appendTo($infoWrap);
+                        $('<p></p>').addClass('text-xs text-gray-500').text(tipe + ' • ' + sizeKb + ' KB').appendTo($infoWrap);
+                        $card.append($infoWrap);
+
+                        let $actionWrap = $('<div class="flex items-center gap-3"></div>');
                         @if (Auth::user()->role == 'admin')
-                        <!-- Tombol Hapus -->
-                        <button type="button" onclick="hapusFileSumberDaya('${file.id}')" class="relative group flex items-center justify-center w-9 h-9 rounded-xl hover:bg-red-50 text-red-500 transition">
-                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z" clip-rule="evenodd"/>
-                            </svg>
-                            <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-1.5 px-2.5 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
-                                Hapus
-                            </span>
-                        </button>
+                        let $delBtn = $('<button type="button" class="relative group flex items-center justify-center w-9 h-9 rounded-xl hover:bg-red-50 text-red-500 transition"></button>')
+                            .append('<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z" clip-rule="evenodd"/></svg>')
+                            .append($('<span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-1.5 px-2.5 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Hapus'))
+                            .on('click', function() {
+                                hapusFileSumberDaya(file.id);
+                            });
+                        $actionWrap.append($delBtn);
                         @endif
 
-                        <!-- Tombol Download -->
-                        <a href="/download/sumber-daya/${file.id}" class="relative group flex items-center justify-center w-9 h-9 rounded-xl hover:bg-teal-50 text-[#006A71] transition">
-                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill="currentColor" d="M3 16a2 2 0 002 2h10a2 2 0 002-2v-3h-2v3H5v-3H3v3zm7-1a1 1 0 001-1V5a1 1 0 10-2 0v9a1 1 0 001 1zm-3-3a1 1 0 011.707-.707L10 13.586l1.293-1.293A1 1 0 1112.707 13.707l-2 2a1 1 0 01-1.414 0l-2-2A1 1 0 017 12z"/>
-                            </svg>
-                            <span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-1.5 px-2.5 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
-                                Download
-                            </span>
-                        </a>
-                    </div>
-                </div>
-            `);
+                        let $downloadLink = $('<a class="relative group flex items-center justify-center w-9 h-9 rounded-xl hover:bg-teal-50 text-[#006A71] transition"></a>')
+                            .attr('href', '/download/sumber-daya/' + encodeURIComponent(file.id))
+                            .append('<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill="currentColor" d="M3 16a2 2 0 002 2h10a2 2 0 002-2v-3h-2v3H5v-3H3v3zm7-1a1 1 0 001-1V5a1 1 0 10-2 0v9a1 1 0 001 1zm-3-3a1 1 0 011.707-.707L10 13.586l1.293-1.293A1 1 0 1112.707 13.707l-2 2a1 1 0 01-1.414 0l-2-2A1 1 0 017 12z"/></svg>')
+                            .append($('<span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-1.5 px-2.5 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Download'));
+                        $actionWrap.append($downloadLink);
+                        $card.append($actionWrap);
+
+                        container.append($card);
                     });
                 } else if (!matchPanduan) {
                     container.append(
@@ -574,7 +574,7 @@
     function hapusFileSumberDaya(file_id) {
         $.ajax({
             type: "GET",
-            url: `/delete-sumber-daya/${file_id}`,
+            url: `/delete-sumber-daya/${encodeURIComponent(file_id)}`,
             data: {
                 _token: "{{ csrf_token() }}"
             },
@@ -940,11 +940,15 @@
                                         const reader = new FileReader();
                                         reader.onload = (e) => {
                                             fileItem.innerHTML = `
-                                      <img src="${e.target.result}" class="object-cover rounded mb-2 border" />
-                                      <p class="font-medium break-words">${file.name}</p>
-                                      <p class="text-sm text-gray-600">Type: ${file.type || 'Unknown'}</p>
-                                      <p class="text-sm text-gray-600">Size: ${(file.size / 1024).toFixed(2)} KB</p>
+                                      <img class="object-cover rounded mb-2 border preview-img" />
+                                      <p class="font-medium break-words preview-name"></p>
+                                      <p class="text-sm text-gray-600 preview-type"></p>
+                                      <p class="text-sm text-gray-600 preview-size"></p>
                                     `;
+                                            fileItem.querySelector('.preview-img').src = e.target.result;
+                                            fileItem.querySelector('.preview-name').textContent = file.name;
+                                            fileItem.querySelector('.preview-type').textContent = `Type: ${file.type || 'Unknown'}`;
+                                            fileItem.querySelector('.preview-size').textContent = `Size: ${(file.size / 1024).toFixed(2)} KB`;
                                             fileItem.appendChild(closeBtn);
                                             preview.appendChild(fileItem);
                                         };
@@ -956,12 +960,15 @@
                                         <path d="M8 2a1 1 0 00-1 1v1H5a1 1 0 00-1 1v10a2 2 0 002 2h6a2 2 0 002-2V5a1 1 0 00-1-1H8z" />
                                       </svg>
                                       <div>
-                                        <p class="font-medium break-words">${file.name}</p>
-                                        <p class="text-sm text-gray-600">Type: ${file.type || 'Unknown'}</p>
-                                        <p class="text-sm text-gray-600">Size: ${(file.size / 1024).toFixed(2)} KB</p>
+                                        <p class="font-medium break-words preview-name"></p>
+                                        <p class="text-sm text-gray-600 preview-type"></p>
+                                        <p class="text-sm text-gray-600 preview-size"></p>
                                       </div>
                                     </div>
                                   `;
+                                        fileItem.querySelector('.preview-name').textContent = file.name;
+                                        fileItem.querySelector('.preview-type').textContent = `Type: ${file.type || 'Unknown'}`;
+                                        fileItem.querySelector('.preview-size').textContent = `Size: ${(file.size / 1024).toFixed(2)} KB`;
                                         fileItem.appendChild(closeBtn);
                                         preview.appendChild(fileItem);
                                     }

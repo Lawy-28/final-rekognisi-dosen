@@ -1135,11 +1135,15 @@
                                         const reader = new FileReader();
                                         reader.onload = (e) => {
                                             fileItem.innerHTML = `
-                                      <img src="${e.target.result}" class="object-cover rounded mb-2 border" />
-                                      <p class="font-medium break-words">${file.name}</p>
-                                      <p class="text-sm text-gray-600">Type: ${file.type || 'Unknown'}</p>
-                                      <p class="text-sm text-gray-600">Size: ${(file.size / 1024).toFixed(2)} KB</p>
+                                      <img class="object-cover rounded mb-2 border preview-img" />
+                                      <p class="font-medium break-words preview-name"></p>
+                                      <p class="text-sm text-gray-600 preview-type"></p>
+                                      <p class="text-sm text-gray-600 preview-size"></p>
                                     `;
+                                            fileItem.querySelector('.preview-img').src = e.target.result;
+                                            fileItem.querySelector('.preview-name').textContent = file.name;
+                                            fileItem.querySelector('.preview-type').textContent = `Type: ${file.type || 'Unknown'}`;
+                                            fileItem.querySelector('.preview-size').textContent = `Size: ${(file.size / 1024).toFixed(2)} KB`;
                                             fileItem.appendChild(closeBtn);
                                             beriAnimasiProgressFile(fileItem);
                                             preview.appendChild(fileItem);
@@ -1152,12 +1156,15 @@
                                         <path d="M8 2a1 1 0 00-1 1v1H5a1 1 0 00-1 1v10a2 2 0 002 2h6a2 2 0 002-2V5a1 1 0 00-1-1H8z" />
                                       </svg>
                                       <div>
-                                        <p class="font-medium break-words">${file.name}</p>
-                                        <p class="text-sm text-gray-600">Type: ${file.type || 'Unknown'}</p>
-                                        <p class="text-sm text-gray-600">Size: ${(file.size / 1024).toFixed(2)} KB</p>
+                                        <p class="font-medium break-words preview-name"></p>
+                                        <p class="text-sm text-gray-600 preview-type"></p>
+                                        <p class="text-sm text-gray-600 preview-size"></p>
                                       </div>
                                     </div>
                                   `;
+                                        fileItem.querySelector('.preview-name').textContent = file.name;
+                                        fileItem.querySelector('.preview-type').textContent = `Type: ${file.type || 'Unknown'}`;
+                                        fileItem.querySelector('.preview-size').textContent = `Size: ${(file.size / 1024).toFixed(2)} KB`;
                                         fileItem.appendChild(closeBtn);
                                         beriAnimasiProgressFile(fileItem);
                                         preview.appendChild(fileItem);
