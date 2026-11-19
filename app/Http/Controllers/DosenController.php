@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\Dosen;
 use App\Models\Notifikasi;
+use App\Services\SecurityAuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -121,8 +122,12 @@ class DosenController extends Controller
         // Admin dapat mengubah peran dosen menjadi Penanggung Jawab ('penanggung_jawab') atau kembali ke 'dosen'
         if ($user->role === 'admin' && $request->filled('role') && in_array($request->role, ['dosen', 'penanggung_jawab'], true)) {
             if ($dosen->user) {
-                $dosen->user->role = $request->role;
-                $dosen->user->save();
+                $oldRole = $dosen->user->role;
+                if ($oldRole !== $request->role) {
+                    $dosen->user->role = $request->role;
+                    $dosen->user->save();
+                    SecurityAuditService::logRoleChange($request, $user, $dosen->user, $oldRole, $request->role);
+                }
             }
         }
 
@@ -278,9 +283,17 @@ class DosenController extends Controller
     {
         try {
             DB::beginTransaction();
-            Dosen::where('user_id', $id)->delete();
 
-            User::where('id', $id)->delete();
+            $dosen = Dosen::where('user_id', $id)->orWhere('id', $id)->first();
+            $userId = $dosen?->user_id ?? $id;
+
+            if ($dosen) {
+                $dosen->delete();
+            } else {
+                Dosen::where('user_id', $id)->delete();
+            }
+
+            User::where('id', $userId)->delete();
 
             DB::commit();
             return response()->json(['message' => 'Data dosen berhasil dihapus.'], 200);

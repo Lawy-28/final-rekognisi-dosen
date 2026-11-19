@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\SecurityAuditService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,6 +25,7 @@ class RoleMiddleware
         $user = Auth::user();
 
         if (!in_array($user->role, $roles)) {
+            SecurityAuditService::logAccessDenied($request, $user, $roles);
             abort(403, 'Anda tidak memiliki hak akses untuk fitur ini.');
         }
 

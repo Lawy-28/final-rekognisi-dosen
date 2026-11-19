@@ -365,3 +365,15 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
         Route::get('delete-misi/{misi_id}', 'deleteMisi')->name('delete.misi');
     });
 });
+
+// Rute Pengujian Keamanan & Error 500 (Simulasi Penanganan Error Terpusat Mode A)
+Route::get('/test-500-error', function () {
+    throw new \Exception('Simulasi unhandled server error untuk pengujian keamanan penanganan error terpusat.');
+})->name('test.500');
+
+Route::get('/preview-500-error', function () {
+    return response()->view('errors.500', [
+        'incidentId' => 'INC-' . date('Ymd') . '-EXAMPLE',
+        'message' => 'Terjadi kesalahan internal pada sistem. Silakan coba beberapa saat lagi.',
+    ], 500);
+})->name('preview.500');

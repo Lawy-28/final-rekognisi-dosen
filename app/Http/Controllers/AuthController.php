@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\Dosen;
 use App\Services\LdapService;
+use App\Services\SecurityAuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -63,6 +64,8 @@ class AuthController extends Controller
         $throttleKey = $this->throttleKey($input, $request->ip());
 
         if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_LOGIN_ATTEMPTS)) {
+            SecurityAuditService::logLoginFailed($request, $input, 'rate_limit_exceeded');
+
             return response()->json([
                 'message' => 'Terlalu banyak percobaan login. Silakan coba lagi dalam beberapa menit.',
             ], 429)->header('Retry-After', RateLimiter::availableIn($throttleKey));
@@ -188,6 +191,7 @@ class AuthController extends Controller
         if (!$user) {
             // Catat kegagalan untuk kombinasi username/NPM + IP (berlaku 3 menit)
             RateLimiter::hit($throttleKey, self::LOGIN_DECAY_SECONDS);
+            SecurityAuditService::logLoginFailed($request, $input, 'invalid_credentials');
 
             return response()->json([
                 'message' => 'Username atau password salah.',
@@ -199,6 +203,7 @@ class AuthController extends Controller
 
         // Login berhasil: reset penghitung kegagalan untuk kombinasi ini
         RateLimiter::clear($throttleKey);
+        SecurityAuditService::logLoginSuccess($request, $user, $input);
 
         $request->session()->regenerate();
         $request->session()->put('login_time', now()->timestamp);
@@ -238,8 +243,11 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        $userId = Auth::id();
+        $user = Auth::user();
+        $userId = $user?->id;
         $currentSessionId = $request->session()->getId();
+
+        SecurityAuditService::logLogout($request, $user);
 
         if ($userId && Cache::get('active_session_user_' . $userId) === $currentSessionId) {
             Cache::forget('active_session_user_' . $userId);

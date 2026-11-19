@@ -305,10 +305,16 @@ class LdapAndLocalAuthTest extends TestCase
         $maliciousDn = 'user,ou=Hacked,dc=evil+cn=test';
         $escapedDn = LdapService::escapeDn($maliciousDn);
 
-        // Karakter koma dan plus harus diescape dengan backslash
+        // Karakter koma dan plus harus diescape (baik format RFC 4514 hex \2c/\2b maupun backslash literal \,/\+)
         $this->assertNotEquals($maliciousDn, $escapedDn);
-        $this->assertStringContainsString('\,', $escapedDn);
-        $this->assertStringContainsString('\+', $escapedDn);
+        $this->assertTrue(
+            str_contains($escapedDn, '\2c') || str_contains($escapedDn, '\,'),
+            "Karakter koma (,) harus di-escape menjadi \2c atau \, (ditemukan: {$escapedDn})"
+        );
+        $this->assertTrue(
+            str_contains($escapedDn, '\2b') || str_contains($escapedDn, '\+'),
+            "Karakter plus (+) harus di-escape menjadi \2b atau \+ (ditemukan: {$escapedDn})"
+        );
 
         $constructedDn = "uid={$escapedDn},dc=yarsi,dc=ac,dc=id";
         // Struktur dasar DN tidak boleh tertimpa ou=Hacked tanpa escape
@@ -352,5 +358,75 @@ class LdapAndLocalAuthTest extends TestCase
             });
 
         $this->attemptLogin('dosen.log@yarsi.ac.id', $plainPassword)->assertStatus(422);
+    }
+
+    /**
+     * Tugas Mode A - Butir 6 (Test 1):
+     * Error LDAP yang tidak terduga di-mock untuk memastikan respon hanya menampilkan
+     * pesan umum dan ID kejadian (Incident ID), tanpa membocorkan trace internal LDAP.
+     */
+    public function test_ldap_error_yang_dipicu_hanya_menampilkan_pesan_umum_dan_id_kejadian(): void
+    {
+        config(['app.debug' => false]);
+
+        $this->mock(LdapService::class, function (MockInterface $mock) {
+            $mock->shouldReceive('isAvailable')->andReturn(true);
+            $mock->shouldReceive('authenticate')
+                ->once()
+                ->andThrow(new \Exception('Critical LDAP Server Crash: ldap://ldap.yarsi.ac.id:636 bind failed'));
+        });
+
+        $response = $this->attemptLogin('1402021001', 'password123');
+
+        // Pastikan mengembalikan HTTP 500 dengan struktur incident_id
+        $response->assertStatus(500);
+        $response->assertJsonStructure(['message', 'incident_id']);
+        $response->assertJsonFragment([
+            'message' => 'Terjadi kesalahan internal pada sistem. Silakan coba beberapa saat lagi.',
+        ]);
+
+        // Pastikan detail sensitif LDAP tidak bocor ke user
+        $response->assertDontSee('Critical LDAP Server Crash');
+        $response->assertDontSee('ldap.yarsi.ac.id');
+        $response->assertDontSee('bind failed');
+
+        $this->assertStringStartsWith('INC-', $response->json('incident_id'));
+    }
+
+    /**
+     * Tugas Mode A - Butir 6 (Test 2):
+     * Login gagal via LDAP di-mock untuk memastikan tercatat dengan NPM
+     * dan password sama sekali tidak terekam ke dalam log.
+     */
+    public function test_login_gagal_tercatat_dengan_npm_tanpa_password(): void
+    {
+        $npm = '1402021001';
+        $plainPassword = 'PasswordRahasiaMhs999!';
+
+        $this->mock(LdapService::class, function (MockInterface $mock) use ($npm, $plainPassword) {
+            $mock->shouldReceive('isAvailable')->andReturn(true);
+            $mock->shouldReceive('authenticate')
+                ->once()
+                ->with($npm, $plainPassword)
+                ->andReturn(null);
+            $mock->shouldReceive('getLastErrorType')->andReturn(LdapService::ERROR_INVALID_CREDENTIALS);
+        });
+
+        $logged = false;
+        Log::shouldReceive('warning')
+            ->atLeast()->once()
+            ->andReturnUsing(function ($message, $context = []) use (&$logged, $plainPassword) {
+                if (str_contains((string) $message, 'login_gagal')) {
+                    $logged = true;
+                    // Memastikan NPM tercatat (disamarkan 14020*****)
+                    $this->assertStringContainsString('14020', json_encode($context));
+                    // Memastikan password TIDAK PERNAH bocor ke log
+                    $this->assertStringNotContainsString($plainPassword, json_encode($context));
+                }
+            });
+
+        $response = $this->attemptLogin($npm, $plainPassword);
+        $response->assertStatus(422);
+        $this->assertTrue($logged, 'Event login_gagal tidak tercatat di log keamanan');
     }
 }

@@ -280,34 +280,62 @@
     }
 
     function deleteDataDosen(user_id) {
-            $.ajax({
-                type: "GET",
-                url: `/delete-dosen/${user_id}`,
-                data: {
-                    _token: "{{ csrf_token() }}"
-                },
-                success: function(response) {
-                    Swal.fire({
-                        title: "Berhasil",
-                        text: "Data dosen berhasil dihapus!",
-                        icon: "success",
-                        confirmButtonText: "Oke",
-                    }).then((result) => {
-                        if (result.isConfirmed) {
+        Swal.fire({
+            title: 'Konfirmasi Hapus Dosen',
+            text: 'Apakah Anda yakin ingin menghapus data dosen ini? Tindakan ini tidak dapat dibatalkan.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#DC2626',
+            cancelButtonColor: '#6B7280',
+            confirmButtonText: 'Ya, Hapus!',
+            cancelButtonText: 'Batal',
+            reverseButtons: true
+        }).then((result) => {
+            if (result.isConfirmed) {
+                Swal.fire({
+                    title: 'Sedang memproses...',
+                    text: 'Menghapus data dosen dari sistem.',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+
+                $.ajax({
+                    type: "GET",
+                    url: `/delete-dosen/${user_id}`,
+                    data: {
+                        _token: "{{ csrf_token() }}"
+                    },
+                    success: function(response) {
+                        Swal.fire({
+                            title: "Berhasil Dihapus",
+                            text: "Data dosen berhasil dihapus!",
+                            icon: "success",
+                            confirmButtonText: "Oke",
+                            confirmButtonColor: '#006A71'
+                        }).then((result) => {
                             window.location.reload();
-                        }
-                    });
-                },
-                error: function(xhr) {
-                    Swal.fire({
-                        title: "Delete Failed",
-                        text: xhr.responseText,
-                        icon: "error",
-                        confirmButtonText: "Oke",
-                    });
-                }
-            });
-        }
+                        });
+                    },
+                    error: function(xhr) {
+                        let errMsg = "Gagal menghapus data dosen.";
+                        try {
+                            let res = JSON.parse(xhr.responseText);
+                            if (res.message) errMsg = res.message;
+                        } catch (e) {}
+                        Swal.fire({
+                            title: "Gagal Menghapus",
+                            text: errMsg,
+                            icon: "error",
+                            confirmButtonText: "Tutup",
+                            confirmButtonColor: '#DC2626'
+                        });
+                    }
+                });
+            }
+        });
+    }
 
 </script>
 

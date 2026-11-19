@@ -38,16 +38,25 @@
                     </a>
                     <h1 class="text-xl font-semibold text-gray-900">Detail Dosen</h1>
                 </div>
-                <!-- Tombol Edit Dosen -->
+                <!-- Tombol Edit & Hapus Dosen -->
                 @if (Auth::user()->role == 'admin')
-                    <button type="button" onclick="addEdit()"
-                        class="flex items-center gap-2 bg-[#48A6A7] text-white px-4 py-2 rounded-lg hover:bg-[#006A71] transition duration-300 w-full md:w-auto">
-                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                            <path
-                                d="M17.414 2.586a2 2 0 0 0-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 0 0 0-2.828zM4 15h12v2H4v-2z" />
-                        </svg>
-                        Edit Dosen
-                    </button>
+                    <div class="flex items-center gap-3 w-full md:w-auto">
+                        <button type="button" onclick="confirmDeleteDosen('{{ $dosen?->user_id ?? $dosen?->id }}', '{{ addslashes($dosen?->nama_lengkap ?? 'Dosen ini') }}')"
+                            class="flex items-center justify-center gap-2 bg-[#EF4444] text-white px-4 py-2 rounded-lg hover:bg-[#DC2626] transition duration-300 w-full md:w-auto shadow-sm">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                            </svg>
+                            Hapus Dosen
+                        </button>
+                        <button type="button" onclick="addEdit()"
+                            class="flex items-center justify-center gap-2 bg-[#48A6A7] text-white px-4 py-2 rounded-lg hover:bg-[#006A71] transition duration-300 w-full md:w-auto shadow-sm">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                <path
+                                    d="M17.414 2.586a2 2 0 0 0-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 0 0 0-2.828zM4 15h12v2H4v-2z" />
+                            </svg>
+                            Edit Dosen
+                        </button>
+                    </div>
                 @endif
 
                 <script>
@@ -220,22 +229,33 @@
             </div>
 
             @if (Auth::user()->role == 'admin')
-                <div class="mt-8 flex justify-end mb-4 gap-4">
-                    <a href="{{ route('kelola.dosen') }}"
-                        class="flex items-center gap-2 bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-white hover:text-gray-700 border-2 border-gray-600 transition duration-300 w-full md:w-auto">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                        </svg>
-                        Kembali
-                    </a>
-                    <button id="update" type="button" onclick="updateDosen()" disabled
-                        class="flex items-center gap-2 cursor-not-allowed opacity-50 bg-[#5F9AB8] text-white px-4 py-2 rounded-lg hover:bg-white hover:text-[#457B9D] border-2 border-[#457B9D] transition duration-300 w-full md:w-auto">
-                        Simpan Perubahan
-                    </button>
-                    <button id="cancel" type="button" disabled onclick="window.location.reload()"
-                        class="flex items-center gap-2 cursor-not-allowed opacity-50 bg-[#EF4444] text-white px-4 py-2 rounded-lg hover:bg-white hover:text-[#DC2626] border-2 border-[#DC2626] transition duration-300 w-full md:w-auto">
-                        Batal Perubahan
-                    </button>
+                <div class="mt-8 flex flex-col md:flex-row justify-between mb-4 gap-4">
+                    <div>
+                        <button type="button" onclick="confirmDeleteDosen('{{ $dosen?->user_id ?? $dosen?->id }}', '{{ addslashes($dosen?->nama_lengkap ?? 'Dosen ini') }}')"
+                            class="flex items-center justify-center gap-2 bg-[#EF4444] text-white px-4 py-2 rounded-lg hover:bg-white hover:text-[#DC2626] border-2 border-[#DC2626] transition duration-300 w-full md:w-auto shadow-sm">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                            </svg>
+                            Hapus Dosen
+                        </button>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <a href="{{ route('kelola.dosen') }}"
+                            class="flex items-center justify-center gap-2 bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-white hover:text-gray-700 border-2 border-gray-600 transition duration-300 w-full md:w-auto">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                            </svg>
+                            Kembali
+                        </a>
+                        <button id="update" type="button" onclick="updateDosen()" disabled
+                            class="flex items-center justify-center gap-2 cursor-not-allowed opacity-50 bg-[#5F9AB8] text-white px-4 py-2 rounded-lg hover:bg-white hover:text-[#457B9D] border-2 border-[#457B9D] transition duration-300 w-full md:w-auto">
+                            Simpan Perubahan
+                        </button>
+                        <button id="cancel" type="button" disabled onclick="window.location.reload()"
+                            class="flex items-center justify-center gap-2 cursor-not-allowed opacity-50 bg-[#EF4444] text-white px-4 py-2 rounded-lg hover:bg-white hover:text-[#DC2626] border-2 border-[#DC2626] transition duration-300 w-full md:w-auto">
+                            Batal Perubahan
+                        </button>
+                    </div>
                 </div>
             @else
                 <div class="mt-8 flex justify-end mb-4">
@@ -318,6 +338,64 @@
                         }
                     });
                 }
+
+                window.confirmDeleteDosen = function(userId, namaDosen) {
+                    Swal.fire({
+                        title: 'Konfirmasi Hapus Dosen',
+                        html: `Apakah Anda yakin ingin menghapus data dosen <b>${$('<div>').text(namaDosen).html()}</b>?<br><span class="text-sm text-red-600 mt-2 block">Perhatian: Akun dan profil dosen ini akan dihapus permanen dari sistem.</span>`,
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#DC2626',
+                        cancelButtonColor: '#6B7280',
+                        confirmButtonText: 'Ya, Hapus!',
+                        cancelButtonText: 'Batal',
+                        reverseButtons: true
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            Swal.fire({
+                                title: 'Sedang memproses...',
+                                text: 'Menghapus data dosen dari sistem.',
+                                allowOutsideClick: false,
+                                didOpen: () => {
+                                    Swal.showLoading();
+                                }
+                            });
+
+                            $.ajax({
+                                type: "GET",
+                                url: `/delete-dosen/${userId}`,
+                                data: {
+                                    _token: "{{ csrf_token() }}"
+                                },
+                                success: function(response) {
+                                    Swal.fire({
+                                        title: "Berhasil Dihapus",
+                                        text: "Data dosen telah berhasil dihapus dari sistem.",
+                                        icon: "success",
+                                        confirmButtonText: "Kembali ke Kelola Dosen",
+                                        confirmButtonColor: '#006A71'
+                                    }).then(() => {
+                                        window.location.href = "{{ route('kelola.dosen') }}";
+                                    });
+                                },
+                                error: function(xhr) {
+                                    let errMsg = "Terjadi kesalahan saat menghapus data dosen.";
+                                    try {
+                                        let res = JSON.parse(xhr.responseText);
+                                        if (res.message) errMsg = res.message;
+                                    } catch (e) {}
+                                    Swal.fire({
+                                        title: "Gagal Menghapus",
+                                        text: errMsg,
+                                        icon: "error",
+                                        confirmButtonText: "Tutup",
+                                        confirmButtonColor: '#DC2626'
+                                    });
+                                }
+                            });
+                        }
+                    });
+                };
             </script>
 
 
