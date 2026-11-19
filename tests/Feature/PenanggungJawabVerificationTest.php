@@ -248,4 +248,87 @@ class PenanggungJawabVerificationTest extends TestCase
             'status' => 'Draft',
         ]);
     }
+
+    public function test_pj_sidebar_hanya_menampilkan_dashboard_dan_dosen(): void
+    {
+        $response = $this->actingAs($this->pjTiUser)->get(route('home'));
+
+        $response->assertStatus(200);
+        $response->assertSee('Dashboard');
+        $response->assertSee('Dosen');
+        // Pastikan menu navigasi pengajuan dosen tersembunyi untuk PJ di sidebar
+        $response->assertDontSee(route('rekognisi.dosen.hub'));
+        $response->assertDontSee(route('rekognisi-lainnya.index'));
+        $response->assertDontSee('/sumber-daya');
+        $response->assertDontSee('/visi-misi');
+    }
+
+    public function test_pj_dashboard_menampilkan_tabel_data_dosen_mengikuti_tampilan_admin(): void
+    {
+        $response = $this->actingAs($this->pjTiUser)->get(route('home'));
+
+        $response->assertStatus(200);
+        $response->assertSee('Data Dosen');
+        $response->assertSee($this->dosenTi->nama_lengkap);
+    }
+
+    public function test_skenario_2_akun_khusus_pj_dapat_menerima_notifikasi_dan_verifikasi(): void
+    {
+        $dedicatedPj = User::create([
+            'email' => 'pj@gmail.com',
+            'password' => Hash::make('password'),
+            'role' => 'penanggung_jawab',
+            'auth_provider' => 'local',
+        ]);
+        Dosen::create([
+            'user_id' => $dedicatedPj->id,
+            'nama_lengkap' => 'Penanggung Jawab FTI',
+            'nip' => '199001012024011001',
+            'fakultas' => 'Fakultas Teknologi Informasi',
+            'prodi' => 'Prodi Teknik Informatika',
+        ]);
+
+        // Dosen mengajukan rekognisi
+        $pengajuan = Rekognisi::create([
+            'dosen_id' => $this->dosenTi->id,
+            'nama_dosen' => $this->dosenTi->nama_lengkap,
+            'kategori' => 'Rekognisi',
+            'bentuk_rekognisi' => 'Pengajuan Baru Dosen',
+            'penyelenggara' => 'DIKTI',
+            'tingkat' => 'Nasional',
+            'tahun' => 2025,
+            'status' => 'Draft',
+        ]);
+
+        $this->actingAs($this->dosenTiUser)
+            ->postJson(route('update.rekognisi'), [
+                'id' => $pengajuan->id,
+                'bentuk_rekognisi' => $pengajuan->bentuk_rekognisi,
+                'penyelenggara' => $pengajuan->penyelenggara,
+                'tingkat' => $pengajuan->tingkat,
+                'tahun' => $pengajuan->tahun,
+                'status' => 'Diajukan',
+            ])
+            ->assertStatus(200);
+
+        // Akun khusus PJ menerima notifikasi
+        $this->assertDatabaseHas('notifikasi', [
+            'user_id' => $dedicatedPj->id,
+            'nama_pengirim' => $this->dosenTi->nama_lengkap,
+        ]);
+
+        // Akun khusus PJ menyetujui rekognisi
+        $this->actingAs($dedicatedPj)
+            ->postJson(route('update.rekognisi'), [
+                'id' => $pengajuan->id,
+                'bentuk_rekognisi' => $pengajuan->bentuk_rekognisi,
+                'penyelenggara' => $pengajuan->penyelenggara,
+                'tingkat' => $pengajuan->tingkat,
+                'tahun' => $pengajuan->tahun,
+                'status' => 'Disetujui',
+            ])
+            ->assertStatus(200);
+
+        $this->assertEquals('Disetujui', $pengajuan->fresh()->status);
+    }
 }

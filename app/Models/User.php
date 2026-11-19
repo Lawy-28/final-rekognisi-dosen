@@ -89,12 +89,12 @@ class User extends Authenticatable
     {
         $myDosen = $this->dosen;
         if (!$myDosen) {
-            return [];
+            return Dosen::pluck('id')->all();
         }
 
         $prodi = trim((string) $myDosen->prodi);
-        if ($prodi === '') {
-            return [$myDosen->id];
+        if ($prodi === '' || in_array(strtolower($prodi), ['semua', 'semua prodi'], true)) {
+            return Dosen::pluck('id')->all();
         }
 
         return Dosen::whereRaw('LOWER(TRIM(prodi)) = ?', [strtolower($prodi)])
@@ -119,8 +119,8 @@ class User extends Authenticatable
         }
 
         $myProdi = trim((string) ($this->dosen?->prodi ?? ''));
-        if ($myProdi === '') {
-            return false;
+        if ($myProdi === '' || in_array(strtolower($myProdi), ['semua', 'semua prodi'], true)) {
+            return true;
         }
 
         $targetProdi = trim((string) (Dosen::where('id', $targetDosenId)->value('prodi') ?? ''));
@@ -166,8 +166,13 @@ class User extends Authenticatable
 
         $pjQuery = self::where('role', 'penanggung_jawab');
         if ($ownerProdi !== '') {
-            $pjQuery->whereHas('dosen', function ($q) use ($ownerProdi) {
-                $q->whereRaw('LOWER(TRIM(prodi)) = ?', [strtolower($ownerProdi)]);
+            $pjQuery->where(function ($q) use ($ownerProdi) {
+                $q->whereHas('dosen', function ($sub) use ($ownerProdi) {
+                    $sub->whereRaw('LOWER(TRIM(prodi)) = ?', [strtolower($ownerProdi)])
+                        ->orWhereNull('prodi')
+                        ->orWhereRaw("TRIM(prodi) = ''")
+                        ->orWhereRaw("LOWER(TRIM(prodi)) IN ('semua', 'semua prodi')");
+                })->orDoesntHave('dosen');
             });
         }
 

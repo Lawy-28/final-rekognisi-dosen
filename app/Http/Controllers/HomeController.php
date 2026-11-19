@@ -273,7 +273,15 @@ class HomeController extends Controller
         $persenSertifikasiDitolak = $totalSertifikasi > 0 ? ($totalSertifikasiDitolak / $totalSertifikasi) * 100 : 0;
         $persenAnggotaProfesiDitolak = $totalAnggotaProfesi > 0 ? ($totalAnggotaProfesiDitolak / $totalAnggotaProfesi) * 100 : 0;
 
-        $dosen = Dosen::take(3)->get();
+        $dosenQuery = Dosen::query();
+        if (Auth::user()->role === 'penanggung_jawab') {
+            $user = Auth::user();
+            $dosenIds = $user->accessibleDosenIds();
+            if (!empty($dosenIds)) {
+                $dosenQuery->whereIn('id', $dosenIds);
+            }
+        }
+        $dosen = $dosenQuery->take(3)->get();
 
         return view('dashboard.home.home', [
             'dosen' => $dosen,

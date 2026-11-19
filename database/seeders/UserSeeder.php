@@ -102,6 +102,15 @@ class UserSeeder extends Seeder
                 'created_at' => Carbon::now(),
                 'updated_at' => Carbon::now(),
             ],
+            [
+                'id' => 101,
+                'email' => 'pj@gmail.com',
+                'password' => Hash::make('password'),
+                'role' => 'penanggung_jawab',
+                'auth_provider' => 'local',
+                'created_at' => Carbon::now(),
+                'updated_at' => Carbon::now(),
+            ],
         ];
 
         foreach ($users as $user) {

@@ -733,7 +733,7 @@
         </div>
 
         <!-- Tabel Data Dosen -->
-        @if (Auth::user()->role == 'admin')
+        @if (in_array(Auth::user()->role, ['admin', 'penanggung_jawab']))
             <div class="bg-white rounded-2xl shadow-lg p-6 mt-6">
                 <div class="flex justify-between items-center mb-4">
                     <h2 class="text-lg font-semibold text-gray-700">Data Dosen</h2>
@@ -779,7 +779,8 @@
                                                 </span>
                                             </a>
 
-                                            <!-- Button Delete -->
+                                            <!-- Button Delete (Khusus Admin) -->
+                                            @if (Auth::user()->role === 'admin')
                                             <button class="relative group flex items-center justify-center w-10 h-10"
                                                 onclick="deleteDataDosen('{{ $data->user_id }}')">
                                                 <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
@@ -793,6 +794,7 @@
                                                     Hapus
                                                 </span>
                                             </button>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
