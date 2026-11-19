@@ -132,13 +132,14 @@
             <div
                 class="absolute right-0 w-65 bg-white rounded-xl shadow-lg border border-gray-100 opacity-0 scale-95 peer-focus:opacity-100 peer-focus:scale-100 transition-all duration-300 origin-top-right z-50 invisible peer-focus:visible">
                 <div class="px-6 py-2 space-y-2 mt-2">
-                    <p class="text-sm font-semibold text-gray-800">{{ Auth::user()->getTableDatabase()?->nama_lengkap ?? Auth::user()->email }}
+                    <p class="text-sm font-semibold text-gray-800">
+                        {{ Auth::user()->role === 'penanggung_jawab' ? 'Penanggung Jawab' : (Auth::user()->getTableDatabase()?->nama_lengkap ?? Auth::user()->email) }}
                     </p>
                     <p class="text-sm text-gray-700">{{ Auth::user()->roleLabel() }}</p>
                 </div>
                 <div class="border-t border-gray-400"></div>
                 <ul class="py-1">
-                    @if (in_array(Auth::user()->role, ['dosen', 'penanggung_jawab']))
+                    @if (Auth::user()->role === 'dosen')
                         <li>
                             <a href="/profile"
                                 class="flex items-center space-x-2 px-4 py-3 text-sm text-gray-900 hover:bg-gray-100 transition-colors">

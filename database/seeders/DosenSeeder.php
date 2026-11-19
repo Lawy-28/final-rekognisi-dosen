@@ -10,7 +10,7 @@ class DosenSeeder extends Seeder
 {
     public function run()
     {
-        DB::table('dosen')->insert([
+        $dosens = [
             [
                 'id' => 1,
                 'user_id' => 3,
@@ -95,6 +95,13 @@ class DosenSeeder extends Seeder
                 'created_at' => Carbon::now(),
                 'updated_at' => Carbon::now(),
             ],
-        ]);
+        ];
+
+        foreach ($dosens as $dosen) {
+            DB::table('dosen')->updateOrInsert(
+                ['id' => $dosen['id']],
+                $dosen
+            );
+        }
     }
 }

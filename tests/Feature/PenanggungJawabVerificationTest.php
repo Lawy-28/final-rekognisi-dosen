@@ -249,17 +249,16 @@ class PenanggungJawabVerificationTest extends TestCase
         ]);
     }
 
-    public function test_pj_sidebar_hanya_menampilkan_dashboard_dan_dosen(): void
+    public function test_pj_sidebar_menampilkan_menu_verifikasi_kecuali_visi_misi(): void
     {
         $response = $this->actingAs($this->pjTiUser)->get(route('home'));
 
         $response->assertStatus(200);
         $response->assertSee('Dashboard');
         $response->assertSee('Dosen');
-        // Pastikan menu navigasi pengajuan dosen tersembunyi untuk PJ di sidebar
-        $response->assertDontSee(route('rekognisi.dosen.hub'));
-        $response->assertDontSee(route('rekognisi-lainnya.index'));
-        $response->assertDontSee('/sumber-daya');
+        $response->assertSee(route('rekognisi.dosen.hub'));
+        $response->assertSee(route('rekognisi-lainnya.index'));
+        $response->assertSee('/sumber-daya');
         $response->assertDontSee('/visi-misi');
     }
 

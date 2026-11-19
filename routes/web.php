@@ -82,6 +82,9 @@ Route::controller(AuthController::class)->group(function () {
 Route::middleware(['auth'])->group(function () {
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/profile', function () {
+        if (Auth::user()->role !== 'dosen') {
+            return redirect()->route('home');
+        }
         $title = 'Profil Dosen';
         $description = 'Pantau dan kelola data profil Anda secara efisien';
         return view('profile.profile', compact('title', 'description'));

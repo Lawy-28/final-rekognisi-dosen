@@ -86,7 +86,6 @@
                 </a>
             </li>
 
-            @if (Auth::user()->role !== 'penanggung_jawab')
             <li>
                 <a href="{{ route('rekognisi.dosen.hub') }}"
                     class="sidebar-link flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:shadow-xl group {{ request()->routeIs('rekognisi.dosen.*') || request()->is('rekognisi-dosen*') || request()->is('penghargaan*') || request()->is('detail-penghargaan*') || request()->is('sertifikasi*') || request()->is('detail-sertifikasi*') || request()->is('anggota-profesi*') || request()->is('detail-anggota-profesi*') || request()->is('visiting-lecture*') || request()->is('detail-visiting-lecture*') ? 'bg-[#48A6A7] text-white shadow-xl' : '' }}">
@@ -140,7 +139,6 @@
                     <span class="ms-3" x-show="sidebarOpen" x-transition>Sumber Daya</span>
                 </a>
             </li>
-            @endif
 
             @if (Auth::user()->role == 'admin')
                 <li>
