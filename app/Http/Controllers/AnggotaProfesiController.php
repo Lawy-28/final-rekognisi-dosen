@@ -113,7 +113,7 @@ class AnggotaProfesiController extends Controller
             ], $this->pesanValidasiBukti());
             $dosenId   = $request->id_dosen;
             $namaDosen = $request->nama_dosen;
-        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
+        } elseif ($user->role === 'dosen') {
             $request->validate([
                 'nama_organisasi'     => 'required|string|max:255',
                 'jenis_organisasi'    => 'required|string|max:255',
@@ -187,14 +187,16 @@ class AnggotaProfesiController extends Controller
 
         $auth = Auth::user();
 
-        if (in_array($auth->role, ['dosen', 'penanggung_jawab'], true)) {
+        if ($auth->role === 'dosen') {
             $dosen = $auth->dosen;
             if (!$dosen) {
                 return response()->json(['error' => 'Profil dosen belum lengkap.'], 400);
             }
             $userSend = $dosen;
-        } else {
+        } elseif ($auth->role === 'admin') {
             $userSend = $auth->admin;
+        } else {
+            $userSend = $auth->dosen;
         }
 
         $anggotaProfesi = AnggotaProfesi::find($request->id);
@@ -226,8 +228,8 @@ class AnggotaProfesiController extends Controller
         // Notifikasi ke user terkait
         $dosenUser  = $anggotaProfesi->dosen?->user;
         $id         = $request->id;
-        $senderNama = $userSend?->nama_lengkap ?? 'Verifikator';
-        $senderFoto = $userSend?->foto_profile ?? '';
+        $senderNama = $userSend?->nama_lengkap ?? ($auth->role === 'penanggung_jawab' ? 'Penanggung Jawab' : 'Verifikator');
+        $senderFoto = $userSend?->foto_profile ?? 'storage/images/profiles/profile.jpeg';
 
         if ($request->status === 'Diajukan') {
             User::notifyVerifiers(
@@ -374,6 +376,10 @@ class AnggotaProfesiController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function deleteDataAnggotaProfesi($id)
     {
+        if (Auth::user()->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
+        }
+
         try {
             DB::beginTransaction();
             $ap = AnggotaProfesi::find($id);
@@ -425,12 +431,6 @@ class AnggotaProfesiController extends Controller
         ]);
 
         $auth = Auth::user();
-        if ($auth->role === 'admin') {
-            $userSend = $auth->admin;
-        } else {
-            $userSend = $auth->dosen;
-        }
-
         $anggotaProfesi = AnggotaProfesi::find($request->anggota_profesi_id);
         if (!$anggotaProfesi) {
             return response()->json(['error' => 'Data anggota profesi tidak ditemukan'], 404);
@@ -440,10 +440,13 @@ class AnggotaProfesiController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
         }
 
+        $senderName = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->role === 'penanggung_jawab' ? 'Penanggung Jawab' : ($auth->name ?? 'Verifikator'));
+        $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
+
         KomentarAnggotaProfesi::create([
             'anggota_profesi_id' => $anggotaProfesi->id,
-            'foto_profile'       => $userSend->foto_profile ?? 'storage/images/profiles/profile.jpeg',
-            'nama_lengkap'       => $userSend->nama_lengkap,
+            'foto_profile'       => $senderProfile,
+            'nama_lengkap'       => $senderName,
             'komentar'           => $request->isi_komentar,
         ]);
 
@@ -453,8 +456,8 @@ class AnggotaProfesiController extends Controller
 
         if ($targetUserId) {
             Notifikasi::create([
-                'nama_pengirim'    => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
+                'nama_pengirim'    => $senderName,
+                'profile_pengirim' => $senderProfile,
                 'user_id'          => $targetUserId,
                 'komentar'         => 'Anggota Profesi mendapatkan komentar baru: "' . Str::limit($request->isi_komentar, 50) . '"',
                 'created_at'       => now(),
@@ -480,6 +483,11 @@ class AnggotaProfesiController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function addKolaborasiAnggotaProfesi(Request $request)
     {
+        $auth = Auth::user();
+        if ($auth->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi.'], 403);
+        }
+
         $request->validate([
             'dosen_id'           => 'required|exists:dosen,id',
             'anggota_profesi_id' => 'required|exists:anggota_profesis,id',
@@ -500,13 +508,13 @@ class AnggotaProfesiController extends Controller
 
         $anggotaProfesi = AnggotaProfesi::find($request->anggota_profesi_id);
         $dosen          = Dosen::find($request->dosen_id);
-        $auth           = Auth::user();
-        $sender         = ($auth->role === 'admin') ? $auth->admin : $auth->dosen;
+        $senderName     = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->name ?? 'Pengguna');
+        $senderProfile  = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
         if ($dosen && $dosen->user) {
             Notifikasi::create([
-                'nama_pengirim'    => $sender->nama_lengkap,
-                'profile_pengirim' => $sender->foto_profile,
+                'nama_pengirim'    => $senderName,
+                'profile_pengirim' => $senderProfile,
                 'user_id'          => $dosen->user->id,
                 'komentar'         => 'Anda ditambahkan sebagai kolaborator pada anggota profesi: ' . $anggotaProfesi->nama_organisasi,
                 'created_at'       => now(),
@@ -519,6 +527,10 @@ class AnggotaProfesiController extends Controller
 
     public function deleteKolaborasiAnggotaProfesi($id)
     {
+        if (Auth::user()->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi.'], 403);
+        }
+
         $kol = KolaboratorAnggotaProfesi::find($id);
         if (!$kol) {
             return response()->json(['error' => 'Kolaborator tidak ditemukan.'], 404);

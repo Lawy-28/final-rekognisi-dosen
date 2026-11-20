@@ -62,17 +62,21 @@
                             .append('<svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3C5 3 1 8 1 8s4 5 9 5 9-5 9-5-4-5-9-5zm0 8a3 3 0 110-6 3 3 0 010 6z"/></svg>')
                             .append($('<span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Lihat'));
 
-                        let $deleteBtn = $('<button type="button" class="relative group flex items-center justify-center w-10 h-10"></button>')
-                            .append('<svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z" clip-rule="evenodd"/></svg>')
-                            .append($('<span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Hapus'))
-                            .on('click', function() {
-                                hapusRekognisiLainnya(item.id);
-                            });
+                        let isPj = {{ Auth::user()->role === 'penanggung_jawab' ? 'true' : 'false' }};
+                        let $actionButtons = $('<div class="flex items-center justify-start gap-3"></div>').append($viewLink);
+
+                        if (!isPj) {
+                            let $deleteBtn = $('<button type="button" class="relative group flex items-center justify-center w-10 h-10"></button>')
+                                .append('<svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z" clip-rule="evenodd"/></svg>')
+                                .append($('<span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Hapus'))
+                                .on('click', function() {
+                                    hapusRekognisiLainnya(item.id);
+                                });
+                            $actionButtons.append($deleteBtn);
+                        }
 
                         $row.append(
-                            $('<td class="px-6 py-4"></td>').append(
-                                $('<div class="flex items-center justify-start gap-3"></div>').append($viewLink, $deleteBtn)
-                            )
+                            $('<td class="px-6 py-4"></td>').append($actionButtons)
                         );
                         tbody.append($row);
                     }
@@ -329,6 +333,7 @@
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 mt-4">
 
                 {{-- Tombol Tambah --}}
+                @if (Auth::user()->role !== 'penanggung_jawab')
                 <button type="button"
                         data-modal-target="tambahRekognisiLainnyaModal"
                         data-modal-toggle="tambahRekognisiLainnyaModal"
@@ -340,6 +345,7 @@
                     </svg>
                     Rekognisi Lainnya
                 </button>
+                @endif
 
                 {{-- Search + Excel --}}
                 <div class="flex flex-row items-stretch sm:items-center gap-4 w-full md:w-auto">
@@ -443,6 +449,7 @@
                                         </a>
 
                                         {{-- Hapus --}}
+                                        @if (Auth::user()->role !== 'penanggung_jawab')
                                         <button type="button" onclick="hapusRekognisiLainnya('{{ $data->id }}')"
                                                 class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
@@ -453,6 +460,7 @@
                                             </svg>
                                             <span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">Hapus</span>
                                         </button>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

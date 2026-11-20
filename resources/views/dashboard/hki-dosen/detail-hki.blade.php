@@ -691,7 +691,7 @@
                                                 Swal.fire({
                                                     icon: 'error',
                                                     title: 'Error',
-                                                    text: 'Terjadi kesalahan saat menambahkan data!',
+                                                    text: xhr.responseJSON?.message || xhr.responseJSON?.error || 'Terjadi kesalahan saat menambahkan data!',
                                                 });
                                             }
                                         });
@@ -789,6 +789,7 @@
                         <p class="text-gray-900 font-semibold">Kolaborasi</p>
 
                         <!-- Tombol tambah kolaborasi -->
+                        @if (Auth::user()->role !== 'penanggung_jawab')
                         <div class="relative group">
                             <button id="dropdownKolaborasiButton" data-dropdown-toggle="dropdownKolaborasi"
                                 class="flex items-center justify-center w-10 h-10 transition">
@@ -864,7 +865,7 @@
                                                 Swal.fire({
                                                     icon: 'error',
                                                     title: 'Error',
-                                                    text: xhr.responseJSON?.error || 'Terjadi kesalahan saat menambahkan data!',
+                                                    text: xhr.responseJSON?.message || xhr.responseJSON?.error || 'Terjadi kesalahan saat menambahkan data!',
                                                 });
                                             }
                                         });
@@ -904,6 +905,7 @@
                             </div>
 
                         </div>
+                        @endif
                     </div>
 
                     <div class="space-y-2">
@@ -922,6 +924,7 @@
                                         <p class="text-gray-900 font-medium text-sm">{{ $data->dosen?->nama_lengkap ?? '-' }}
                                         </p>
                                         <!-- Button Delete -->
+                                        @if (Auth::user()->role !== 'penanggung_jawab')
                                         <button type="button" onclick="deleteKolaborasi('{{ $data->id }}')"
                                             class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
@@ -935,6 +938,7 @@
                                                 Hapus Kolaborasi
                                             </span>
                                         </button>
+                                        @endif
                                     </div>
                                 </div>
                             @endforeach

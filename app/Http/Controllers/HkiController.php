@@ -90,14 +90,16 @@ class HkiController extends Controller
 
         $auth = Auth::user();
 
-        if (in_array($auth->role, ['dosen', 'penanggung_jawab'], true)) {
+        if ($auth->role === 'dosen') {
             $dosen = $auth->dosen;
             if (!$dosen) {
                 return response()->json(['error' => 'Gagal: Profil dosen belum lengkap. Silakan lengkapi profil terlebih dahulu.'], 400);
             }
             $userSend = $dosen;
-        } else {
+        } elseif ($auth->role === 'admin') {
             $userSend = $auth->admin;
+        } else {
+            $userSend = $auth->dosen;
         }
 
         $hki = Hki::find($request->id);
@@ -124,8 +126,8 @@ class HkiController extends Controller
         $user = $hki->dosen->user;
 
         $id = $request->id;
-        $senderFoto = $userSend?->foto_profile ?? '';
-        $senderNama = $userSend?->nama_lengkap ?? 'Verifikator';
+        $senderFoto = $userSend?->foto_profile ?? 'storage/images/profiles/profile.jpeg';
+        $senderNama = $userSend?->nama_lengkap ?? ($auth->role === 'penanggung_jawab' ? 'Penanggung Jawab' : 'Verifikator');
         if ($request->status === 'Diajukan') {
             User::notifyVerifiers(
                 $hki->dosen_id,
@@ -173,7 +175,7 @@ class HkiController extends Controller
 
             $dosenId = $request->dosen_id;
             $namaDosen = $request->nama_dosen;
-        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
+        } elseif ($user->role === 'dosen') {
             $request->validate([
                 'judul' => 'required|string',
                 'jenis' => 'required|string',
@@ -278,6 +280,10 @@ class HkiController extends Controller
 
     public function deleteDataHki($id)
     {
+        if (Auth::user()->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
+        }
+
         try {
             DB::beginTransaction();
             FileHki::where('hki_id', $id)->delete();
@@ -396,26 +402,24 @@ class HkiController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
         }
 
-        $userSend = $auth->role === 'admin' ? $auth->admin : $auth->dosen;
-        if (!$userSend) {
-            return response()->json(['error' => 'Profil verifikator tidak ditemukan'], 404);
-        }
+        $senderName = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->role === 'penanggung_jawab' ? 'Penanggung Jawab' : ($auth->name ?? 'Verifikator'));
+        $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
         $user = $hki->dosen?->user;
         $hki_id = $request->hki_id;
         $isi_komentar = $request->isi_komentar;
 
         $db_komentar = new KomentarHki();
-        $db_komentar->foto_profile = $userSend->foto_profile;
-        $db_komentar->nama_lengkap = $userSend->nama_lengkap;
+        $db_komentar->foto_profile = $senderProfile;
+        $db_komentar->nama_lengkap = $senderName;
         $db_komentar->hki_id = $hki_id;
         $db_komentar->komentar = $request->isi_komentar;
         $db_komentar->save();
 
         if ($user) {
             Notifikasi::create([
-                'nama_pengirim' => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
+                'nama_pengirim' => $senderName,
+                'profile_pengirim' => $senderProfile,
                 'user_id' => $user->id,
                 'komentar' => "Hki anda telah mendapatkan komentar  \"" . $isi_komentar . "\" silahkan cek detail hki.",
                 'created_at' => now(),
@@ -438,6 +442,11 @@ class HkiController extends Controller
 
     public function addKolaborasiHki(Request $request)
     {
+        $auth = Auth::user();
+        if ($auth->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi.'], 403);
+        }
+
         $request->validate([
             'dosen_id' => 'required|string',
             'hki_id' => 'required|string',
@@ -446,46 +455,45 @@ class HkiController extends Controller
         $dosen_id = $request->dosen_id;
         $hki_id = $request->hki_id;
 
+        $hki = Hki::find($request->hki_id);
+        if (!$hki) {
+            return response()->json(['error' => 'Data hki tidak ditemukan'], 404);
+        }
+
         $kolaborator = new KolaboratorHki();
         $kolaborator->dosen_id = $dosen_id;
         $kolaborator->hki_id = $hki_id;
         $kolaborator->save();
 
         $dosen = Dosen::find($request->dosen_id);
-
-        $hki = Hki::find($request->hki_id);
-        if (!$hki) {
-            return response()->json(['error' => 'Data hki tidak ditemukan'], 404);
-        }
-
         if (!$dosen) {
             return response()->json(['error' => 'Data dosen tidak ditemukan'], 404);
         }
 
         $user = $dosen->user;
+        $senderName = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->name ?? 'Pengguna');
+        $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
-        $auth = Auth::user();
-
-        if ($auth->role === 'admin') {
-            $userSend = $auth->admin;
-        } else {
-            $userSend = $auth->dosen;
+        if ($user) {
+            Notifikasi::create([
+                'nama_pengirim' => $senderName,
+                'profile_pengirim' => $senderProfile,
+                'user_id' => $user->id,
+                'komentar' => "Anda telah ditambahkan sebagai kolaborator hki \"" . $hki->judul . "\" silahkan cek detail hki.",
+                'created_at' => now(),
+                'url' => 'detail-hki/' . $hki_id,
+            ]);
         }
 
-        Notifikasi::create([
-            'nama_pengirim' => $userSend->nama_lengkap,
-            'profile_pengirim' => $userSend->foto_profile,
-            'user_id' => $user->id,
-            'komentar' => "Anda telah ditambahkan sebagai kolaborator hki \"" . $hki->judul . "\" silahkan cek detail hki.",
-            'created_at' => now(),
-            'url' => 'detail-hki/' . $hki_id,
-        ]);
-
-        return response()->json(['message' => 'Komentar berhasil ditambahkan!'], 200);
+        return response()->json(['message' => 'Kolaborasi berhasil ditambahkan!'], 200);
     }
 
     public function deleteKolaborasiHki($id)
     {
+        if (Auth::user()->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi.'], 403);
+        }
+
         $deleted = KolaboratorHki::where('id', operator: $id)->delete();
         if ($deleted) {
             return response()->json(['success' => 'Data kolaborator hki berhasil dihapus.'], 200);

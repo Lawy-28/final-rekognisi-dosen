@@ -16,6 +16,10 @@ use App\Models\FilePublikasi;
 use App\Models\FileRekognisi;
 use App\Models\FilePenelitian;
 use App\Models\FilePengabdian;
+use App\Models\FilePenghargaan;
+use App\Models\FileSertifikasi;
+use App\Models\FileVisitingLecture;
+use App\Models\FileAnggotaProfesi;
 use App\Models\RekognisiLainnya;
 use App\Models\VisitingLecture;
 use App\Models\Penghargaan;
@@ -40,6 +44,11 @@ class LandingPageController extends Controller
         $totalRekognisi = Rekognisi::where(function ($q) {
             $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
         })->count();
+        $totalPenghargaan = Penghargaan::count();
+        $totalSertifikasi = Sertifikasi::count();
+        $totalVisitingLecture = VisitingLecture::count();
+        $totalAnggotaProfesi = AnggotaProfesi::count();
+        $totalRekognisiLainnya = RekognisiLainnya::count();
 
         $totalPublikasiAktif = Publikasi::where('status', 'Disetujui')->count();
         $totalPenelitianiAktif = penelitian::where('status', 'Disetujui')->count();
@@ -48,6 +57,11 @@ class LandingPageController extends Controller
         $totalRekognisiAktif = Rekognisi::where(function ($q) {
             $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
         })->where('status', 'Disetujui')->count();
+        $totalPenghargaanAktif = Penghargaan::where('status', 'Disetujui')->count();
+        $totalSertifikasiAktif = Sertifikasi::where('status', 'Disetujui')->count();
+        $totalVisitingLectureAktif = VisitingLecture::where('status', 'Disetujui')->count();
+        $totalAnggotaProfesiAktif = AnggotaProfesi::where('status', 'Disetujui')->count();
+        $totalRekognisiLainnyaAktif = RekognisiLainnya::where('status', 'Disetujui')->count();
 
         // $publikasiByYear = Publikasi::select(DB::raw('tahun, COUNT(*) as total'))
         //     ->whereIn('tahun', $years)
@@ -85,19 +99,19 @@ class LandingPageController extends Controller
         //     ->toArray();
 
         $publikasiByYear = Publikasi::select(DB::raw('tahun, COUNT(*) as total'))
-            ->whereIn('tahun', $years)
+            ->whereNotNull('tahun')
             ->groupBy('tahun')
             ->pluck('total', 'tahun')
             ->toArray();
 
         $penelitianByYear = Penelitian::select(DB::raw('tahun, COUNT(*) as total'))
-            ->whereIn('tahun', $years)
+            ->whereNotNull('tahun')
             ->groupBy('tahun')
             ->pluck('total', 'tahun')
             ->toArray();
 
         $pengabdianByYear = Pengabdian::select(DB::raw('tahun, COUNT(*) as total'))
-            ->whereIn('tahun', $years)
+            ->whereNotNull('tahun')
             ->groupBy('tahun')
             ->pluck('total', 'tahun')
             ->toArray();
@@ -106,43 +120,43 @@ class LandingPageController extends Controller
             ->where(function ($q) {
                 $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
             })
-            ->whereIn('tahun', $years)
+            ->whereNotNull('tahun')
             ->groupBy('tahun')
             ->pluck('total', 'tahun')
             ->toArray();
 
         $hkiByYear = Hki::select(DB::raw('tahun, COUNT(*) as total'))
-            ->whereIn('tahun', $years)
+            ->whereNotNull('tahun')
             ->groupBy('tahun')
             ->pluck('total', 'tahun')
             ->toArray();
 
         $rekognisiLainnyaByYear = RekognisiLainnya::select(DB::raw('tahun_rekognisi as tahun, COUNT(*) as total'))
-            ->whereIn('tahun_rekognisi', $years)
+            ->whereNotNull('tahun_rekognisi')
             ->groupBy('tahun_rekognisi')
             ->pluck('total', 'tahun')
             ->toArray();
 
         $visitingLectureByYear = VisitingLecture::select(DB::raw('tahun_kegiatan as tahun, COUNT(*) as total'))
-            ->whereIn('tahun_kegiatan', $years)
+            ->whereNotNull('tahun_kegiatan')
             ->groupBy('tahun_kegiatan')
             ->pluck('total', 'tahun')
             ->toArray();
 
         $penghargaanByYear = Penghargaan::select(DB::raw('tahun, COUNT(*) as total'))
-            ->whereIn('tahun', $years)
+            ->whereNotNull('tahun')
             ->groupBy('tahun')
             ->pluck('total', 'tahun')
             ->toArray();
 
         $sertifikasiByYear = Sertifikasi::select(DB::raw('tahun_sertifikasi as tahun, COUNT(*) as total'))
-            ->whereIn('tahun_sertifikasi', $years)
+            ->whereNotNull('tahun_sertifikasi')
             ->groupBy('tahun_sertifikasi')
             ->pluck('total', 'tahun')
             ->toArray();
 
         $anggotaProfesiByYear = AnggotaProfesi::select(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4) as tahun, COUNT(*) as total'))
-            ->whereIn(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4)'), $years)
+            ->whereNotNull('periode_keanggotaan')
             ->groupBy(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4)'))
             ->pluck('total', 'tahun')
             ->toArray();
@@ -153,11 +167,21 @@ class LandingPageController extends Controller
             'totalPengabdian' => $totalPengabdian,
             'totalHki' => $totalHki,
             'totalRekognisi' => $totalRekognisi,
+            'totalPenghargaan' => $totalPenghargaan,
+            'totalSertifikasi' => $totalSertifikasi,
+            'totalVisitingLecture' => $totalVisitingLecture,
+            'totalAnggotaProfesi' => $totalAnggotaProfesi,
+            'totalRekognisiLainnya' => $totalRekognisiLainnya,
             'totalPublikasiAktif' => $totalPublikasiAktif,
             'totalPenelitianiAktif' => $totalPenelitianiAktif,
             'totalHkiAktif' => $totalHkiAktif,
             'totalPengabdianAktif' => $totalPengabdianAktif,
             'totalRekognisiAktif' => $totalRekognisiAktif,
+            'totalPenghargaanAktif' => $totalPenghargaanAktif,
+            'totalSertifikasiAktif' => $totalSertifikasiAktif,
+            'totalVisitingLectureAktif' => $totalVisitingLectureAktif,
+            'totalAnggotaProfesiAktif' => $totalAnggotaProfesiAktif,
+            'totalRekognisiLainnyaAktif' => $totalRekognisiLainnyaAktif,
             'years' => $years,
             'publikasiByYear' => $publikasiByYear,
             'penelitianByYear' => $penelitianByYear,
@@ -616,6 +640,426 @@ class LandingPageController extends Controller
             ->orWhere('penerbit', 'LIKE', '%' . $keyword . '%')
             ->orWhere('tahun', 'LIKE', '%' . $keyword . '%')
             ->orWhere('status', 'LIKE', '%' . $keyword . '%')
+            ->get();
+
+        return response()->json($results);
+    }
+
+    public function viewPagePenghargaan()
+    {
+        $penghargaan = Penghargaan::all();
+
+        return view('landing-page.penghargaan', [
+            'penghargaan' => $penghargaan,
+        ]);
+    }
+
+    public function detailFilePenghargaan($id)
+    {
+        $filePenghargaan = FilePenghargaan::where('penghargaan_id', $id)->get();
+
+        if ($filePenghargaan->isEmpty()) {
+            return response('Tidak ada file penghargaan yang tersedia.', 404);
+        }
+
+        $html = '';
+        foreach ($filePenghargaan as $file) {
+            $tipe = '';
+            if ($file->tipe === 'pdf') {
+                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337946.png';
+                $tipe = 'PDF';
+            } elseif ($file->tipe === 'docx') {
+                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337932.png';
+                $tipe = 'DOCX';
+            } elseif ($file->tipe === 'xlsx') {
+                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337947.png';
+                $tipe = 'XLSX';
+            } elseif ($file->tipe === 'gambar') {
+                $icon = asset($file->file_path);
+                $tipe = 'Gambar';
+            } else {
+                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337940.png';
+                $tipe = 'File';
+            }
+
+            $fileSize = (float) ($file->size ?? 0);
+            $sizeKb = number_format($fileSize / 1024, 2);
+            $safeId = (int) $file->id;
+            $safeNamaFile = e($file->nama_file);
+            $safeTipe = e($tipe);
+            $safeIcon = e($icon);
+
+            $html .= '
+        <div id="file-penghargaan-' . $safeId . '" class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100">
+            <div class="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mb-4 overflow-hidden">
+                <img src="' . $safeIcon . '" alt="File Icon" class="w-12 h-12 object-contain">
+            </div>
+            <div class="flex flex-col items-start w-full">
+                <h3 class="text-sm text-gray-800 mb-4 text-start break-words">' . $safeNamaFile . '</h3>
+                <p class="text-sm text-gray-600">Type: ' . $safeTipe . '</p>
+                <p class="text-sm text-gray-600 mb-4">Size: ' . $sizeKb . ' KB</p>
+            </div>
+            <div class="flex gap-4">
+                <a href="' . route('download.file.penghargaan', $safeId) . '" class="relative group flex items-center justify-center w-10 h-10">
+                    <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M3 16a2 2 0 002 2h10a2 2 0 002-2v-3h-2v3H5v-3H3v3zm7-1a1 1 0 001-1V5a1 1 0 10-2 0v9a1 1 0 001 1zm-3-3a1 1 0 011.707-.707L10 13.586l1.293-1.293A1 1 0 1112.707 13.707l-2 2a1 1 0 01-1.414 0l-2-2A1 1 0 017 12z"/>
+                    </svg>
+                </a>
+            </div>
+        </div>';
+        }
+
+        return response($html);
+    }
+
+    public function searchPenghargaan(Request $request)
+    {
+        $request->validate([
+            'keyword' => 'required|string',
+        ]);
+
+        $keyword = $request->get('keyword');
+
+        $results = Penghargaan::where('nama_dosen', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('nama_penghargaan', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('jenis_penghargaan', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('instansi_pemberi', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('tingkat_penghargaan', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('tahun', 'LIKE', '%' . $keyword . '%')
+            ->get();
+
+        return response()->json($results);
+    }
+
+    public function viewPageSertifikasi()
+    {
+        $sertifikasi = Sertifikasi::all();
+
+        return view('landing-page.sertifikasi', [
+            'sertifikasi' => $sertifikasi,
+        ]);
+    }
+
+    public function detailFileSertifikasi($id)
+    {
+        $fileSertifikasi = FileSertifikasi::where('sertifikasi_id', $id)->get();
+
+        if ($fileSertifikasi->isEmpty()) {
+            return response('Tidak ada file sertifikasi yang tersedia.', 404);
+        }
+
+        $html = '';
+        foreach ($fileSertifikasi as $file) {
+            $tipe = '';
+            if ($file->tipe === 'pdf') {
+                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337946.png';
+                $tipe = 'PDF';
+            } elseif ($file->tipe === 'docx') {
+                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337932.png';
+                $tipe = 'DOCX';
+            } elseif ($file->tipe === 'xlsx') {
+                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337947.png';
+                $tipe = 'XLSX';
+            } elseif ($file->tipe === 'gambar') {
+                $icon = asset($file->file_path);
+                $tipe = 'Gambar';
+            } else {
+                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337940.png';
+                $tipe = 'File';
+            }
+
+            $fileSize = (float) ($file->size ?? 0);
+            $sizeKb = number_format($fileSize / 1024, 2);
+            $safeId = (int) $file->id;
+            $safeNamaFile = e($file->nama_file);
+            $safeTipe = e($tipe);
+            $safeIcon = e($icon);
+
+            $html .= '
+        <div id="file-sertifikasi-' . $safeId . '" class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100">
+            <div class="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mb-4 overflow-hidden">
+                <img src="' . $safeIcon . '" alt="File Icon" class="w-12 h-12 object-contain">
+            </div>
+            <div class="flex flex-col items-start w-full">
+                <h3 class="text-sm text-gray-800 mb-4 text-start break-words">' . $safeNamaFile . '</h3>
+                <p class="text-sm text-gray-600">Type: ' . $safeTipe . '</p>
+                <p class="text-sm text-gray-600 mb-4">Size: ' . $sizeKb . ' KB</p>
+            </div>
+            <div class="flex gap-4">
+                <a href="' . route('download.file.sertifikasi', $safeId) . '" class="relative group flex items-center justify-center w-10 h-10">
+                    <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M3 16a2 2 0 002 2h10a2 2 0 002-2v-3h-2v3H5v-3H3v3zm7-1a1 1 0 001-1V5a1 1 0 10-2 0v9a1 1 0 001 1zm-3-3a1 1 0 011.707-.707L10 13.586l1.293-1.293A1 1 0 1112.707 13.707l-2 2a1 1 0 01-1.414 0l-2-2A1 1 0 017 12z"/>
+                    </svg>
+                </a>
+            </div>
+        </div>';
+        }
+
+        return response($html);
+    }
+
+    public function searchSertifikasi(Request $request)
+    {
+        $request->validate([
+            'keyword' => 'required|string',
+        ]);
+
+        $keyword = $request->get('keyword');
+
+        $results = Sertifikasi::where('nama_dosen', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('jenis_sertifikasi', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('no_registrasi_pendidik', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('no_sk', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('tahun_sertifikasi', 'LIKE', '%' . $keyword . '%')
+            ->get();
+
+        return response()->json($results);
+    }
+
+    public function viewPageVisitingLecture()
+    {
+        $visitingLecture = VisitingLecture::all();
+
+        return view('landing-page.visiting-lecture', [
+            'visitingLecture' => $visitingLecture,
+        ]);
+    }
+
+    public function detailFileVisitingLecture($id)
+    {
+        $fileVisiting = FileVisitingLecture::where('visiting_lecture_id', $id)->get();
+
+        if ($fileVisiting->isEmpty()) {
+            return response('Tidak ada file visiting lecture yang tersedia.', 404);
+        }
+
+        $html = '';
+        foreach ($fileVisiting as $file) {
+            $tipe = '';
+            if ($file->tipe === 'pdf') {
+                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337946.png';
+                $tipe = 'PDF';
+            } elseif ($file->tipe === 'docx') {
+                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337932.png';
+                $tipe = 'DOCX';
+            } elseif ($file->tipe === 'xlsx') {
+                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337947.png';
+                $tipe = 'XLSX';
+            } elseif ($file->tipe === 'gambar') {
+                $icon = asset($file->file_path);
+                $tipe = 'Gambar';
+            } else {
+                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337940.png';
+                $tipe = 'File';
+            }
+
+            $fileSize = (float) ($file->size ?? 0);
+            $sizeKb = number_format($fileSize / 1024, 2);
+            $safeId = (int) $file->id;
+            $safeNamaFile = e($file->nama_file);
+            $safeTipe = e($tipe);
+            $safeIcon = e($icon);
+
+            $html .= '
+        <div id="file-visiting-' . $safeId . '" class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100">
+            <div class="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mb-4 overflow-hidden">
+                <img src="' . $safeIcon . '" alt="File Icon" class="w-12 h-12 object-contain">
+            </div>
+            <div class="flex flex-col items-start w-full">
+                <h3 class="text-sm text-gray-800 mb-4 text-start break-words">' . $safeNamaFile . '</h3>
+                <p class="text-sm text-gray-600">Type: ' . $safeTipe . '</p>
+                <p class="text-sm text-gray-600 mb-4">Size: ' . $sizeKb . ' KB</p>
+            </div>
+            <div class="flex gap-4">
+                <a href="' . route('download.file.visiting-lecture', $safeId) . '" class="relative group flex items-center justify-center w-10 h-10">
+                    <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M3 16a2 2 0 002 2h10a2 2 0 002-2v-3h-2v3H5v-3H3v3zm7-1a1 1 0 001-1V5a1 1 0 10-2 0v9a1 1 0 001 1zm-3-3a1 1 0 011.707-.707L10 13.586l1.293-1.293A1 1 0 1112.707 13.707l-2 2a1 1 0 01-1.414 0l-2-2A1 1 0 017 12z"/>
+                    </svg>
+                </a>
+            </div>
+        </div>';
+        }
+
+        return response($html);
+    }
+
+    public function searchVisitingLecture(Request $request)
+    {
+        $request->validate([
+            'keyword' => 'required|string',
+        ]);
+
+        $keyword = $request->get('keyword');
+
+        $results = VisitingLecture::where('nama_dosen', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('judul_kegiatan', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('institusi_tujuan', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('tingkat_rekognisi', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('topik', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('tahun_kegiatan', 'LIKE', '%' . $keyword . '%')
+            ->get();
+
+        return response()->json($results);
+    }
+
+    public function viewPageAnggotaProfesi()
+    {
+        $anggotaProfesi = AnggotaProfesi::all();
+
+        return view('landing-page.anggota-profesi', [
+            'anggotaProfesi' => $anggotaProfesi,
+        ]);
+    }
+
+    public function detailFileAnggotaProfesi($id)
+    {
+        $fileAnggota = FileAnggotaProfesi::where('anggota_profesi_id', $id)->get();
+
+        if ($fileAnggota->isEmpty()) {
+            return response('Tidak ada file anggota profesi yang tersedia.', 404);
+        }
+
+        $html = '';
+        foreach ($fileAnggota as $file) {
+            $tipe = '';
+            if ($file->tipe === 'pdf') {
+                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337946.png';
+                $tipe = 'PDF';
+            } elseif ($file->tipe === 'docx') {
+                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337932.png';
+                $tipe = 'DOCX';
+            } elseif ($file->tipe === 'xlsx') {
+                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337947.png';
+                $tipe = 'XLSX';
+            } elseif ($file->tipe === 'gambar') {
+                $icon = asset($file->file_path);
+                $tipe = 'Gambar';
+            } else {
+                $icon = 'https://cdn-icons-png.flaticon.com/512/337/337940.png';
+                $tipe = 'File';
+            }
+
+            $fileSize = (float) ($file->size ?? 0);
+            $sizeKb = number_format($fileSize / 1024, 2);
+            $safeId = (int) $file->id;
+            $safeNamaFile = e($file->nama_file);
+            $safeTipe = e($tipe);
+            $safeIcon = e($icon);
+
+            $html .= '
+        <div id="file-anggota-' . $safeId . '" class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100">
+            <div class="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mb-4 overflow-hidden">
+                <img src="' . $safeIcon . '" alt="File Icon" class="w-12 h-12 object-contain">
+            </div>
+            <div class="flex flex-col items-start w-full">
+                <h3 class="text-sm text-gray-800 mb-4 text-start break-words">' . $safeNamaFile . '</h3>
+                <p class="text-sm text-gray-600">Type: ' . $safeTipe . '</p>
+                <p class="text-sm text-gray-600 mb-4">Size: ' . $sizeKb . ' KB</p>
+            </div>
+            <div class="flex gap-4">
+                <a href="' . route('download.file.anggota-profesi', $safeId) . '" class="relative group flex items-center justify-center w-10 h-10">
+                    <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M3 16a2 2 0 002 2h10a2 2 0 002-2v-3h-2v3H5v-3H3v3zm7-1a1 1 0 001-1V5a1 1 0 10-2 0v9a1 1 0 001 1zm-3-3a1 1 0 011.707-.707L10 13.586l1.293-1.293A1 1 0 1112.707 13.707l-2 2a1 1 0 01-1.414 0l-2-2A1 1 0 017 12z"/>
+                    </svg>
+                </a>
+            </div>
+        </div>';
+        }
+
+        return response($html);
+    }
+
+    public function searchAnggotaProfesi(Request $request)
+    {
+        $request->validate([
+            'keyword' => 'required|string',
+        ]);
+
+        $keyword = $request->get('keyword');
+
+        $results = AnggotaProfesi::where('nama_dosen', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('nama_organisasi', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('jenis_organisasi', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('peran_jabatan', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('instansi_profesi', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('periode_keanggotaan', 'LIKE', '%' . $keyword . '%')
+            ->get();
+
+        return response()->json($results);
+    }
+
+    public function viewPageRekognisiLainnya()
+    {
+        $rekognisiLainnya = RekognisiLainnya::all();
+
+        return view('landing-page.rekognisi-lainnya', [
+            'rekognisiLainnya' => $rekognisiLainnya,
+        ]);
+    }
+
+    public function detailFileRekognisiLainnya($id)
+    {
+        $data = RekognisiLainnya::find($id);
+
+        if (!$data || !$data->bukti_rekognisi) {
+            return response('Tidak ada file rekognisi lainnya yang tersedia.', 404);
+        }
+
+        $filePath = storage_path('app/public/' . $data->bukti_rekognisi);
+        $fileName = basename($data->bukti_rekognisi);
+        $ext = strtolower(pathinfo($data->bukti_rekognisi, PATHINFO_EXTENSION));
+
+        $tipe = 'File';
+        $icon = 'https://cdn-icons-png.flaticon.com/512/337/337940.png';
+        if ($ext === 'pdf') {
+            $icon = 'https://cdn-icons-png.flaticon.com/512/337/337946.png';
+            $tipe = 'PDF';
+        } elseif (in_array($ext, ['jpg', 'jpeg', 'png'])) {
+            $icon = asset('storage/' . $data->bukti_rekognisi);
+            $tipe = 'Gambar';
+        }
+
+        $sizeKb = is_file($filePath) ? number_format(filesize($filePath) / 1024, 2) : '0';
+        $safeNamaFile = e($fileName);
+        $safeTipe = e($tipe);
+        $safeIcon = e($icon);
+        $safeUrl = e(asset('storage/' . $data->bukti_rekognisi));
+
+        $html = '
+        <div class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100">
+            <div class="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mb-4 overflow-hidden">
+                <img src="' . $safeIcon . '" alt="File Icon" class="w-12 h-12 object-contain">
+            </div>
+            <div class="flex flex-col items-start w-full">
+                <h3 class="text-sm text-gray-800 mb-4 text-start break-words">' . $safeNamaFile . '</h3>
+                <p class="text-sm text-gray-600">Type: ' . $safeTipe . '</p>
+                <p class="text-sm text-gray-600 mb-4">Size: ' . $sizeKb . ' KB</p>
+            </div>
+            <div class="flex gap-4">
+                <a href="' . $safeUrl . '" target="_blank" download class="relative group flex items-center justify-center w-10 h-10">
+                    <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M3 16a2 2 0 002 2h10a2 2 0 002-2v-3h-2v3H5v-3H3v3zm7-1a1 1 0 001-1V5a1 1 0 10-2 0v9a1 1 0 001 1zm-3-3a1 1 0 011.707-.707L10 13.586l1.293-1.293A1 1 0 1112.707 13.707l-2 2a1 1 0 01-1.414 0l-2-2A1 1 0 017 12z"/>
+                    </svg>
+                </a>
+            </div>
+        </div>';
+
+        return response($html);
+    }
+
+    public function searchRekognisiLainnya(Request $request)
+    {
+        $request->validate([
+            'keyword' => 'required|string',
+        ]);
+
+        $keyword = $request->get('keyword');
+
+        $results = RekognisiLainnya::where('nama_dosen', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('judul_rekognisi', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('tahun_rekognisi', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('tingkat_rekognisi', 'LIKE', '%' . $keyword . '%')
+            ->orWhere('penyelenggara_rekognisi', 'LIKE', '%' . $keyword . '%')
             ->get();
 
         return response()->json($results);

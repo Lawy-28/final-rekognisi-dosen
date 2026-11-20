@@ -101,7 +101,7 @@ class RekognisiLainnyaController extends Controller
             $dosenId   = $request->dosen_id;
             $namaDosen = $request->nama_dosen;
 
-        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
+        } elseif ($user->role === 'dosen') {
             $request->validate([
                 'judul_rekognisi'         => 'required|string',
                 'tahun_rekognisi'         => 'required|integer|min:2000|max:2030',
@@ -253,6 +253,10 @@ class RekognisiLainnyaController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function destroy($id)
     {
+        if (Auth::user()->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
+        }
+
         $data = RekognisiLainnya::findOrFail($id);
 
         if ($data->bukti_rekognisi && Storage::disk('public')->exists($data->bukti_rekognisi)) {
@@ -390,6 +394,10 @@ class RekognisiLainnyaController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function addKolaborasi(Request $request, $id)
     {
+        if (Auth::user()->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi.'], 403);
+        }
+
         $request->validate(['dosen_id' => 'required|exists:dosen,id']);
 
         // Cegah duplikat
@@ -411,6 +419,10 @@ class RekognisiLainnyaController extends Controller
 
     public function deleteKolaborasi($kolaborasiId)
     {
+        if (Auth::user()->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi.'], 403);
+        }
+
         $kol = KolaboratorRekognisiLainnya::findOrFail($kolaborasiId);
         $kol->delete();
 

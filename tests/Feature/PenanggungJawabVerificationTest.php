@@ -330,4 +330,36 @@ class PenanggungJawabVerificationTest extends TestCase
 
         $this->assertEquals('Disetujui', $pengajuan->fresh()->status);
     }
+
+    public function test_penanggung_jawab_tidak_bisa_menambah_atau_menghapus_data_rekognisi(): void
+    {
+        $pengajuan = Rekognisi::create([
+            'dosen_id' => $this->dosenTi->id,
+            'nama_dosen' => $this->dosenTi->nama_lengkap,
+            'kategori' => 'Rekognisi',
+            'bentuk_rekognisi' => 'Pengajuan Dosen',
+            'penyelenggara' => 'DIKTI',
+            'tingkat' => 'Nasional',
+            'tahun' => 2025,
+            'status' => 'Diajukan',
+        ]);
+
+        // PJ tidak boleh bisa tambah rekognisi
+        $this->actingAs($this->pjTiUser)
+            ->postJson(route('add.rekognisi'), [
+                'bentuk_rekognisi' => 'Rekognisi Baru Oleh PJ',
+                'tahun' => 2025,
+            ])
+            ->assertStatus(403);
+
+        // PJ tidak boleh bisa hapus rekognisi
+        $this->actingAs($this->pjTiUser)
+            ->getJson(route('delete.rekognisi', $pengajuan->id))
+            ->assertStatus(403);
+
+        // Data rekognisi tetap ada di database
+        $this->assertDatabaseHas('rekognisi', [
+            'id' => $pengajuan->id,
+        ]);
+    }
 }

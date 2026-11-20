@@ -1,4 +1,5 @@
 <x-header></x-header>
+<x-konfirmasi-hapus></x-konfirmasi-hapus>
 
 <script>
 
@@ -77,65 +78,75 @@
     }
 
     function deleteVisi(visiId) {
+        konfirmasiHapus('Apakah Anda yakin ingin menghapus visi ini?').then(function(ok) {
+            if (ok) deleteVisiProses(visiId);
+        });
+    }
+
+    function deleteVisiProses(visiId) {
         $.ajax({
-                type: "GET",
-                url: `/delete-visi/${visiId}`,
-                data: {
-                    _token: "{{ csrf_token() }}"
-                },
-                success: function(response) {
-                    Swal.fire({
-                        title: "Berhasil",
-                        text: "Visi berhasil dihapus!",
-                        icon: "success",
-                        confirmButtonText: "Oke",
-                    }).then((result) => {
-                        if (result.isConfirmed) {
-                            window.location.reload();
-                        }
-                    });
-                },
-                error: function(xhr) {
-                    Swal.fire({
-                        title: "Delete Failed",
-                        text: xhr.responseText,
-                        icon: "error",
-                        confirmButtonText: "Oke",
-                    });
-                }
-            });
-        
+            type: "GET",
+            url: `/delete-visi/${visiId}`,
+            data: {
+                _token: "{{ csrf_token() }}"
+            },
+            success: function(response) {
+                Swal.fire({
+                    title: "Berhasil",
+                    text: "Visi berhasil dihapus!",
+                    icon: "success",
+                    confirmButtonText: "Oke",
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        window.location.reload();
+                    }
+                });
+            },
+            error: function(xhr) {
+                Swal.fire({
+                    title: "Gagal",
+                    text: xhr.responseJSON?.message || "Terjadi kesalahan saat menghapus data.",
+                    icon: "error",
+                    confirmButtonText: "Oke",
+                });
+            }
+        });
     }
 
     function deleteMisi(misiId) {
+        konfirmasiHapus('Apakah Anda yakin ingin menghapus misi ini?').then(function(ok) {
+            if (ok) deleteMisiProses(misiId);
+        });
+    }
+
+    function deleteMisiProses(misiId) {
         $.ajax({
-                type: "GET",
-                url: `/delete-misi/${misiId}`,
-                data: {
-                    _token: "{{ csrf_token() }}"
-                },
-                success: function(response) {
-                    Swal.fire({
-                        title: "Berhasil",
-                        text: "Misi berhasil dihapus!",
-                        icon: "success",
-                        confirmButtonText: "Oke",
-                    }).then((result) => {
-                        if (result.isConfirmed) {
-                            window.location.reload();
-                        }
-                    });
-                },
-                error: function(xhr) {
-                    Swal.fire({
-                        title: "Delete Failed",
-                        text: xhr.responseText,
-                        icon: "error",
-                        confirmButtonText: "Oke",
-                    });
-                }
-            });
-        
+            type: "GET",
+            url: `/delete-misi/${misiId}`,
+            data: {
+                _token: "{{ csrf_token() }}"
+            },
+            success: function(response) {
+                Swal.fire({
+                    title: "Berhasil",
+                    text: "Misi berhasil dihapus!",
+                    icon: "success",
+                    confirmButtonText: "Oke",
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        window.location.reload();
+                    }
+                });
+            },
+            error: function(xhr) {
+                Swal.fire({
+                    title: "Gagal",
+                    text: xhr.responseJSON?.message || "Terjadi kesalahan saat menghapus data.",
+                    icon: "error",
+                    confirmButtonText: "Oke",
+                });
+            }
+        });
     }
 </script>
 
@@ -147,7 +158,7 @@
     <main :class="sidebarOpen ? 'sm:ml-56' : 'sm:ml-16'"
         class="transition-all duration-300 p-8 bg-gray-100 min-h-screen">
 
-        <x-navbar title="Data Dosen" description="Pantau dan kelola data dosen aktif dan tidak aktif di sini." />
+        <x-navbar title="Visi & Misi" description="Pantau dan kelola visi dan misi fakultas di sini." />
 
         <div class="flex flex-col md:flex-row gap-4">
             <div class="w-full md:w-1/2 bg-white rounded-xl shadow-md p-8">

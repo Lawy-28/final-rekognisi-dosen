@@ -36,15 +36,20 @@
               <button onclick="toggleDropdown()" class="scroll-text flex items-center px-3 py-2 text-sm font-medium text-[#1E293B] hover:bg-[#48A6A7] hover:text-white rounded-lg focus:outline-none transition-colors duration-500">
                 Rekognisi
                 <svg id="arrow-icon" class="ml-1 h-4 w-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
               </button>
-              <div id="dropdown-menu" class="hidden absolute right-0 p-4 w-64 origin-top-right space-y-2 rounded-lg bg-[#F8FAFC] shadow-lg ring-1 ring-[#48A6A7] z-20 transition-all duration-300 ease-in-out">
+              <div id="dropdown-menu" class="hidden absolute right-0 p-4 w-72 origin-top-right space-y-1 rounded-lg bg-[#F8FAFC] shadow-lg ring-1 ring-[#48A6A7] z-20 max-h-[80vh] overflow-y-auto transition-all duration-300 ease-in-out">
                 <a href="/daftar-rekognisi" class="block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white rounded-lg">Daftar Rekognisi Dosen</a>
-                <a href="/publikasi" class="block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white">Publikasi Dosen</a>
+                <a href="/publikasi" class="block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white rounded-lg">Publikasi Dosen</a>
                 <a href="/hki" class="block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white rounded-lg">Hak Kekayaan Intelektual Dosen</a>
                 <a href="/pengabdian" class="block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white rounded-lg">Pengabdian Dosen</a>
                 <a href="/penelitian" class="block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white rounded-lg">Penelitian Dosen</a>
+                <a href="/daftar-penghargaan" class="block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white rounded-lg">Penghargaan Dosen</a>
+                <a href="/daftar-sertifikasi" class="block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white rounded-lg">Sertifikasi Dosen</a>
+                <a href="/daftar-visiting-lecture" class="block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white rounded-lg">Visiting Lecture Dosen</a>
+                <a href="/daftar-anggota-profesi" class="block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white rounded-lg">Anggota Profesi Dosen</a>
+                <a href="/daftar-rekognisi-lainnya" class="block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white rounded-lg">Rekognisi Lainnya Dosen</a>
               </div>
             </div>
 
@@ -76,15 +81,20 @@
           <button onclick="toggleMobileDropdown()" class="scroll-text w-full flex items-center justify-between px-3 py-2 text-base font-medium text-[#1E293B] hover:bg-[#48A6A7] hover:text-white rounded-lg transition-colors duration-500">
             Rekognisi
             <svg id="mobile-arrow-icon" class="ml-2 h-4 w-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
             </svg>
           </button>
-          <div id="mobile-dropdown" class="hidden mt-2 space-y-1 ml-4">
+          <div id="mobile-dropdown" class="hidden mt-2 space-y-1 ml-4 max-h-64 overflow-y-auto">
             <a href="/daftar-rekognisi" class="scroll-text block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">Daftar Rekognisi</a>
             <a href="/publikasi" class="scroll-text block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">Publikasi</a>
             <a href="/hki" class="scroll-text block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">HKI</a>
             <a href="/pengabdian" class="scroll-text block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">Pengabdian</a>
             <a href="/penelitian" class="scroll-text block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">Penelitian</a>
+            <a href="/daftar-penghargaan" class="scroll-text block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">Penghargaan</a>
+            <a href="/daftar-sertifikasi" class="scroll-text block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">Sertifikasi</a>
+            <a href="/daftar-visiting-lecture" class="scroll-text block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">Visiting Lecture</a>
+            <a href="/daftar-anggota-profesi" class="scroll-text block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">Anggota Profesi</a>
+            <a href="/daftar-rekognisi-lainnya" class="scroll-text block px-4 py-2 text-sm text-[#1E293B] hover:bg-[#48A6A7] hover:text-white transition-colors duration-500">Rekognisi Lainnya</a>
           </div>
         </div>
       </div>
@@ -93,7 +103,7 @@
     <script>
       function toggleDropdown() {
         document.getElementById("dropdown-menu").classList.toggle("hidden");
-        document.getElementById("arrow-icon").classList.toggle("rotate-180");
+        document.getElementById("arrow-icon").classList.toggle("rotate-90");
       }
 
       function toggleMobileMenu() {
@@ -104,8 +114,20 @@
         const dropdown = document.getElementById("mobile-dropdown");
         const icon = document.getElementById("mobile-arrow-icon");
         dropdown.classList.toggle("hidden");
-        icon.classList.toggle("rotate-180");
+        icon.classList.toggle("rotate-90");
       }
+
+      document.addEventListener("click", (e) => {
+        const btn = document.querySelector("button[onclick='toggleDropdown()']");
+        const menu = document.getElementById("dropdown-menu");
+        const icon = document.getElementById("arrow-icon");
+        if (btn && menu && icon && !btn.contains(e.target) && !menu.contains(e.target)) {
+          if (!menu.classList.contains("hidden")) {
+            menu.classList.add("hidden");
+            icon.classList.remove("rotate-90");
+          }
+        }
+      });
 
       window.addEventListener("scroll", () => {
         const navbar = document.getElementById("navbar");

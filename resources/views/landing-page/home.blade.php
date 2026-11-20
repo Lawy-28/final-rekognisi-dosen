@@ -80,22 +80,22 @@
                 <div data-aos="fade-right" data-aos-duration="1000"
                     class="bg-white bg-opacity-10 backdrop-blur-md p-6 rounded-xl shadow-lg">
                     <h3 class="text-2xl font-semibold mb-4">Visi</h3>
-                    <ul class="list-disc pl-5 space-y-2 font-inter leading-relaxed">
+                    <ol class="list-decimal pl-5 space-y-2 font-inter leading-relaxed">
                         @foreach ($visi as $data)
                             <li>{{ $data->deskripsi }}</li>
                         @endforeach
-                    </ul>
+                    </ol>
                 </div>
 
                 <!-- Misi -->
                 <div data-aos="fade-left" data-aos-duration="1000"
                     class="bg-white bg-opacity-10 backdrop-blur-md p-6 rounded-xl shadow-lg">
                     <h3 class="text-2xl font-semibold mb-4">Misi</h3>
-                    <ul class="list-disc pl-5 space-y-2 font-inter leading-relaxed">
+                    <ol class="list-decimal pl-5 space-y-2 font-inter leading-relaxed">
                         @foreach ($misi as $data)
                             <li>{{ $data->deskripsi }}</li>
                         @endforeach
-                    </ul>
+                    </ol>
                 </div>
             </div>
         </div>
@@ -193,6 +193,41 @@
                     <h3 class="text-4xl font-bold text-[#48A6A7]">{{ $totalPenelitian }}</h3>
                     <p class="mt-2 text-[#1E293B] font-medium">Penelitian Aktif</p>
                 </a>
+
+                <!-- Stat 6 -->
+                <a href="/daftar-penghargaan" data-aos="fade-up-right" data-aos-duration="1000"
+                    class="bg-white rounded-xl p-6 shadow-lg border border-gray-200 transform transition duration-300 hover:scale-105">
+                    <h3 class="text-4xl font-bold text-[#48A6A7]">{{ $totalPenghargaan }}</h3>
+                    <p class="mt-2 text-[#1E293B] font-medium">Penghargaan Aktif</p>
+                </a>
+
+                <!-- Stat 7 -->
+                <a href="/daftar-sertifikasi" data-aos="fade-down-right" data-aos-duration="1000"
+                    class="bg-white rounded-xl p-6 shadow-lg border border-gray-200 transform transition duration-300 hover:scale-105">
+                    <h3 class="text-4xl font-bold text-[#48A6A7]">{{ $totalSertifikasi }}</h3>
+                    <p class="mt-2 text-[#1E293B] font-medium">Sertifikasi Aktif</p>
+                </a>
+
+                <!-- Stat 8 -->
+                <a href="/daftar-visiting-lecture" data-aos="zoom-in" data-aos-duration="1000"
+                    class="bg-white rounded-xl p-6 shadow-lg border border-gray-200 transform transition duration-300 hover:scale-105">
+                    <h3 class="text-4xl font-bold text-[#48A6A7]">{{ $totalVisitingLecture }}</h3>
+                    <p class="mt-2 text-[#1E293B] font-medium">Visiting Lecture Aktif</p>
+                </a>
+
+                <!-- Stat 9 -->
+                <a href="/daftar-anggota-profesi" data-aos="fade-down-left" data-aos-duration="1000"
+                    class="bg-white rounded-xl p-6 shadow-lg border border-gray-200 transform transition duration-300 hover:scale-105">
+                    <h3 class="text-4xl font-bold text-[#48A6A7]">{{ $totalAnggotaProfesi }}</h3>
+                    <p class="mt-2 text-[#1E293B] font-medium">Anggota Profesi Aktif</p>
+                </a>
+
+                <!-- Stat 10 -->
+                <a href="/daftar-rekognisi-lainnya" data-aos="fade-up-left" data-aos-duration="1000"
+                    class="bg-white rounded-xl p-6 shadow-lg border border-gray-200 transform transition duration-300 hover:scale-105">
+                    <h3 class="text-4xl font-bold text-[#48A6A7]">{{ $totalRekognisiLainnya }}</h3>
+                    <p class="mt-2 text-[#1E293B] font-medium">Rekognisi Lainnya Aktif</p>
+                </a>
             </div>
         </div>
     </section>
@@ -218,7 +253,7 @@
         class="bg-[#F8FAFC] py-16 px-6 scroll-mt-[80px]">
         <div class="max-w-7xl mx-auto">
             <div class="text-center mb-10">
-                <h2 class="text-3xl md:text-4xl font-bold text-[#1E293B] font-montserrat">Grafik Rekognisi ({{ min($years) }}–{{ max($years) }})
+                <h2 class="text-3xl md:text-4xl font-bold text-[#1E293B] font-montserrat">Grafik Rekognisi (<span id="headerTahunRange">{{ min($years) }}–{{ max($years) }}</span>)
                 </h2>
                 <p class="mt-2 text-lg text-[#334155] font-inter">Berikut grafik statistik jumlah data rekognisi dosen.
                 </p>
@@ -253,28 +288,39 @@
 
     <!-- Script Chart.js -->
     <script>
-        const years = @json($years);
+        const allRekognisiByYear = @json($rekognisiByYear);
+        const allPublikasiByYear = @json($publikasiByYear);
+        const allHkiByYear = @json($hkiByYear);
+        const allPenelitianByYear = @json($penelitianByYear);
+        const allPengabdianByYear = @json($pengabdianByYear);
+        const allRekognisiLainnyaByYear = @json($rekognisiLainnyaByYear);
+        const allVisitingLectureByYear = @json($visitingLectureByYear);
+        const allPenghargaanByYear = @json($penghargaanByYear);
+        const allSertifikasiByYear = @json($sertifikasiByYear);
+        const allAnggotaProfesiByYear = @json($anggotaProfesiByYear);
 
-        function getDataByYear(data) {
-            return years.map(year => data[year] ?? 0);
+        let activeYears = @json($years);
+
+        function getDataForYears(data, yearsList) {
+            return yearsList.map(year => data[year] ?? 0);
         }
 
-        const rekognisiData = getDataByYear(@json($rekognisiByYear));
-        const publikasiData = getDataByYear(@json($publikasiByYear));
-        const hkiData = getDataByYear(@json($hkiByYear));
-        const penelitianData = getDataByYear(@json($penelitianByYear));
-        const pengabdianData = getDataByYear(@json($pengabdianByYear));
-        const rekognisiLainnyaData = getDataByYear(@json($rekognisiLainnyaByYear));
-        const visitingLectureData = getDataByYear(@json($visitingLectureByYear));
-        const penghargaanData = getDataByYear(@json($penghargaanByYear));
-        const sertifikasiData = getDataByYear(@json($sertifikasiByYear));
-        const anggotaProfesiData = getDataByYear(@json($anggotaProfesiByYear));
+        const rekognisiData = getDataForYears(allRekognisiByYear, activeYears);
+        const publikasiData = getDataForYears(allPublikasiByYear, activeYears);
+        const hkiData = getDataForYears(allHkiByYear, activeYears);
+        const penelitianData = getDataForYears(allPenelitianByYear, activeYears);
+        const pengabdianData = getDataForYears(allPengabdianByYear, activeYears);
+        const rekognisiLainnyaData = getDataForYears(allRekognisiLainnyaByYear, activeYears);
+        const visitingLectureData = getDataForYears(allVisitingLectureByYear, activeYears);
+        const penghargaanData = getDataForYears(allPenghargaanByYear, activeYears);
+        const sertifikasiData = getDataForYears(allSertifikasiByYear, activeYears);
+        const anggotaProfesiData = getDataForYears(allAnggotaProfesiByYear, activeYears);
 
         const ctx = document.getElementById('rekognisiChart').getContext('2d');
         window.rekognisiBarChart = new Chart(ctx, {
             type: 'bar',
             data: {
-                labels: years,
+                labels: activeYears,
                 datasets: [
                     {
                         label: 'Rekognisi',
@@ -543,6 +589,135 @@
             const totalEl = document.getElementById('modal-total-count');
             if (totalEl) totalEl.textContent = sum;
         }
+
+        function handleTahunAwalChange() {
+            const inputTahunAwal = document.getElementById('tahunAwal');
+            const inputTahunAkhir = document.getElementById('tahunAkhir');
+            if (!inputTahunAwal || !inputTahunAkhir) return;
+
+            const rawVal = String(inputTahunAwal.value || '').trim();
+            // Hanya proses jika sudah berupa tahun 4 digit lengkap (misal 2026)
+            if (rawVal.length < 4) return;
+
+            let start = parseInt(rawVal);
+            if (isNaN(start) || start < 1900 || start > 2100) return;
+
+            // Otomatis langsung mengisi tahun akhir rentang 5 tahun akreditasi:
+            // Jika kiri diisi 2026 -> kanan langsung otomatis 2030 (5 tahun: 26, 27, 28, 29, 30)
+            // Jika kiri diisi 2025 -> kanan langsung otomatis 2030
+            // Jika kiri diisi 2021 -> kanan langsung otomatis 2025
+            let end = (start === 2025) ? 2030 : (start + 4);
+
+            const minEnd = start;
+            const maxEnd = Math.max(start + 5, end);
+
+            inputTahunAkhir.min = minEnd;
+            inputTahunAkhir.max = maxEnd;
+            inputTahunAkhir.value = end;
+
+            applyYearRange(start, end);
+        }
+
+        function handleTahunAkhirChange() {
+            const inputTahunAwal = document.getElementById('tahunAwal');
+            const inputTahunAkhir = document.getElementById('tahunAkhir');
+            if (!inputTahunAwal || !inputTahunAkhir) return;
+
+            const rawVal = String(inputTahunAkhir.value || '').trim();
+            if (rawVal.length < 4) return;
+
+            let start = parseInt(inputTahunAwal.value);
+            let end = parseInt(rawVal);
+            if (isNaN(start) || isNaN(end)) return;
+
+            const minEnd = start;
+            const maxEnd = Math.max(start + 5, (start === 2025 ? 2030 : start + 4));
+
+            if (end > maxEnd) {
+                inputTahunAkhir.value = maxEnd;
+                end = maxEnd;
+            } else if (end < minEnd) {
+                inputTahunAkhir.value = minEnd;
+                end = minEnd;
+            }
+
+            applyYearRange(start, end);
+        }
+
+        function applyYearRange(start, end) {
+            const newYears = [];
+            for (let y = start; y <= end; y++) {
+                newYears.push(y);
+            }
+            activeYears = newYears;
+
+            if (window.rekognisiBarChart) {
+                window.rekognisiBarChart.data.labels = activeYears;
+                window.rekognisiBarChart.data.datasets[0].data = getDataForYears(allRekognisiByYear, activeYears);
+                window.rekognisiBarChart.data.datasets[1].data = getDataForYears(allPublikasiByYear, activeYears);
+                window.rekognisiBarChart.data.datasets[2].data = getDataForYears(allHkiByYear, activeYears);
+                window.rekognisiBarChart.data.datasets[3].data = getDataForYears(allPenelitianByYear, activeYears);
+                window.rekognisiBarChart.data.datasets[4].data = getDataForYears(allPengabdianByYear, activeYears);
+                window.rekognisiBarChart.data.datasets[5].data = getDataForYears(allRekognisiLainnyaByYear, activeYears);
+                window.rekognisiBarChart.data.datasets[6].data = getDataForYears(allVisitingLectureByYear, activeYears);
+                window.rekognisiBarChart.data.datasets[7].data = getDataForYears(allPenghargaanByYear, activeYears);
+                window.rekognisiBarChart.data.datasets[8].data = getDataForYears(allSertifikasiByYear, activeYears);
+                window.rekognisiBarChart.data.datasets[9].data = getDataForYears(allAnggotaProfesiByYear, activeYears);
+
+                let maxVal = 0;
+                window.rekognisiBarChart.data.datasets.forEach(ds => {
+                    ds.data.forEach(v => { if (v > maxVal) maxVal = v; });
+                });
+                window.rekognisiBarChart.options.scales.y.max = Math.max(14, Math.ceil((maxVal + 2) / 2) * 2);
+
+                window.rekognisiBarChart.update();
+            }
+
+            // Update teks rentang tahun di header
+            const rangeStr = `${start}–${end}`;
+            const headerRangeEl = document.getElementById('headerTahunRange');
+            if (headerRangeEl) headerRangeEl.textContent = rangeStr;
+
+            const modalTitleEl = document.getElementById('modalGrafikTitle');
+            if (modalTitleEl) modalTitleEl.textContent = `Grafik Rekognisi (${rangeStr})`;
+
+            // Update jumlah data di tiap legenda pada modal detail
+            const allDatasets = [
+                allRekognisiByYear, allPublikasiByYear, allHkiByYear, allPenelitianByYear, allPengabdianByYear,
+                allRekognisiLainnyaByYear, allVisitingLectureByYear, allPenghargaanByYear, allSertifikasiByYear, allAnggotaProfesiByYear
+            ];
+
+            allDatasets.forEach((ds, i) => {
+                const count = activeYears.reduce((sum, y) => sum + (ds[y] ?? 0), 0);
+                legendCounts[i] = count;
+                const countEl = document.getElementById(`legend-count-${i}`);
+                if (countEl) countEl.textContent = count;
+            });
+
+            updateModalTotal();
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const inputTahunAwal = document.getElementById('tahunAwal');
+            const inputTahunAkhir = document.getElementById('tahunAkhir');
+            if (inputTahunAwal) {
+                inputTahunAwal.addEventListener('input', handleTahunAwalChange);
+                inputTahunAwal.addEventListener('change', handleTahunAwalChange);
+                inputTahunAwal.addEventListener('keyup', handleTahunAwalChange);
+                inputTahunAwal.addEventListener('blur', function() {
+                    let start = parseInt(inputTahunAwal.value);
+                    if (isNaN(start) || start < 1900) {
+                        inputTahunAwal.value = 2021;
+                        handleTahunAwalChange();
+                    }
+                });
+            }
+            if (inputTahunAkhir) {
+                inputTahunAkhir.addEventListener('input', handleTahunAkhirChange);
+                inputTahunAkhir.addEventListener('change', handleTahunAkhirChange);
+                inputTahunAkhir.addEventListener('keyup', handleTahunAkhirChange);
+            }
+        });
     </script>
 
     <script>
@@ -584,7 +759,7 @@
             <!-- Modal header -->
             <div style="display: flex; align-items: flex-start; justify-content: space-between; padding: 22px 24px 16px 24px; border-bottom: 1px solid #f1f5f9;">
                 <div style="padding-right: 8px;">
-                    <h3 style="font-size: 18px; font-weight: 700; color: #006A71; line-height: 1.3; margin: 0;">
+                    <h3 id="modalGrafikTitle" style="font-size: 18px; font-weight: 700; color: #006A71; line-height: 1.3; margin: 0;">
                         Grafik Rekognisi ({{ min($years) }}–{{ max($years) }})
                     </h3>
                     <p style="font-size: 12px; color: #64748b; margin-top: 4px; margin-bottom: 0; line-height: 1.4;">
@@ -619,6 +794,31 @@
                         ['index' => 9, 'name' => 'Anggota Profesi', 'color' => '#006A71', 'count' => $countAnggotaProfesi],
                     ];
                 @endphp
+
+                <!-- Pilihan Periode Tahun (di atas Rekognisi) -->
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background-color: #f8fafc; border-radius: 14px; border: 1px solid #e2e8f0; margin-bottom: 12px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <svg style="width: 16px; height: 16px; color: #006A71;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        <span style="font-size: 13px; font-weight: 600; color: #1e293b;">Periode Tahun:</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <div style="display: flex; align-items: center; gap: 4px;">
+                            <label for="tahunAwal" style="font-size: 11px; color: #64748b; font-weight: 500;">Dari</label>
+                            <input type="number" id="tahunAwal" min="2000" max="2099" value="{{ min($years) }}"
+                                oninput="handleTahunAwalChange()" onchange="handleTahunAwalChange()" onkeyup="handleTahunAwalChange()"
+                                style="width: 66px; padding: 4px 6px; font-size: 13px; font-weight: 700; color: #1e293b; background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; text-align: center; outline: none;" />
+                        </div>
+                        <span style="color: #94a3b8; font-weight: 700;">-</span>
+                        <div style="display: flex; align-items: center; gap: 4px;">
+                            <label for="tahunAkhir" style="font-size: 11px; color: #64748b; font-weight: 500;">Sampai</label>
+                            <input type="number" id="tahunAkhir" min="{{ min($years) }}" max="{{ min($years) + 5 }}" value="{{ max($years) }}"
+                                oninput="handleTahunAkhirChange()" onchange="handleTahunAkhirChange()" onkeyup="handleTahunAkhirChange()"
+                                style="width: 66px; padding: 4px 6px; font-size: 13px; font-weight: 700; color: #1e293b; background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; text-align: center; outline: none;" />
+                        </div>
+                    </div>
+                </div>
 
                 @foreach ($legendItems as $item)
                     <button type="button" onclick="toggleDataset({{ $item['index'] }})" id="legend-btn-{{ $item['index'] }}"

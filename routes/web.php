@@ -68,6 +68,26 @@ Route::controller(LandingPageController::class)->group(function () {
     Route::get('/detail-file-penelitian/{penelitian_id}', 'detailFilePenelitian')->name('detail.file.penelitian');
     Route::get('/search-daftar-penelitian', 'searchPenelitian')->name('search.daftar.penelitian');
 
+    Route::get('/daftar-penghargaan', 'viewPagePenghargaan')->name('daftar.penghargaan');
+    Route::get('/detail-file-penghargaan/{penghargaan_id}', 'detailFilePenghargaan')->name('detail.file.penghargaan.landing');
+    Route::get('/search-daftar-penghargaan', 'searchPenghargaan')->name('search.daftar.penghargaan');
+
+    Route::get('/daftar-sertifikasi', 'viewPageSertifikasi')->name('daftar.sertifikasi');
+    Route::get('/detail-file-sertifikasi/{sertifikasi_id}', 'detailFileSertifikasi')->name('detail.file.sertifikasi.landing');
+    Route::get('/search-daftar-sertifikasi', 'searchSertifikasi')->name('search.daftar.sertifikasi');
+
+    Route::get('/daftar-visiting-lecture', 'viewPageVisitingLecture')->name('daftar.visiting-lecture');
+    Route::get('/detail-file-visiting-lecture/{visiting_lecture_id}', 'detailFileVisitingLecture')->name('detail.file.visiting-lecture.landing');
+    Route::get('/search-daftar-visiting-lecture', 'searchVisitingLecture')->name('search.daftar.visiting-lecture');
+
+    Route::get('/daftar-anggota-profesi', 'viewPageAnggotaProfesi')->name('daftar.anggota-profesi');
+    Route::get('/detail-file-anggota-profesi/{anggota_profesi_id}', 'detailFileAnggotaProfesi')->name('detail.file.anggota-profesi.landing');
+    Route::get('/search-daftar-anggota-profesi', 'searchAnggotaProfesi')->name('search.daftar.anggota-profesi');
+
+    Route::get('/daftar-rekognisi-lainnya', 'viewPageRekognisiLainnya')->name('daftar.rekognisi-lainnya');
+    Route::get('/detail-file-rekognisi-lainnya/{rekognisi_lainnya_id}', 'detailFileRekognisiLainnya')->name('detail.file.rekognisi-lainnya.landing');
+    Route::get('/search-daftar-rekognisi-lainnya', 'searchRekognisiLainnya')->name('search.daftar.rekognisi-lainnya');
+
 });
 
 

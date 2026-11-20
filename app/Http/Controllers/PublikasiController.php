@@ -95,14 +95,16 @@ class PublikasiController extends Controller
 
         $auth = Auth::user();
 
-        if (in_array($auth->role, ['dosen', 'penanggung_jawab'], true)) {
+        if ($auth->role === 'dosen') {
             $dosen = $auth->dosen;
             if (!$dosen) {
                 return response()->json(['error' => 'Gagal: Profil dosen belum lengkap. Silakan lengkapi profil terlebih dahulu.'], 400);
             }
             $userSend = $dosen;
-        } else {
+        } elseif ($auth->role === 'admin') {
             $userSend = $auth->admin;
+        } else {
+            $userSend = $auth->dosen;
         }
 
         $publikasi = Publikasi::find($request->id);
@@ -131,8 +133,8 @@ class PublikasiController extends Controller
         $user = $publikasi->dosen->user;
 
         $id = $request->id;
-        $senderFoto = $userSend?->foto_profile ?? '';
-        $senderNama = $userSend?->nama_lengkap ?? 'Verifikator';
+        $senderFoto = $userSend?->foto_profile ?? 'storage/images/profiles/profile.jpeg';
+        $senderNama = $userSend?->nama_lengkap ?? ($auth->role === 'penanggung_jawab' ? 'Penanggung Jawab' : 'Verifikator');
         if ($request->status === 'Diajukan') {
             User::notifyVerifiers(
                 $publikasi->dosen_id,
@@ -182,7 +184,7 @@ class PublikasiController extends Controller
 
             $dosenId = $request->dosen_id;
             $namaDosen = $request->nama_dosen;
-        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
+        } elseif ($user->role === 'dosen') {
             $request->validate([
                 'kontributor' => 'required|string',
                 'judul' => 'required|string',
@@ -290,6 +292,10 @@ class PublikasiController extends Controller
 
     public function deleteDataPublikasi($id)
     {
+        if (Auth::user()->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
+        }
+
         try {
             DB::beginTransaction();
             FilePublikasi::where('publikasi_id', $id)->delete();
@@ -408,26 +414,24 @@ class PublikasiController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
         }
 
-        $userSend = $auth->role === 'admin' ? $auth->admin : $auth->dosen;
-        if (!$userSend) {
-            return response()->json(['error' => 'Profil verifikator tidak ditemukan'], 404);
-        }
+        $senderName = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->role === 'penanggung_jawab' ? 'Penanggung Jawab' : ($auth->name ?? 'Verifikator'));
+        $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
         $user = $publikasi->dosen?->user;
         $publikasi_id = $request->publikasi_id;
         $isi_komentar = $request->isi_komentar;
 
         $db_komentar = new KomentarPublikasi();
-        $db_komentar->foto_profile = $userSend->foto_profile;
-        $db_komentar->nama_lengkap = $userSend->nama_lengkap;
+        $db_komentar->foto_profile = $senderProfile;
+        $db_komentar->nama_lengkap = $senderName;
         $db_komentar->publikasi_id = $publikasi_id;
         $db_komentar->komentar = $request->isi_komentar;
         $db_komentar->save();
 
         if ($user) {
             Notifikasi::create([
-                'nama_pengirim' => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
+                'nama_pengirim' => $senderName,
+                'profile_pengirim' => $senderProfile,
                 'user_id' => $user->id,
                 'komentar' => "Publikasi anda telah mendapatkan komentar  \"" . $isi_komentar . "\" silahkan cek detail publikasi.",
                 'created_at' => now(),
@@ -450,6 +454,11 @@ class PublikasiController extends Controller
 
     public function addKolaborasiPublikasi(Request $request)
     {
+        $auth = Auth::user();
+        if ($auth->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi.'], 403);
+        }
+
         $request->validate([
             'dosen_id' => 'required|string',
             'publikasi_id' => 'required|string',
@@ -458,46 +467,45 @@ class PublikasiController extends Controller
         $dosen_id = $request->dosen_id;
         $publikasi_id = $request->publikasi_id;
 
+        $publikasi = Publikasi::find($request->publikasi_id);
+        if (!$publikasi) {
+            return response()->json(['error' => 'Data publikasi tidak ditemukan'], 404);
+        }
+
         $kolaborator = new KolaboratorPublikasi();
         $kolaborator->dosen_id = $dosen_id;
         $kolaborator->publikasi_id = $publikasi_id;
         $kolaborator->save();
 
         $dosen = Dosen::find($request->dosen_id);
-
-        $publikasi = Publikasi::find($request->publikasi_id);
-        if (!$publikasi) {
-            return response()->json(['error' => 'Data publikasi tidak ditemukan'], 404);
-        }
-
         if (!$dosen) {
             return response()->json(['error' => 'Data dosen tidak ditemukan'], 404);
         }
 
         $user = $dosen->user;
+        $senderName = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->name ?? 'Pengguna');
+        $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
-        $auth = Auth::user();
-
-        if ($auth->role === 'admin') {
-            $userSend = $auth->admin;
-        } else {
-            $userSend = $auth->dosen;
+        if ($user) {
+            Notifikasi::create([
+                'nama_pengirim' => $senderName,
+                'profile_pengirim' => $senderProfile,
+                'user_id' => $user->id,
+                'komentar' => "Anda telah ditambahkan sebagai kolaborator publikasi \"" . $publikasi->judul . "\" silahkan cek detail publikasi.",
+                'created_at' => now(),
+                'url' => 'detail-publikasi/' . $publikasi_id,
+            ]);
         }
 
-        Notifikasi::create([
-            'nama_pengirim' => $userSend->nama_lengkap,
-            'profile_pengirim' => $userSend->foto_profile,
-            'user_id' => $user->id,
-            'komentar' => "Anda telah ditambahkan sebagai kolaborator publikasi \"" . $publikasi->judul . "\" silahkan cek detail publikasi.",
-            'created_at' => now(),
-            'url' => 'detail-publikasi/' . $publikasi_id,
-        ]);
-
-        return response()->json(['message' => 'Komentar berhasil ditambahkan!'], 200);
+        return response()->json(['message' => 'Kolaborasi berhasil ditambahkan!'], 200);
     }
 
     public function deleteKolaborasiPublikasi($id)
     {
+        if (Auth::user()->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi.'], 403);
+        }
+
         $deleted = KolaboratorPublikasi::where('id', operator: $id)->delete();
         if ($deleted) {
             return response()->json(['success' => 'Data kolaborator publikasi berhasil dihapus.'], 200);

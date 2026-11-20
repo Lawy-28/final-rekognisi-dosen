@@ -74,7 +74,23 @@
                         let jenisRekognisi = data[i].kategori || data[i].bentuk_rekognisi || '-';
                         let tahun = data[i].tahun || '-';
                         let detailUrl = data[i].detail_url || `/detail-rekognisi/${data[i].id}`;
+                        let isPj = {{ Auth::user()->role === 'penanggung_jawab' ? 'true' : 'false' }};
                         let deleteAction = data[i].delete_url ? `deleteDataRekognisiHub('${data[i].delete_url}')` : `deleteDataRekognisi('${data[i].id}')`;
+                        let deleteBtnHtml = isPj ? '' : `
+                            <!-- Button Delete -->
+                            <button class="relative group flex items-center justify-center w-10 h-10" type="button" onclick="${deleteAction}">
+                                <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
+                                    fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd"
+                                        d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z"
+                                        clip-rule="evenodd" />
+                                </svg>
+                                <span
+                                    class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
+                                    Hapus
+                                </span>
+                            </button>
+                        `;
                         tbody.append(
                             `<tr class="bg-white border-b">
                                 <td class="px-4 py-3">${i + 1}</td>
@@ -97,19 +113,7 @@
                                             </span>
                                         </a>
 
-                                        <!-- Button Delete -->
-                                        <button class="relative group flex items-center justify-center w-10 h-10" type="button" onclick="${deleteAction}">
-                                            <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
-                                                fill="currentColor" viewBox="0 0 20 20">
-                                                <path fill-rule="evenodd"
-                                                    d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z"
-                                                    clip-rule="evenodd" />
-                                            </svg>
-                                            <span
-                                                class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
-                                                Hapus
-                                            </span>
-                                        </button>
+                                        ${deleteBtnHtml}
                                     </div>
                                 </td>
                             </tr>`
@@ -510,6 +514,7 @@
                                         </a>
 
                                         <!-- Button Delete -->
+                                        @if (Auth::user()->role !== 'penanggung_jawab')
                                         <button type="button" onclick="{{ isset($data->delete_url) ? "deleteDataRekognisiHub('{$data->delete_url}')" : "deleteDataRekognisi('{$data->id}')" }}"
                                             class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
@@ -523,6 +528,7 @@
                                                 Hapus
                                             </span>
                                         </button>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

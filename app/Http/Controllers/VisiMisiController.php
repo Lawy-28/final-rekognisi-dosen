@@ -41,6 +41,8 @@ class VisiMisiController extends Controller
             'deskripsi' => $request->deskripsi,
         ]);
 
+        return response()->json(['message' => 'Misi berhasil ditambahkan.'], 200);
+
     }
 
     public function deleteVisi($id)

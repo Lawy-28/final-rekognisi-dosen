@@ -73,19 +73,19 @@ class HomeController extends Controller
             $totalAnggotaProfesiDitolak = AnggotaProfesi::where('status', 'Ditolak')->count();
 
             $publikasiByYear = Publikasi::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereIn('tahun', $years)
+                ->whereNotNull('tahun')
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')
                 ->toArray();
 
             $penelitianByYear = Penelitian::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereIn('tahun', $years)
+                ->whereNotNull('tahun')
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')
                 ->toArray();
 
             $pengabdianByYear = Pengabdian::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereIn('tahun', $years)
+                ->whereNotNull('tahun')
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')
                 ->toArray();
@@ -94,43 +94,43 @@ class HomeController extends Controller
                 ->where(function ($q) {
                     $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
                 })
-                ->whereIn('tahun', $years)
+                ->whereNotNull('tahun')
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')
                 ->toArray();
 
             $hkiByYear = Hki::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereIn('tahun', $years)
+                ->whereNotNull('tahun')
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')
                 ->toArray();
 
             $rekognisiLainnyaByYear = RekognisiLainnya::select(DB::raw('tahun_rekognisi as tahun, COUNT(*) as total'))
-                ->whereIn('tahun_rekognisi', $years)
+                ->whereNotNull('tahun_rekognisi')
                 ->groupBy('tahun_rekognisi')
                 ->pluck('total', 'tahun')
                 ->toArray();
 
             $visitingLectureByYear = VisitingLecture::select(DB::raw('tahun_kegiatan as tahun, COUNT(*) as total'))
-                ->whereIn('tahun_kegiatan', $years)
+                ->whereNotNull('tahun_kegiatan')
                 ->groupBy('tahun_kegiatan')
                 ->pluck('total', 'tahun')
                 ->toArray();
 
             $penghargaanByYear = Penghargaan::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereIn('tahun', $years)
+                ->whereNotNull('tahun')
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')
                 ->toArray();
 
             $sertifikasiByYear = Sertifikasi::select(DB::raw('tahun_sertifikasi as tahun, COUNT(*) as total'))
-                ->whereIn('tahun_sertifikasi', $years)
+                ->whereNotNull('tahun_sertifikasi')
                 ->groupBy('tahun_sertifikasi')
                 ->pluck('total', 'tahun')
                 ->toArray();
 
             $anggotaProfesiByYear = AnggotaProfesi::select(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4) as tahun, COUNT(*) as total'))
-                ->whereIn(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4)'), $years)
+                ->whereNotNull('periode_keanggotaan')
                 ->groupBy(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4)'))
                 ->pluck('total', 'tahun')
                 ->toArray();
@@ -190,21 +190,21 @@ class HomeController extends Controller
 
             $publikasiByYear = $hasDosen ? Publikasi::select(DB::raw('tahun, COUNT(*) as total'))
                 ->whereIn('dosen_id', $dosenIds)
-                ->whereIn('tahun', $years)
+                ->whereNotNull('tahun')
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')
                 ->toArray() : [];
 
             $penelitianByYear = $hasDosen ? Penelitian::select(DB::raw('tahun, COUNT(*) as total'))
                 ->whereIn('dosen_id', $dosenIds)
-                ->whereIn('tahun', $years)
+                ->whereNotNull('tahun')
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')
                 ->toArray() : [];
 
             $pengabdianByYear = $hasDosen ? Pengabdian::select(DB::raw('tahun, COUNT(*) as total'))
                 ->whereIn('dosen_id', $dosenIds)
-                ->whereIn('tahun', $years)
+                ->whereNotNull('tahun')
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')
                 ->toArray() : [];
@@ -214,49 +214,49 @@ class HomeController extends Controller
                 ->where(function ($q) {
                     $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
                 })
-                ->whereIn('tahun', $years)
+                ->whereNotNull('tahun')
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')
                 ->toArray() : [];
 
             $hkiByYear = $hasDosen ? Hki::select(DB::raw('tahun, COUNT(*) as total'))
                 ->whereIn('dosen_id', $dosenIds)
-                ->whereIn('tahun', $years)
+                ->whereNotNull('tahun')
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')
                 ->toArray() : [];
 
             $rekognisiLainnyaByYear = $hasDosen ? RekognisiLainnya::select(DB::raw('tahun_rekognisi as tahun, COUNT(*) as total'))
                 ->whereIn('dosen_id', $dosenIds)
-                ->whereIn('tahun_rekognisi', $years)
+                ->whereNotNull('tahun_rekognisi')
                 ->groupBy('tahun_rekognisi')
                 ->pluck('total', 'tahun')
                 ->toArray() : [];
 
             $visitingLectureByYear = $hasDosen ? VisitingLecture::select(DB::raw('tahun_kegiatan as tahun, COUNT(*) as total'))
                 ->whereIn('dosen_id', $dosenIds)
-                ->whereIn('tahun_kegiatan', $years)
+                ->whereNotNull('tahun_kegiatan')
                 ->groupBy('tahun_kegiatan')
                 ->pluck('total', 'tahun')
                 ->toArray() : [];
 
             $penghargaanByYear = $hasDosen ? Penghargaan::select(DB::raw('tahun, COUNT(*) as total'))
                 ->whereIn('dosen_id', $dosenIds)
-                ->whereIn('tahun', $years)
+                ->whereNotNull('tahun')
                 ->groupBy('tahun')
                 ->pluck('total', 'tahun')
                 ->toArray() : [];
 
             $sertifikasiByYear = $hasDosen ? Sertifikasi::select(DB::raw('tahun_sertifikasi as tahun, COUNT(*) as total'))
                 ->whereIn('dosen_id', $dosenIds)
-                ->whereIn('tahun_sertifikasi', $years)
+                ->whereNotNull('tahun_sertifikasi')
                 ->groupBy('tahun_sertifikasi')
                 ->pluck('total', 'tahun')
                 ->toArray() : [];
 
             $anggotaProfesiByYear = $hasDosen ? AnggotaProfesi::select(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4) as tahun, COUNT(*) as total'))
                 ->whereIn('dosen_id', $dosenIds)
-                ->whereIn(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4)'), $years)
+                ->whereNotNull('periode_keanggotaan')
                 ->groupBy(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4)'))
                 ->pluck('total', 'tahun')
                 ->toArray() : [];

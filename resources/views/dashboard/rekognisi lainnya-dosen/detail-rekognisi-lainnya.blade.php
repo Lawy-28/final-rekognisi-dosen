@@ -69,8 +69,9 @@
                 Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Komentar berhasil ditambahkan!' })
                     .then(() => location.reload());
             },
-            error: function () {
-                Swal.fire({ icon: 'error', title: 'Error', text: 'Terjadi kesalahan saat menambahkan komentar!' });
+            error: function (xhr) {
+                let msg = xhr.responseJSON?.message || xhr.responseJSON?.error || 'Terjadi kesalahan saat menambahkan komentar!';
+                Swal.fire({ icon: 'error', title: 'Error', text: msg });
             }
         });
     }
@@ -507,6 +508,7 @@
                     <div class="flex items-center justify-between mb-4">
                         <p class="text-gray-900 font-semibold">Kolaborasi</p>
 
+                        @if (Auth::user()->role !== 'penanggung_jawab')
                         <div class="relative group">
                             <button id="dropdownKolaborasiButton"
                                     data-dropdown-toggle="dropdownKolaborasi"
@@ -546,6 +548,7 @@
                                 </form>
                             </div>
                         </div>
+                        @endif
                     </div>
 
                     {{-- Daftar Kolaborator --}}
@@ -567,6 +570,7 @@
                                     @endif
                                     <div class="flex justify-between w-full items-center">
                                         <p class="text-gray-900 font-medium text-sm">{{ $kol->nama_lengkap }}</p>
+                                        @if (Auth::user()->role !== 'penanggung_jawab')
                                         <button type="button"
                                                 onclick="hapusKolaborasiRekognisiLainnya('{{ $kol->id }}')"
                                                 class="flex items-center justify-center w-10 h-10">
@@ -577,6 +581,7 @@
                                                       clip-rule="evenodd"/>
                                             </svg>
                                         </button>
+                                        @endif
                                     </div>
                                 </div>
                             @endforeach

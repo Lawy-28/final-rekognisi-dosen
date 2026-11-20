@@ -113,7 +113,7 @@ class PenghargaanController extends Controller
             ], $this->pesanValidasiBukti());
             $dosenId   = $request->id_dosen;
             $namaDosen = $request->nama_dosen;
-        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
+        } elseif ($user->role === 'dosen') {
             $request->validate([
                 'nama_penghargaan'    => 'required|string',
                 'jenis_penghargaan'   => 'required|string|max:255',
@@ -181,14 +181,16 @@ class PenghargaanController extends Controller
 
         $auth = Auth::user();
 
-        if (in_array($auth->role, ['dosen', 'penanggung_jawab'], true)) {
+        if ($auth->role === 'dosen') {
             $dosen = $auth->dosen;
             if (!$dosen) {
                 return response()->json(['error' => 'Profil dosen belum lengkap.'], 400);
             }
             $userSend = $dosen;
-        } else {
+        } elseif ($auth->role === 'admin') {
             $userSend = $auth->admin;
+        } else {
+            $userSend = $auth->dosen;
         }
 
         $penghargaan = Penghargaan::find($request->id);
@@ -220,8 +222,8 @@ class PenghargaanController extends Controller
         // Notifikasi ke user terkait
         $dosenUser  = $penghargaan->dosen?->user;
         $id         = $request->id;
-        $senderNama = $userSend?->nama_lengkap ?? 'Verifikator';
-        $senderFoto = $userSend?->foto_profile ?? '';
+        $senderNama = $userSend?->nama_lengkap ?? ($auth->role === 'penanggung_jawab' ? 'Penanggung Jawab' : 'Verifikator');
+        $senderFoto = $userSend?->foto_profile ?? 'storage/images/profiles/profile.jpeg';
 
         if ($request->status === 'Diajukan') {
             User::notifyVerifiers(
@@ -363,6 +365,10 @@ class PenghargaanController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function deleteDataPenghargaan($id)
     {
+        if (Auth::user()->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
+        }
+
         try {
             DB::beginTransaction();
             $ph = Penghargaan::find($id);
@@ -414,12 +420,6 @@ class PenghargaanController extends Controller
         ]);
 
         $auth = Auth::user();
-        if ($auth->role === 'admin') {
-            $userSend = $auth->admin;
-        } else {
-            $userSend = $auth->dosen;
-        }
-
         $penghargaan = Penghargaan::find($request->penghargaan_id);
         if (!$penghargaan) {
             return response()->json(['error' => 'Data penghargaan tidak ditemukan'], 404);
@@ -429,10 +429,13 @@ class PenghargaanController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
         }
 
+        $senderName = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->role === 'penanggung_jawab' ? 'Penanggung Jawab' : ($auth->name ?? 'Verifikator'));
+        $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
+
         KomentarPenghargaan::create([
             'penghargaan_id' => $penghargaan->id,
-            'foto_profile'   => $userSend->foto_profile ?? 'storage/images/profiles/profile.jpeg',
-            'nama_lengkap'   => $userSend->nama_lengkap,
+            'foto_profile'   => $senderProfile,
+            'nama_lengkap'   => $senderName,
             'komentar'       => $request->isi_komentar,
         ]);
 
@@ -442,8 +445,8 @@ class PenghargaanController extends Controller
 
         if ($targetUserId) {
             Notifikasi::create([
-                'nama_pengirim'    => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile,
+                'nama_pengirim'    => $senderName,
+                'profile_pengirim' => $senderProfile,
                 'user_id'          => $targetUserId,
                 'komentar'         => 'Penghargaan mendapatkan komentar baru: "' . Str::limit($request->isi_komentar, 50) . '"',
                 'created_at'       => now(),
@@ -469,6 +472,11 @@ class PenghargaanController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function addKolaborasiPenghargaan(Request $request)
     {
+        $auth = Auth::user();
+        if ($auth->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi.'], 403);
+        }
+
         $request->validate([
             'dosen_id'       => 'required|exists:dosen,id',
             'penghargaan_id' => 'required|exists:penghargaans,id',
@@ -489,13 +497,13 @@ class PenghargaanController extends Controller
 
         $penghargaan = Penghargaan::find($request->penghargaan_id);
         $dosen       = Dosen::find($request->dosen_id);
-        $auth        = Auth::user();
-        $sender      = ($auth->role === 'admin') ? $auth->admin : $auth->dosen;
+        $senderName  = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->name ?? 'Pengguna');
+        $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
         if ($dosen && $dosen->user) {
             Notifikasi::create([
-                'nama_pengirim'    => $sender->nama_lengkap,
-                'profile_pengirim' => $sender->foto_profile,
+                'nama_pengirim'    => $senderName,
+                'profile_pengirim' => $senderProfile,
                 'user_id'          => $dosen->user->id,
                 'komentar'         => 'Anda ditambahkan sebagai kolaborator pada penghargaan: ' . $penghargaan->nama_penghargaan,
                 'created_at'       => now(),
@@ -508,6 +516,10 @@ class PenghargaanController extends Controller
 
     public function deleteKolaborasiPenghargaan($id)
     {
+        if (Auth::user()->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi.'], 403);
+        }
+
         $kol = KolaboratorPenghargaan::find($id);
         if (!$kol) {
             return response()->json(['error' => 'Kolaborator tidak ditemukan.'], 404);

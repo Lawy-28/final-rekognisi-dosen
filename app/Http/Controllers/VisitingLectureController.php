@@ -113,7 +113,7 @@ class VisitingLectureController extends Controller
             ], $this->pesanValidasiBukti());
             $dosenId   = $request->id_dosen;
             $namaDosen = $request->nama_dosen;
-        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
+        } elseif ($user->role === 'dosen') {
             $request->validate([
                 'judul_kegiatan'    => 'required|string',
                 'institusi_tujuan'  => 'required|string|max:255',
@@ -305,6 +305,10 @@ class VisitingLectureController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function deleteDataVisitingLecture($id)
     {
+        if (Auth::user()->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
+        }
+
         try {
             DB::beginTransaction();
             $vl = VisitingLecture::find($id);
@@ -356,12 +360,6 @@ class VisitingLectureController extends Controller
         ]);
 
         $auth = Auth::user();
-        if ($auth->role === 'admin') {
-            $userSend = $auth->admin;
-        } else {
-            $userSend = $auth->dosen;
-        }
-
         $visiting = VisitingLecture::find($request->visiting_lecture_id);
         if (!$visiting) {
             return response()->json(['error' => 'Data visiting lecture tidak ditemukan.'], 404);
@@ -371,14 +369,14 @@ class VisitingLectureController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
         }
 
-        $fotoProfile = $userSend?->foto_profile ?? 'storage/images/profiles/profile.jpeg';
-        $namaLengkap = $userSend?->nama_lengkap ?? $auth->name ?? 'Pengguna';
+        $senderName = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->role === 'penanggung_jawab' ? 'Penanggung Jawab' : ($auth->name ?? 'Verifikator'));
+        $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
         KomentarVisitingLecture::create([
             'visiting_lecture_id' => $request->visiting_lecture_id,
             'komentar'            => $request->isi_komentar,
-            'nama_lengkap'        => $namaLengkap,
-            'foto_profile'        => $fotoProfile,
+            'nama_lengkap'        => $senderName,
+            'foto_profile'        => $senderProfile,
         ]);
 
         if ($visiting->dosen?->user) {
@@ -387,8 +385,8 @@ class VisitingLectureController extends Controller
                 : (User::where('role', 'admin')->first()?->id ?? 2);
 
             Notifikasi::create([
-                'nama_pengirim'    => $namaLengkap,
-                'profile_pengirim' => $fotoProfile,
+                'nama_pengirim'    => $senderName,
+                'profile_pengirim' => $senderProfile,
                 'user_id'          => $targetUserId,
                 'komentar'         => 'Visiting lecture anda telah mendapatkan komentar: "' . Str::limit($request->isi_komentar, 50) . '"',
                 'created_at'       => now(),
@@ -413,6 +411,11 @@ class VisitingLectureController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function addKolaborasiVisitingLecture(Request $request)
     {
+        $auth = Auth::user();
+        if ($auth->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi.'], 403);
+        }
+
         $request->validate([
             'dosen_id'            => 'required|exists:dosen,id',
             'visiting_lecture_id' => 'required|exists:visiting_lectures,id',
@@ -433,8 +436,7 @@ class VisitingLectureController extends Controller
 
         $dosenTarget = Dosen::find($request->dosen_id);
         if ($dosenTarget && $dosenTarget->user) {
-            $auth = Auth::user();
-            $senderName = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? $auth->name ?? 'Pengguna';
+            $senderName = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->name ?? 'Pengguna');
             $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
             Notifikasi::create([
@@ -452,6 +454,10 @@ class VisitingLectureController extends Controller
 
     public function deleteKolaborasiVisitingLecture($id)
     {
+        if (Auth::user()->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi.'], 403);
+        }
+
         $deleted = KolaboratorVisitingLecture::where('id', $id)->delete();
         if ($deleted) {
             return response()->json(['success' => 'Kolaborator berhasil dihapus.'], 200);

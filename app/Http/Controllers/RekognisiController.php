@@ -428,14 +428,16 @@ class RekognisiController extends Controller
 
         $auth = Auth::user();
 
-        if (in_array($auth->role, ['dosen', 'penanggung_jawab'], true)) {
+        if ($auth->role === 'dosen') {
             $dosen = $auth->dosen;
             if (!$dosen) {
                 return response()->json(['error' => 'Gagal: Profil dosen belum lengkap. Silakan lengkapi profil terlebih dahulu.'], 400);
             }
             $userSend = $dosen;
-        } else {
+        } elseif ($auth->role === 'admin') {
             $userSend = $auth->admin;
+        } else {
+            $userSend = $auth->dosen;
         }
 
         $rekognisi = Rekognisi::find($request->id);
@@ -463,8 +465,8 @@ class RekognisiController extends Controller
         $user = $rekognisi->dosen->user;
 
         $id = $request->id;
-        $senderFoto = $userSend?->foto_profile ?? '';
-        $senderNama = $userSend?->nama_lengkap ?? 'Verifikator';
+        $senderFoto = $userSend?->foto_profile ?? 'storage/images/profiles/profile.jpeg';
+        $senderNama = $userSend?->nama_lengkap ?? ($auth->role === 'penanggung_jawab' ? 'Penanggung Jawab' : 'Verifikator');
         if ($request->status === 'Diajukan') {
             User::notifyVerifiers(
                 $rekognisi->dosen_id,
@@ -532,6 +534,10 @@ class RekognisiController extends Controller
         $this->validasiBukti($request);
         $user = Auth::user();
 
+        if ($user->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menambah data rekognisi.'], 403);
+        }
+
         if ($user->role === 'admin') {
             $request->validate([
                 'dosen_id' => 'required|exists:dosen,id',
@@ -544,7 +550,7 @@ class RekognisiController extends Controller
 
             $dosenId = $request->dosen_id;
             $namaDosen = $request->nama_dosen;
-        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
+        } elseif ($user->role === 'dosen') {
             $request->validate([
                 'bentuk_rekognisi' => 'required|string',
                 'tahun' => 'required|integer',
@@ -668,6 +674,10 @@ class RekognisiController extends Controller
 
     public function deleteDataRekognisi($id)
     {
+        if (Auth::user()->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data rekognisi.'], 403);
+        }
+
         try {
             DB::beginTransaction();
             $rekognisi = Rekognisi::find($id);
@@ -815,26 +825,24 @@ class RekognisiController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
         }
 
-        $userSend = $auth->role === 'admin' ? $auth->admin : $auth->dosen;
-        if (!$userSend) {
-            return response()->json(['error' => 'Profil verifikator tidak ditemukan'], 404);
-        }
+        $senderName = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->role === 'penanggung_jawab' ? 'Penanggung Jawab' : ($auth->name ?? 'Verifikator'));
+        $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
         $user = $rekognisi->dosen?->user;
         $rekognisi_id = $request->rekognisi_id;
         $isi_komentar = $request->isi_komentar;
 
         $db_komentar = new KomentarRekognisi();
-        $db_komentar->foto_profile = $userSend->foto_profile ?? '';
-        $db_komentar->nama_lengkap = $userSend->nama_lengkap;
+        $db_komentar->foto_profile = $senderProfile;
+        $db_komentar->nama_lengkap = $senderName;
         $db_komentar->rekognisi_id = $rekognisi_id;
         $db_komentar->komentar = $request->isi_komentar;
         $db_komentar->save();
 
         if ($user) {
             Notifikasi::create([
-                'nama_pengirim' => $userSend->nama_lengkap,
-                'profile_pengirim' => $userSend->foto_profile ?? '',
+                'nama_pengirim' => $senderName,
+                'profile_pengirim' => $senderProfile,
                 'user_id' => $user->id,
                 'komentar' => "Rekognisi anda telah mendapatkan komentar  \"" . $isi_komentar . "\" silahkan cek detail rekognisi.",
                 'created_at' => now(),
@@ -857,6 +865,11 @@ class RekognisiController extends Controller
 
     public function addKolaborasiRekognisi(Request $request)
     {
+        $auth = Auth::user();
+        if ($auth->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi.'], 403);
+        }
+
         $request->validate([
             'dosen_id' => 'required|string',
             'rekognisi_id' => 'required|string',
@@ -865,46 +878,45 @@ class RekognisiController extends Controller
         $dosen_id = $request->dosen_id;
         $rekognisi_id = $request->rekognisi_id;
 
+        $rekognisi = Rekognisi::find($request->rekognisi_id);
+        if (!$rekognisi) {
+            return response()->json(['error' => 'Data rekognisi tidak ditemukan'], 404);
+        }
+
         $kolaborator = new KolaboratorRekognisi();
         $kolaborator->dosen_id = $dosen_id;
         $kolaborator->rekognisi_id = $rekognisi_id;
         $kolaborator->save();
 
         $dosen = Dosen::find($request->dosen_id);
-
-        $rekognisi = Rekognisi::find($request->rekognisi_id);
-        if (!$rekognisi) {
-            return response()->json(['error' => 'Data rekognisi tidak ditemukan'], 404);
-        }
-
         if (!$dosen) {
             return response()->json(['error' => 'Data dosen tidak ditemukan'], 404);
         }
 
         $user = $dosen->user;
+        $senderName = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->name ?? 'Pengguna');
+        $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
-        $auth = Auth::user();
-
-        if ($auth->role === 'admin') {
-            $userSend = $auth->admin;
-        } else {
-            $userSend = $auth->dosen;
+        if ($user) {
+            Notifikasi::create([
+                'nama_pengirim' => $senderName,
+                'profile_pengirim' => $senderProfile,
+                'user_id' => $user->id,
+                'komentar' => "Anda telah ditambahkan sebagai kolaborator rekognisi silahkan cek detail rekognisi.",
+                'created_at' => now(),
+                'url' => 'detail-rekognisi/' . $rekognisi_id,
+            ]);
         }
 
-        Notifikasi::create([
-            'nama_pengirim' => $userSend->nama_lengkap,
-            'profile_pengirim' => $userSend->foto_profile,
-            'user_id' => $user->id,
-            'komentar' => "Anda telah ditambahkan sebagai kolaborator rekognisi silahkan cek detail rekognisi.",
-            'created_at' => now(),
-            'url' => 'detail-rekognisi/' . $rekognisi_id,
-        ]);
-
-        return response()->json(['message' => 'Komentar berhasil ditambahkan!'], 200);
+        return response()->json(['message' => 'Kolaborasi berhasil ditambahkan!'], 200);
     }
 
     public function deleteKolaborasiRekognisi($id)
     {
+        if (Auth::user()->role === 'penanggung_jawab') {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi.'], 403);
+        }
+
         $deleted = KolaboratorRekognisi::where('id', operator: $id)->delete();
         if ($deleted) {
             return response()->json(['success' => 'Data kolaborator rekognisi berhasil dihapus.'], 200);
