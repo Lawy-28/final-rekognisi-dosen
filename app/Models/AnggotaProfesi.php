@@ -21,6 +21,7 @@ class AnggotaProfesi extends Model
         'instansi_profesi',
         'bukti_anggota_profesi',
         'status',
+        'created_by',
     ];
 
     public function dosen()

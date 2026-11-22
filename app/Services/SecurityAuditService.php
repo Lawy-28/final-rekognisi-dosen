@@ -137,4 +137,23 @@ class SecurityAuditService
             'status'            => 'SUCCESS',
         ]);
     }
+
+    /**
+     * Catat log event keamanan: input_rekognisi_oleh_tendik
+     */
+    public static function logTendikInput(Request $request, User $user, string $jenisRekognisi, int $dosenId, int $recordId): void
+    {
+        Log::info('SECURITY_AUDIT: input_rekognisi_oleh_tendik', [
+            'timestamp'      => now()->toIso8601String(),
+            'event'          => 'input_rekognisi_oleh_tendik',
+            'ip'             => $request->ip(),
+            'tendik_user_id' => $user->id,
+            'tendik_email'   => self::maskIdentifier($user->email),
+            'dosen_id'       => $dosenId,
+            'jenis'          => $jenisRekognisi,
+            'record_id'      => $recordId,
+            'action'         => 'INPUT_ON_BEHALF',
+            'status'         => 'SUCCESS',
+        ]);
+    }
 }

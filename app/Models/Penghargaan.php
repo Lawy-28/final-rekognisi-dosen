@@ -21,6 +21,7 @@ class Penghargaan extends Model
         'tahun',
         'bukti_penghargaan',
         'status',
+        'created_by',
     ];
 
     public function dosen()

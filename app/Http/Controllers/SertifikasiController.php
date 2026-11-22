@@ -29,7 +29,7 @@ class SertifikasiController extends Controller
     {
         $dosen = [];
 
-        if (Auth::user()->role === 'admin') {
+        if (in_array(Auth::user()->role, ['admin', 'tendik'], true)) {
             $sertifikasi = Sertifikasi::orderByDesc('created_at')->get();
             $dosen       = Dosen::all();
         } elseif (Auth::user()->role === 'penanggung_jawab') {
@@ -100,7 +100,7 @@ class SertifikasiController extends Controller
     {
         $user = Auth::user();
 
-        if ($user->role === 'admin') {
+        if ($user->role === 'admin' || $user->role === 'tendik') {
             $request->validate([
                 'id_dosen'               => 'required|exists:dosen,id',
                 'nama_dosen'             => 'required|string',
@@ -138,6 +138,7 @@ class SertifikasiController extends Controller
             'no_sk'                  => $request->no_sk,
             'tahun_sertifikasi'      => $request->tahun_sertifikasi,
             'status'                 => 'Draft',
+            'created_by'             => $user->id,
         ]);
 
         // Sinkronisasi ke tabel utama rekognisi
@@ -150,6 +151,7 @@ class SertifikasiController extends Controller
             'penyelenggara'    => 'No. Reg: ' . $request->no_registrasi_pendidik,
             'tingkat'          => 'Nasional',
             'status'           => 'Draft',
+            'created_by'       => $user->id,
         ]);
 
         // Simpan file bukti jika ada yang dilampirkan pada modal tambah
@@ -192,6 +194,58 @@ class SertifikasiController extends Controller
         $sertifikasi = Sertifikasi::find($request->id);
         if (!$sertifikasi) {
             return response()->json(['error' => 'Data sertifikasi tidak ditemukan'], 404);
+        }
+
+        if ($auth->role === 'tendik') {
+            if ($request->status === 'Diajukan') {
+                if ($sertifikasi->status !== 'Draft') {
+                    return response()->json(['message' => 'Hanya sertifikasi berstatus Draft yang dapat diajukan.'], 400);
+                }
+                $sertifikasi->status = 'Diajukan';
+                $sertifikasi->save();
+                Rekognisi::where('kategori', 'Sertifikasi')
+                    ->where('dosen_id', $sertifikasi->dosen_id)
+                    ->update(['status' => 'Diajukan']);
+                User::notifyVerifiers(
+                    $sertifikasi->dosen_id,
+                    'Tenaga Kependidikan',
+                    'storage/images/profiles/profile.jpeg',
+                    "Data sertifikasi telah diajukan untuk diperiksa.",
+                    'detail-sertifikasi/' . $sertifikasi->id
+                );
+                return response()->json(['message' => 'Data Sertifikasi berhasil diperbarui!'], 200);
+            }
+
+            if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
+                \App\Services\SecurityAuditService::logAccessDenied($request, $auth, ['admin', 'penanggung_jawab']);
+                return response()->json(['message' => 'Tendik tidak memiliki izin untuk memverifikasi sertifikasi.'], 403);
+            }
+
+            if (!in_array($sertifikasi->status, ['Draft', 'Ditolak'], true)) {
+                return response()->json(['message' => 'Pengajuan dengan status ' . $sertifikasi->status . ' tidak dapat diedit.'], 403);
+            }
+
+            $oldBentuk = $sertifikasi->jenis_sertifikasi . ' - ' . $sertifikasi->no_sk;
+
+            $sertifikasi->jenis_sertifikasi      = $request->jenis_sertifikasi;
+            $sertifikasi->no_registrasi_pendidik = $request->no_registrasi_pendidik;
+            $sertifikasi->no_sk                  = $request->no_sk;
+            $sertifikasi->tahun_sertifikasi      = $request->tahun_sertifikasi;
+            $sertifikasi->save();
+
+            $newBentuk = $request->jenis_sertifikasi . ' - ' . $request->no_sk;
+            Rekognisi::where('kategori', 'Sertifikasi')
+                ->where('dosen_id', $sertifikasi->dosen_id)
+                ->where(function ($q) use ($oldBentuk, $newBentuk) {
+                    $q->where('bentuk_rekognisi', $oldBentuk)
+                      ->orWhere('bentuk_rekognisi', $newBentuk);
+                })
+                ->update([
+                    'bentuk_rekognisi' => $newBentuk,
+                    'tahun'            => $request->tahun_sertifikasi,
+                ]);
+
+            return response()->json(['message' => 'Data Sertifikasi berhasil diperbarui!'], 200);
         }
 
         if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
@@ -359,13 +413,24 @@ class SertifikasiController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function deleteDataSertifikasi($id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
+        $auth = Auth::user();
+        if ($auth->role === 'penanggung_jawab') {
             return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
+        }
+
+        $st = Sertifikasi::find($id);
+        if (!$st) {
+            return response()->json(['message' => 'Data sertifikasi tidak ditemukan.'], 404);
+        }
+
+        if ($auth->role === 'dosen') {
+            if ((int)$st->dosen_id !== (int)($auth->dosen?->id)) {
+                return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
+            }
         }
 
         try {
             DB::beginTransaction();
-            $st = Sertifikasi::find($id);
 
             $files = FileSertifikasi::where('sertifikasi_id', $id)->get();
             foreach ($files as $f) {

@@ -44,9 +44,10 @@
                 });
             },
             error: function(xhr) {
+                let msg = (xhr.responseJSON && (xhr.responseJSON.message || xhr.responseJSON.error)) || "Terjadi kesalahan saat memproses data.";
                 Swal.fire({
                     title: "Gagal",
-                    text: response.errors,
+                    text: msg,
                     icon: "error",
                     confirmButtonText: "Oke",
                     customClass: {
@@ -98,9 +99,10 @@
                 });
             },
             error: function(xhr) {
+                let msg = (xhr.responseJSON && (xhr.responseJSON.message || xhr.responseJSON.error)) || "Terjadi kesalahan saat memproses data.";
                 Swal.fire({
                     title: "Gagal",
-                    text: response.errors,
+                    text: msg,
                     icon: "error",
                     confirmButtonText: "Oke",
                     customClass: {
@@ -152,9 +154,10 @@
                 });
             },
             error: function(xhr) {
+                let msg = (xhr.responseJSON && (xhr.responseJSON.message || xhr.responseJSON.error)) || "Terjadi kesalahan saat memproses data.";
                 Swal.fire({
                     title: "Gagal",
-                    text: response.errors,
+                    text: msg,
                     icon: "error",
                     confirmButtonText: "Oke",
                     customClass: {
@@ -206,9 +209,10 @@
                 });
             },
             error: function(xhr) {
+                let msg = (xhr.responseJSON && (xhr.responseJSON.message || xhr.responseJSON.error)) || "Terjadi kesalahan saat memproses data.";
                 Swal.fire({
                     title: "Gagal",
-                    text: response.errors,
+                    text: msg,
                     icon: "error",
                     confirmButtonText: "Oke",
                     customClass: {
@@ -819,7 +823,7 @@
                         <p class="text-gray-900 font-semibold">Kolaborasi</p>
 
                         <!-- Tombol tambah kolaborasi -->
-                        @if (Auth::user()->role !== 'penanggung_jawab')
+                        @if (!in_array(Auth::user()->role, ['penanggung_jawab', 'tendik'], true))
                         <div class="relative group">
                             <button id="dropdownKolaborasiButton" data-dropdown-toggle="dropdownKolaborasi"
                                 class="flex items-center justify-center w-10 h-10 transition">
@@ -952,7 +956,7 @@
                                         <p class="text-gray-900 font-medium text-sm">{{ $data->dosen?->nama_lengkap ?? '-' }}
                                         </p>
                                         <!-- Button Delete -->
-                                        @if (Auth::user()->role !== 'penanggung_jawab')
+                                        @if (!in_array(Auth::user()->role, ['penanggung_jawab', 'tendik'], true))
                                         <button type="button" onclick="deleteKolaborasi('{{ $data->id }}')"
                                             class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"

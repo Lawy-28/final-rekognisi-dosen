@@ -29,7 +29,7 @@ class PenghargaanController extends Controller
     {
         $dosen = [];
 
-        if (Auth::user()->role === 'admin') {
+        if (in_array(Auth::user()->role, ['admin', 'tendik'], true)) {
             $penghargaan = Penghargaan::orderByDesc('created_at')->get();
             $dosen       = Dosen::all();
         } elseif (Auth::user()->role === 'penanggung_jawab') {
@@ -100,7 +100,7 @@ class PenghargaanController extends Controller
     {
         $user = Auth::user();
 
-        if ($user->role === 'admin') {
+        if ($user->role === 'admin' || $user->role === 'tendik') {
             $request->validate([
                 'id_dosen'            => 'required|exists:dosen,id',
                 'nama_dosen'          => 'required|string',
@@ -141,6 +141,7 @@ class PenghargaanController extends Controller
             'tingkat_penghargaan' => $request->tingkat_penghargaan,
             'tahun'               => $request->tahun,
             'status'              => 'Draft',
+            'created_by'          => $user->id,
         ]);
 
         // Sinkronisasi ke tabel utama rekognisi agar tampil di Rekognisi Dosen
@@ -153,6 +154,7 @@ class PenghargaanController extends Controller
             'penyelenggara'    => $request->instansi_pemberi,
             'tingkat'          => $request->tingkat_penghargaan,
             'status'           => 'Draft',
+            'created_by'       => $user->id,
         ]);
 
         // Simpan file bukti jika ada yang dilampirkan pada modal tambah
@@ -196,6 +198,61 @@ class PenghargaanController extends Controller
         $penghargaan = Penghargaan::find($request->id);
         if (!$penghargaan) {
             return response()->json(['error' => 'Data penghargaan tidak ditemukan'], 404);
+        }
+
+        if ($auth->role === 'tendik') {
+            if ($request->status === 'Diajukan') {
+                if ($penghargaan->status !== 'Draft') {
+                    return response()->json(['message' => 'Hanya penghargaan berstatus Draft yang dapat diajukan.'], 400);
+                }
+                $penghargaan->status = 'Diajukan';
+                $penghargaan->save();
+                Rekognisi::where('kategori', 'Penghargaan')
+                    ->where('dosen_id', $penghargaan->dosen_id)
+                    ->where('bentuk_rekognisi', $penghargaan->nama_penghargaan)
+                    ->update(['status' => 'Diajukan']);
+                User::notifyVerifiers(
+                    $penghargaan->dosen_id,
+                    'Tenaga Kependidikan',
+                    'storage/images/profiles/profile.jpeg',
+                    "Data penghargaan telah diajukan untuk diperiksa.",
+                    'detail-penghargaan/' . $penghargaan->id
+                );
+                return response()->json(['message' => 'Data Penghargaan berhasil diperbarui!'], 200);
+            }
+
+            if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
+                \App\Services\SecurityAuditService::logAccessDenied($request, $auth, ['admin', 'penanggung_jawab']);
+                return response()->json(['message' => 'Tendik tidak memiliki izin untuk memverifikasi penghargaan.'], 403);
+            }
+
+            if (!in_array($penghargaan->status, ['Draft', 'Ditolak'], true)) {
+                return response()->json(['message' => 'Pengajuan dengan status ' . $penghargaan->status . ' tidak dapat diedit.'], 403);
+            }
+
+            $oldNamaPenghargaan = $penghargaan->nama_penghargaan;
+
+            $penghargaan->nama_penghargaan    = $request->nama_penghargaan;
+            $penghargaan->jenis_penghargaan   = $request->jenis_penghargaan;
+            $penghargaan->instansi_pemberi    = $request->instansi_pemberi;
+            $penghargaan->tingkat_penghargaan = $request->tingkat_penghargaan;
+            $penghargaan->tahun               = $request->tahun;
+            $penghargaan->save();
+
+            Rekognisi::where('kategori', 'Penghargaan')
+                ->where('dosen_id', $penghargaan->dosen_id)
+                ->where(function ($q) use ($oldNamaPenghargaan, $request) {
+                    $q->where('bentuk_rekognisi', $oldNamaPenghargaan)
+                      ->orWhere('bentuk_rekognisi', $request->nama_penghargaan);
+                })
+                ->update([
+                    'bentuk_rekognisi' => $request->nama_penghargaan,
+                    'tahun'            => $request->tahun,
+                    'penyelenggara'    => $request->instansi_pemberi,
+                    'tingkat'          => $request->tingkat_penghargaan,
+                ]);
+
+            return response()->json(['message' => 'Data Penghargaan berhasil diperbarui!'], 200);
         }
 
         if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
@@ -365,13 +422,24 @@ class PenghargaanController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function deleteDataPenghargaan($id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
+        $auth = Auth::user();
+        if ($auth->role === 'penanggung_jawab') {
             return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
+        }
+
+        $ph = Penghargaan::find($id);
+        if (!$ph) {
+            return response()->json(['message' => 'Data penghargaan tidak ditemukan.'], 404);
+        }
+
+        if ($auth->role === 'dosen') {
+            if ((int)$ph->dosen_id !== (int)($auth->dosen?->id)) {
+                return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
+            }
         }
 
         try {
             DB::beginTransaction();
-            $ph = Penghargaan::find($id);
 
             $files = FilePenghargaan::where('penghargaan_id', $id)->get();
             foreach ($files as $f) {

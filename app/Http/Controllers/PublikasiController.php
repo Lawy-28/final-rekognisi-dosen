@@ -26,7 +26,7 @@ class PublikasiController extends Controller
 
     public function viewPagePublikasi()
     {
-        if (Auth::user()->role === 'admin') {
+        if (in_array(Auth::user()->role, ['admin', 'tendik'], true)) {
             $publikasi = Publikasi::all();
             $dosen = Dosen::all();
         } elseif (Auth::user()->role === 'penanggung_jawab') {
@@ -112,6 +112,44 @@ class PublikasiController extends Controller
             return response()->json(['error' => 'Data publikasi tidak ditemukan'], 404);
         }
 
+        if ($auth->role === 'tendik') {
+            if ($request->status === 'Diajukan') {
+                if ($publikasi->status !== 'Draft') {
+                    return response()->json(['message' => 'Hanya publikasi berstatus Draft yang dapat diajukan.'], 400);
+                }
+                $publikasi->status = 'Diajukan';
+                $publikasi->update();
+                User::notifyVerifiers(
+                    $publikasi->dosen_id,
+                    'Tenaga Kependidikan',
+                    'storage/images/profiles/profile.jpeg',
+                    "Data publikasi dengan judul \"" . $publikasi->judul . "\" telah diajukan untuk diperiksa.",
+                    'detail-publikasi/' . $publikasi->id
+                );
+                return response()->json(['message' => 'Data Publikasi berhasil diperbarui!'], 200);
+            }
+
+            if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
+                \App\Services\SecurityAuditService::logAccessDenied($request, $auth, ['admin', 'penanggung_jawab']);
+                return response()->json(['message' => 'Tendik tidak memiliki izin untuk memverifikasi publikasi.'], 403);
+            }
+
+            if (!in_array($publikasi->status, ['Draft', 'Ditolak'], true)) {
+                return response()->json(['message' => 'Pengajuan dengan status ' . $publikasi->status . ' tidak dapat diedit.'], 403);
+            }
+
+            $publikasi->kontributor = $request->kontributor;
+            $publikasi->judul       = $request->judul;
+            $publikasi->tahun       = $request->tahun;
+            $publikasi->jenis       = $request->jenis;
+            if ($request->filled('penerbit')) {
+                $publikasi->penerbit = $request->penerbit;
+            }
+            $publikasi->update();
+
+            return response()->json(['message' => 'Data Publikasi berhasil diperbarui!'], 200);
+        }
+
         if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
             if (!$auth->canVerifyDosenId($publikasi->dosen_id)) {
                 return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
@@ -170,7 +208,7 @@ class PublikasiController extends Controller
         $this->validasiBukti($request);
         $user = Auth::user();
 
-        if ($user->role === 'admin') {
+        if ($user->role === 'admin' || $user->role === 'tendik') {
             $request->validate([
                 'dosen_id' => 'required|exists:dosen,id',
                 'nama_dosen' => 'required|string',
@@ -215,6 +253,7 @@ class PublikasiController extends Controller
         $publikasi->jenis = $request->jenis;
         $publikasi->penerbit = $request->penerbit;
         $publikasi->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
+        $publikasi->created_by = $user->id;
         $publikasi->save();
         $this->simpanBukti($request, \App\Models\FilePublikasi::class, 'publikasi_id', $publikasi->id, 'file-publikasi');
 
@@ -292,13 +331,26 @@ class PublikasiController extends Controller
 
     public function deleteDataPublikasi($id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
+        $auth = Auth::user();
+        if ($auth->role === 'penanggung_jawab') {
             return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
         }
 
         try {
             DB::beginTransaction();
-            FilePublikasi::where('publikasi_id', $id)->delete();
+
+            $publikasi = Publikasi::find($id);
+            if (!$publikasi) {
+                DB::rollBack();
+                return response()->json(['message' => 'Data publikasi tidak ditemukan.'], 404);
+            }
+
+            if ($auth->role === 'dosen') {
+                if ((int)$publikasi->dosen_id !== (int)($auth->dosen?->id)) {
+                    DB::rollBack();
+                    return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
+                }
+            }
             KolaboratorPublikasi::where('publikasi_id', $id)->delete();
             KomentarPublikasi::where('publikasi_id', $id)->delete();
             Publikasi::where('id', $id)->delete();

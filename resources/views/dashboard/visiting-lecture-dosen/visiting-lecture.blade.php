@@ -102,7 +102,7 @@
         let topik             = $('#topik').val();
         let tahun_kegiatan    = $('#tahun_kegiatan').val();
 
-        @if (auth()->user() && auth()->user()->role === 'admin')
+        @if (auth()->user() && in_array(auth()->user()->role, ['admin', 'tendik'], true))
             if (!id_dosen) {
                 $('#helpIdDosen').text('Silahkan pilih dosen terlebih dahulu!').removeClass('is-hidden');
                 $('#id_dosen').focus();
@@ -154,7 +154,7 @@
 
         let formData = new FormData();
         formData.append('_token', '{{ csrf_token() }}');
-        @if (auth()->user() && auth()->user()->role === 'admin')
+        @if (auth()->user() && in_array(auth()->user()->role, ['admin', 'tendik'], true))
             formData.append('id_dosen', id_dosen);
             formData.append('nama_dosen', nama_dosen);
         @endif
@@ -469,7 +469,7 @@
                             $user = auth()->user();
                         @endphp
 
-                        @if ($user && $user->role === 'admin')
+                        @if ($user && in_array($user->role, ['admin', 'tendik'], true))
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div class="md:col-span-2">
                                     <label for="id_dosen" class="block mb-2 text-sm font-medium text-gray-900">Pilih Dosen</label>

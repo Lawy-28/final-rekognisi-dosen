@@ -20,6 +20,7 @@ class RekognisiLainnya extends Model
         'penyelenggara_rekognisi',
         'bukti_rekognisi',
         'status',
+        'created_by',
     ];
 
     public function dosen()

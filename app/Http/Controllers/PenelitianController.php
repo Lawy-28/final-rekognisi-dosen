@@ -26,7 +26,7 @@ class PenelitianController extends Controller
 
     public function viewPagePenelitian()
     {
-        if (Auth::user()->role === 'admin') {
+        if (in_array(Auth::user()->role, ['admin', 'tendik'], true)) {
             $penelitian = Penelitian::all();
             $dosen = Dosen::all();
         } elseif (Auth::user()->role === 'penanggung_jawab') {
@@ -108,6 +108,43 @@ class PenelitianController extends Controller
             return response()->json(['error' => 'Data penelitian tidak ditemukan'], 404);
         }
 
+        // Pembatasan hak akses role Tendik: Tendik hanya boleh mengajukan (status Draft -> Diajukan), tidak boleh mengedit data atau verifikasi
+        if ($auth->role === 'tendik') {
+            if ($request->status === 'Diajukan') {
+                if ($penelitian->status !== 'Draft') {
+                    return response()->json(['message' => 'Hanya penelitian berstatus Draft yang dapat diajukan.'], 400);
+                }
+                $penelitian->status = 'Diajukan';
+                $penelitian->update();
+                User::notifyVerifiers(
+                    $penelitian->dosen_id,
+                    'Tenaga Kependidikan',
+                    'storage/images/profiles/profile.jpeg',
+                    "Data penelitian dengan judul \"" . $penelitian->judul . "\" telah diajukan untuk diperiksa.",
+                    'detail-penelitian/' . $penelitian->id
+                );
+                return response()->json(['message' => 'Data Penelitian berhasil diperbarui!'], 200);
+            }
+
+            if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
+                \App\Services\SecurityAuditService::logAccessDenied($request, $auth, ['admin', 'penanggung_jawab']);
+                return response()->json(['message' => 'Tendik tidak memiliki izin untuk memverifikasi penelitian.'], 403);
+            }
+
+            if (!in_array($penelitian->status, ['Draft', 'Ditolak'], true)) {
+                return response()->json(['message' => 'Pengajuan dengan status ' . $penelitian->status . ' tidak dapat diedit.'], 403);
+            }
+
+            $penelitian->jabatan      = $request->jabatan;
+            $penelitian->judul        = $request->judul;
+            $penelitian->tahun        = $request->tahun;
+            $penelitian->besaran_dana = $request->besaran_dana;
+            $penelitian->sumber_dana  = $request->sumber_dana;
+            $penelitian->update();
+
+            return response()->json(['message' => 'Data Penelitian berhasil diperbarui!'], 200);
+        }
+
         if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
             if (!$auth->canVerifyDosenId($penelitian->dosen_id)) {
                 return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
@@ -166,7 +203,7 @@ class PenelitianController extends Controller
         $this->validasiBukti($request);
         $user = Auth::user();
 
-        if ($user->role === 'admin') {
+        if ($user->role === 'admin' || $user->role === 'tendik') {
             $request->validate([
                 'dosen_id' => 'required|exists:dosen,id',
                 'nama_dosen' => 'required|string',
@@ -211,6 +248,7 @@ class PenelitianController extends Controller
         $penelitian->besaran_dana = $request->dana;
         $penelitian->sumber_dana = $request->sumber;
         $penelitian->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
+        $penelitian->created_by = $user->id;
         $penelitian->save();
         $this->simpanBukti($request, \App\Models\FilePenelitian::class, 'penelitian_id', $penelitian->id, 'file-penelitian');
 
@@ -288,13 +326,24 @@ class PenelitianController extends Controller
 
     public function deleteDataPenelitian($id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
+        $auth = Auth::user();
+        if ($auth->role === 'penanggung_jawab') {
             return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
+        }
+
+        $penelitian = Penelitian::find($id);
+        if (!$penelitian) {
+            return response()->json(['message' => 'Data penelitian tidak ditemukan.'], 404);
+        }
+
+        if ($auth->role === 'dosen') {
+            if ((int)$penelitian->dosen_id !== (int)($auth->dosen?->id)) {
+                return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
+            }
         }
 
         try {
             DB::beginTransaction();
-            FilePenelitian::where('penelitian_id', $id)->delete();
             Notifikasi::where('url', 'detail-penelitian/' . $id)->delete();
             KolaboratorPenelitian::where('penelitian_id', $id)->delete();
             KomentarPenelitian::where('penelitian_id', $id)->delete();

@@ -26,7 +26,7 @@ class PengabdianController extends Controller
 
     public function viewPagePengabdian()
     {
-        if (Auth::user()->role === 'admin') {
+        if (in_array(Auth::user()->role, ['admin', 'tendik'], true)) {
             $pengabdian = Pengabdian::all();
             $dosen = Dosen::all();
         } elseif (Auth::user()->role === 'penanggung_jawab') {
@@ -109,6 +109,45 @@ class PengabdianController extends Controller
             return response()->json(['error' => 'Data pengabdian tidak ditemukan'], 404);
         }
 
+        // Pembatasan hak akses role Tendik: Tendik hanya boleh mengajukan (status Draft -> Diajukan), tidak boleh mengedit data atau verifikasi
+        if ($auth->role === 'tendik') {
+            if ($request->status === 'Diajukan') {
+                if ($pengabdian->status !== 'Draft') {
+                    return response()->json(['message' => 'Hanya pengabdian berstatus Draft yang dapat diajukan.'], 400);
+                }
+                $pengabdian->status = 'Diajukan';
+                $pengabdian->update();
+                User::notifyVerifiers(
+                    $pengabdian->dosen_id,
+                    'Tenaga Kependidikan',
+                    'storage/images/profiles/profile.jpeg',
+                    "Data pengabdian telah diajukan untuk diperiksa.",
+                    'detail-pengabdian/' . $pengabdian->id
+                );
+                return response()->json(['message' => 'Data Pengabdian berhasil diperbarui!'], 200);
+            }
+
+            if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
+                \App\Services\SecurityAuditService::logAccessDenied($request, $auth, ['admin', 'penanggung_jawab']);
+                return response()->json(['message' => 'Tendik tidak memiliki izin untuk memverifikasi pengabdian.'], 403);
+            }
+
+            if (!in_array($pengabdian->status, ['Draft', 'Ditolak'], true)) {
+                return response()->json(['message' => 'Pengajuan dengan status ' . $pengabdian->status . ' tidak dapat diedit.'], 403);
+            }
+
+            $pengabdian->jabatan      = $request->jabatan;
+            $pengabdian->tahun        = $request->tahun;
+            $pengabdian->besaran_dana = $request->besaran_dana;
+            $pengabdian->sumber_dana  = $request->sumber_dana;
+            if ($request->filled('judul')) {
+                $pengabdian->judul = $request->judul;
+            }
+            $pengabdian->update();
+
+            return response()->json(['message' => 'Data Pengabdian berhasil diperbarui!'], 200);
+        }
+
         if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
             if (!$auth->canVerifyDosenId($pengabdian->dosen_id)) {
                 return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
@@ -166,7 +205,7 @@ class PengabdianController extends Controller
         $this->validasiBukti($request);
         $user = Auth::user();
 
-        if ($user->role === 'admin') {
+        if ($user->role === 'admin' || $user->role === 'tendik') {
             $request->validate([
                 'dosen_id' => 'required|exists:dosen,id',
                 'nama_dosen' => 'required|string',
@@ -208,6 +247,7 @@ class PengabdianController extends Controller
         $pengabdian->besaran_dana = $request->dana;
         $pengabdian->sumber_dana = $request->sumber;
         $pengabdian->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
+        $pengabdian->created_by = $user->id;
         $pengabdian->save();
         $this->simpanBukti($request, \App\Models\FilePengabdian::class, 'pengabdian_id', $pengabdian->id, 'file-pengabdian');
 
@@ -284,13 +324,24 @@ class PengabdianController extends Controller
 
     public function deleteDataPengabdian($id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
+        $auth = Auth::user();
+        if ($auth->role === 'penanggung_jawab') {
             return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
+        }
+
+        $pengabdian = Pengabdian::find($id);
+        if (!$pengabdian) {
+            return response()->json(['message' => 'Data pengabdian tidak ditemukan.'], 404);
+        }
+
+        if ($auth->role === 'dosen') {
+            if ((int)$pengabdian->dosen_id !== (int)($auth->dosen?->id)) {
+                return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
+            }
         }
 
         try {
             DB::beginTransaction();
-            FilePengabdian::where('pengabdian_id', $id)->delete();
             Notifikasi::where('url', 'detail-pengabdian/' . $id)->delete();
             KolaboratorPengabdian::where('pengabdian_id', $id)->delete();
             KomentarPengabdian::where('pengabdian_id', $id)->delete();

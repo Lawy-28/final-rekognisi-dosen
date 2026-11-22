@@ -26,7 +26,7 @@ class HkiController extends Controller
 
     public function viewPageHki()
     {
-        if (Auth::user()->role === 'admin') {
+        if (in_array(Auth::user()->role, ['admin', 'tendik'], true)) {
             $hki = Hki::all();
             $dosen = Dosen::all();
         } elseif (Auth::user()->role === 'penanggung_jawab') {
@@ -107,6 +107,49 @@ class HkiController extends Controller
             return response()->json(['error' => 'Data hki tidak ditemukan'], 404);
         }
 
+        if ($auth->role === 'tendik') {
+            if ($request->status === 'Diajukan') {
+                if ($hki->status !== 'Draft') {
+                    return response()->json(['message' => 'Hanya HKI berstatus Draft yang dapat diajukan.'], 400);
+                }
+                $hki->status = 'Diajukan';
+                $hki->update();
+                User::notifyVerifiers(
+                    $hki->dosen_id,
+                    'Tenaga Kependidikan',
+                    'storage/images/profiles/profile.jpeg',
+                    "Data hki dengan judul \"" . $hki->judul . "\" telah diajukan untuk diperiksa.",
+                    'detail-hki/' . $hki->id
+                );
+                return response()->json(['message' => 'Data Hki berhasil diperbarui!'], 200);
+            }
+
+            if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
+                \App\Services\SecurityAuditService::logAccessDenied($request, $auth, ['admin', 'penanggung_jawab']);
+                return response()->json(['message' => 'Tendik tidak memiliki izin untuk memverifikasi HKI.'], 403);
+            }
+
+            if (!in_array($hki->status, ['Draft', 'Ditolak'], true)) {
+                return response()->json(['message' => 'Pengajuan dengan status ' . $hki->status . ' tidak dapat diedit.'], 403);
+            }
+
+            $hki->judul = $request->judul;
+            $hki->jenis = $request->jenis;
+            $hki->tahun = $request->tahun;
+            if ($request->filled('hak_cipta')) {
+                $hki->hak_cipta = $request->hak_cipta;
+            }
+            if ($request->filled('no_registrasi')) {
+                $hki->no_registrasi = $request->no_registrasi;
+            }
+            if ($request->filled('no_aplikasi')) {
+                $hki->no_aplikasi = $request->no_aplikasi;
+            }
+            $hki->update();
+
+            return response()->json(['message' => 'Data Hki berhasil diperbarui!'], 200);
+        }
+
         if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
             if (!$auth->canVerifyDosenId($hki->dosen_id)) {
                 return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
@@ -163,7 +206,7 @@ class HkiController extends Controller
         $this->validasiBukti($request);
         $user = Auth::user();
 
-        if ($user->role === 'admin') {
+        if ($user->role === 'admin' || $user->role === 'tendik') {
             $request->validate([
                 'dosen_id' => 'required|exists:dosen,id',
                 'nama_dosen' => 'required|string',
@@ -203,6 +246,7 @@ class HkiController extends Controller
         $hki->tahun = $request->tahun;
         $hki->jenis = $request->jenis;
         $hki->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
+        $hki->created_by = $user->id;
         $hki->save();
         $this->simpanBukti($request, \App\Models\FileHki::class, 'hki_id', $hki->id, 'file-hki');
 
@@ -280,13 +324,24 @@ class HkiController extends Controller
 
     public function deleteDataHki($id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
+        $auth = Auth::user();
+        if ($auth->role === 'penanggung_jawab') {
             return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
+        }
+
+        $hki = Hki::find($id);
+        if (!$hki) {
+            return response()->json(['message' => 'Data HKI tidak ditemukan.'], 404);
+        }
+
+        if ($auth->role === 'dosen') {
+            if ((int)$hki->dosen_id !== (int)($auth->dosen?->id)) {
+                return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
+            }
         }
 
         try {
             DB::beginTransaction();
-            FileHki::where('hki_id', $id)->delete();
             Notifikasi::where('url', 'detail-hki/' . $id)->delete();
             KolaboratorHki::where('hki_id', $id)->delete();
             KomentarHki::where('hki_id', $id)->delete();

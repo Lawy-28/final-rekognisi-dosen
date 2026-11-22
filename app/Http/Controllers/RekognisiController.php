@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\Dosen;
 use App\Models\Rekognisi;
+use App\Services\SecurityAuditService;
 use App\Models\VisitingLecture;
 use App\Models\Notifikasi;
 use Illuminate\Http\Request;
@@ -35,7 +36,7 @@ class RekognisiController extends Controller
             });
         };
 
-        if (Auth::user()->role === 'admin') {
+        if (in_array(Auth::user()->role, ['admin', 'tendik'], true)) {
             $rekognisi = Rekognisi::where($filterRekognisiOnly)->get();
             $dosen = Dosen::all();
         } elseif (Auth::user()->role === 'penanggung_jawab') {
@@ -283,11 +284,11 @@ class RekognisiController extends Controller
     public function viewPageRekognisiDosen()
     {
         $user = Auth::user();
-        $dosenFilter = $user->role === 'admin'
+        $dosenFilter = in_array($user->role, ['admin', 'tendik'], true)
             ? null
             : ($user->role === 'penanggung_jawab' ? $user->accessibleDosenIds() : ($user->dosen ? [$user->dosen->id] : []));
         $rekognisi = self::getConsolidatedRekognisiData($dosenFilter);
-        $dosen = $user->role === 'admin' ? Dosen::all() : [];
+        $dosen = in_array($user->role, ['admin', 'tendik'], true) ? Dosen::all() : [];
 
         return view('dashboard.rekognisi-dosen.rekognisi-dosen', [
             'rekognisi' => $rekognisi,
@@ -310,7 +311,7 @@ class RekognisiController extends Controller
         }
 
         $user = Auth::user();
-        $dosenFilter = $user->role === 'admin'
+        $dosenFilter = in_array($user->role, ['admin', 'tendik'], true)
             ? null
             : ($user->role === 'penanggung_jawab' ? $user->accessibleDosenIds() : ($user->dosen ? [$user->dosen->id] : []));
         $collection = self::getConsolidatedRekognisiData($dosenFilter);
@@ -445,6 +446,42 @@ class RekognisiController extends Controller
             return response()->json(['error' => 'Data rekognisi tidak ditemukan'], 404);
         }
 
+        // Pembatasan hak akses role Tendik: Tendik hanya boleh mengajukan (status Draft -> Diajukan), tidak boleh mengedit data atau verifikasi
+        if ($auth->role === 'tendik') {
+            if ($request->status === 'Diajukan') {
+                if ($rekognisi->status !== 'Draft') {
+                    return response()->json(['message' => 'Hanya data dengan status draft yang dapat diajukan.'], 400);
+                }
+                $rekognisi->status = 'Diajukan';
+                $rekognisi->update();
+                User::notifyVerifiers(
+                    $rekognisi->dosen_id,
+                    'Tenaga Kependidikan',
+                    'storage/images/profiles/profile.jpeg',
+                    "Data rekognisi telah diajukan untuk diperiksa.",
+                    'detail-rekognisi/' . $rekognisi->id
+                );
+                return response()->json(['message' => 'Data Rekognisi telah diajukan!'], 200);
+            }
+
+            if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
+                SecurityAuditService::logAccessDenied($request, $auth, ['admin', 'penanggung_jawab']);
+                return response()->json(['message' => 'Tendik tidak memiliki izin untuk memverifikasi rekognisi.'], 403);
+            }
+
+            if (!in_array($rekognisi->status, ['Draft', 'Ditolak'], true)) {
+                return response()->json(['message' => 'Pengajuan dengan status ' . $rekognisi->status . ' tidak dapat diedit.'], 403);
+            }
+
+            $rekognisi->bentuk_rekognisi = $request->bentuk_rekognisi;
+            $rekognisi->tahun            = $request->tahun;
+            $rekognisi->penyelenggara    = $request->penyelenggara;
+            $rekognisi->tingkat          = $request->tingkat;
+            $rekognisi->update();
+
+            return response()->json(['message' => 'Data Rekognisi berhasil diperbarui!'], 200);
+        }
+
         if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
             if (!$auth->canVerifyDosenId($rekognisi->dosen_id)) {
                 return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
@@ -538,18 +575,19 @@ class RekognisiController extends Controller
             return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menambah data rekognisi.'], 403);
         }
 
-        if ($user->role === 'admin') {
+        if ($user->role === 'admin' || $user->role === 'tendik') {
             $request->validate([
                 'dosen_id' => 'required|exists:dosen,id',
-                'nama_dosen' => 'required|string',
+                'nama_dosen' => 'nullable|string',
                 'bentuk_rekognisi' => 'required|string',
                 'tahun' => 'required|integer',
                 'penyelenggara' => 'nullable|string',
                 'tingkat' => 'nullable|string',
             ]);
 
-            $dosenId = $request->dosen_id;
-            $namaDosen = $request->nama_dosen;
+            $dosen = Dosen::findOrFail($request->dosen_id);
+            $dosenId = $dosen->id;
+            $namaDosen = $dosen->nama_lengkap;
         } elseif ($user->role === 'dosen') {
             $request->validate([
                 'bentuk_rekognisi' => 'required|string',
@@ -579,8 +617,13 @@ class RekognisiController extends Controller
         $rekognisi->penyelenggara = $request->penyelenggara;
         $rekognisi->tingkat = $request->tingkat;
         $rekognisi->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
+        $rekognisi->created_by = $user->id;
         $rekognisi->save();
         $this->simpanBukti($request, \App\Models\FileRekognisi::class, 'rekognisi_id', $rekognisi->id, 'file-rekognisi');
+
+        if ($user->role === 'tendik') {
+            \App\Services\SecurityAuditService::logTendikInput($request, $user, 'Rekognisi', $dosenId, $rekognisi->id);
+        }
 
         return response()->json(['message' => 'Data Rekognisi berhasil ditambahkan!'], 200);
     }
@@ -674,13 +717,28 @@ class RekognisiController extends Controller
 
     public function deleteDataRekognisi($id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data rekognisi.'], 403);
+        $auth = Auth::user();
+        if ($auth->role === 'penanggung_jawab') {
+            SecurityAuditService::logAccessDenied(request(), $auth, ['admin', 'dosen', 'tendik']);
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data rekognisi.'], 403);
         }
 
         try {
             DB::beginTransaction();
+
             $rekognisi = Rekognisi::find($id);
+            if (!$rekognisi) {
+                DB::rollBack();
+                return response()->json(['message' => 'Data rekognisi tidak ditemukan.'], 404);
+            }
+
+            if ($auth->role === 'dosen') {
+                if ((int)$rekognisi->dosen_id !== (int)($auth->dosen?->id)) {
+                    DB::rollBack();
+                    SecurityAuditService::logAccessDenied(request(), $auth, ['owner']);
+                    return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data rekognisi ini.'], 403);
+                }
+            }
             if ($rekognisi && $rekognisi->kategori === 'Visiting Lecture') {
                 $vl = VisitingLecture::where('dosen_id', $rekognisi->dosen_id)
                     ->where('judul_kegiatan', $rekognisi->bentuk_rekognisi)

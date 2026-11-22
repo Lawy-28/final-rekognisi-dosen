@@ -20,6 +20,7 @@ class Sertifikasi extends Model
         'tahun_sertifikasi',
         'bukti_sertifikasi',
         'status',
+        'created_by',
     ];
 
     public function dosen()

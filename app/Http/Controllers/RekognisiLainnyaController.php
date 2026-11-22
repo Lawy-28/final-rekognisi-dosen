@@ -25,7 +25,7 @@ class RekognisiLainnyaController extends Controller
     {
         $dosen = [];
 
-        if (Auth::user()->role === 'admin') {
+        if (in_array(Auth::user()->role, ['admin', 'tendik'], true)) {
             $rekognisiLainnya = RekognisiLainnya::orderByDesc('created_at')->get();
             $dosen            = Dosen::all();
         } elseif (Auth::user()->role === 'penanggung_jawab') {
@@ -88,20 +88,21 @@ class RekognisiLainnyaController extends Controller
     {
         $user = Auth::user();
 
-        if ($user->role === 'admin') {
+        if ($user->role === 'admin' || $user->role === 'tendik') {
             $request->validate([
                 'dosen_id'                => 'required|exists:dosen,id',
-                'nama_dosen'              => 'required|string',
+                'nama_dosen'              => 'nullable|string',
                 'judul_rekognisi'         => 'required|string',
                 'tahun_rekognisi'         => 'required|integer|min:2000|max:2030',
                 'tingkat_rekognisi'       => 'nullable|string|max:255',
                 'penyelenggara_rekognisi' => 'nullable|string|max:255',
                 'bukti_rekognisi'         => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
             ], $this->pesanValidasiBukti());
-            $dosenId   = $request->dosen_id;
-            $namaDosen = $request->nama_dosen;
+            $dosen     = Dosen::findOrFail($request->dosen_id);
+            $dosenId   = $dosen->id;
+            $namaDosen = $dosen->nama_lengkap;
 
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'judul_rekognisi'         => 'required|string',
                 'tahun_rekognisi'         => 'required|integer|min:2000|max:2030',
@@ -133,6 +134,7 @@ class RekognisiLainnyaController extends Controller
             'penyelenggara_rekognisi' => $request->penyelenggara_rekognisi,
             'bukti_rekognisi'         => $buktiPath,
             'status'                  => 'Draft',
+            'created_by'              => $user->id,
         ]);
 
         // Sinkronisasi ke tabel utama rekognisi agar tampil di Rekognisi Dosen
@@ -145,7 +147,12 @@ class RekognisiLainnyaController extends Controller
             'penyelenggara'    => $request->penyelenggara_rekognisi,
             'tingkat'          => $request->tingkat_rekognisi,
             'status'           => 'Draft',
+            'created_by'       => $user->id,
         ]);
+
+        if ($user->role === 'tendik') {
+            \App\Services\SecurityAuditService::logTendikInput($request, $user, 'Rekognisi Lainnya', $dosenId, $data->id);
+        }
 
         return response()->json(['message' => 'Data Rekognisi Lainnya berhasil ditambahkan!', 'data' => $data], 200);
     }
@@ -166,6 +173,68 @@ class RekognisiLainnyaController extends Controller
 
         $data   = RekognisiLainnya::findOrFail($id);
         $auth   = Auth::user();
+
+        if ($auth->role === 'tendik') {
+            if ($request->status === 'Diajukan') {
+                if ($data->status !== 'Draft') {
+                    return response()->json(['message' => 'Hanya data dengan status draft yang dapat diajukan.'], 400);
+                }
+                $data->update(['status' => 'Diajukan']);
+                Rekognisi::where('kategori', 'Rekognisi Lainnya')
+                    ->where('dosen_id', $data->dosen_id)
+                    ->where('bentuk_rekognisi', $data->judul_rekognisi)
+                    ->update(['status' => 'Diajukan']);
+                User::notifyVerifiers(
+                    $data->dosen_id,
+                    'Tenaga Kependidikan',
+                    'storage/images/profiles/profile.jpeg',
+                    'Data rekognisi lainnya telah diajukan untuk diperiksa.',
+                    'rekognisi-lainnya/' . $data->id
+                );
+                return response()->json(['message' => 'Data rekognisi lainnya telah diajukan!', 'data' => $data], 200);
+            }
+
+            if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
+                \App\Services\SecurityAuditService::logAccessDenied($request, $auth, ['admin', 'penanggung_jawab']);
+                return response()->json(['message' => 'Tendik tidak memiliki izin untuk memverifikasi data rekognisi lainnya.'], 403);
+            }
+
+            if (!in_array($data->status, ['Draft', 'Ditolak'], true)) {
+                return response()->json(['message' => 'Pengajuan dengan status ' . $data->status . ' tidak dapat diedit.'], 403);
+            }
+
+            $oldJudul = $data->judul_rekognisi;
+            $fields = [
+                'judul_rekognisi'         => $request->judul_rekognisi,
+                'tahun_rekognisi'         => $request->tahun_rekognisi,
+                'tingkat_rekognisi'       => $request->tingkat_rekognisi,
+                'penyelenggara_rekognisi' => $request->penyelenggara_rekognisi,
+            ];
+
+            if ($request->hasFile('bukti_rekognisi')) {
+                if ($data->bukti_rekognisi && Storage::disk('public')->exists($data->bukti_rekognisi)) {
+                    Storage::disk('public')->delete($data->bukti_rekognisi);
+                }
+                $fields['bukti_rekognisi'] = $this->simpanBukti($request->file('bukti_rekognisi'));
+            }
+
+            $data->update($fields);
+
+            Rekognisi::where('kategori', 'Rekognisi Lainnya')
+                ->where('dosen_id', $data->dosen_id)
+                ->where(function ($q) use ($oldJudul, $request) {
+                    $q->where('bentuk_rekognisi', $oldJudul)
+                      ->orWhere('bentuk_rekognisi', $request->judul_rekognisi);
+                })
+                ->update([
+                    'bentuk_rekognisi' => $request->judul_rekognisi,
+                    'tahun'            => $request->tahun_rekognisi,
+                    'penyelenggara'    => $request->penyelenggara_rekognisi,
+                    'tingkat'          => $request->tingkat_rekognisi,
+                ]);
+
+            return response()->json(['message' => 'Data rekognisi lainnya berhasil diperbarui!', 'data' => $data], 200);
+        }
 
         if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
             if (!$auth->canVerifyDosenId($data->dosen_id)) {
@@ -253,11 +322,20 @@ class RekognisiLainnyaController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function destroy($id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
+        $auth = Auth::user();
+        if ($auth->role === 'penanggung_jawab') {
+            \App\Services\SecurityAuditService::logAccessDenied(request(), $auth, ['admin', 'dosen', 'tendik']);
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data.'], 403);
         }
 
         $data = RekognisiLainnya::findOrFail($id);
+
+        if ($auth->role === 'dosen') {
+            if ((int)$data->dosen_id !== (int)($auth->dosen?->id)) {
+                \App\Services\SecurityAuditService::logAccessDenied(request(), $auth, ['owner']);
+                return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data rekognisi ini.'], 403);
+            }
+        }
 
         if ($data->bukti_rekognisi && Storage::disk('public')->exists($data->bukti_rekognisi)) {
             Storage::disk('public')->delete($data->bukti_rekognisi);
@@ -305,7 +383,7 @@ class RekognisiLainnyaController extends Controller
                       $sub->select('rekognisi_lainnya_id')->from('kolaborator_rekognisi_lainnyas')->whereIn('dosen_id', $dosenIds);
                   });
             });
-        } elseif ($user->role !== 'admin') {
+        } elseif (!in_array($user->role, ['admin', 'tendik'], true)) {
             $dosenId = $user->dosen?->id;
             if (!$dosenId) return response()->json([]);
             $query->where(function ($q) use ($dosenId) {

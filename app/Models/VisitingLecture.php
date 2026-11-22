@@ -21,6 +21,7 @@ class VisitingLecture extends Model
         'tahun_kegiatan',
         'bukti_kegiatan',
         'status',
+        'created_by',
     ];
 
     public function dosen()

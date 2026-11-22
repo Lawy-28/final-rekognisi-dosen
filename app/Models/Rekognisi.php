@@ -26,6 +26,7 @@ class Rekognisi extends Model
         'jabatan',
         'dana',
         'sumber',
+        'created_by',
     ];
 
     public function dosen()

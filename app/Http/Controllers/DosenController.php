@@ -46,7 +46,12 @@ class DosenController extends Controller
             return response()->json(['message' => 'Data dosen tidak ditemukan!'], 404);
         }
 
-        // Hak akses: Admin boleh mengedit siapa saja, Dosen hanya boleh mengedit profil miliknya sendiri
+        // Hak akses: Admin boleh mengedit siapa saja, Dosen hanya boleh mengedit profil miliknya sendiri, Tendik dilarang
+        if ($user->role === 'tendik') {
+            SecurityAuditService::logAccessDenied($request, $user, ['admin', 'dosen']);
+            return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah data dosen.'], 403);
+        }
+
         if ($user->role !== 'admin' && (int) ($user->dosen?->id) !== (int) $dosen->id) {
             return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah data profil ini.'], 403);
         }
@@ -139,7 +144,8 @@ class DosenController extends Controller
     {
         $user = Auth::user();
 
-        if ($user->role !== 'admin' && $user->dosen?->id != $request->id) {
+        if ($user->role === 'tendik' || ($user->role !== 'admin' && $user->dosen?->id != $request->id)) {
+            SecurityAuditService::logAccessDenied($request, $user, ['admin', 'dosen']);
             return response()->json(['message' => 'Anda tidak memiliki hak akses untuk menghapus foto profil ini.'], 403);
         }
 

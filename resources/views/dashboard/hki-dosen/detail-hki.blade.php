@@ -5,13 +5,11 @@
         if ($('#btnUbahHki').is(':disabled') || $('#judul').prop('disabled')) {
             return;
         }
-        let kontributor = $("#kontributor").val();
-        let judul = $("#judul").val();
-        let tahun = $("#tahun").val();
         let jenis = $("#jenis").val();
-        let penerbit = $("#penerbit").val();
+        let tahun = $("#tahun").val();
+        let judul = $("#judul").val();
 
-        if (kontributor == "" || judul == "" || tahun == "" || jenis == "" || penerbit == "") {
+        if (jenis == "" || tahun == "" || judul == "") {
             Swal.fire({
                 title: "Info",
                 text: "Semua field wajib diisi!",
@@ -20,6 +18,7 @@
             }).then(() => {
                 window.location.reload();
             });
+            return;
         }
 
         $.ajax({
@@ -27,12 +26,10 @@
             url: "{{ route('update.hki') }}",
             data: {
                 _token: "{{ csrf_token() }}",
-                kontributor: kontributor,
                 id: id,
-                judul: judul,
-                tahun: tahun,
                 jenis: jenis,
-                penerbit: penerbit,
+                tahun: tahun,
+                judul: judul,
                 status: "Draft",
             },
             success: function(response) {
@@ -46,9 +43,10 @@
                 });
             },
             error: function(xhr) {
+                let msg = (xhr.responseJSON && (xhr.responseJSON.message || xhr.responseJSON.error)) || "Terjadi kesalahan saat memproses data.";
                 Swal.fire({
                     title: "Gagal",
-                    text: response.errors,
+                    text: msg,
                     icon: "error",
                     confirmButtonText: "Oke",
                     customClass: {
@@ -61,13 +59,11 @@
     }
 
     function ajukanHki(id) {
-        let kontributor = $("#kontributor").val();
-        let judul = $("#judul").val();
-        let tahun = $("#tahun").val();
         let jenis = $("#jenis").val();
-        let penerbit = $("#penerbit").val();
+        let tahun = $("#tahun").val();
+        let judul = $("#judul").val();
 
-        if (kontributor == "" || judul == "" || tahun == "" || jenis == "" || penerbit == "") {
+        if (jenis == "" || tahun == "" || judul == "") {
             Swal.fire({
                 title: "Info",
                 text: "Semua field wajib diisi!",
@@ -76,6 +72,7 @@
             }).then(() => {
                 window.location.reload();
             });
+            return;
         }
 
         $.ajax({
@@ -83,12 +80,10 @@
             url: "{{ route('update.hki') }}",
             data: {
                 _token: "{{ csrf_token() }}",
-                kontributor: kontributor,
                 id: id,
-                judul: judul,
-                tahun: tahun,
                 jenis: jenis,
-                penerbit: penerbit,
+                tahun: tahun,
+                judul: judul,
                 status: "Diajukan",
             },
             success: function(response) {
@@ -102,9 +97,10 @@
                 });
             },
             error: function(xhr) {
+                let msg = (xhr.responseJSON && (xhr.responseJSON.message || xhr.responseJSON.error)) || "Terjadi kesalahan saat memproses data.";
                 Swal.fire({
                     title: "Gagal",
-                    text: response.errors,
+                    text: msg,
                     icon: "error",
                     confirmButtonText: "Oke",
                     customClass: {
@@ -117,13 +113,11 @@
     }
 
     function setujuiHki(id) {
-        let kontributor = $("#kontributor").val();
-        let judul = $("#judul").val();
-        let tahun = $("#tahun").val();
         let jenis = $("#jenis").val();
-        let penerbit = $("#penerbit").val();
+        let tahun = $("#tahun").val();
+        let judul = $("#judul").val();
 
-        if (kontributor == "" || judul == "" || tahun == "" || jenis == "" || penerbit == "") {
+        if (jenis == "" || tahun == "" || judul == "") {
             Swal.fire({
                 title: "Info",
                 text: "Semua field wajib diisi!",
@@ -132,6 +126,7 @@
             }).then(() => {
                 window.location.reload();
             });
+            return;
         }
 
         $.ajax({
@@ -139,12 +134,10 @@
             url: "{{ route('update.hki') }}",
             data: {
                 _token: "{{ csrf_token() }}",
-                kontributor: kontributor,
                 id: id,
-                judul: judul,
-                tahun: tahun,
                 jenis: jenis,
-                penerbit: penerbit,
+                tahun: tahun,
+                judul: judul,
                 status: "Disetujui",
             },
             success: function(response) {
@@ -158,9 +151,10 @@
                 });
             },
             error: function(xhr) {
+                let msg = (xhr.responseJSON && (xhr.responseJSON.message || xhr.responseJSON.error)) || "Terjadi kesalahan saat memproses data.";
                 Swal.fire({
                     title: "Gagal",
-                    text: response.errors,
+                    text: msg,
                     icon: "error",
                     confirmButtonText: "Oke",
                     customClass: {
@@ -173,13 +167,11 @@
     }
 
     function tolakHki(id) {
-        let kontributor = $("#kontributor").val();
-        let judul = $("#judul").val();
-        let tahun = $("#tahun").val();
         let jenis = $("#jenis").val();
-        let penerbit = $("#penerbit").val();
+        let tahun = $("#tahun").val();
+        let judul = $("#judul").val();
 
-        if (kontributor == "" || judul == "" || tahun == "" || jenis == "" || penerbit == "") {
+        if (jenis == "" || tahun == "" || judul == "") {
             Swal.fire({
                 title: "Info",
                 text: "Semua field wajib diisi!",
@@ -188,6 +180,7 @@
             }).then(() => {
                 window.location.reload();
             });
+            return;
         }
 
         $.ajax({
@@ -195,12 +188,10 @@
             url: "{{ route('update.hki') }}",
             data: {
                 _token: "{{ csrf_token() }}",
-                kontributor: kontributor,
                 id: id,
-                judul: judul,
-                tahun: tahun,
                 jenis: jenis,
-                penerbit: penerbit,
+                tahun: tahun,
+                judul: judul,
                 status: "Ditolak",
             },
             success: function(response) {
@@ -214,9 +205,10 @@
                 });
             },
             error: function(xhr) {
+                let msg = (xhr.responseJSON && (xhr.responseJSON.message || xhr.responseJSON.error)) || "Terjadi kesalahan saat memproses data.";
                 Swal.fire({
                     title: "Gagal",
-                    text: response.errors,
+                    text: msg,
                     icon: "error",
                     confirmButtonText: "Oke",
                     customClass: {

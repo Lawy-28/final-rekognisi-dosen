@@ -19,6 +19,7 @@ class Penelitian extends Model
         'besaran_dana',
         'sumber_dana',
         'status',
+        'created_by',
     ];
 
     public function dosen()

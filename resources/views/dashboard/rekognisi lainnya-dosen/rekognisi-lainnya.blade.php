@@ -62,10 +62,10 @@
                             .append('<svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3C5 3 1 8 1 8s4 5 9 5 9-5 9-5-4-5-9-5zm0 8a3 3 0 110-6 3 3 0 010 6z"/></svg>')
                             .append($('<span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Lihat'));
 
-                        let isPj = {{ Auth::user()->role === 'penanggung_jawab' ? 'true' : 'false' }};
+                        let canDelete = {{ in_array(Auth::user()->role, ['admin', 'dosen', 'tendik'], true) ? 'true' : 'false' }};
                         let $actionButtons = $('<div class="flex items-center justify-start gap-3"></div>').append($viewLink);
 
-                        if (!isPj) {
+                        if (canDelete) {
                             let $deleteBtn = $('<button type="button" class="relative group flex items-center justify-center w-10 h-10"></button>')
                                 .append('<svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z" clip-rule="evenodd"/></svg>')
                                 .append($('<span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Hapus'))
@@ -98,7 +98,7 @@
         let formData = new FormData();
 
         @php $authUser = auth()->user(); @endphp
-        @if ($authUser && $authUser->role === 'admin')
+        @if ($authUser && ($authUser->role === 'admin' || $authUser->role === 'tendik'))
             let dosenId   = document.getElementById('dosen_id').value;
             let namaDosen = document.getElementById('nama_dosen').value;
             if (!dosenId) {
@@ -449,7 +449,7 @@
                                         </a>
 
                                         {{-- Hapus --}}
-                                        @if (Auth::user()->role !== 'penanggung_jawab')
+                                        @if (in_array(Auth::user()->role, ['admin', 'dosen', 'tendik'], true))
                                         <button type="button" onclick="hapusRekognisiLainnya('{{ $data->id }}')"
                                                 class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
@@ -504,8 +504,8 @@
 
                         @php $authUser = auth()->user(); @endphp
 
-                        {{-- Pilih Dosen (admin only) --}}
-                        @if ($authUser && $authUser->role === 'admin')
+                        {{-- Pilih Dosen (admin & tendik) --}}
+                        @if ($authUser && ($authUser->role === 'admin' || $authUser->role === 'tendik'))
                             <div>
                                 <label for="dosen_id" class="block mb-2 text-sm font-medium text-gray-900">
                                     Pilih Dosen

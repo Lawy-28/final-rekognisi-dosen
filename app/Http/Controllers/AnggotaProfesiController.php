@@ -29,7 +29,7 @@ class AnggotaProfesiController extends Controller
     {
         $dosen = [];
 
-        if (Auth::user()->role === 'admin') {
+        if (in_array(Auth::user()->role, ['admin', 'tendik'], true)) {
             $anggotaProfesi = AnggotaProfesi::orderByDesc('created_at')->get();
             $dosen          = Dosen::all();
         } elseif (Auth::user()->role === 'penanggung_jawab') {
@@ -100,7 +100,7 @@ class AnggotaProfesiController extends Controller
     {
         $user = Auth::user();
 
-        if ($user->role === 'admin') {
+        if ($user->role === 'admin' || $user->role === 'tendik') {
             $request->validate([
                 'id_dosen'            => 'required|exists:dosen,id',
                 'nama_dosen'          => 'required|string',
@@ -141,6 +141,7 @@ class AnggotaProfesiController extends Controller
             'periode_keanggotaan' => $request->periode_keanggotaan,
             'instansi_profesi'    => $request->instansi_profesi,
             'status'              => 'Draft',
+            'created_by'          => $user->id,
         ]);
 
         // Ekstrak tahun dari periode jika memungkinkan
@@ -159,6 +160,7 @@ class AnggotaProfesiController extends Controller
             'penyelenggara'    => $request->instansi_profesi,
             'tingkat'          => $request->jenis_organisasi,
             'status'           => 'Draft',
+            'created_by'       => $user->id,
         ]);
 
         // Simpan file bukti jika ada yang dilampirkan pada modal tambah
@@ -202,6 +204,59 @@ class AnggotaProfesiController extends Controller
         $anggotaProfesi = AnggotaProfesi::find($request->id);
         if (!$anggotaProfesi) {
             return response()->json(['error' => 'Data anggota profesi tidak ditemukan'], 404);
+        }
+
+        if ($auth->role === 'tendik') {
+            if ($request->status === 'Diajukan') {
+                if ($anggotaProfesi->status !== 'Draft') {
+                    return response()->json(['message' => 'Hanya anggota profesi berstatus Draft yang dapat diajukan.'], 400);
+                }
+                $anggotaProfesi->status = 'Diajukan';
+                $anggotaProfesi->save();
+                Rekognisi::where('kategori', 'Anggota Profesi')
+                    ->where('dosen_id', $anggotaProfesi->dosen_id)
+                    ->update(['status' => 'Diajukan']);
+                User::notifyVerifiers(
+                    $anggotaProfesi->dosen_id,
+                    'Tenaga Kependidikan',
+                    'storage/images/profiles/profile.jpeg',
+                    "Data anggota profesi telah diajukan untuk diperiksa.",
+                    'detail-anggota-profesi/' . $anggotaProfesi->id
+                );
+                return response()->json(['message' => 'Data Anggota Profesi berhasil diperbarui!'], 200);
+            }
+
+            if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
+                \App\Services\SecurityAuditService::logAccessDenied($request, $auth, ['admin', 'penanggung_jawab']);
+                return response()->json(['message' => 'Tendik tidak memiliki izin untuk memverifikasi anggota profesi.'], 403);
+            }
+
+            if (!in_array($anggotaProfesi->status, ['Draft', 'Ditolak'], true)) {
+                return response()->json(['message' => 'Pengajuan dengan status ' . $anggotaProfesi->status . ' tidak dapat diedit.'], 403);
+            }
+
+            $oldBentuk = $anggotaProfesi->nama_organisasi . ' - ' . $anggotaProfesi->peran_jabatan;
+
+            $anggotaProfesi->nama_organisasi     = $request->nama_organisasi;
+            $anggotaProfesi->jenis_organisasi    = $request->jenis_organisasi;
+            $anggotaProfesi->peran_jabatan       = $request->peran_jabatan;
+            $anggotaProfesi->periode_keanggotaan = $request->periode_keanggotaan;
+            $anggotaProfesi->instansi_profesi    = $request->instansi_profesi;
+            $anggotaProfesi->save();
+
+            $newBentuk = $request->nama_organisasi . ' - ' . $request->peran_jabatan;
+            Rekognisi::where('kategori', 'Anggota Profesi')
+                ->where('dosen_id', $anggotaProfesi->dosen_id)
+                ->where(function ($q) use ($oldBentuk, $newBentuk) {
+                    $q->where('bentuk_rekognisi', $oldBentuk)
+                      ->orWhere('bentuk_rekognisi', $newBentuk);
+                })
+                ->update([
+                    'bentuk_rekognisi' => $newBentuk,
+                    'penyelenggara'    => $request->instansi_profesi,
+                ]);
+
+            return response()->json(['message' => 'Data Anggota Profesi berhasil diperbarui!'], 200);
         }
 
         if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
@@ -376,13 +431,24 @@ class AnggotaProfesiController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function deleteDataAnggotaProfesi($id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
+        $auth = Auth::user();
+        if ($auth->role === 'penanggung_jawab') {
             return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
+        }
+
+        $ap = AnggotaProfesi::find($id);
+        if (!$ap) {
+            return response()->json(['message' => 'Data anggota profesi tidak ditemukan.'], 404);
+        }
+
+        if ($auth->role === 'dosen') {
+            if ((int)$ap->dosen_id !== (int)($auth->dosen?->id)) {
+                return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
+            }
         }
 
         try {
             DB::beginTransaction();
-            $ap = AnggotaProfesi::find($id);
 
             $files = FileAnggotaProfesi::where('anggota_profesi_id', $id)->get();
             foreach ($files as $f) {
@@ -548,7 +614,7 @@ class AnggotaProfesiController extends Controller
         $status  = $request->status;
         $tahun   = $request->tahun;
 
-        if (Auth::user()->role === 'admin') {
+        if (in_array(Auth::user()->role, ['admin', 'tendik'], true)) {
             $query = AnggotaProfesi::query();
         } elseif (Auth::user()->role === 'penanggung_jawab') {
             $dosenIds = Auth::user()->accessibleDosenIds();

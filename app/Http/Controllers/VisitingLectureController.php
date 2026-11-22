@@ -29,7 +29,7 @@ class VisitingLectureController extends Controller
     {
         $dosen = [];
 
-        if (Auth::user()->role === 'admin') {
+        if (in_array(Auth::user()->role, ['admin', 'tendik'], true)) {
             $visitingLecture = VisitingLecture::orderByDesc('created_at')->get();
             $dosen           = Dosen::all();
         } elseif (Auth::user()->role === 'penanggung_jawab') {
@@ -100,7 +100,7 @@ class VisitingLectureController extends Controller
     {
         $user = Auth::user();
 
-        if ($user->role === 'admin') {
+        if ($user->role === 'admin' || $user->role === 'tendik') {
             $request->validate([
                 'id_dosen'          => 'required|exists:dosen,id',
                 'nama_dosen'        => 'required|string',
@@ -141,6 +141,7 @@ class VisitingLectureController extends Controller
             'topik'             => $request->topik,
             'tahun_kegiatan'    => $request->tahun_kegiatan,
             'status'            => 'Draft',
+            'created_by'        => $user->id,
         ]);
 
         // Sinkronisasi ke tabel rekognisi agar tampil di tabel rekapitulasi Rekognisi Dosen
@@ -153,6 +154,7 @@ class VisitingLectureController extends Controller
             'penyelenggara'    => $request->institusi_tujuan,
             'tingkat'          => $request->tingkat_rekognisi,
             'status'           => 'Draft',
+            'created_by'       => $user->id,
         ]);
 
         // Simpan file bukti jika ada yang dilampirkan pada modal tambah
@@ -182,6 +184,64 @@ class VisitingLectureController extends Controller
         $id   = $request->id;
         $data = VisitingLecture::findOrFail($id);
         $auth = Auth::user();
+
+        // Pembatasan hak akses role Tendik: Tendik hanya boleh mengajukan (status Draft -> Diajukan), tidak boleh mengedit data atau verifikasi
+        if ($auth->role === 'tendik') {
+            if ($request->status === 'Diajukan') {
+                if ($data->status !== 'Draft') {
+                    return response()->json(['message' => 'Hanya visiting lecture berstatus Draft yang dapat diajukan.'], 400);
+                }
+                $data->update(['status' => 'Diajukan']);
+                Rekognisi::where('kategori', 'Visiting Lecture')
+                    ->where('dosen_id', $data->dosen_id)
+                    ->where(function ($q) use ($data) {
+                        $q->where('bentuk_rekognisi', $data->judul_kegiatan);
+                    })
+                    ->update(['status' => 'Diajukan']);
+                User::notifyVerifiers(
+                    $data->dosen_id,
+                    'Tenaga Kependidikan',
+                    'storage/images/profiles/profile.jpeg',
+                    'Data visiting lecture telah diajukan untuk diperiksa.',
+                    'detail-visiting-lecture/' . $id
+                );
+                return response()->json(['message' => 'Data visiting lecture berhasil diperbarui!'], 200);
+            }
+
+            if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
+                \App\Services\SecurityAuditService::logAccessDenied($request, $auth, ['admin', 'penanggung_jawab']);
+                return response()->json(['message' => 'Tendik tidak memiliki izin untuk memverifikasi visiting lecture.'], 403);
+            }
+
+            if (!in_array($data->status, ['Draft', 'Ditolak'], true)) {
+                return response()->json(['message' => 'Pengajuan dengan status ' . $data->status . ' tidak dapat diedit.'], 403);
+            }
+
+            $oldJudul = $data->judul_kegiatan;
+
+            $data->update([
+                'judul_kegiatan'    => $request->judul_kegiatan,
+                'institusi_tujuan'  => $request->institusi_tujuan,
+                'tingkat_rekognisi' => $request->tingkat_rekognisi,
+                'topik'             => $request->topik,
+                'tahun_kegiatan'    => $request->tahun_kegiatan,
+            ]);
+
+            Rekognisi::where('kategori', 'Visiting Lecture')
+                ->where('dosen_id', $data->dosen_id)
+                ->where(function ($q) use ($oldJudul, $request) {
+                    $q->where('bentuk_rekognisi', $oldJudul)
+                      ->orWhere('bentuk_rekognisi', $request->judul_kegiatan);
+                })
+                ->update([
+                    'bentuk_rekognisi' => $request->judul_kegiatan,
+                    'tahun'            => $request->tahun_kegiatan,
+                    'penyelenggara'    => $request->institusi_tujuan,
+                    'tingkat'          => $request->tingkat_rekognisi,
+                ]);
+
+            return response()->json(['message' => 'Data visiting lecture berhasil diperbarui!'], 200);
+        }
 
         if (in_array($request->status, ['Disetujui', 'Ditolak'], true)) {
             if (!$auth->canVerifyDosenId($data->dosen_id)) {
@@ -305,13 +365,24 @@ class VisitingLectureController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function deleteDataVisitingLecture($id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
+        $auth = Auth::user();
+        if ($auth->role === 'penanggung_jawab') {
             return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
+        }
+
+        $vl = VisitingLecture::find($id);
+        if (!$vl) {
+            return response()->json(['message' => 'Data visiting lecture tidak ditemukan.'], 404);
+        }
+
+        if ($auth->role === 'dosen') {
+            if ((int)$vl->dosen_id !== (int)($auth->dosen?->id)) {
+                return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
+            }
         }
 
         try {
             DB::beginTransaction();
-            $vl = VisitingLecture::find($id);
 
             $files = FileVisitingLecture::where('visiting_lecture_id', $id)->get();
             foreach ($files as $f) {

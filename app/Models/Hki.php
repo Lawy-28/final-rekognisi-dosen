@@ -18,6 +18,7 @@ class Hki extends Model
         'judul',
         'jenis',
         'status',
+        'created_by',
     ];
 
     public function dosen()

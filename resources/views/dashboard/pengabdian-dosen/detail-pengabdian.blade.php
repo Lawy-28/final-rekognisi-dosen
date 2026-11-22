@@ -45,9 +45,10 @@
                 });
             },
             error: function(xhr) {
+                let msg = (xhr.responseJSON && (xhr.responseJSON.message || xhr.responseJSON.error)) || "Terjadi kesalahan saat memproses data.";
                 Swal.fire({
                     title: "Gagal",
-                    text: response.errors,
+                    text: msg,
                     icon: "error",
                     confirmButtonText: "Oke",
                     customClass: {
@@ -99,9 +100,10 @@
                 });
             },
             error: function(xhr) {
+                let msg = (xhr.responseJSON && (xhr.responseJSON.message || xhr.responseJSON.error)) || "Terjadi kesalahan saat memproses data.";
                 Swal.fire({
                     title: "Gagal",
-                    text: response.errors,
+                    text: msg,
                     icon: "error",
                     confirmButtonText: "Oke",
                     customClass: {
@@ -153,9 +155,10 @@
                 });
             },
             error: function(xhr) {
+                let msg = (xhr.responseJSON && (xhr.responseJSON.message || xhr.responseJSON.error)) || "Terjadi kesalahan saat memproses data.";
                 Swal.fire({
                     title: "Gagal",
-                    text: response.errors,
+                    text: msg,
                     icon: "error",
                     confirmButtonText: "Oke",
                     customClass: {
@@ -207,9 +210,10 @@
                 });
             },
             error: function(xhr) {
+                let msg = (xhr.responseJSON && (xhr.responseJSON.message || xhr.responseJSON.error)) || "Terjadi kesalahan saat memproses data.";
                 Swal.fire({
                     title: "Gagal",
-                    text: response.errors,
+                    text: msg,
                     icon: "error",
                     confirmButtonText: "Oke",
                     customClass: {

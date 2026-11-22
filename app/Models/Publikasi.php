@@ -19,6 +19,7 @@ class Publikasi extends Model
         'jenis',
         'penerbit',
         'status',
+        'created_by',
     ];
 
     public function dosen()

@@ -63,6 +63,11 @@ class User extends Authenticatable
         return $this->role === 'penanggung_jawab';
     }
 
+    public function isTendik(): bool
+    {
+        return $this->role === 'tendik';
+    }
+
     public function isVerifier(): bool
     {
         return in_array($this->role, ['admin', 'penanggung_jawab'], true);
@@ -77,6 +82,7 @@ class User extends Authenticatable
     {
         return match ($this->role) {
             'admin' => 'Admin',
+            'tendik' => 'Tendik',
             'penanggung_jawab' => 'Penanggung Jawab',
             default => 'Dosen',
         };
@@ -133,7 +139,7 @@ class User extends Authenticatable
      */
     public function canAccessSubmission(?int $ownerDosenId, array $collaboratorDosenIds = []): bool
     {
-        if ($this->role === 'admin') {
+        if (in_array($this->role, ['admin', 'tendik'], true)) {
             return true;
         }
 
@@ -195,6 +201,11 @@ class User extends Authenticatable
     {
         if ($this->role == 'admin') {
             return $this->admin;
+        } elseif ($this->role == 'tendik') {
+            return (object) [
+                'nama_lengkap' => 'Tenaga Kependidikan',
+                'foto_profile' => 'storage/images/profiles/profile.jpeg',
+            ];
         } else {
             return $this->dosen;
         }

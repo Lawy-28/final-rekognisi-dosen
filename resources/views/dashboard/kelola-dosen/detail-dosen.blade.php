@@ -38,7 +38,7 @@
                     </a>
                     <h1 class="text-xl font-semibold text-gray-900">Detail Dosen</h1>
                 </div>
-                <!-- Tombol Edit & Hapus Dosen -->
+                <!-- Tombol Aksi Admin -->
                 @if (Auth::user()->role == 'admin')
                     <div class="flex items-center gap-3 w-full md:w-auto">
                         <button type="button" onclick="confirmDeleteDosen('{{ $dosen?->user_id ?? $dosen?->id }}', '{{ addslashes($dosen?->nama_lengkap ?? 'Dosen ini') }}')"
@@ -57,16 +57,15 @@
                             Edit Dosen
                         </button>
                     </div>
+                    <script>
+                        window.addEdit = function() {
+                            $('input:disabled, select:disabled, textarea:disabled, button:disabled').each(function() {
+                                $(this).removeAttr('disabled');
+                            });
+                            $('input, select, textarea, button').removeClass('cursor-not-allowed opacity-50');
+                        }
+                    </script>
                 @endif
-
-                <script>
-                    window.addEdit = function() {
-                        $('input:disabled, select:disabled, textarea:disabled, button:disabled').each(function() {
-                            $(this).removeAttr('disabled');
-                        });
-                        $('input, select, textarea, button').removeClass('cursor-not-allowed opacity-50');
-                    }
-                </script>
             </div>
 
             <div class="mt-6">
@@ -269,6 +268,7 @@
                 </div>
             @endif
 
+            @if (Auth::user()->role === 'admin')
             <script>
                 window.getData = function() {
                     let form_data = new FormData();
@@ -397,6 +397,7 @@
                     });
                 };
             </script>
+            @endif
 
 
         </div>

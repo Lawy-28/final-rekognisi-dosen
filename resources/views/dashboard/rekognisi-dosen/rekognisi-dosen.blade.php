@@ -74,9 +74,9 @@
                         let jenisRekognisi = data[i].kategori || data[i].bentuk_rekognisi || '-';
                         let tahun = data[i].tahun || '-';
                         let detailUrl = data[i].detail_url || `/detail-rekognisi/${data[i].id}`;
-                        let isPj = {{ Auth::user()->role === 'penanggung_jawab' ? 'true' : 'false' }};
+                        let canDelete = {{ in_array(Auth::user()->role, ['admin', 'dosen', 'tendik'], true) ? 'true' : 'false' }};
                         let deleteAction = data[i].delete_url ? `deleteDataRekognisiHub('${data[i].delete_url}')` : `deleteDataRekognisi('${data[i].id}')`;
-                        let deleteBtnHtml = isPj ? '' : `
+                        let deleteBtnHtml = !canDelete ? '' : `
                             <!-- Button Delete -->
                             <button class="relative group flex items-center justify-center w-10 h-10" type="button" onclick="${deleteAction}">
                                 <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
@@ -514,7 +514,7 @@
                                         </a>
 
                                         <!-- Button Delete -->
-                                        @if (Auth::user()->role !== 'penanggung_jawab')
+                                        @if (in_array(Auth::user()->role, ['admin', 'dosen', 'tendik'], true))
                                         <button type="button" onclick="{{ isset($data->delete_url) ? "deleteDataRekognisiHub('{$data->delete_url}')" : "deleteDataRekognisi('{$data->id}')" }}"
                                             class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"

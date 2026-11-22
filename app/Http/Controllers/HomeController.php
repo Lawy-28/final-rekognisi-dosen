@@ -24,7 +24,7 @@ class HomeController extends Controller
 
         $years = range(2021, 2025);
 
-        if (Auth::user()->role === 'admin') {
+        if (in_array(Auth::user()->role, ['admin', 'tendik'], true)) {
             $totalPublikasi = Publikasi::count();
             $totalPenelitian = Penelitian::count();
             $totalPengabdian = Pengabdian::count();
