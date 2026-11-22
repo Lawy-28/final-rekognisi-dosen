@@ -872,6 +872,142 @@
             </div>
         </div>
 
+        <!-- PBI D-05: Grafik Persentase Level Rekognisi (Khusus Dosen) -->
+        @if (Auth::user()->role === 'dosen' && !empty($rekognisiLevelStats))
+            <div class="bg-white rounded-2xl shadow-lg p-6 mt-6" id="cardPersentaseLevelRekognisi">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6 border-b border-gray-200 pb-3">
+                    <div>
+                        <h2 class="text-xl font-semibold text-[#006A71]">
+                            Persentase Level Rekognisi
+                        </h2>
+                        <p class="text-xs text-gray-500 mt-1">
+                            Perbandingan tingkat rekognisi berstatus <strong>Disetujui</strong> (Rekognisi, Rekognisi Lainnya, Visiting Lecture, dan Penghargaan)
+                        </p>
+                    </div>
+                    @if (!$rekognisiLevelStats['is_empty'])
+                        <span class="inline-flex items-center gap-1.5 self-start sm:self-center px-3 py-1.5 text-xs font-semibold text-[#006A71] bg-[#E0F4F5] rounded-lg border border-[#006A71]/20">
+                            <span>Total Dasar Perhitungan:</span>
+                            <span class="font-bold">{{ $rekognisiLevelStats['total'] }}</span>
+                        </span>
+                    @endif
+                </div>
+
+                @if ($rekognisiLevelStats['is_empty'])
+                    <!-- Kondisi Kosong (Empty State) -->
+                    <div id="rekognisiLevelEmptyState" class="flex flex-col items-center justify-center text-center py-10 px-4 bg-gray-50 rounded-xl border border-dashed border-gray-300">
+                        <div class="w-16 h-16 rounded-full bg-[#E0F4F5] text-[#006A71] flex items-center justify-center mb-4">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+                            </svg>
+                        </div>
+                        <h3 class="text-base font-semibold text-gray-800 mb-1">
+                            Data Rekognisi Belum Tersedia
+                        </h3>
+                        <p class="text-sm text-gray-500 max-w-md mb-5">
+                            Anda belum memiliki data rekognisi berstatus Disetujui pada kategori Rekognisi, Rekognisi Lainnya, Visiting Lecture, maupun Penghargaan.
+                        </p>
+                        <a href="{{ route('rekognisi.dosen.hub') }}"
+                            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#006A71] hover:bg-[#004f55] rounded-lg transition duration-200 shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                            </svg>
+                            <span>Kelola Rekognisi</span>
+                        </a>
+                    </div>
+                @else
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                        <!-- Doughnut Chart -->
+                        <div class="lg:col-span-5 flex flex-col items-center justify-center">
+                            <div class="relative w-full max-w-[260px] h-[260px]">
+                                <canvas id="rekognisiLevelChart"></canvas>
+                                <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                                    <span class="text-3xl font-bold text-[#006A71] leading-none">{{ $rekognisiLevelStats['total'] }}</span>
+                                    <span class="text-xs font-medium text-gray-500 mt-1">Disetujui</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Rincian Persentase per Level -->
+                        <div class="lg:col-span-7 space-y-4">
+                            @foreach ($rekognisiLevelStats['levels'] as $level)
+                                <div class="p-3.5 rounded-xl border border-gray-100 bg-gray-50/70">
+                                    <div class="flex items-center justify-between gap-2 mb-2">
+                                        <div class="flex items-center gap-2.5">
+                                            <span class="w-3.5 h-3.5 rounded-full flex-shrink-0"
+                                                style="background-color: {{ $level['color'] }};"></span>
+                                            <span class="text-sm font-semibold text-gray-800">{{ $level['label'] }}</span>
+                                        </div>
+                                        <div class="flex items-center gap-3">
+                                            <span class="text-xs text-gray-500">{{ $level['count'] }} data</span>
+                                            <span class="inline-flex items-center justify-center min-w-[56px] px-2.5 py-0.5 rounded-full text-xs font-bold"
+                                                style="background-color: {{ $level['bg_soft'] }}; color: {{ $level['color'] }};">
+                                                {{ $level['percentage_formatted'] }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
+                                        <div class="h-2.5 rounded-full transition-all duration-500"
+                                            style="width: {{ $level['percentage'] }}%; background-color: {{ $level['color'] }};"></div>
+                                    </div>
+                                </div>
+                            @endforeach
+
+                            <div class="flex items-center justify-between pt-2 px-1 text-xs text-gray-500 border-t border-gray-100">
+                                <span>Total Persentase Seluruh Level</span>
+                                <span class="font-bold text-[#006A71]">{{ (int) round($rekognisiLevelStats['total_percentage']) }}%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <script>
+                        document.addEventListener('DOMContentLoaded', function () {
+                            const levelCanvas = document.getElementById('rekognisiLevelChart');
+                            if (!levelCanvas) return;
+
+                            const levelStats = @json($rekognisiLevelStats['levels']);
+
+                            new Chart(levelCanvas.getContext('2d'), {
+                                type: 'doughnut',
+                                data: {
+                                    labels: levelStats.map(item => item.label),
+                                    datasets: [{
+                                        data: levelStats.map(item => item.percentage),
+                                        backgroundColor: levelStats.map(item => item.color),
+                                        borderColor: '#ffffff',
+                                        borderWidth: 3,
+                                        hoverOffset: 8
+                                    }]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    cutout: '64%',
+                                    plugins: {
+                                        legend: {
+                                            display: false
+                                        },
+                                        tooltip: {
+                                            backgroundColor: '#006A71',
+                                            titleColor: '#ffffff',
+                                            bodyColor: '#ffffff',
+                                            padding: 10,
+                                            callbacks: {
+                                                label: function(context) {
+                                                    const item = levelStats[context.dataIndex];
+                                                    return ` ${item.label}: ${item.count} data (${item.percentage_formatted})`;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            });
+                        });
+                    </script>
+                @endif
+            </div>
+        @endif
+
         <!-- Tabel Data Dosen -->
         @if (in_array(Auth::user()->role, ['admin', 'penanggung_jawab']))
             <div class="bg-white rounded-2xl shadow-lg p-6 mt-6">

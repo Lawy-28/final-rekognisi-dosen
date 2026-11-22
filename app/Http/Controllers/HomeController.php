@@ -13,6 +13,7 @@ use App\Models\VisitingLecture;
 use App\Models\Penghargaan;
 use App\Models\Sertifikasi;
 use App\Models\AnggotaProfesi;
+use App\Services\RekognisiLevelStatisticsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -283,8 +284,14 @@ class HomeController extends Controller
         }
         $dosen = $dosenQuery->take(3)->get();
 
+        // PBI D-05: Grafik persentase level rekognisi khusus role dosen (status Disetujui)
+        $rekognisiLevelStats = Auth::user()->role === 'dosen'
+            ? RekognisiLevelStatisticsService::getForDosen(Auth::user()->dosen?->id)
+            : null;
+
         return view('dashboard.home.home', [
             'dosen' => $dosen,
+            'rekognisiLevelStats' => $rekognisiLevelStats,
             'totalPublikasi' => $totalPublikasi,
             'totalPenelitian' => $totalPenelitian,
             'totalPengabdian' => $totalPengabdian,
