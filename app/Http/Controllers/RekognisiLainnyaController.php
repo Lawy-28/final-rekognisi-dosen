@@ -279,7 +279,7 @@ class RekognisiLainnyaController extends Controller
 
         // ── Kirim Notifikasi Status ──
         $auth          = Auth::user();
-        $senderName    = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? $auth->name ?? 'Pengguna';
+        $senderName    = $auth->displayName();
         $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
         $dosenUser = $data->dosen?->user;
@@ -430,7 +430,7 @@ class RekognisiLainnyaController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
         }
 
-        $senderName    = ($user->role === 'admin' ? $user->admin?->nama_lengkap : $user->dosen?->nama_lengkap) ?? $user->name ?? 'Pengguna';
+        $senderName    = $user->displayName();
         $senderProfile = ($user->role === 'admin' ? $user->admin?->foto_profile : $user->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
         KomentarRekognisiLainnya::create([

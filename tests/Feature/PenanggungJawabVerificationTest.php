@@ -362,4 +362,57 @@ class PenanggungJawabVerificationTest extends TestCase
             'id' => $pengajuan->id,
         ]);
     }
+
+    public function test_notif_dari_akun_khusus_pj_tanpa_profil_dosen_menampilkan_penanggung_jawab(): void
+    {
+        $dedicatedPjTanpaDosen = User::create([
+            'email' => 'pj.dedicated@gmail.com',
+            'password' => Hash::make('password'),
+            'role' => 'penanggung_jawab',
+            'auth_provider' => 'local',
+        ]);
+
+        $rekognisiLainnya = RekognisiLainnya::create([
+            'dosen_id' => $this->dosenTi->id,
+            'nama_dosen' => $this->dosenTi->nama_lengkap,
+            'judul_rekognisi' => 'Committee IEEE',
+            'tahun_rekognisi' => 2025,
+            'tingkat_rekognisi' => 'Internasional',
+            'penyelenggara_rekognisi' => 'IEEE',
+            'status' => 'Diajukan',
+        ]);
+
+        // Akun khusus PJ (tanpa profil dosen) menyetujui Rekognisi Lainnya
+        $this->actingAs($dedicatedPjTanpaDosen)
+            ->postJson(route('rekognisi-lainnya.update', $rekognisiLainnya->id), [
+                'judul_rekognisi' => $rekognisiLainnya->judul_rekognisi,
+                'tahun_rekognisi' => $rekognisiLainnya->tahun_rekognisi,
+                'tingkat_rekognisi' => $rekognisiLainnya->tingkat_rekognisi,
+                'penyelenggara_rekognisi' => $rekognisiLainnya->penyelenggara_rekognisi,
+                'status' => 'Disetujui',
+            ])
+            ->assertStatus(200);
+
+        $this->assertDatabaseHas('notifikasi', [
+            'user_id' => $this->dosenTiUser->id,
+            'nama_pengirim' => 'Penanggung Jawab',
+            'url' => 'rekognisi-lainnya/' . $rekognisiLainnya->id,
+        ]);
+        $this->assertDatabaseMissing('notifikasi', [
+            'user_id' => $this->dosenTiUser->id,
+            'nama_pengirim' => 'Pengguna',
+        ]);
+
+        // Akun khusus PJ memberi komentar pada Rekognisi Lainnya
+        $this->actingAs($dedicatedPjTanpaDosen)
+            ->postJson(route('rekognisi-lainnya.komentar.add', $rekognisiLainnya->id), [
+                'komentar' => 'Sudah lengkap dan valid.',
+            ])
+            ->assertStatus(200);
+
+        $this->assertDatabaseHas('komentar_rekognisi_lainnyas', [
+            'rekognisi_lainnya_id' => $rekognisiLainnya->id,
+            'nama_lengkap' => 'Penanggung Jawab',
+        ]);
+    }
 }

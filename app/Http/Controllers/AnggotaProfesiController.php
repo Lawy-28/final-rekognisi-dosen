@@ -574,7 +574,7 @@ class AnggotaProfesiController extends Controller
 
         $anggotaProfesi = AnggotaProfesi::find($request->anggota_profesi_id);
         $dosen          = Dosen::find($request->dosen_id);
-        $senderName     = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->name ?? 'Pengguna');
+        $senderName     = $auth->displayName();
         $senderProfile  = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
         if ($dosen && $dosen->user) {
