@@ -41,13 +41,6 @@
                 <!-- Tombol Aksi Admin -->
                 @if (Auth::user()->role == 'admin')
                     <div class="flex items-center gap-3 w-full md:w-auto">
-                        <button type="button" onclick="confirmDeleteDosen('{{ $dosen?->user_id ?? $dosen?->id }}', '{{ addslashes($dosen?->nama_lengkap ?? 'Dosen ini') }}')"
-                            class="flex items-center justify-center gap-2 bg-[#EF4444] text-white px-4 py-2 rounded-lg hover:bg-[#DC2626] transition duration-300 w-full md:w-auto shadow-sm">
-                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
-                            </svg>
-                            Hapus Dosen
-                        </button>
                         <button type="button" onclick="addEdit()"
                             class="flex items-center justify-center gap-2 bg-[#48A6A7] text-white px-4 py-2 rounded-lg hover:bg-[#006A71] transition duration-300 w-full md:w-auto shadow-sm">
                             <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
@@ -228,16 +221,7 @@
             </div>
 
             @if (Auth::user()->role == 'admin')
-                <div class="mt-8 flex flex-col md:flex-row justify-between mb-4 gap-4">
-                    <div>
-                        <button type="button" onclick="confirmDeleteDosen('{{ $dosen?->user_id ?? $dosen?->id }}', '{{ addslashes($dosen?->nama_lengkap ?? 'Dosen ini') }}')"
-                            class="flex items-center justify-center gap-2 bg-[#EF4444] text-white px-4 py-2 rounded-lg hover:bg-white hover:text-[#DC2626] border-2 border-[#DC2626] transition duration-300 w-full md:w-auto shadow-sm">
-                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
-                            </svg>
-                            Hapus Dosen
-                        </button>
-                    </div>
+                <div class="mt-8 flex flex-col md:flex-row justify-end mb-4 gap-4">
                     <div class="flex flex-col sm:flex-row gap-4">
                         <a href="{{ route('kelola.dosen') }}"
                             class="flex items-center justify-center gap-2 bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-white hover:text-gray-700 border-2 border-gray-600 transition duration-300 w-full md:w-auto">

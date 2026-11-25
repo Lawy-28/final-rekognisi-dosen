@@ -437,6 +437,8 @@
                     </tbody>
                 </table>
             </div>
+
+            <x-table-pagination tbody-id="tabelAnggotaProfesi" :per-page="10" />
         </div>
     </main>
 

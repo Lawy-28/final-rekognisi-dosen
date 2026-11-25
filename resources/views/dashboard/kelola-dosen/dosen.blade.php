@@ -381,14 +381,15 @@
                         </div>
                     </div>
 
-                    <!-- Tombol Ekspor CSV -->
-                    <a href="{{ route('download.dosen') }}"
+                    <!-- Tombol Ekspor Excel -->
+                    <a href="{{ route('download.dosen', ['sort' => 'az']) }}"
+                        data-sort-sync="tabelDosen"
                         class="flex items-center gap-2 bg-[#5F9AB8] text-white px-4 py-2 rounded-lg hover:bg-[#457B9D] transition duration-300 w-full sm:w-auto">
                         <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M12 13V4M7 14H5a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1h-2m-1-5-4 5-4-5m9 8h.01" />
                         </svg>
-                        CSV
+                        Excel
                     </a>
                 </div>
             </div>
@@ -460,6 +461,8 @@
                     </tbody>
                 </table>
             </div>
+
+            <x-table-pagination tbody-id="tabelDosen" :per-page="10" default-order="asc" sort-type="alpha" />
 
         </div>
 

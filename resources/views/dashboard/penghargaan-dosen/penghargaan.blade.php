@@ -434,6 +434,8 @@
                 </table>
             </div>
 
+            <x-table-pagination tbody-id="tabelPenghargaan" :per-page="10" />
+
         </div>
 
     </main>

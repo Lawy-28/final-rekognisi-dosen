@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\DosenExport;
 use App\Models\User;
 use App\Models\Dosen;
 use App\Models\Notifikasi;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Maatwebsite\Excel\Facades\Excel;
 
 class DosenController extends Controller
 {
@@ -250,39 +252,14 @@ class DosenController extends Controller
         return response()->json($query->get());
     }
 
-    public function downloadDataDosen()
+    public function downloadDataDosen(Request $request)
     {
-        $data = Dosen::all();
+        $sort = $request->query('sort', 'az');
+        if (!in_array($sort, ['az', 'za', 'default'], true)) {
+            $sort = 'az';
+        }
 
-        $fileName = 'data_dosen.csv';
-
-        $headers = [
-            'Content-type' => 'text/csv',
-            'Content-Disposition' => "attachment; filename=$fileName",
-            'Pragma' => 'no-cache',
-            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires' => '0',
-        ];
-
-        $columns = ['Nama Lengkap', 'NIP', 'Fakultas', 'Prodi', 'Nomer Telepon'];
-
-        $callback = function () use ($data, $columns) {
-            $file = fopen('php://output', 'w');
-            fputcsv($file, $columns);
-
-            foreach ($data as $row) {
-                fputcsv($file, [
-                    $row->nama_lengkap,
-                    $row->nip,
-                    $row->fakultas,
-                    $row->prodi,
-                    $row->no_telepon,
-                ]);
-            }
-            fclose($file);
-        };
-
-        return Response::stream($callback, 200, $headers);
+        return Excel::download(new DosenExport($sort), 'data_dosen.xlsx');
     }
 
     public function deleteDataDosen($id)
@@ -329,6 +306,15 @@ class DosenController extends Controller
         $notifikasi->update();
 
         return response()->json(['message' => 'Notifikasi telah dibaca!'], 200);
+    }
+
+    public function readAllNotifikasi()
+    {
+        Notifikasi::where('user_id', Auth::id())
+            ->where('status', 'unread')
+            ->update(['status' => 'read']);
+
+        return response()->json(['message' => 'Semua notifikasi telah ditandai sudah dibaca!'], 200);
     }
 
 }

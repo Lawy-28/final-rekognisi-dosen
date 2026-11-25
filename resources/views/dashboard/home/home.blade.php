@@ -51,6 +51,9 @@
         .dashboard-stat-grid.cols-4 {
             grid-template-columns: repeat(4, minmax(0, 1fr));
         }
+        .dashboard-stat-grid.cols-5 {
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+        }
     }
 
     .stat-card-item {
@@ -243,7 +246,7 @@
         const userId = @json(Auth::id());
         const storageCardsKey = `dashboard_selected_cards_${userId}`;
         const storageHideDitolakKey = `dashboard_hide_ditolak_${userId}`;
-        const defaultCardKeys = ['rekognisi', 'publikasi', 'hki', 'penelitian'];
+        const defaultCardKeys = ['rekognisi', 'publikasi', 'hki', 'penelitian', 'pengabdian'];
         const allCardKeys = [
             'rekognisi',
             'publikasi',
@@ -270,22 +273,26 @@
             savedCards = null;
         }
 
-        let savedHideDitolak = false;
+        const defaultHideDitolak = @json(Auth::user()->role === 'dosen' && !empty($rekognisiLevelStats));
+        let savedHideDitolak = defaultHideDitolak;
         try {
-            savedHideDitolak = localStorage.getItem(storageHideDitolakKey) === 'true';
+            const rawHideDitolak = localStorage.getItem(storageHideDitolakKey);
+            if (rawHideDitolak !== null) {
+                savedHideDitolak = rawHideDitolak === 'true';
+            }
         } catch (e) {
-            savedHideDitolak = false;
+            savedHideDitolak = defaultHideDitolak;
         }
 
         return {
             selectedCards: savedCards !== null ? savedCards : [...defaultCardKeys],
             allCardKeys,
             defaultCardKeys,
-            cardsPerPage: 4,
+            cardsPerPage: 5,
             cardPage: 0,
             modalKategoriOpen: false,
             hideDitolakCard: savedHideDitolak,
-            showAllDitolak: false,
+            ditolakPage: 0,
 
             isCardSelected(key) {
                 return this.selectedCards.includes(key);
@@ -365,7 +372,8 @@
                 if (count <= 1) return 'cols-1';
                 if (count === 2) return 'cols-2';
                 if (count === 3) return 'cols-3';
-                return 'cols-4';
+                if (count === 4) return 'cols-4';
+                return 'cols-5';
             },
 
             toggleDitolakCard() {
@@ -377,6 +385,9 @@
                     setTimeout(() => {
                         if (window.rekognisiBarChart) {
                             window.rekognisiBarChart.resize();
+                        }
+                        if (this.hideDitolakCard && typeof window.initOrUpdateRekognisiLevelChart === 'function') {
+                            window.initOrUpdateRekognisiLevelChart();
                         }
                     }, 180);
                 });
@@ -524,16 +535,15 @@
 
         <!-- Bagian Kartu Ringkasan Rekognisi Disetujui (Dapat Dipilih Tanpa Scroll Horizontal) -->
         <section id="sectionRekognisiDisetujui" class="mt-4 mb-6">
-            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px;">
-                <div class="ringkasan-header-left">
-                    <h2 class="text-base font-semibold text-gray-800" style="margin: 0;">Ringkasan Rekognisi Disetujui</h2>
+            <div x-show="selectedCards.length > 0" x-cloak
+                class="flex flex-wrap items-center justify-end gap-3 mb-4 w-full">
+                <div class="ringkasan-header-actions ml-auto">
                     <span class="badge-kategori-count"
                         x-text="`${selectedCards.length} dari ${allCardKeys.length} kategori`">
-                        4 dari 10 kategori
+                        5 dari 10 kategori
                     </span>
-                </div>
-                <div class="ringkasan-header-actions" x-show="selectedCards.length > 0" x-cloak>
-                    <!-- Tombol Panah Kiri Kanan (< >) saat kategori terpilih > 4 -->
+
+                    <!-- Tombol Panah Kiri Kanan (< >) saat kategori terpilih > 5 -->
                     <div id="cardPagerControls" class="card-pager-group" x-show="selectedCards.length > cardsPerPage" x-cloak>
                         <button type="button" id="btnPrevCardPage"
                             @click="prevCardPage()"
@@ -545,7 +555,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
                             </svg>
                         </button>
-                        <span class="card-page-indicator" x-text="`${cardPage + 1}/${totalCardPages()}`">1/3</span>
+                        <span class="card-page-indicator" x-text="`${cardPage + 1}/${totalCardPages()}`">1/2</span>
                         <button type="button" id="btnNextCardPage"
                             @click="nextCardPage()"
                             :disabled="cardPage >= totalCardPages() - 1"
@@ -579,7 +589,6 @@
                         x-transition:enter-start="opacity-0 scale-95"
                         x-transition:enter-end="opacity-100 scale-100"
                         class="stat-card-item group">
-                        <span class="stat-card-accent" style="background-color: {{ $card['color'] }};"></span>
 
                         <div class="flex items-start justify-between gap-2">
                             <div class="stat-card-icon">
@@ -677,10 +686,14 @@
             </div>
         </section>
 
-        <!-- Statistik Chart & Panel Pengajuan Ditolak -->
+        @php
+            $hasPersentaseLevelPanel = Auth::user()->role === 'dosen' && !empty($rekognisiLevelStats);
+        @endphp
+
+        <!-- Statistik Chart & Panel Pengajuan Ditolak / Persentase Level Rekognisi -->
         <div class="flex flex-col lg:flex-row gap-4 w-full">
-            <!-- Grafik Rekognisi (otomatis melebar penuh saat kartu Pengajuan Ditolak disembunyikan) -->
-            <div :class="hideDitolakCard ? 'grafik-panel-full' : ''"
+            <!-- Grafik Rekognisi -->
+            <div @if (!$hasPersentaseLevelPanel) :class="hideDitolakCard ? 'grafik-panel-full' : ''" @endif
                 class="grafik-panel-wrap bg-white p-6 shadow-lg rounded-2xl overflow-y-auto h-full">
                 <!-- Judul & Tombol Aksi -->
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-6 border-b border-gray-200 pb-2">
@@ -688,7 +701,8 @@
                         Grafik Rekognisi (<span id="headerTahunRange">{{ min($years) }}–{{ max($years) }}</span>)
                     </h2>
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <!-- Tombol Tampilkan Kembali Pengajuan Ditolak (Muncul saat kartu disembunyikan) -->
+                        @if (!$hasPersentaseLevelPanel)
+                        <!-- Tombol Tampilkan Kembali Pengajuan Ditolak (Muncul saat kartu disembunyikan pada Admin/PJ) -->
                         <button type="button" id="btnShowPengajuanDitolak"
                             x-show="hideDitolakCard" x-cloak
                             @click="toggleDitolakCard()"
@@ -705,6 +719,7 @@
                                 </span>
                             @endif
                         </button>
+                        @endif
 
                         <button type="button" onclick="openModalDetailGrafik()"
                             class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#006A71] bg-[#E0F4F5] hover:bg-[#9ACBD0] hover:text-[#004f55] rounded-lg transition-colors border border-[#006A71]/30 cursor-pointer shadow-xs">
@@ -1187,8 +1202,8 @@
                         <!-- Tombol Hide Card dengan Logo Mata di Kanan Atas -->
                         <button type="button" id="btnHidePengajuanDitolak"
                             @click="toggleDitolakCard()"
-                            title="Sembunyikan kartu Pengajuan Ditolak"
-                            aria-label="Sembunyikan kartu Pengajuan Ditolak"
+                            title="{{ $hasPersentaseLevelPanel ? 'Ganti ke Persentase Level Rekognisi' : 'Sembunyikan kartu Pengajuan Ditolak' }}"
+                            aria-label="{{ $hasPersentaseLevelPanel ? 'Ganti ke Persentase Level Rekognisi' : 'Sembunyikan kartu Pengajuan Ditolak' }}"
                             class="btn-hide-ditolak">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
@@ -1196,8 +1211,8 @@
                         </button>
                     </div>
 
-                    <div class="space-y-4">
-
+                    {{-- Halaman 1: 5 Kategori Utama --}}
+                    <div x-show="ditolakPage === 0" class="space-y-4">
                         {{-- Rekognisi --}}
                         <div>
                             <div class="flex justify-between text-sm">
@@ -1257,78 +1272,100 @@
                                     style="width: {{ $totalPengabdianDitolak > 0 ? max(5, min(100, $persenPengabdianDitolak)) : 0 }}%"></div>
                             </div>
                         </div>
+                    </div>
 
-                        {{-- 5 Kategori Tambahan (Tampil saat tombol Lihat Semua ditekan) --}}
-                        <div x-show="showAllDitolak" x-transition.duration.300ms class="space-y-4 pt-1" style="display: none;">
-                            {{-- Rekognisi Lainnya --}}
-                            <div>
-                                <div class="flex justify-between text-sm">
-                                    <span>Rekognisi Lainnya</span>
-                                    <span>{{ $totalRekognisiLainnyaDitolak }}</span>
-                                </div>
-                                <div class="w-full bg-gray-200 rounded-full h-2 mt-1">
-                                    <div class="bg-[#F4A261] h-2 rounded-full"
-                                        style="width: {{ $totalRekognisiLainnyaDitolak > 0 ? max(5, min(100, $persenRekognisiLainnyaDitolak)) : 0 }}%"></div>
-                                </div>
+                    {{-- Halaman 2: 5 Kategori Lainnya --}}
+                    <div x-show="ditolakPage === 1" x-cloak class="space-y-4">
+                        {{-- Rekognisi Lainnya --}}
+                        <div>
+                            <div class="flex justify-between text-sm">
+                                <span>Rekognisi Lainnya</span>
+                                <span>{{ $totalRekognisiLainnyaDitolak }}</span>
                             </div>
-
-                            {{-- Visiting Lecture --}}
-                            <div>
-                                <div class="flex justify-between text-sm">
-                                    <span>Visiting Lecture</span>
-                                    <span>{{ $totalVisitingLectureDitolak }}</span>
-                                </div>
-                                <div class="w-full bg-gray-200 rounded-full h-2 mt-1">
-                                    <div class="bg-[#F4A261] h-2 rounded-full"
-                                        style="width: {{ $totalVisitingLectureDitolak > 0 ? max(5, min(100, $persenVisitingLectureDitolak)) : 0 }}%"></div>
-                                </div>
-                            </div>
-
-                            {{-- Penghargaan --}}
-                            <div>
-                                <div class="flex justify-between text-sm">
-                                    <span>Penghargaan</span>
-                                    <span>{{ $totalPenghargaanDitolak }}</span>
-                                </div>
-                                <div class="w-full bg-gray-200 rounded-full h-2 mt-1">
-                                    <div class="bg-[#F4A261] h-2 rounded-full"
-                                        style="width: {{ $totalPenghargaanDitolak > 0 ? max(5, min(100, $persenPenghargaanDitolak)) : 0 }}%"></div>
-                                </div>
-                            </div>
-
-                            {{-- Sertifikasi --}}
-                            <div>
-                                <div class="flex justify-between text-sm">
-                                    <span>Sertifikasi</span>
-                                    <span>{{ $totalSertifikasiDitolak }}</span>
-                                </div>
-                                <div class="w-full bg-gray-200 rounded-full h-2 mt-1">
-                                    <div class="bg-[#F4A261] h-2 rounded-full"
-                                        style="width: {{ $totalSertifikasiDitolak > 0 ? max(5, min(100, $persenSertifikasiDitolak)) : 0 }}%"></div>
-                                </div>
-                            </div>
-
-                            {{-- Anggota Profesi --}}
-                            <div>
-                                <div class="flex justify-between text-sm">
-                                    <span>Anggota Profesi</span>
-                                    <span>{{ $totalAnggotaProfesiDitolak }}</span>
-                                </div>
-                                <div class="w-full bg-gray-200 rounded-full h-2 mt-1">
-                                    <div class="bg-[#F4A261] h-2 rounded-full"
-                                        style="width: {{ $totalAnggotaProfesiDitolak > 0 ? max(5, min(100, $persenAnggotaProfesiDitolak)) : 0 }}%"></div>
-                                </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2 mt-1">
+                                <div class="bg-[#F4A261] h-2 rounded-full"
+                                    style="width: {{ $totalRekognisiLainnyaDitolak > 0 ? max(5, min(100, $persenRekognisiLainnyaDitolak)) : 0 }}%"></div>
                             </div>
                         </div>
 
+                        {{-- Visiting Lecture --}}
+                        <div>
+                            <div class="flex justify-between text-sm">
+                                <span>Visiting Lecture</span>
+                                <span>{{ $totalVisitingLectureDitolak }}</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2 mt-1">
+                                <div class="bg-[#F4A261] h-2 rounded-full"
+                                    style="width: {{ $totalVisitingLectureDitolak > 0 ? max(5, min(100, $persenVisitingLectureDitolak)) : 0 }}%"></div>
+                            </div>
+                        </div>
+
+                        {{-- Penghargaan --}}
+                        <div>
+                            <div class="flex justify-between text-sm">
+                                <span>Penghargaan</span>
+                                <span>{{ $totalPenghargaanDitolak }}</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2 mt-1">
+                                <div class="bg-[#F4A261] h-2 rounded-full"
+                                    style="width: {{ $totalPenghargaanDitolak > 0 ? max(5, min(100, $persenPenghargaanDitolak)) : 0 }}%"></div>
+                            </div>
+                        </div>
+
+                        {{-- Sertifikasi --}}
+                        <div>
+                            <div class="flex justify-between text-sm">
+                                <span>Sertifikasi</span>
+                                <span>{{ $totalSertifikasiDitolak }}</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2 mt-1">
+                                <div class="bg-[#F4A261] h-2 rounded-full"
+                                    style="width: {{ $totalSertifikasiDitolak > 0 ? max(5, min(100, $persenSertifikasiDitolak)) : 0 }}%"></div>
+                            </div>
+                        </div>
+
+                        {{-- Anggota Profesi --}}
+                        <div>
+                            <div class="flex justify-between text-sm">
+                                <span>Anggota Profesi</span>
+                                <span>{{ $totalAnggotaProfesiDitolak }}</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2 mt-1">
+                                <div class="bg-[#F4A261] h-2 rounded-full"
+                                    style="width: {{ $totalAnggotaProfesiDitolak > 0 ? max(5, min(100, $persenAnggotaProfesiDitolak)) : 0 }}%"></div>
+                            </div>
+                        </div>
                     </div>
 
-                    {{-- Tombol Lihat Semua di bawah daftar --}}
-                    <div class="mt-4 pt-2 border-t border-gray-100">
-                        <button type="button" @click="showAllDitolak = !showAllDitolak"
-                            class="w-full text-center py-2 px-3 text-xs font-semibold text-[#006A71] hover:text-white hover:bg-[#006A71] rounded-lg transition-all duration-200 border border-[#006A71]/30 cursor-pointer">
-                            <span x-text="showAllDitolak ? 'Tampilkan lebih sedikit' : 'Lihat semua'"></span>
-                        </button>
+                    {{-- Tombol Navigasi Prev / Next (5 kategori per halaman) --}}
+                    <div class="mt-4 pt-3 border-t border-gray-100" style="display: flex; align-items: center; justify-content: space-between;">
+                        <span style="font-size: 11px; color: #64748b; font-weight: 500;"
+                            x-text="ditolakPage === 0 ? 'Menampilkan 1–5 dari 10' : 'Menampilkan 6–10 dari 10'">
+                            Menampilkan 1–5 dari 10
+                        </span>
+                        <div class="card-pager-group">
+                            <button type="button"
+                                @click="if (ditolakPage > 0) ditolakPage--"
+                                :disabled="ditolakPage === 0"
+                                title="Sebelumnya"
+                                aria-label="Kategori ditolak sebelumnya"
+                                class="btn-card-arrow">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                                </svg>
+                            </button>
+                            <span class="card-page-indicator" x-text="`${ditolakPage + 1}/2`">1/2</span>
+                            <button type="button"
+                                @click="if (ditolakPage < 1) ditolakPage++"
+                                :disabled="ditolakPage >= 1"
+                                title="Berikutnya"
+                                aria-label="Kategori ditolak berikutnya"
+                                class="btn-card-arrow">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                </svg>
+                            </button>
+                        </div>
                     </div>
 
                     <p class="text-sm text-gray-600 mt-4">
@@ -1337,143 +1374,160 @@
                     </p>
                 </div>
             </div>
-        </div>
 
-        <!-- PBI D-05: Grafik Persentase Level Rekognisi (Khusus Dosen) -->
-        @if (Auth::user()->role === 'dosen' && !empty($rekognisiLevelStats))
-            <div class="bg-white rounded-2xl shadow-lg p-6 mt-6" id="cardPersentaseLevelRekognisi">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6 border-b border-gray-200 pb-3">
-                    <div>
-                        <h2 class="text-xl font-semibold text-[#006A71]">
-                            Persentase Level Rekognisi
-                        </h2>
-                        <p class="text-xs text-gray-500 mt-1">
-                            Perbandingan tingkat rekognisi berstatus <strong>Disetujui</strong> (Rekognisi, Rekognisi Lainnya, Visiting Lecture, dan Penghargaan)
-                        </p>
-                    </div>
-                    @if (!$rekognisiLevelStats['is_empty'])
-                        <span class="inline-flex items-center gap-1.5 self-start sm:self-center px-3 py-1.5 text-xs font-semibold text-[#006A71] bg-[#E0F4F5] rounded-lg border border-[#006A71]/20">
-                            <span>Total Dasar Perhitungan:</span>
-                            <span class="font-bold">{{ $rekognisiLevelStats['total'] }}</span>
-                        </span>
-                    @endif
-                </div>
-
-                @if ($rekognisiLevelStats['is_empty'])
-                    <!-- Kondisi Kosong (Empty State) -->
-                    <div id="rekognisiLevelEmptyState" class="flex flex-col items-center justify-center text-center py-10 px-4 bg-gray-50 rounded-xl border border-dashed border-gray-300">
-                        <div class="w-16 h-16 rounded-full bg-[#E0F4F5] text-[#006A71] flex items-center justify-center mb-4">
-                            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
-                            </svg>
-                        </div>
-                        <h3 class="text-base font-semibold text-gray-800 mb-1">
-                            Data Rekognisi Belum Tersedia
-                        </h3>
-                        <p class="text-sm text-gray-500 max-w-md mb-5">
-                            Anda belum memiliki data rekognisi berstatus Disetujui pada kategori Rekognisi, Rekognisi Lainnya, Visiting Lecture, maupun Penghargaan.
-                        </p>
-                        <a href="{{ route('rekognisi.dosen.hub') }}"
-                            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#006A71] hover:bg-[#004f55] rounded-lg transition duration-200 shadow-sm">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                            </svg>
-                            <span>Kelola Rekognisi</span>
-                        </a>
-                    </div>
-                @else
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                        <!-- Doughnut Chart -->
-                        <div class="lg:col-span-5 flex flex-col items-center justify-center">
-                            <div class="relative w-full max-w-[260px] h-[260px]">
-                                <canvas id="rekognisiLevelChart"></canvas>
-                                <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                                    <span class="text-3xl font-bold text-[#006A71] leading-none">{{ $rekognisiLevelStats['total'] }}</span>
-                                    <span class="text-xs font-medium text-gray-500 mt-1">Disetujui</span>
+            <!-- PBI D-05: Grafik Persentase Level Rekognisi (Menggantikan Panel Kanan saat Pengajuan Ditolak di-hide, Khusus Dosen) -->
+            @if ($hasPersentaseLevelPanel)
+                <div class="w-full lg:w-[30%] flex flex-col gap-4 h-full"
+                    id="cardPersentaseLevelRekognisi"
+                    x-show="hideDitolakCard"
+                    x-cloak
+                    x-transition:enter="transition ease-out duration-200"
+                    x-transition:enter-start="opacity-0 scale-95"
+                    x-transition:enter-end="opacity-100 scale-100">
+                    <div class="bg-white p-6 rounded-2xl shadow-lg h-full flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-3">
+                                <div>
+                                    <h2 class="text-lg font-semibold text-[#006A71] leading-snug">
+                                        Persentase Level Rekognisi
+                                    </h2>
+                                    <p class="text-[11px] text-gray-500 mt-0.5 leading-snug">
+                                        Tingkat rekognisi berstatus <strong>Disetujui</strong>
+                                    </p>
                                 </div>
+                                <!-- Tombol Kembali ke Pengajuan Ditolak -->
+                                <button type="button" id="btnShowPengajuanDitolak"
+                                    @click="toggleDitolakCard()"
+                                    title="Tampilkan kembali Pengajuan Ditolak"
+                                    aria-label="Tampilkan kembali Pengajuan Ditolak"
+                                    class="btn-hide-ditolak shrink-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                </button>
                             </div>
-                        </div>
 
-                        <!-- Rincian Persentase per Level -->
-                        <div class="lg:col-span-7 space-y-4">
-                            @foreach ($rekognisiLevelStats['levels'] as $level)
-                                <div class="p-3.5 rounded-xl border border-gray-100 bg-gray-50/70">
-                                    <div class="flex items-center justify-between gap-2 mb-2">
-                                        <div class="flex items-center gap-2.5">
-                                            <span class="w-3.5 h-3.5 rounded-full flex-shrink-0"
-                                                style="background-color: {{ $level['color'] }};"></span>
-                                            <span class="text-sm font-semibold text-gray-800">{{ $level['label'] }}</span>
-                                        </div>
-                                        <div class="flex items-center gap-3">
-                                            <span class="text-xs text-gray-500">{{ $level['count'] }} data</span>
-                                            <span class="inline-flex items-center justify-center min-w-[56px] px-2.5 py-0.5 rounded-full text-xs font-bold"
-                                                style="background-color: {{ $level['bg_soft'] }}; color: {{ $level['color'] }};">
-                                                {{ $level['percentage_formatted'] }}
-                                            </span>
+                            @if ($rekognisiLevelStats['is_empty'])
+                                <!-- Kondisi Kosong (Empty State) -->
+                                <div id="rekognisiLevelEmptyState" class="flex flex-col items-center justify-center text-center py-6 px-3 bg-gray-50 rounded-xl border border-dashed border-gray-300 mt-2">
+                                    <div class="w-12 h-12 rounded-full bg-[#E0F4F5] text-[#006A71] flex items-center justify-center mb-3">
+                                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+                                        </svg>
+                                    </div>
+                                    <h3 class="text-sm font-semibold text-gray-800 mb-1">
+                                        Data Rekognisi Belum Tersedia
+                                    </h3>
+                                    <p class="text-xs text-gray-500">
+                                        Belum ada data rekognisi berstatus Disetujui.
+                                    </p>
+                                </div>
+                            @else
+                                <!-- Doughnut Chart Kompak -->
+                                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 12px 0 16px 0;">
+                                    <div style="position: relative; width: 170px; height: 170px;">
+                                        <canvas id="rekognisiLevelChart" width="170" height="170"></canvas>
+                                        <div style="pointer-events: none; position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                                            <span style="font-size: 24px; font-weight: 700; color: #006A71; line-height: 1;">{{ $rekognisiLevelStats['total'] }}</span>
+                                            <span style="font-size: 11px; font-weight: 500; color: #6b7280; margin-top: 4px;">Disetujui</span>
                                         </div>
                                     </div>
-                                    <div class="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
-                                        <div class="h-2.5 rounded-full transition-all duration-500"
-                                            style="width: {{ $level['percentage'] }}%; background-color: {{ $level['color'] }};"></div>
-                                    </div>
                                 </div>
-                            @endforeach
 
-                            <div class="flex items-center justify-between pt-2 px-1 text-xs text-gray-500 border-t border-gray-100">
-                                <span>Total Persentase Seluruh Level</span>
-                                <span class="font-bold text-[#006A71]">{{ (int) round($rekognisiLevelStats['total_percentage']) }}%</span>
-                            </div>
-                        </div>
-                    </div>
+                                <!-- Rincian Persentase per Level (Seperti Tampilan Sebelumnya, Skala Kompak) -->
+                                <div style="display: flex; flex-direction: column; gap: 10px;">
+                                    @foreach ($rekognisiLevelStats['levels'] as $level)
+                                        <div style="padding: 10px 12px; border-radius: 12px; border: 1px solid #f1f5f9; background-color: #f8fafc;">
+                                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
+                                                <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                                                    <span style="width: 10px; height: 10px; border-radius: 9999px; flex-shrink: 0; background-color: {{ $level['color'] }};"></span>
+                                                    <span style="font-size: 12px; font-weight: 600; color: #1f2937; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $level['label'] }}</span>
+                                                </div>
+                                                <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                                                    <span style="font-size: 11px; color: #6b7280;">{{ $level['count'] }} data</span>
+                                                    <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 48px; padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 700; background-color: {{ $level['bg_soft'] }}; color: {{ $level['color'] }};">
+                                                        {{ $level['percentage_formatted'] }}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div style="width: 100%; background-color: #e5e7eb; border-radius: 9999px; height: 8px; overflow: hidden;">
+                                                <div style="height: 8px; border-radius: 9999px; transition: width 0.5s ease; width: {{ $level['percentage'] }}%; background-color: {{ $level['color'] }};"></div>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
 
-                    <script>
-                        document.addEventListener('DOMContentLoaded', function () {
-                            const levelCanvas = document.getElementById('rekognisiLevelChart');
-                            if (!levelCanvas) return;
+                                <script>
+                                    window.initOrUpdateRekognisiLevelChart = function () {
+                                        const levelCanvas = document.getElementById('rekognisiLevelChart');
+                                        if (!levelCanvas || levelCanvas.offsetParent === null) return;
 
-                            const levelStats = @json($rekognisiLevelStats['levels']);
+                                        if (window.rekognisiLevelDoughnutChart) {
+                                            window.rekognisiLevelDoughnutChart.resize();
+                                            window.rekognisiLevelDoughnutChart.update();
+                                            return;
+                                        }
 
-                            new Chart(levelCanvas.getContext('2d'), {
-                                type: 'doughnut',
-                                data: {
-                                    labels: levelStats.map(item => item.label),
-                                    datasets: [{
-                                        data: levelStats.map(item => item.percentage),
-                                        backgroundColor: levelStats.map(item => item.color),
-                                        borderColor: '#ffffff',
-                                        borderWidth: 3,
-                                        hoverOffset: 8
-                                    }]
-                                },
-                                options: {
-                                    responsive: true,
-                                    maintainAspectRatio: false,
-                                    cutout: '64%',
-                                    plugins: {
-                                        legend: {
-                                            display: false
-                                        },
-                                        tooltip: {
-                                            backgroundColor: '#006A71',
-                                            titleColor: '#ffffff',
-                                            bodyColor: '#ffffff',
-                                            padding: 10,
-                                            callbacks: {
-                                                label: function(context) {
-                                                    const item = levelStats[context.dataIndex];
-                                                    return ` ${item.label}: ${item.count} data (${item.percentage_formatted})`;
+                                        const levelStats = @json($rekognisiLevelStats['levels']);
+
+                                        window.rekognisiLevelDoughnutChart = new Chart(levelCanvas.getContext('2d'), {
+                                            type: 'doughnut',
+                                            data: {
+                                                labels: levelStats.map(item => item.label),
+                                                datasets: [{
+                                                    data: levelStats.map(item => item.percentage),
+                                                    backgroundColor: levelStats.map(item => item.color),
+                                                    borderColor: '#ffffff',
+                                                    borderWidth: 3,
+                                                    hoverOffset: 6
+                                                }]
+                                            },
+                                            options: {
+                                                responsive: true,
+                                                maintainAspectRatio: false,
+                                                cutout: '64%',
+                                                plugins: {
+                                                    legend: {
+                                                        display: false
+                                                    },
+                                                    tooltip: {
+                                                        backgroundColor: '#006A71',
+                                                        titleColor: '#ffffff',
+                                                        bodyColor: '#ffffff',
+                                                        padding: 10,
+                                                        callbacks: {
+                                                            label: function(context) {
+                                                                const item = levelStats[context.dataIndex];
+                                                                return ` ${item.label}: ${item.count} data (${item.percentage_formatted})`;
+                                                            }
+                                                        }
+                                                    }
                                                 }
                                             }
-                                        }
-                                    }
-                                }
-                            });
-                        });
-                    </script>
-                @endif
-            </div>
-        @endif
+                                        });
+                                    };
+
+                                    document.addEventListener('DOMContentLoaded', function () {
+                                        setTimeout(() => {
+                                            window.initOrUpdateRekognisiLevelChart();
+                                        }, 120);
+                                    });
+                                </script>
+                            @endif
+                        </div>
+
+                        @if (!$rekognisiLevelStats['is_empty'])
+                            <div class="flex items-center justify-between pt-3 mt-3 text-xs text-gray-500 border-t border-gray-100">
+                                <span>Total Persentase</span>
+                                <span class="font-bold text-[#006A71]">{{ (int) round($rekognisiLevelStats['total_percentage']) }}%</span>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            @endif
+        </div>
 
         <!-- Tabel Data Dosen -->
         @if (in_array(Auth::user()->role, ['admin', 'penanggung_jawab']))
@@ -1591,7 +1645,7 @@
                         </button>
                         <button type="button" @click="resetDefaultCards()"
                             style="padding: 5px 10px; font-size: 11px; font-weight: 600; color: #475569; background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer;">
-                            Default (4)
+                            Default (5)
                         </button>
                         <button type="button" @click="clearAllCards()"
                             style="padding: 5px 10px; font-size: 11px; font-weight: 600; color: #b91c1c; background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; cursor: pointer;">

@@ -1,4 +1,3 @@
-test
 <x-header></x-header>
 
 <body class="bg-gray-100" x-data="{ sidebarOpen: localStorage.getItem('sidebarOpen') !== 'false' }">
