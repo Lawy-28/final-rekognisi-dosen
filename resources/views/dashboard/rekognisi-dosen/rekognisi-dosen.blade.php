@@ -20,16 +20,48 @@
             searchDataRekognisiDosen();
         });
 
-        // Dropdown "+ Rekognisi Dosen" (animasi buka/tutup + panah berputar)
+        // Dropdown "+ Rekognisi Dosen" (animasi buka/tutup + panah berputar + pencarian jenis)
+        function filterJenisRekognisi(keyword) {
+            const q = String(keyword || '').trim().toLowerCase();
+            let visibleCount = 0;
+
+            $('#dropdownJenisList .jenis-item').each(function() {
+                const text = $(this).text().toLowerCase();
+                const match = q === '' || text.includes(q);
+                this.style.display = match ? 'flex' : 'none';
+                if (match) visibleCount++;
+            });
+
+            const emptyEl = document.getElementById('dropdownJenisEmpty');
+            if (emptyEl) {
+                emptyEl.style.display = visibleCount === 0 ? 'block' : 'none';
+            }
+
+            const clearBtn = document.getElementById('clearSearchJenisBtn');
+            if (clearBtn) {
+                clearBtn.style.display = q.length > 0 ? 'flex' : 'none';
+            }
+        }
+
         function setDropdown(open) {
             const menu = document.getElementById('dropdownMenu');
             const arrow = document.getElementById('dropdownArrow');
+            const searchInput = document.getElementById('searchJenisRekognisi');
             $(menu).data('open', open);
             menu.style.opacity = open ? '1' : '0';
             menu.style.transform = open ? 'translateY(0) scale(1)' : 'translateY(-8px) scale(0.95)';
             menu.style.visibility = open ? 'visible' : 'hidden';
             menu.style.pointerEvents = open ? 'auto' : 'none';
             arrow.style.transform = open ? 'rotate(90deg)' : 'rotate(0deg)';
+
+            if (open && searchInput) {
+                setTimeout(() => searchInput.focus(), 120);
+            } else if (!open && searchInput) {
+                searchInput.value = '';
+                filterJenisRekognisi('');
+                const listEl = document.getElementById('dropdownJenisList');
+                if (listEl) listEl.scrollTop = 0;
+            }
         }
         $('#dropdownBtn').on('click', function(e) {
             e.stopPropagation();
@@ -40,6 +72,13 @@
         });
         $('#dropdownMenu').on('click', function(e) {
             e.stopPropagation();
+        });
+        $('#searchJenisRekognisi').on('input keyup', function() {
+            filterJenisRekognisi($(this).val());
+        });
+        $('#clearSearchJenisBtn').on('click', function() {
+            $('#searchJenisRekognisi').val('').focus();
+            filterJenisRekognisi('');
         });
     });
 
@@ -235,19 +274,48 @@
                     </button>
 
                     <style>
-        #dropdownMenu .jenis-item { transition: background-color 0.2s ease, padding-left 0.2s ease; }
+        #dropdownMenu .jenis-item { transition: background-color 0.2s ease, padding-left 0.2s ease; border-bottom: 1px solid #f3f4f6; }
+        #dropdownMenu .jenis-item:last-of-type { border-bottom: none; }
         #dropdownMenu .jenis-item:hover { background-color: #E0F4F5; padding-left: 1.25rem; }
         #dropdownMenu .jenis-item > div:first-child { transition: background-color 0.2s ease, transform 0.2s ease; }
         #dropdownMenu .jenis-item:hover > div:first-child { background-color: #9ACBD0; transform: scale(1.1); }
+        #dropdownJenisList::-webkit-scrollbar { width: 6px; }
+        #dropdownJenisList::-webkit-scrollbar-track { background: transparent; }
+        #dropdownJenisList::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 9999px; }
+        #dropdownJenisList::-webkit-scrollbar-thumb:hover { background-color: #94a3b8; }
     </style>
 
                     <!-- Dropdown Menu -->
                     <div id="dropdownMenu"
-                        style="opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-8px) scale(0.95);transform-origin:top left;transition:opacity 0.2s ease,transform 0.2s ease,visibility 0.2s;"
+                        style="opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-8px) scale(0.95);transform-origin:top left;transition:opacity 0.2s ease,transform 0.2s ease,visibility 0.2s;overflow:hidden;"
                         class="absolute left-0 mt-2 w-64 bg-white border border-gray-200 rounded-xl shadow-xl z-50">
+                        <!-- Pencarian Jenis Rekognisi -->
+                        <div style="padding: 10px 12px; border-bottom: 1px solid #e5e7eb; background-color: #f8fafc;">
+                            <div style="position: relative; display: flex; align-items: center;">
+                                <svg style="position: absolute; left: 10px; width: 15px; height: 15px; color: #64748b; pointer-events: none;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                                </svg>
+                                <input type="text" id="searchJenisRekognisi" autocomplete="off"
+                                    placeholder="Cari jenis rekognisi..."
+                                    style="width: 100%; padding: 7px 28px 7px 32px; font-size: 12px; color: #1e293b; background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; outline: none;"
+                                    onfocus="this.style.borderColor='#006A71';"
+                                    onblur="this.style.borderColor='#cbd5e1';" />
+                                <button type="button" id="clearSearchJenisBtn" title="Hapus pencarian"
+                                    style="display: none; position: absolute; right: 6px; width: 20px; height: 20px; align-items: center; justify-content: center; border-radius: 9999px; border: none; background: transparent; color: #94a3b8; cursor: pointer;"
+                                    onmouseover="this.style.color='#334155';"
+                                    onmouseout="this.style.color='#94a3b8';">
+                                    <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Daftar Jenis Rekognisi (Default tampil 4 jenis, selebihnya scroll ke bawah) -->
+                        <div id="dropdownJenisList" style="max-height: 332px; overflow-y: auto;">
                         <!-- Rekognisi -->
                         <a href="{{ route('rekognisi.dosen') }}"
-                            class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition rounded-t-xl group">
+                            class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
                             <div class="shrink-0 flex items-center justify-center w-8 h-8 bg-[#E0F4F5] rounded-lg group-hover:bg-[#9ACBD0]">
                                 <svg class="w-4 h-4 text-[#006A71]" fill="currentColor" viewBox="0 0 22 21">
                                     <path d="M6 16v-3h.375a.626.626 0 0 1 .625.626v1.749a.626.626 0 0 1-.626.625H6Zm6-2.5a.5.5 0 1 1 1 0v2a.5.5 0 0 1-1 0v-2Z" />
@@ -260,8 +328,6 @@
                                 <p class="text-xs text-gray-500">Tambah data rekognisi dosen</p>
                             </div>
                         </a>
-
-                        <hr class="border-gray-100">
 
                         <!-- Publikasi -->
                         <a href="{{ route('publikasi.dosen') }}"
@@ -278,8 +344,6 @@
                             </div>
                         </a>
 
-                        <hr class="border-gray-100">
-
                         <!-- HKI -->
                         <a href="{{ route('hki.dosen') }}"
                             class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
@@ -293,8 +357,6 @@
                                 <p class="text-xs text-gray-500">Tambah data HKI dosen</p>
                             </div>
                         </a>
-
-                        <hr class="border-gray-100">
 
                         <!-- Penelitian -->
                         <a href="{{ route('penelitian.dosen') }}"
@@ -310,8 +372,6 @@
                             </div>
                         </a>
 
-                        <hr class="border-gray-100">
-
                         <!-- Pengabdian -->
                         <a href="{{ route('pengabdian.dosen') }}"
                             class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
@@ -325,8 +385,6 @@
                                 <p class="text-xs text-gray-500">Tambah data pengabdian dosen</p>
                             </div>
                         </a>
-
-                        <hr class="border-gray-100">
 
                         <!-- Visiting Lecture -->
                         <a href="{{ route('visiting-lecture.index') }}"
@@ -344,8 +402,6 @@
                             </div>
                         </a>
 
-                        <hr class="border-gray-100">
-
                         <!-- Penghargaan -->
                         <a href="{{ route('penghargaan.index') }}"
                             class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
@@ -359,8 +415,6 @@
                                 <p class="text-xs text-gray-500">Tambah data penghargaan dosen</p>
                             </div>
                         </a>
-
-                        <hr class="border-gray-100">
 
                         <!-- Sertifikasi -->
                         <a href="{{ route('sertifikasi.index') }}"
@@ -379,11 +433,9 @@
                             </div>
                         </a>
 
-                        <hr class="border-gray-100">
-
                         <!-- Anggota Profesi -->
                         <a href="{{ route('anggota-profesi.index') }}"
-                            class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition rounded-b-xl group">
+                            class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
                             <div class="shrink-0 flex items-center justify-center w-8 h-8 bg-[#E0F4F5] rounded-lg group-hover:bg-[#9ACBD0]">
                                 <svg class="w-4 h-4 text-[#006A71]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
                                     <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -397,6 +449,12 @@
                                 <p class="text-xs text-gray-500">Tambah data anggota profesi dosen</p>
                             </div>
                         </a>
+
+                        <!-- Empty State Pencarian -->
+                        <div id="dropdownJenisEmpty" style="display: none; padding: 20px 16px; text-align: center; font-size: 12px; color: #64748b;">
+                            Jenis rekognisi tidak ditemukan.
+                        </div>
+                        </div>
                     </div>
                 </div>
 
@@ -540,6 +598,8 @@
                     </tbody>
                 </table>
             </div>
+
+            <x-table-pagination tbody-id="tabelRekognisiDosen" :per-page="10" />
 
         </div>
 

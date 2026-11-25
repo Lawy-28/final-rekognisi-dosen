@@ -952,7 +952,7 @@ class RekognisiController extends Controller
         }
 
         $user = $dosen->user;
-        $senderName = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->name ?? 'Pengguna');
+        $senderName = $auth->displayName();
         $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
         if ($user) {

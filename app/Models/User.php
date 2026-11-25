@@ -89,6 +89,27 @@ class User extends Authenticatable
     }
 
     /**
+     * Nama tampilan pengguna untuk notifikasi dan komentar.
+     * Akun khusus PJ/Tendik tanpa profil dosen tetap menampilkan label perannya, bukan 'Pengguna'.
+     */
+    public function displayName(): string
+    {
+        if ($this->role === 'admin') {
+            return $this->admin?->nama_lengkap ?? 'Admin';
+        }
+
+        if ($this->role === 'tendik') {
+            return 'Tenaga Kependidikan';
+        }
+
+        if ($this->role === 'penanggung_jawab') {
+            return $this->dosen?->nama_lengkap ?? 'Penanggung Jawab';
+        }
+
+        return $this->dosen?->nama_lengkap ?? $this->email ?? 'Pengguna';
+    }
+
+    /**
      * Daftar ID dosen yang berada dalam kewenangan Program Studi Penanggung Jawab.
      */
     public function accessibleDosenIds(): array

@@ -475,6 +475,8 @@
                 </table>
             </div>
 
+            <x-table-pagination tbody-id="tabelRekognisiLainnya" :per-page="10" />
+
         </div>{{-- /card --}}
 
     </main>

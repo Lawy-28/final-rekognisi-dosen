@@ -279,7 +279,7 @@ class VisitingLectureController extends Controller
 
         // ── Notifikasi Status ──
         $auth          = Auth::user();
-        $senderName    = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? $auth->name ?? 'Pengguna';
+        $senderName    = $auth->displayName();
         $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
         $dosenUser = $data->dosen?->user;
@@ -507,7 +507,7 @@ class VisitingLectureController extends Controller
 
         $dosenTarget = Dosen::find($request->dosen_id);
         if ($dosenTarget && $dosenTarget->user) {
-            $senderName = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->name ?? 'Pengguna');
+            $senderName = $auth->displayName();
             $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
             Notifikasi::create([

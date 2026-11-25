@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\AnggotaProfesi;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -14,13 +15,15 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 class AnggotaProfesiExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents
 {
+    use AppliesExportFilters;
+
     public function collection()
     {
         if (Auth::user()->role === 'admin') {
-            return AnggotaProfesi::all();
+            $rows = AnggotaProfesi::all();
         } else {
             $dosenId = Auth::user()->dosen?->id;
-            return $dosenId
+            $rows = $dosenId
                 ? AnggotaProfesi::where('dosen_id', $dosenId)
                     ->orWhereIn('id', function ($query) use ($dosenId) {
                         $query->select('anggota_profesi_id')
@@ -30,6 +33,16 @@ class AnggotaProfesiExport implements FromCollection, WithHeadings, WithMapping,
                     ->get()
                 : collect();
         }
+
+        return $this->applyExportFilters($rows, 'periode_keanggotaan', [
+            'nama_dosen',
+            'nama_organisasi',
+            'jenis_organisasi',
+            'peran_jabatan',
+            'periode_keanggotaan',
+            'instansi_profesi',
+            'status',
+        ]);
     }
 
     public function headings(): array

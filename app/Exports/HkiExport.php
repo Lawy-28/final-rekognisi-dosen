@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Hki;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -14,14 +15,25 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 class HkiExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents
 {
+    use AppliesExportFilters;
+
     public function collection()
     {
         if (Auth::user()->role === 'admin') {
-            return Hki::all();
+            $rows = Hki::all();
         } else {
             $dosenId = Auth::user()->dosen?->id;
-            return $dosenId ? Hki::where('dosen_id', $dosenId)->get() : collect();
+            $rows = $dosenId ? Hki::where('dosen_id', $dosenId)->get() : collect();
         }
+
+        return $this->applyExportFilters($rows, 'tahun', [
+            'nama_dosen',
+            'hak_cipta',
+            'judul',
+            'jenis',
+            'tahun',
+            'status',
+        ]);
     }
 
     public function headings(): array

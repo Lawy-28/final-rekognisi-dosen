@@ -33,7 +33,10 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('*', function ($view) {
             if (Auth::check()) {
-                $notifikasi = Notifikasi::where('user_id', Auth::user()->id)->get();
+                $notifikasi = Notifikasi::where('user_id', Auth::user()->id)
+                    ->orderByDesc('created_at')
+                    ->orderByDesc('id')
+                    ->get();
                 $unreadCount = Notifikasi::where('user_id', Auth::user()->id)->where('status', "unread")->count();
                 $view->with([
                     'notifikasi' => $notifikasi,

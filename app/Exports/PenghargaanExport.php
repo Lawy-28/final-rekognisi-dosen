@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Penghargaan;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -14,13 +15,15 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 class PenghargaanExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents
 {
+    use AppliesExportFilters;
+
     public function collection()
     {
         if (Auth::user()->role === 'admin') {
-            return Penghargaan::all();
+            $rows = Penghargaan::all();
         } else {
             $dosenId = Auth::user()->dosen?->id;
-            return $dosenId
+            $rows = $dosenId
                 ? Penghargaan::where('dosen_id', $dosenId)
                     ->orWhereIn('id', function ($query) use ($dosenId) {
                         $query->select('penghargaan_id')
@@ -30,6 +33,16 @@ class PenghargaanExport implements FromCollection, WithHeadings, WithMapping, Wi
                     ->get()
                 : collect();
         }
+
+        return $this->applyExportFilters($rows, 'tahun', [
+            'nama_dosen',
+            'nama_penghargaan',
+            'jenis_penghargaan',
+            'instansi_pemberi',
+            'tingkat_penghargaan',
+            'tahun',
+            'status',
+        ]);
     }
 
     public function headings(): array

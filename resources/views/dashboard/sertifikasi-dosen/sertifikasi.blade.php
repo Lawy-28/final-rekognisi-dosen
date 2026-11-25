@@ -412,6 +412,8 @@
                     </tbody>
                 </table>
             </div>
+
+            <x-table-pagination tbody-id="tabelSertifikasi" :per-page="10" />
         </div>
     </main>
 

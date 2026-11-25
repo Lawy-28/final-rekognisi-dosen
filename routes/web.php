@@ -125,6 +125,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('search-dosen', 'searchDataDosen')->name('search.dosen');
         Route::get('download-dosen', 'downloadDataDosen')->name('download.dosen');
         Route::post('read-notifikasi', 'readNotifikasi')->name('read.notifikasi');
+        Route::post('read-all-notifikasi', 'readAllNotifikasi')->name('read.all.notifikasi');
     });
 });
 

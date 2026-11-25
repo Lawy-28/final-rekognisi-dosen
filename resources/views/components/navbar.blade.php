@@ -27,6 +27,35 @@
             }
         });
     }
+
+    function markAllNotificationsRead() {
+        const btn = document.getElementById('markAllReadBtn');
+        if (btn) btn.disabled = true;
+
+        $.ajax({
+            url: "{{ route('read.all.notifikasi') }}",
+            type: "POST",
+            data: {
+                _token: "{{ csrf_token() }}"
+            },
+            success: function() {
+                const badge = document.getElementById('notifBadge');
+                if (badge) badge.textContent = '0';
+
+                if (btn) btn.style.display = 'none';
+                const footer = document.getElementById('markAllReadFooter');
+                if (footer) footer.style.display = 'none';
+
+                document.querySelectorAll('#notifDropdown li.notif-item').forEach(function(li) {
+                    li.classList.add('bg-gray-100');
+                });
+            },
+            error: function() {
+                if (btn) btn.disabled = false;
+                console.log("Terjadi kesalahan saat menandai semua notifikasi sebagai dibaca.");
+            }
+        });
+    }
 </script>
 <!-- Navbar -->
 <div class="flex items-center justify-between gap-3 mb-6">
@@ -48,7 +77,7 @@
                 </svg>
 
                 <!-- Notification Badge -->
-                <span
+                <span id="notifBadge"
                     class="absolute -top-1 -right-1 bg-red-600 text-white text-xs px-1.5 py-0.5 rounded-full">{{ $unreadCount }}</span>
             </button>
 
@@ -57,17 +86,14 @@
                 class="absolute right-0 mt-2 w-95 bg-white rounded-xl shadow-lg border border-gray-100 opacity-0 scale-95 peer-focus:opacity-100 peer-focus:scale-100 transition-all duration-300 origin-top-right z-50 invisible peer-focus:visible">
                 <div class="flex justify-center border-b border-gray-400">
                     <p class="px-4 py-3 font-semibold text-gray-900">Notifikasi</p>
-                    {{-- <a href="#"
-                        class="px-4 py-3 text-sm text-[#006A71] font-medium cursor-pointer hover:underline">Lihat
-                        semua</a> --}}
                 </div>
 
                 <ul class="max-h-100 overflow-y-auto">
-                    @foreach ($notifikasi as $data)
+                    @forelse ($notifikasi as $data)
                         <button type="button" onclick="readNotification('{{ $data->id }}', '{{ $data->url }}')"
                             class="block w-full">
                             <li
-                                class="flex items-start space-x-3 px-4 py-3 text-sm cursor-pointer {{ $data->status === 'read' ? 'bg-gray-100' : 'hover:bg-gray-100' }}">
+                                class="notif-item flex items-start space-x-3 px-4 py-3 text-sm cursor-pointer {{ $data->status === 'read' ? 'bg-gray-100' : 'hover:bg-gray-100' }}">
                                 @if(!empty($data->profile_pengirim) && file_exists(public_path($data->profile_pengirim)))
                                     <img src="{{ asset($data->profile_pengirim) }}" alt="User"
                                         class="w-10 h-10 rounded-full object-cover shrink-0">
@@ -92,9 +118,25 @@
                                 </div>
                             </li>
                         </button>
-                    @endforeach
+                    @empty
+                        <li style="padding: 20px 16px; text-align: center; font-size: 13px; color: #64748b;">
+                            Belum ada notifikasi.
+                        </li>
+                    @endforelse
 
                 </ul>
+
+                @if ($unreadCount > 0)
+                    <div id="markAllReadFooter" class="border-t border-gray-200" style="padding: 10px 16px; display: flex; justify-content: flex-end; background-color: #ffffff; border-bottom-left-radius: 0.75rem; border-bottom-right-radius: 0.75rem;">
+                        <button type="button" id="markAllReadBtn"
+                            onmousedown="event.preventDefault(); markAllNotificationsRead();"
+                            style="font-size: 12px; font-weight: 600; color: #006A71; background: transparent; border: none; padding: 2px 0; cursor: pointer;"
+                            onmouseover="this.style.textDecoration='underline';"
+                            onmouseout="this.style.textDecoration='none';">
+                            Tandai sudah dibaca
+                        </button>
+                    </div>
+                @endif
             </div>
         </div>
 

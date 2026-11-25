@@ -397,6 +397,8 @@
                     </tbody>
                 </table>
 
+                <x-table-pagination tbody-id="tabelHki" :per-page="10" default-order="asc" />
+
                 {{-- <!-- Pagination Table -->
                 <div class="flex items-center justify-between mt-8">
                     <span class="text-sm text-gray-700">Menampilkan 1 dari 10 data</span>
