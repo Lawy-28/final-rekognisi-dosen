@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Hki;
+use App\Services\DynamicFormService;
 use App\Models\User;
 use App\Models\Dosen;
 use App\Models\FileHki;
@@ -51,7 +52,9 @@ class HkiController extends Controller
 
         return view('dashboard.hki-dosen.hki', [
             'hki' => $hki,
-            'dosen' => $dosen ?? []
+            'dosen' => $dosen ?? [],
+            'coreFields' => DynamicFormService::getCoreFieldsMap('hki'),
+            'customFields' => DynamicFormService::getActiveCustomFields('hki'),
         ]);
     }
 
@@ -70,12 +73,18 @@ class HkiController extends Controller
             abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
         }
 
+        $customFields = DynamicFormService::getActiveCustomFields('hki');
+
         return view('dashboard.hki-dosen.detail-hki', [
             'hki' => $hki,
             'fileHki' => $fileHki,
             'komentarHki' => $komentarHki,
             'dosen' => $dosen,
             'kolaborator' => $kolaborator,
+            'coreFields' => DynamicFormService::getCoreFieldsMap('hki'),
+            'customFields' => $customFields,
+            'customValues' => DynamicFormService::getValuesForEntity($hki),
+            'archivedCustomValues' => DynamicFormService::getArchivedValuesForEntity($hki, $customFields),
         ]);
     }
 
@@ -106,6 +115,10 @@ class HkiController extends Controller
         if (!$hki) {
             return response()->json(['error' => 'Data hki tidak ditemukan'], 404);
         }
+
+        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
+            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'hki', $hki, $isStatusVerificationOnly);
 
         if ($auth->role === 'tendik') {
             if ($request->status === 'Diajukan') {
@@ -146,6 +159,7 @@ class HkiController extends Controller
                 $hki->no_aplikasi = $request->no_aplikasi;
             }
             $hki->update();
+            DynamicFormService::saveCustomValues($hki, $validatedCustom, 'hki');
 
             return response()->json(['message' => 'Data Hki berhasil diperbarui!'], 200);
         }
@@ -165,6 +179,7 @@ class HkiController extends Controller
             $hki->status = $request->status;
         }
         $hki->update();
+        DynamicFormService::saveCustomValues($hki, $validatedCustom, 'hki');
 
         $user = $hki->dosen->user;
 
@@ -238,6 +253,8 @@ class HkiController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'hki', null, false);
+
         $hki = new Hki();
         $hki->dosen_id = $dosenId;
         $hki->nama_dosen = $namaDosen;
@@ -248,6 +265,7 @@ class HkiController extends Controller
         $hki->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
         $hki->created_by = $user->id;
         $hki->save();
+        DynamicFormService::saveCustomValues($hki, $validatedCustom, 'hki');
         $this->simpanBukti($request, \App\Models\FileHki::class, 'hki_id', $hki->id, 'file-hki');
 
         return response()->json(['message' => 'Data Hki berhasil ditambahkan!'], 200);

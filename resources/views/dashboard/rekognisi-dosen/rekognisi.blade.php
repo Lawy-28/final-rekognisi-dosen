@@ -158,15 +158,18 @@
             type: 'POST',
             processData: false,
             contentType: false,
-            data: buatFormDataBukti({
-                dosen_id: dosen_id,
-                nama_dosen: nama_dosen,
-                bentuk_rekognisi: bentuk,
-                tahun: tahun,
-                tingkat: tingkat,
-                penyelenggara: penyelenggara,
-                _token: '{{ csrf_token() }}'
-            }),
+            data: (function() {
+                const fd = buatFormDataBukti({
+                    dosen_id: dosen_id,
+                    nama_dosen: nama_dosen,
+                    bentuk_rekognisi: bentuk,
+                    tahun: tahun,
+                    tingkat: tingkat,
+                    penyelenggara: penyelenggara,
+                    _token: '{{ csrf_token() }}'
+                });
+                return window.appendDynamicCustomFieldsToFormData ? window.appendDynamicCustomFieldsToFormData(fd) : fd;
+            })(),
             success: function(response) {
                 Swal.fire({
                     icon: 'success',
@@ -590,6 +593,11 @@
                                 placeholder="Masukkan penyelenggara rekognisi" required></textarea>
                             <p id="helpPenyelenggara" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
+                    @if (isset($customFields) && $customFields->isNotEmpty())
+                        <div class="pt-2 border-t border-gray-200">
+                            <x-dynamic-custom-fields :fields="$customFields" mode="create" />
+                        </div>
+                    @endif
                     @include('components.upload-bukti')
                     </form>
                 </div>

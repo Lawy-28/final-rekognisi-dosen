@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Models\Dosen;
 use App\Models\Publikasi;
 use App\Models\Notifikasi;
+use App\Models\DynamicFieldValue;
+use App\Services\DynamicFormService;
 use Illuminate\Http\Request;
 use App\Models\FilePublikasi;
 use App\Models\KomentarPublikasi;
@@ -51,7 +53,9 @@ class PublikasiController extends Controller
 
         return view('dashboard.publikasi-dosen.publikasi', [
             'publikasi' => $publikasi,
-            'dosen' => $dosen ?? []
+            'dosen' => $dosen ?? [],
+            'coreFields' => DynamicFormService::getCoreFieldsMap('publikasi'),
+            'customFields' => DynamicFormService::getActiveCustomFields('publikasi'),
         ]);
     }
 
@@ -73,12 +77,24 @@ class PublikasiController extends Controller
             abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
         }
 
+        $customFields = DynamicFormService::getActiveCustomFields('publikasi');
+        $activeCustomKeys = $customFields->pluck('field_key')->all();
+        $customValues = DynamicFormService::getValuesForEntity($publikasi);
+        $archivedCustomValues = $customValues
+            ->reject(fn ($val, $key) => in_array($key, $activeCustomKeys, true))
+            ->filter(fn ($val) => $val->displayValue() !== '-')
+            ->values();
+
         return view('dashboard.publikasi-dosen.detail-publikasi', [
             'publikasi' => $publikasi,
             'filePublikasi' => $filePublikasi,
             'komentarPublikasi' => $komentarPublikasi,
             'dosen' => $dosen,
             'kolaborator' => $kolaborator,
+            'coreFields' => DynamicFormService::getCoreFieldsMap('publikasi'),
+            'customFields' => $customFields,
+            'customValues' => $customValues,
+            'archivedCustomValues' => $archivedCustomValues,
         ]);
     }
 
@@ -90,7 +106,10 @@ class PublikasiController extends Controller
             'jenis' => 'required|string',
             'penerbit' => 'required|string',
             'tahun' => 'required|integer',
+            'link_publikasi' => 'nullable|url|max:500',
             'status' => 'nullable|string',
+        ], [
+            'link_publikasi.url' => 'Format Link Publikasi tidak valid. Gunakan URL lengkap (contoh: https://...).',
         ]);
 
         $auth = Auth::user();
@@ -111,6 +130,15 @@ class PublikasiController extends Controller
         if (!$publikasi) {
             return response()->json(['error' => 'Data publikasi tidak ditemukan'], 404);
         }
+
+        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
+            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
+        $validatedCustom = DynamicFormService::validateCustomSubmission(
+            $request,
+            'publikasi',
+            $publikasi,
+            $isStatusVerificationOnly
+        );
 
         if ($auth->role === 'tendik') {
             if ($request->status === 'Diajukan') {
@@ -145,7 +173,11 @@ class PublikasiController extends Controller
             if ($request->filled('penerbit')) {
                 $publikasi->penerbit = $request->penerbit;
             }
+            if ($request->has('link_publikasi')) {
+                $publikasi->link_publikasi = $request->filled('link_publikasi') ? trim($request->link_publikasi) : null;
+            }
             $publikasi->update();
+            DynamicFormService::saveCustomValues($publikasi, $validatedCustom, 'publikasi');
 
             return response()->json(['message' => 'Data Publikasi berhasil diperbarui!'], 200);
         }
@@ -162,11 +194,15 @@ class PublikasiController extends Controller
         $publikasi->judul = $request->judul;
         $publikasi->tahun = $request->tahun;
         $publikasi->jenis = $request->jenis;
-        $publikasi->tahun = $request->tahun;
+        $publikasi->penerbit = $request->penerbit;
+        if ($request->has('link_publikasi')) {
+            $publikasi->link_publikasi = $request->filled('link_publikasi') ? trim($request->link_publikasi) : null;
+        }
         if ($request->status) {
             $publikasi->status = $request->status;
         }
         $publikasi->update();
+        DynamicFormService::saveCustomValues($publikasi, $validatedCustom, 'publikasi');
 
         $user = $publikasi->dosen->user;
 
@@ -208,6 +244,12 @@ class PublikasiController extends Controller
         $this->validasiBukti($request);
         $user = Auth::user();
 
+        $coreFields = DynamicFormService::getCoreFieldsMap('publikasi');
+        $linkField = $coreFields['link_publikasi'] ?? null;
+        $linkRule = ($linkField && $linkField->is_active && $linkField->is_visible && $linkField->is_required)
+            ? 'required|url|max:500'
+            : 'nullable|url|max:500';
+
         if ($user->role === 'admin' || $user->role === 'tendik') {
             $request->validate([
                 'dosen_id' => 'required|exists:dosen,id',
@@ -217,7 +259,10 @@ class PublikasiController extends Controller
                 'jenis' => 'required|string',
                 'penerbit' => 'required|string',
                 'tahun' => 'required|integer',
+                'link_publikasi' => $linkRule,
                 'status' => 'nullable|string',
+            ], [
+                'link_publikasi.url' => 'Format Link Publikasi tidak valid. Gunakan URL lengkap (contoh: https://...).',
             ]);
 
             $dosenId = $request->dosen_id;
@@ -229,7 +274,10 @@ class PublikasiController extends Controller
                 'jenis' => 'required|string',
                 'penerbit' => 'required|string',
                 'tahun' => 'required|integer',
+                'link_publikasi' => $linkRule,
                 'status' => 'nullable|string',
+            ], [
+                'link_publikasi.url' => 'Format Link Publikasi tidak valid. Gunakan URL lengkap (contoh: https://...).',
             ]);
 
             $dosen = $user->dosen;
@@ -244,6 +292,8 @@ class PublikasiController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'publikasi', null, false);
+
         $publikasi = new Publikasi();
         $publikasi->dosen_id = $dosenId;
         $publikasi->nama_dosen = $namaDosen;
@@ -252,9 +302,11 @@ class PublikasiController extends Controller
         $publikasi->tahun = $request->tahun;
         $publikasi->jenis = $request->jenis;
         $publikasi->penerbit = $request->penerbit;
+        $publikasi->link_publikasi = $request->filled('link_publikasi') ? trim($request->link_publikasi) : null;
         $publikasi->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
         $publikasi->created_by = $user->id;
         $publikasi->save();
+        DynamicFormService::saveCustomValues($publikasi, $validatedCustom, 'publikasi');
         $this->simpanBukti($request, \App\Models\FilePublikasi::class, 'publikasi_id', $publikasi->id, 'file-publikasi');
 
         return response()->json(['message' => 'Data Publikasi berhasil ditambahkan!'], 200);
@@ -348,6 +400,7 @@ class PublikasiController extends Controller
             }
             KolaboratorPublikasi::where('publikasi_id', $id)->delete();
             KomentarPublikasi::where('publikasi_id', $id)->delete();
+            DynamicFieldValue::where('entity_type', Publikasi::class)->where('entity_id', $id)->delete();
             Publikasi::where('id', $id)->delete();
 
             DB::commit();

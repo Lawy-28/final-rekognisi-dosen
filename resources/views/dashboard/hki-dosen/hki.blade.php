@@ -150,14 +150,17 @@
             type: 'POST',
             processData: false,
             contentType: false,
-            data: buatFormDataBukti({
-                dosen_id: dosen_id,
-                nama_dosen: nama_dosen,
-                judul: judul,
-                tahun: tahun,
-                jenis: jenis,
-                _token: '{{ csrf_token() }}'
-            }),
+            data: (function() {
+                const fd = buatFormDataBukti({
+                    dosen_id: dosen_id,
+                    nama_dosen: nama_dosen,
+                    judul: judul,
+                    tahun: tahun,
+                    jenis: jenis,
+                    _token: '{{ csrf_token() }}'
+                });
+                return window.appendDynamicCustomFieldsToFormData ? window.appendDynamicCustomFieldsToFormData(fd) : fd;
+            })(),
             success: function(response) {
                 Swal.fire({
                     icon: 'success',
@@ -540,6 +543,11 @@
                                 placeholder="Masukkan tahun ciptaan" min="2000" max="2025" required />
                             <p id="helpTahun" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
+                    @if (isset($customFields) && $customFields->isNotEmpty())
+                        <div class="pt-2 border-t border-gray-200">
+                            <x-dynamic-custom-fields :fields="$customFields" mode="create" />
+                        </div>
+                    @endif
                     @include('components.upload-bukti')
                     </form>
                 </div>

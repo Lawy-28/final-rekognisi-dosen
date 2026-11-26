@@ -10,6 +10,7 @@ use App\Models\FileAnggotaProfesi;
 use App\Models\KomentarAnggotaProfesi;
 use App\Models\KolaboratorAnggotaProfesi;
 use App\Models\Rekognisi;
+use App\Services\DynamicFormService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -61,6 +62,8 @@ class AnggotaProfesiController extends Controller
         return view('dashboard.anggota-profesi-dosen.anggota-profesi', [
             'anggotaProfesi' => $anggotaProfesi,
             'dosen'          => $dosen,
+            'coreFields'     => DynamicFormService::getCoreFieldsMap('anggota_profesi'),
+            'customFields'   => DynamicFormService::getActiveCustomFields('anggota_profesi'),
         ]);
     }
 
@@ -84,12 +87,18 @@ class AnggotaProfesiController extends Controller
             abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
         }
 
+        $customFields = DynamicFormService::getActiveCustomFields('anggota_profesi');
+
         return view('dashboard.anggota-profesi-dosen.detail-anggota-profesi', [
             'anggotaProfesi'         => $anggotaProfesi,
             'fileAnggotaProfesi'     => $fileAnggotaProfesi,
             'komentarAnggotaProfesi' => $komentarAnggotaProfesi,
             'kolaborator'            => $kolaborator,
             'dosen'                  => $dosen,
+            'coreFields'             => DynamicFormService::getCoreFieldsMap('anggota_profesi'),
+            'customFields'           => $customFields,
+            'customValues'           => DynamicFormService::getValuesForEntity($anggotaProfesi),
+            'archivedCustomValues'   => DynamicFormService::getArchivedValuesForEntity($anggotaProfesi, $customFields),
         ]);
     }
 
@@ -132,6 +141,8 @@ class AnggotaProfesiController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'anggota_profesi', null, false);
+
         $data = AnggotaProfesi::create([
             'dosen_id'            => $dosenId,
             'nama_dosen'          => $namaDosen,
@@ -143,6 +154,7 @@ class AnggotaProfesiController extends Controller
             'status'              => 'Draft',
             'created_by'          => $user->id,
         ]);
+        DynamicFormService::saveCustomValues($data, $validatedCustom, 'anggota_profesi');
 
         // Ekstrak tahun dari periode jika memungkinkan
         $tahun = date('Y');
@@ -206,6 +218,10 @@ class AnggotaProfesiController extends Controller
             return response()->json(['error' => 'Data anggota profesi tidak ditemukan'], 404);
         }
 
+        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
+            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'anggota_profesi', $anggotaProfesi, $isStatusVerificationOnly);
+
         if ($auth->role === 'tendik') {
             if ($request->status === 'Diajukan') {
                 if ($anggotaProfesi->status !== 'Draft') {
@@ -243,6 +259,7 @@ class AnggotaProfesiController extends Controller
             $anggotaProfesi->periode_keanggotaan = $request->periode_keanggotaan;
             $anggotaProfesi->instansi_profesi    = $request->instansi_profesi;
             $anggotaProfesi->save();
+            DynamicFormService::saveCustomValues($anggotaProfesi, $validatedCustom, 'anggota_profesi');
 
             $newBentuk = $request->nama_organisasi . ' - ' . $request->peran_jabatan;
             Rekognisi::where('kategori', 'Anggota Profesi')
@@ -279,6 +296,7 @@ class AnggotaProfesiController extends Controller
             $anggotaProfesi->status = $request->status;
         }
         $anggotaProfesi->save();
+        DynamicFormService::saveCustomValues($anggotaProfesi, $validatedCustom, 'anggota_profesi');
 
         // Notifikasi ke user terkait
         $dosenUser  = $anggotaProfesi->dosen?->user;

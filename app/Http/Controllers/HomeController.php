@@ -14,6 +14,7 @@ use App\Models\Penghargaan;
 use App\Models\Sertifikasi;
 use App\Models\AnggotaProfesi;
 use App\Services\RekognisiLevelStatisticsService;
+use App\Services\UiSettingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -290,6 +291,7 @@ class HomeController extends Controller
             : null;
 
         return view('dashboard.home.home', [
+            'uiConfig' => UiSettingService::getDashboardConfig(),
             'dosen' => $dosen,
             'rekognisiLevelStats' => $rekognisiLevelStats,
             'totalPublikasi' => $totalPublikasi,

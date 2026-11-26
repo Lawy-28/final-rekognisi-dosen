@@ -10,6 +10,7 @@ use App\Models\FileVisitingLecture;
 use App\Models\KomentarVisitingLecture;
 use App\Models\KolaboratorVisitingLecture;
 use App\Models\Rekognisi;
+use App\Services\DynamicFormService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -61,6 +62,8 @@ class VisitingLectureController extends Controller
         return view('dashboard.visiting-lecture-dosen.visiting-lecture', [
             'visitingLecture' => $visitingLecture,
             'dosen'           => $dosen,
+            'coreFields'      => DynamicFormService::getCoreFieldsMap('visiting_lectures'),
+            'customFields'    => DynamicFormService::getActiveCustomFields('visiting_lectures'),
         ]);
     }
 
@@ -84,12 +87,18 @@ class VisitingLectureController extends Controller
             abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
         }
 
+        $customFields = DynamicFormService::getActiveCustomFields('visiting_lectures');
+
         return view('dashboard.visiting-lecture-dosen.detail-visiting-lecture', [
             'visitingLecture'         => $visitingLecture,
             'fileVisitingLecture'     => $fileVisitingLecture,
             'komentarVisitingLecture' => $komentarVisitingLecture,
             'kolaborator'             => $kolaborator,
             'dosen'                   => $dosen,
+            'coreFields'              => DynamicFormService::getCoreFieldsMap('visiting_lectures'),
+            'customFields'            => $customFields,
+            'customValues'            => DynamicFormService::getValuesForEntity($visitingLecture),
+            'archivedCustomValues'    => DynamicFormService::getArchivedValuesForEntity($visitingLecture, $customFields),
         ]);
     }
 
@@ -132,6 +141,8 @@ class VisitingLectureController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'visiting_lectures', null, false);
+
         $data = VisitingLecture::create([
             'dosen_id'          => $dosenId,
             'nama_dosen'        => $namaDosen,
@@ -143,6 +154,7 @@ class VisitingLectureController extends Controller
             'status'            => 'Draft',
             'created_by'        => $user->id,
         ]);
+        DynamicFormService::saveCustomValues($data, $validatedCustom, 'visiting_lectures');
 
         // Sinkronisasi ke tabel rekognisi agar tampil di tabel rekapitulasi Rekognisi Dosen
         Rekognisi::create([
@@ -185,6 +197,10 @@ class VisitingLectureController extends Controller
         $data = VisitingLecture::findOrFail($id);
         $auth = Auth::user();
 
+        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
+            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'visiting_lectures', $data, $isStatusVerificationOnly);
+
         // Pembatasan hak akses role Tendik: Tendik hanya boleh mengajukan (status Draft -> Diajukan), tidak boleh mengedit data atau verifikasi
         if ($auth->role === 'tendik') {
             if ($request->status === 'Diajukan') {
@@ -226,6 +242,7 @@ class VisitingLectureController extends Controller
                 'topik'             => $request->topik,
                 'tahun_kegiatan'    => $request->tahun_kegiatan,
             ]);
+            DynamicFormService::saveCustomValues($data, $validatedCustom, 'visiting_lectures');
 
             Rekognisi::where('kategori', 'Visiting Lecture')
                 ->where('dosen_id', $data->dosen_id)
@@ -261,6 +278,7 @@ class VisitingLectureController extends Controller
             'tahun_kegiatan'    => $request->tahun_kegiatan,
             'status'            => $request->status,
         ]);
+        DynamicFormService::saveCustomValues($data, $validatedCustom, 'visiting_lectures');
 
         // Sinkronisasi update ke tabel rekognisi
         Rekognisi::where('kategori', 'Visiting Lecture')

@@ -42,4 +42,9 @@ class Sertifikasi extends Model
     {
         return $this->hasMany(KolaboratorSertifikasi::class, 'sertifikasi_id');
     }
+
+    public function dynamicFieldValues()
+    {
+        return $this->morphMany(DynamicFieldValue::class, 'entity');
+    }
 }

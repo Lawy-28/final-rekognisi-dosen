@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Dosen;
 use App\Models\Notifikasi;
 use App\Models\Pengabdian;
+use App\Services\DynamicFormService;
 use Illuminate\Http\Request;
 use App\Models\FilePengabdian;
 use App\Models\KomentarPengabdian;
@@ -52,7 +53,9 @@ class PengabdianController extends Controller
 
         return view('dashboard.pengabdian-dosen.pengabdian', [
             'pengabdian' => $pengabdian,
-            'dosen' => $dosen ?? []
+            'dosen' => $dosen ?? [],
+            'coreFields' => DynamicFormService::getCoreFieldsMap('pengabdian'),
+            'customFields' => DynamicFormService::getActiveCustomFields('pengabdian'),
         ]);
     }
 
@@ -71,12 +74,18 @@ class PengabdianController extends Controller
             abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
         }
 
+        $customFields = DynamicFormService::getActiveCustomFields('pengabdian');
+
         return view('dashboard.pengabdian-dosen.detail-pengabdian', [
             'pengabdian' => $pengabdian,
             'filePengabdian' => $filePengabdian,
             'komentarPengabdian' => $komentarPengabdian,
             'dosen' => $dosen,
             'kolaborator' => $kolaborator,
+            'coreFields' => DynamicFormService::getCoreFieldsMap('pengabdian'),
+            'customFields' => $customFields,
+            'customValues' => DynamicFormService::getValuesForEntity($pengabdian),
+            'archivedCustomValues' => DynamicFormService::getArchivedValuesForEntity($pengabdian, $customFields),
         ]);
     }
 
@@ -108,6 +117,10 @@ class PengabdianController extends Controller
         if (!$pengabdian) {
             return response()->json(['error' => 'Data pengabdian tidak ditemukan'], 404);
         }
+
+        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
+            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'pengabdian', $pengabdian, $isStatusVerificationOnly);
 
         // Pembatasan hak akses role Tendik: Tendik hanya boleh mengajukan (status Draft -> Diajukan), tidak boleh mengedit data atau verifikasi
         if ($auth->role === 'tendik') {
@@ -144,6 +157,7 @@ class PengabdianController extends Controller
                 $pengabdian->judul = $request->judul;
             }
             $pengabdian->update();
+            DynamicFormService::saveCustomValues($pengabdian, $validatedCustom, 'pengabdian');
 
             return response()->json(['message' => 'Data Pengabdian berhasil diperbarui!'], 200);
         }
@@ -164,6 +178,7 @@ class PengabdianController extends Controller
             $pengabdian->status = $request->status;
         }
         $pengabdian->update();
+        DynamicFormService::saveCustomValues($pengabdian, $validatedCustom, 'pengabdian');
 
         $user = $pengabdian->dosen->user;
 
@@ -239,16 +254,19 @@ class PengabdianController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'pengabdian', null, false);
+
         $pengabdian = new Pengabdian();
         $pengabdian->dosen_id = $dosenId;
         $pengabdian->nama_dosen = $namaDosen;
         $pengabdian->jabatan = $request->jabatan;
         $pengabdian->tahun = $request->tahun;
-        $pengabdian->besaran_dana = $request->dana;
-        $pengabdian->sumber_dana = $request->sumber;
+        $pengabdian->besaran_dana = $request->dana ?? $request->besaran_dana;
+        $pengabdian->sumber_dana = $request->sumber ?? $request->sumber_dana;
         $pengabdian->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
         $pengabdian->created_by = $user->id;
         $pengabdian->save();
+        DynamicFormService::saveCustomValues($pengabdian, $validatedCustom, 'pengabdian');
         $this->simpanBukti($request, \App\Models\FilePengabdian::class, 'pengabdian_id', $pengabdian->id, 'file-pengabdian');
 
         return response()->json(['message' => 'Data Pengabdian berhasil ditambahkan!'], 200);

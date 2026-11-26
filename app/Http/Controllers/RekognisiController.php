@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\Dosen;
 use App\Models\Rekognisi;
+use App\Services\DynamicFormService;
 use App\Services\SecurityAuditService;
 use App\Models\VisitingLecture;
 use App\Models\Notifikasi;
@@ -68,7 +69,9 @@ class RekognisiController extends Controller
 
         return view('dashboard.rekognisi-dosen.rekognisi', [
             'rekognisi' => $rekognisi,
-            'dosen' => $dosen ?? []
+            'dosen' => $dosen ?? [],
+            'coreFields' => DynamicFormService::getCoreFieldsMap('rekognisi'),
+            'customFields' => DynamicFormService::getActiveCustomFields('rekognisi'),
         ]);
     }
 
@@ -418,12 +421,18 @@ class RekognisiController extends Controller
             abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
         }
 
+        $customFields = DynamicFormService::getActiveCustomFields('rekognisi');
+
         return view('dashboard.rekognisi-dosen.detail-rekognisi', [
             'rekognisi' => $rekognisi,
             'fileRekognisi' => $fileRekognisi,
             'komentarRekognisi' => $komentarRekognisi,
             'dosen' => $dosen,
             'kolaborator' => $kolaborator,
+            'coreFields' => DynamicFormService::getCoreFieldsMap('rekognisi'),
+            'customFields' => $customFields,
+            'customValues' => DynamicFormService::getValuesForEntity($rekognisi),
+            'archivedCustomValues' => DynamicFormService::getArchivedValuesForEntity($rekognisi, $customFields),
         ]);
     }
 
@@ -455,6 +464,10 @@ class RekognisiController extends Controller
         if (!$rekognisi) {
             return response()->json(['error' => 'Data rekognisi tidak ditemukan'], 404);
         }
+
+        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
+            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'rekognisi', $rekognisi, $isStatusVerificationOnly);
 
         // Pembatasan hak akses role Tendik: Tendik hanya boleh mengajukan (status Draft -> Diajukan), tidak boleh mengedit data atau verifikasi
         if ($auth->role === 'tendik') {
@@ -488,6 +501,7 @@ class RekognisiController extends Controller
             $rekognisi->penyelenggara    = $request->penyelenggara;
             $rekognisi->tingkat          = $request->tingkat;
             $rekognisi->update();
+            DynamicFormService::saveCustomValues($rekognisi, $validatedCustom, 'rekognisi');
 
             return response()->json(['message' => 'Data Rekognisi berhasil diperbarui!'], 200);
         }
@@ -508,6 +522,7 @@ class RekognisiController extends Controller
             $rekognisi->status = $request->status;
         }
         $rekognisi->update();
+        DynamicFormService::saveCustomValues($rekognisi, $validatedCustom, 'rekognisi');
 
         $user = $rekognisi->dosen->user;
 
@@ -614,6 +629,8 @@ class RekognisiController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'rekognisi', null, false);
+
         $rekognisi = new Rekognisi();
         $rekognisi->dosen_id = $dosenId;
         $rekognisi->nama_dosen = $namaDosen;
@@ -625,6 +642,7 @@ class RekognisiController extends Controller
         $rekognisi->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
         $rekognisi->created_by = $user->id;
         $rekognisi->save();
+        DynamicFormService::saveCustomValues($rekognisi, $validatedCustom, 'rekognisi');
         $this->simpanBukti($request, \App\Models\FileRekognisi::class, 'rekognisi_id', $rekognisi->id, 'file-rekognisi');
 
         if ($user->role === 'tendik') {

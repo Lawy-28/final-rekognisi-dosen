@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Dosen;
 use App\Models\Notifikasi;
 use App\Models\Penelitian;
+use App\Services\DynamicFormService;
 use Illuminate\Http\Request;
 use App\Models\FilePenelitian;
 use App\Models\KomentarPenelitian;
@@ -50,7 +51,9 @@ class PenelitianController extends Controller
         }
         return view('dashboard.penelitian-dosen.penelitian', [
             'penelitian' => $penelitian,
-            'dosen' => $dosen ?? []
+            'dosen' => $dosen ?? [],
+            'coreFields' => DynamicFormService::getCoreFieldsMap('penelitian'),
+            'customFields' => DynamicFormService::getActiveCustomFields('penelitian'),
         ]);
     }
 
@@ -69,12 +72,18 @@ class PenelitianController extends Controller
             abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
         }
 
+        $customFields = DynamicFormService::getActiveCustomFields('penelitian');
+
         return view('dashboard.penelitian-dosen.detail-penelitian', [
             'penelitian' => $penelitian,
             'filePenelitian' => $filePenelitian,
             'komentarPenelitian' => $komentarPenelitian,
             'dosen' => $dosen,
             'kolaborator' => $kolaborator,
+            'coreFields' => DynamicFormService::getCoreFieldsMap('penelitian'),
+            'customFields' => $customFields,
+            'customValues' => DynamicFormService::getValuesForEntity($penelitian),
+            'archivedCustomValues' => DynamicFormService::getArchivedValuesForEntity($penelitian, $customFields),
         ]);
     }
 
@@ -107,6 +116,10 @@ class PenelitianController extends Controller
         if (!$penelitian) {
             return response()->json(['error' => 'Data penelitian tidak ditemukan'], 404);
         }
+
+        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
+            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'penelitian', $penelitian, $isStatusVerificationOnly);
 
         // Pembatasan hak akses role Tendik: Tendik hanya boleh mengajukan (status Draft -> Diajukan), tidak boleh mengedit data atau verifikasi
         if ($auth->role === 'tendik') {
@@ -141,6 +154,7 @@ class PenelitianController extends Controller
             $penelitian->besaran_dana = $request->besaran_dana;
             $penelitian->sumber_dana  = $request->sumber_dana;
             $penelitian->update();
+            DynamicFormService::saveCustomValues($penelitian, $validatedCustom, 'penelitian');
 
             return response()->json(['message' => 'Data Penelitian berhasil diperbarui!'], 200);
         }
@@ -162,6 +176,7 @@ class PenelitianController extends Controller
             $penelitian->status = $request->status;
         }
         $penelitian->update();
+        DynamicFormService::saveCustomValues($penelitian, $validatedCustom, 'penelitian');
 
         $user = $penelitian->dosen->user;
 
@@ -239,17 +254,20 @@ class PenelitianController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'penelitian', null, false);
+
         $penelitian = new Penelitian();
         $penelitian->dosen_id = $dosenId;
         $penelitian->nama_dosen = $namaDosen;
         $penelitian->jabatan = $request->jabatan;
         $penelitian->judul = $request->judul;
         $penelitian->tahun = $request->tahun;
-        $penelitian->besaran_dana = $request->dana;
-        $penelitian->sumber_dana = $request->sumber;
+        $penelitian->besaran_dana = $request->dana ?? $request->besaran_dana;
+        $penelitian->sumber_dana = $request->sumber ?? $request->sumber_dana;
         $penelitian->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
         $penelitian->created_by = $user->id;
         $penelitian->save();
+        DynamicFormService::saveCustomValues($penelitian, $validatedCustom, 'penelitian');
         $this->simpanBukti($request, \App\Models\FilePenelitian::class, 'penelitian_id', $penelitian->id, 'file-penelitian');
 
         return response()->json(['message' => 'Data Penelitian berhasil ditambahkan!'], 200);

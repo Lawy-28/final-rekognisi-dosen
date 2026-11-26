@@ -45,7 +45,27 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'can_access_super_admin' => 'boolean',
         ];
+    }
+
+    public function canAccessSuperAdmin(): bool
+    {
+        return $this->role === 'admin' && (bool) $this->can_access_super_admin;
+    }
+
+    public function activeMode(): string
+    {
+        if ($this->canAccessSuperAdmin() && session('active_mode') === 'super_admin') {
+            return 'super_admin';
+        }
+
+        return 'admin';
+    }
+
+    public function isInSuperAdminMode(): bool
+    {
+        return $this->canAccessSuperAdmin() && session('active_mode') === 'super_admin';
     }
 
     public function isLdap(): bool

@@ -33,6 +33,8 @@
                 besaran_dana: dana,
                 sumber_dana: sumber,
                 status: "Draft",
+                custom_fields: window.collectDynamicCustomFieldsObject ? window.collectDynamicCustomFieldsObject() : {},
+                custom_fields_present: 1,
             },
             success: function(response) {
                 Swal.fire({
@@ -88,6 +90,8 @@
                 besaran_dana: dana,
                 sumber_dana: sumber,
                 status: "Diajukan",
+                custom_fields: window.collectDynamicCustomFieldsObject ? window.collectDynamicCustomFieldsObject() : {},
+                custom_fields_present: 1,
             },
             success: function(response) {
                 Swal.fire({
@@ -472,6 +476,13 @@
                                 </div>
                             </div>
                         </div>
+                        @if (isset($customFields) && $customFields->isNotEmpty())
+                            <div class="pt-4 border-t border-gray-200">
+                                <h2 class="text-sm font-semibold text-[#006A71] mb-3">Informasi Tambahan Pengabdian</h2>
+                                <x-dynamic-custom-fields :fields="$customFields" :values="$customValues ?? collect()" mode="edit" :disabled="true" />
+                            </div>
+                        @endif
+                        <x-dynamic-archived-values :archivedValues="$archivedCustomValues ?? collect()" />
                     </form>
                 </div>
 

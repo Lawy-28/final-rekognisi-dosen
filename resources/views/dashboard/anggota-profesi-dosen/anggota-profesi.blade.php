@@ -181,6 +181,9 @@
         if (inputBukti && inputBukti.files && inputBukti.files[0]) {
             formData.append('bukti', inputBukti.files[0]);
         }
+        if (window.appendDynamicCustomFieldsToFormData) {
+            window.appendDynamicCustomFieldsToFormData(formData);
+        }
 
         $.ajax({
             type: "POST",
@@ -552,7 +555,12 @@
                         </div>
 
                         <!-- 6. Area Dropzone Unggah Bukti Menggunakan Komponen Standar -->
-                        @include('components.upload-bukti')
+                        @if (isset($customFields) && $customFields->isNotEmpty())
+                        <div class="pt-2 border-t border-gray-200">
+                            <x-dynamic-custom-fields :fields="$customFields" mode="create" />
+                        </div>
+                    @endif
+                    @include('components.upload-bukti')
                     </form>
                 </div>
 

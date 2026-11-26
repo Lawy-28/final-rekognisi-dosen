@@ -140,6 +140,9 @@
             }
             formData.append('bukti_rekognisi', fileInput.files[0]);
         }
+        if (window.appendDynamicCustomFieldsToFormData) {
+            window.appendDynamicCustomFieldsToFormData(formData);
+        }
 
         $.ajax({
             url: "{{ route('rekognisi-lainnya.store') }}",
@@ -672,6 +675,12 @@
                                     accept=".pdf,.jpg,.jpeg,.png" />
                             </label>
                         </div>
+
+                        @if (isset($customFields) && $customFields->isNotEmpty())
+                            <div class="pt-2 border-t border-gray-200">
+                                <x-dynamic-custom-fields :fields="$customFields" mode="create" />
+                            </div>
+                        @endif
 
                     </form>
                 </div>

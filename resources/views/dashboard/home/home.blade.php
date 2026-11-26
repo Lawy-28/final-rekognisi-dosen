@@ -241,54 +241,66 @@
     }
 </style>
 
+@php
+    $uiConfig = $uiConfig ?? \App\Services\UiSettingService::getDashboardConfig();
+    $jsDefaultCardKeys = $uiConfig['default_selected_cards'] ?? ['rekognisi', 'publikasi', 'hki', 'penelitian', 'pengabdian'];
+    $jsAllCardKeys = $uiConfig['enabled_cards'] ?? array_keys(\App\Services\UiSettingService::availableDashboardCards());
+    $jsAllowUserCardCustomization = (bool) ($uiConfig['allow_user_card_customization'] ?? true);
+    $jsShowRejectedWidget = (bool) ($uiConfig['show_rejected_widget'] ?? true);
+    $jsShowLevelWidget = (bool) ($uiConfig['show_level_percentage_widget'] ?? true);
+    $jsCardsPerPage = (int) ($uiConfig['cards_per_page'] ?? 5);
+    $jsDefaultHideRejected = (bool) ($uiConfig['default_hide_rejected'] ?? false);
+    $jsIsDosenWithLevelStats = Auth::user()->role === 'dosen' && !empty($rekognisiLevelStats);
+@endphp
+
 <script>
     function dashboardWidgets() {
         const userId = @json(Auth::id());
         const storageCardsKey = `dashboard_selected_cards_${userId}`;
         const storageHideDitolakKey = `dashboard_hide_ditolak_${userId}`;
-        const defaultCardKeys = ['rekognisi', 'publikasi', 'hki', 'penelitian', 'pengabdian'];
-        const allCardKeys = [
-            'rekognisi',
-            'publikasi',
-            'hki',
-            'penelitian',
-            'pengabdian',
-            'rekognisi_lainnya',
-            'visiting_lecture',
-            'penghargaan',
-            'sertifikasi',
-            'anggota_profesi',
-        ];
+        const allowUserCardCustomization = @json($jsAllowUserCardCustomization);
+        const showRejectedWidget = @json($jsShowRejectedWidget);
+        const showLevelWidget = @json($jsShowLevelWidget);
+        const configuredCardsPerPage = @json($jsCardsPerPage);
+        const defaultCardKeys = @json($jsDefaultCardKeys);
+        const allCardKeys = @json($jsAllCardKeys);
 
         let savedCards = null;
-        try {
-            const raw = localStorage.getItem(storageCardsKey);
-            if (raw !== null) {
-                const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) {
-                    savedCards = parsed.filter((key) => allCardKeys.includes(key));
+        if (allowUserCardCustomization) {
+            try {
+                const raw = localStorage.getItem(storageCardsKey);
+                if (raw !== null) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        savedCards = parsed.filter((key) => allCardKeys.includes(key));
+                    }
                 }
+            } catch (e) {
+                savedCards = null;
             }
-        } catch (e) {
-            savedCards = null;
         }
 
-        const defaultHideDitolak = @json(Auth::user()->role === 'dosen' && !empty($rekognisiLevelStats));
+        const defaultHideDitolak = !showRejectedWidget
+            || @json($jsDefaultHideRejected)
+            || (@json($jsIsDosenWithLevelStats) && showLevelWidget);
+
         let savedHideDitolak = defaultHideDitolak;
-        try {
-            const rawHideDitolak = localStorage.getItem(storageHideDitolakKey);
-            if (rawHideDitolak !== null) {
-                savedHideDitolak = rawHideDitolak === 'true';
+        if (showRejectedWidget) {
+            try {
+                const rawHideDitolak = localStorage.getItem(storageHideDitolakKey);
+                if (rawHideDitolak !== null) {
+                    savedHideDitolak = rawHideDitolak === 'true';
+                }
+            } catch (e) {
+                savedHideDitolak = defaultHideDitolak;
             }
-        } catch (e) {
-            savedHideDitolak = defaultHideDitolak;
         }
 
         return {
             selectedCards: savedCards !== null ? savedCards : [...defaultCardKeys],
             allCardKeys,
             defaultCardKeys,
-            cardsPerPage: 5,
+            cardsPerPage: Math.max(1, Math.min(10, configuredCardsPerPage || 5)),
             cardPage: 0,
             modalKategoriOpen: false,
             hideDitolakCard: savedHideDitolak,
@@ -510,6 +522,19 @@
         ],
     ];
 
+    $uiConfig = $uiConfig ?? \App\Services\UiSettingService::getDashboardConfig();
+    $enabledCardKeys = $uiConfig['enabled_cards'] ?? array_column($approvedCards, 'key');
+    $approvedCardsByKey = [];
+    foreach ($approvedCards as $itemCard) {
+        $approvedCardsByKey[$itemCard['key']] = $itemCard;
+    }
+    $approvedCards = [];
+    foreach ($enabledCardKeys as $cardKey) {
+        if (isset($approvedCardsByKey[$cardKey])) {
+            $approvedCards[] = $approvedCardsByKey[$cardKey];
+        }
+    }
+
     $totalSemuaDitolak = $totalRekognisiDitolak
         + $totalPublikasiDitolak
         + $totalHkiDitolak
@@ -531,9 +556,20 @@
         class="transition-all duration-300 p-8 bg-gray-100 min-h-screen"
         x-data="dashboardWidgets()">
 
-        <x-navbar title="Dashboard" description="Pantau dan kelola data dosen secara efisien" />
+        <x-navbar :title="$uiConfig['page_title']" :description="$uiConfig['page_description']" />
+
+        @if (!empty($uiConfig['show_announcement']) && trim((string) ($uiConfig['announcement_text'] ?? '')) !== '')
+            <div id="dashboardAnnouncementBanner"
+                style="margin-top: 12px; margin-bottom: 16px; padding: 14px 18px; border-radius: 14px; background-color: #E6F4F4; border: 1px solid #48A6A7; color: #005359; font-size: 13px; display: flex; align-items: flex-start; gap: 10px;">
+                <svg style="width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>{{ $uiConfig['announcement_text'] }}</span>
+            </div>
+        @endif
 
         <!-- Bagian Kartu Ringkasan Rekognisi Disetujui (Dapat Dipilih Tanpa Scroll Horizontal) -->
+        @if (!empty($uiConfig['show_stat_cards']) && count($approvedCards) > 0)
         <section id="sectionRekognisiDisetujui" class="mt-4 mb-6">
             <div x-show="selectedCards.length > 0" x-cloak
                 class="flex flex-wrap items-center justify-end gap-3 mb-4 w-full">
@@ -568,6 +604,7 @@
                         </button>
                     </div>
 
+                    @if (!empty($uiConfig['allow_user_card_customization']))
                     <button type="button" id="btnPilihKategoriCard"
                         @click="modalKategoriOpen = true"
                         class="btn-pilih-kategori">
@@ -576,6 +613,7 @@
                         </svg>
                         <span>Pilih Kategori</span>
                     </button>
+                    @endif
                 </div>
             </div>
 
@@ -676,6 +714,7 @@
                         <p class="text-xs text-gray-500">Pilih jenis rekognisi yang ingin Anda pantau pada dashboard.</p>
                     </div>
                 </div>
+                @if (!empty($uiConfig['allow_user_card_customization']))
                 <button type="button" @click="modalKategoriOpen = true"
                     class="btn-pilih-kategori shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -683,25 +722,30 @@
                     </svg>
                     <span>Pilih Kategori</span>
                 </button>
+                @endif
             </div>
         </section>
+        @endif
 
         @php
-            $hasPersentaseLevelPanel = Auth::user()->role === 'dosen' && !empty($rekognisiLevelStats);
+            $showChartPanel = !empty($uiConfig['show_chart']);
+            $showRejectedPanel = !empty($uiConfig['show_rejected_widget']);
+            $hasPersentaseLevelPanel = Auth::user()->role === 'dosen' && !empty($rekognisiLevelStats) && !empty($uiConfig['show_level_percentage_widget']);
         @endphp
 
         <!-- Statistik Chart & Panel Pengajuan Ditolak / Persentase Level Rekognisi -->
         <div class="flex flex-col lg:flex-row gap-4 w-full">
             <!-- Grafik Rekognisi -->
-            <div @if (!$hasPersentaseLevelPanel) :class="hideDitolakCard ? 'grafik-panel-full' : ''" @endif
-                class="grafik-panel-wrap bg-white p-6 shadow-lg rounded-2xl overflow-y-auto h-full">
+            @if ($showChartPanel)
+            <div @if (!$hasPersentaseLevelPanel && $showRejectedPanel) :class="hideDitolakCard ? 'grafik-panel-full' : ''" @endif
+                class="grafik-panel-wrap {{ (!$showRejectedPanel && !$hasPersentaseLevelPanel) ? 'grafik-panel-full' : '' }} bg-white p-6 shadow-lg rounded-2xl overflow-y-auto h-full">
                 <!-- Judul & Tombol Aksi -->
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-6 border-b border-gray-200 pb-2">
                     <h2 class="text-xl font-semibold text-[#006A71]">
-                        Grafik Rekognisi (<span id="headerTahunRange">{{ min($years) }}–{{ max($years) }}</span>)
+                        {{ $uiConfig['chart_title'] }} (<span id="headerTahunRange">{{ min($years) }}–{{ max($years) }}</span>)
                     </h2>
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        @if (!$hasPersentaseLevelPanel)
+                        @if (!$hasPersentaseLevelPanel && $showRejectedPanel)
                         <!-- Tombol Tampilkan Kembali Pengajuan Ditolak (Muncul saat kartu disembunyikan pada Admin/PJ) -->
                         <button type="button" id="btnShowPengajuanDitolak"
                             x-show="hideDitolakCard" x-cloak
@@ -1179,7 +1223,9 @@
                     }
                 });
             </script>
+            @endif
 
+            @if ($showRejectedPanel)
             <div class="w-full lg:w-[30%] flex flex-col gap-4 h-full"
                 id="cardPengajuanDitolak"
                 x-show="!hideDitolakCard"
@@ -1191,7 +1237,7 @@
                 <div class="bg-white p-6 rounded-2xl shadow-lg">
                     <div class="flex items-center justify-between gap-2 mb-4">
                         <div class="flex items-center gap-2">
-                            <h2 class="text-lg font-semibold text-gray-800">Pengajuan Ditolak</h2>
+                            <h2 class="text-lg font-semibold text-gray-800">{{ $uiConfig['rejected_title'] }}</h2>
                             @if ($totalSemuaDitolak > 0)
                                 <span style="display: inline-flex; align-items: center; justify-content: center; padding: 2px 8px; font-size: 11px; font-weight: 700; border-radius: 9999px; background-color: #FFF7ED; color: #9A3412; border: 1px solid #FDBA74;">
                                     {{ $totalSemuaDitolak }}
@@ -1369,17 +1415,17 @@
                     </div>
 
                     <p class="text-sm text-gray-600 mt-4">
-                        Berikut adalah statistik pengajuan yang ditolak.
-                         Anda dapat melihat detailnya pada halaman masing-masing kategori.
+                        {{ $uiConfig['rejected_description'] }}
                     </p>
                 </div>
             </div>
+            @endif
 
             <!-- PBI D-05: Grafik Persentase Level Rekognisi (Menggantikan Panel Kanan saat Pengajuan Ditolak di-hide, Khusus Dosen) -->
             @if ($hasPersentaseLevelPanel)
                 <div class="w-full lg:w-[30%] flex flex-col gap-4 h-full"
                     id="cardPersentaseLevelRekognisi"
-                    x-show="hideDitolakCard"
+                    x-show="{{ $showRejectedPanel ? 'hideDitolakCard' : 'true' }}"
                     x-cloak
                     x-transition:enter="transition ease-out duration-200"
                     x-transition:enter-start="opacity-0 scale-95"
@@ -1389,7 +1435,7 @@
                             <div class="flex items-start justify-between gap-2 mb-3">
                                 <div>
                                     <h2 class="text-lg font-semibold text-[#006A71] leading-snug">
-                                        Persentase Level Rekognisi
+                                        {{ $uiConfig['level_stats_title'] }}
                                     </h2>
                                     <p class="text-[11px] text-gray-500 mt-0.5 leading-snug">
                                         Tingkat rekognisi berstatus <strong>Disetujui</strong>

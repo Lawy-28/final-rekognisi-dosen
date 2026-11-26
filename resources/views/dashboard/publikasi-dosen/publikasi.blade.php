@@ -171,21 +171,64 @@
             $("#helpTahun").text("").removeClass("is-safe").addClass("is-danger");
         }
 
+        let link_publikasi = ($("#link_publikasi").val() || "").trim();
+        if (link_publikasi !== "") {
+            try {
+                const parsedUrl = new URL(link_publikasi);
+                if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+                    throw new Error("invalid");
+                }
+                $("#helpLinkPublikasi").text("").removeClass("is-danger");
+            } catch (e) {
+                $("#helpLinkPublikasi")
+                    .text("Format link publikasi tidak valid. Gunakan URL lengkap (contoh: https://...).")
+                    .removeClass("is-safe")
+                    .addClass("is-danger");
+                $("#link_publikasi").focus();
+                return;
+            }
+        } else {
+            $("#helpLinkPublikasi").text("").removeClass("is-danger");
+        }
+
+        let formData = buatFormDataBukti({
+            dosen_id: dosen_id,
+            nama_dosen: nama_dosen,
+            kontributor: kontributor,
+            judul: judul,
+            tahun: tahun,
+            jenis: jenis,
+            penerbit: penerbit,
+            link_publikasi: link_publikasi,
+            custom_fields_present: '1',
+            _token: '{{ csrf_token() }}'
+        });
+
+        // Kumpulkan nilai custom field dinamis (jika ada)
+        let customHandled = {};
+        $('#dynamicCustomFieldsContainer [data-custom-field]').each(function() {
+            let key = $(this).data('custom-field');
+            let type = $(this).data('custom-type');
+            if (type === 'checkbox') {
+                if ($(this).is(':checked')) {
+                    formData.append(`custom_fields[${key}][]`, $(this).val());
+                }
+            } else if (type === 'radio') {
+                if ($(this).is(':checked')) {
+                    formData.append(`custom_fields[${key}]`, $(this).val());
+                }
+            } else if (!customHandled[key]) {
+                customHandled[key] = true;
+                formData.append(`custom_fields[${key}]`, $(this).val() ?? '');
+            }
+        });
+
         $.ajax({
             url: "{{ route('add.publikasi') }}",
             type: 'POST',
             processData: false,
             contentType: false,
-            data: buatFormDataBukti({
-                dosen_id: dosen_id,
-                nama_dosen: nama_dosen,
-                kontributor: kontributor,
-                judul: judul,
-                tahun: tahun,
-                jenis: jenis,
-                penerbit: penerbit,
-                _token: '{{ csrf_token() }}'
-            }),
+            data: formData,
             success: function(response) {
                 Swal.fire({
                     icon: 'success',
@@ -545,46 +588,73 @@
                                 }
                             </script>
                         @endif
+                        @php
+                            $cfKontributor = $coreFields['kontributor'] ?? null;
+                            $cfJudul = $coreFields['judul'] ?? null;
+                            $cfJenis = $coreFields['jenis'] ?? null;
+                            $cfPenerbit = $coreFields['penerbit'] ?? null;
+                            $cfTahun = $coreFields['tahun'] ?? null;
+                            $cfLink = $coreFields['link_publikasi'] ?? null;
+                            $showLinkField = !$cfLink || ($cfLink->is_active && $cfLink->is_visible);
+                        @endphp
                         <div>
-                            <label for="kontributor" class="block mb-2 text-sm font-medium text-gray-900">Kontributor
-                                Publikasi</label>
+                            <label for="kontributor" class="block mb-2 text-sm font-medium text-gray-900">{{ $cfKontributor?->label ?? 'Kontributor Publikasi' }}</label>
                             <input type="text" name="kontributor" id="kontributor"
                                 class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                placeholder="Masukkan kontributor dalam publikasi" required />
+                                placeholder="{{ $cfKontributor?->placeholder ?? 'Masukkan kontributor dalam publikasi' }}" required />
                             <p id="helpKontributor" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
                         <div>
-                            <label for="judul" class="block mb-2 text-sm font-medium text-gray-900">Judul
-                                Publikasi</label>
+                            <label for="judul" class="block mb-2 text-sm font-medium text-gray-900">{{ $cfJudul?->label ?? 'Judul Publikasi' }}</label>
                             <textarea type="text" name="judul" id="judul"
                                 class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 h-32 resize-none"
-                                placeholder="Masukkan judul publikasi" required></textarea>
+                                placeholder="{{ $cfJudul?->placeholder ?? 'Masukkan judul publikasi' }}" required></textarea>
                             <p id="helpJudul" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
                         <div>
-                            <label for="jenis" class="block mb-2 text-sm font-medium text-gray-900">Jenis
-                                Publikasi</label>
+                            <label for="jenis" class="block mb-2 text-sm font-medium text-gray-900">{{ $cfJenis?->label ?? 'Jenis Publikasi' }}</label>
                             <input type="text" name="jenis" id="jenis"
                                 class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                placeholder="Masukkan jenis publikasi" required />
+                                placeholder="{{ $cfJenis?->placeholder ?? 'Masukkan jenis publikasi' }}" required />
                             <p id="helpJenis" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
                         <div>
-                            <label for="penerbit" class="block mb-2 text-sm font-medium text-gray-900">Penerbit
-                            </label>
+                            <label for="penerbit" class="block mb-2 text-sm font-medium text-gray-900">{{ $cfPenerbit?->label ?? 'Penerbit' }}</label>
                             <textarea type="text" name="penerbit" id="penerbit"
                                 class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 h-32 resize-none"
-                                placeholder="Masukkan penerbit dari publikasi" required></textarea>
+                                placeholder="{{ $cfPenerbit?->placeholder ?? 'Masukkan penerbit dari publikasi' }}" required></textarea>
                             <p id="helpPenerbit" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
                         <div>
-                            <label for="tahun" class="block mb-2 text-sm font-medium text-gray-900">Tahun
-                                Publikasi</label>
+                            <label for="tahun" class="block mb-2 text-sm font-medium text-gray-900">{{ $cfTahun?->label ?? 'Tahun Publikasi' }}</label>
                             <input type="number" name="tahun" id="tahun"
                                 class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                placeholder="Masukkan tahun publikasi" min="2000" max="2025" required />
+                                placeholder="{{ $cfTahun?->placeholder ?? 'Masukkan tahun publikasi' }}" min="2000" max="2030" required />
                             <p id="helpTahun" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
+                        @if ($showLinkField)
+                        <div>
+                            <label for="link_publikasi" class="block mb-2 text-sm font-medium text-gray-900">
+                                {{ $cfLink?->label ?? 'Link Publikasi' }}
+                                @if ($cfLink && $cfLink->is_required)
+                                    <span class="text-red-500">*</span>
+                                @else
+                                    <span class="text-xs font-normal text-gray-500">(Opsional)</span>
+                                @endif
+                            </label>
+                            <input type="url" name="link_publikasi" id="link_publikasi"
+                                class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
+                                placeholder="{{ $cfLink?->placeholder ?? 'https://contoh-jurnal.ac.id/artikel-publikasi' }}"
+                                {{ ($cfLink && $cfLink->is_required) ? 'required' : '' }} />
+                            <p id="helpLinkPublikasi" class="help is-hidden text-xs mt-2 text-red-400"></p>
+                        </div>
+                        @endif
+
+                        @if (isset($customFields) && $customFields->isNotEmpty())
+                            <div class="pt-2 border-t border-gray-200">
+                                <x-dynamic-custom-fields :fields="$customFields" mode="create" />
+                            </div>
+                        @endif
                     @include('components.upload-bukti')
                     </form>
                 </div>

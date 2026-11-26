@@ -10,6 +10,7 @@ use App\Models\FileSertifikasi;
 use App\Models\KomentarSertifikasi;
 use App\Models\KolaboratorSertifikasi;
 use App\Models\Rekognisi;
+use App\Services\DynamicFormService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -59,8 +60,10 @@ class SertifikasiController extends Controller
         }
 
         return view('dashboard.sertifikasi-dosen.sertifikasi', [
-            'sertifikasi' => $sertifikasi,
-            'dosen'       => $dosen,
+            'sertifikasi'  => $sertifikasi,
+            'dosen'        => $dosen,
+            'coreFields'   => DynamicFormService::getCoreFieldsMap('sertifikasi'),
+            'customFields' => DynamicFormService::getActiveCustomFields('sertifikasi'),
         ]);
     }
 
@@ -84,12 +87,18 @@ class SertifikasiController extends Controller
             abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
         }
 
+        $customFields = DynamicFormService::getActiveCustomFields('sertifikasi');
+
         return view('dashboard.sertifikasi-dosen.detail-sertifikasi', [
-            'sertifikasi'         => $sertifikasi,
-            'fileSertifikasi'     => $fileSertifikasi,
-            'komentarSertifikasi' => $komentarSertifikasi,
-            'kolaborator'         => $kolaborator,
-            'dosen'               => $dosen,
+            'sertifikasi'          => $sertifikasi,
+            'fileSertifikasi'      => $fileSertifikasi,
+            'komentarSertifikasi'  => $komentarSertifikasi,
+            'kolaborator'          => $kolaborator,
+            'dosen'                => $dosen,
+            'coreFields'           => DynamicFormService::getCoreFieldsMap('sertifikasi'),
+            'customFields'         => $customFields,
+            'customValues'         => DynamicFormService::getValuesForEntity($sertifikasi),
+            'archivedCustomValues' => DynamicFormService::getArchivedValuesForEntity($sertifikasi, $customFields),
         ]);
     }
 
@@ -130,6 +139,8 @@ class SertifikasiController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'sertifikasi', null, false);
+
         $data = Sertifikasi::create([
             'dosen_id'               => $dosenId,
             'nama_dosen'             => $namaDosen,
@@ -140,6 +151,7 @@ class SertifikasiController extends Controller
             'status'                 => 'Draft',
             'created_by'             => $user->id,
         ]);
+        DynamicFormService::saveCustomValues($data, $validatedCustom, 'sertifikasi');
 
         // Sinkronisasi ke tabel utama rekognisi
         Rekognisi::create([
@@ -196,6 +208,10 @@ class SertifikasiController extends Controller
             return response()->json(['error' => 'Data sertifikasi tidak ditemukan'], 404);
         }
 
+        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
+            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'sertifikasi', $sertifikasi, $isStatusVerificationOnly);
+
         if ($auth->role === 'tendik') {
             if ($request->status === 'Diajukan') {
                 if ($sertifikasi->status !== 'Draft') {
@@ -232,6 +248,7 @@ class SertifikasiController extends Controller
             $sertifikasi->no_sk                  = $request->no_sk;
             $sertifikasi->tahun_sertifikasi      = $request->tahun_sertifikasi;
             $sertifikasi->save();
+            DynamicFormService::saveCustomValues($sertifikasi, $validatedCustom, 'sertifikasi');
 
             $newBentuk = $request->jenis_sertifikasi . ' - ' . $request->no_sk;
             Rekognisi::where('kategori', 'Sertifikasi')
@@ -267,6 +284,7 @@ class SertifikasiController extends Controller
             $sertifikasi->status = $request->status;
         }
         $sertifikasi->save();
+        DynamicFormService::saveCustomValues($sertifikasi, $validatedCustom, 'sertifikasi');
 
         // Notifikasi ke user terkait
         $dosenUser  = $sertifikasi->dosen?->user;

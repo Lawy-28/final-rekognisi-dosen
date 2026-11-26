@@ -195,15 +195,92 @@
             </button>
 
             <!-- Dropdown Menu -->
-            <div
-                class="absolute right-0 w-65 bg-white rounded-xl shadow-lg border border-gray-100 opacity-0 scale-95 peer-focus:opacity-100 peer-focus:scale-100 transition-all duration-300 origin-top-right z-50 invisible peer-focus:visible">
-                <div class="px-6 py-2 space-y-2 mt-2">
-                    <p class="text-sm font-semibold text-gray-800">
-                        {{ Auth::user()->displayName() }}
-                    </p>
-                    <p class="text-sm text-gray-700">{{ Auth::user()->roleLabel() }}</p>
+            @php
+                $navCanSuperAdmin = Auth::user()->canAccessSuperAdmin();
+                $navIsSuperAdminMode = Auth::user()->isInSuperAdminMode();
+            @endphp
+            <div style="width: 17rem; min-width: 17rem;"
+                class="absolute right-0 bg-white rounded-xl shadow-lg border border-gray-100 opacity-0 scale-95 peer-focus:opacity-100 peer-focus:scale-100 transition-all duration-300 origin-top-right z-50 invisible peer-focus:visible">
+                <!-- Account Info Header -->
+                <div style="padding: 14px 16px; display: flex; align-items: center; gap: 12px;">
+                    @if ($navHasFoto)
+                        <img src="{{ asset($navFoto) }}" alt="Profile"
+                            style="width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem; border-radius: 9999px; border: 2px solid #006A71; object-fit: cover; flex-shrink: 0;" />
+                    @else
+                        <div style="background-color: #CBD5E1; width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem; border-radius: 9999px; border: 2px solid #006A71; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <svg class="w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor"
+                                style="width: 85%; height: 85%; margin-top: 18%;">
+                                <path
+                                    d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z" />
+                            </svg>
+                        </div>
+                    @endif
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-sm font-semibold text-gray-800"
+                            style="margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            {{ Auth::user()->displayName() }}
+                        </p>
+                        <p style="margin: 2px 0 0 0; font-size: 12px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            Universitas YARSI
+                        </p>
+                        <span style="display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; background-color: {{ $navIsSuperAdminMode ? '#0F172A' : '#E6F4F4' }}; color: {{ $navIsSuperAdminMode ? '#FFFFFF' : '#006A71' }};">
+                            {{ $navIsSuperAdminMode ? 'Super Admin' : Auth::user()->roleLabel() }}
+                        </span>
+                    </div>
                 </div>
-                <div class="border-t border-gray-400"></div>
+
+                @if ($navCanSuperAdmin)
+                    <div class="border-t border-gray-200"></div>
+                    <div style="padding: 8px 10px;">
+                        <p style="margin: 0 0 6px 6px; font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">
+                            Pilih Mode Akses
+                        </p>
+                        <form id="switchToAdminForm" action="{{ route('account.switch-mode') }}" method="POST" style="margin: 0;">
+                            @csrf
+                            <input type="hidden" name="mode" value="admin">
+                            <button type="button"
+                                onmousedown="event.preventDefault(); document.getElementById('switchToAdminForm').submit();"
+                                style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; font-weight: {{ !$navIsSuperAdminMode ? '600' : '500' }}; background-color: {{ !$navIsSuperAdminMode ? '#E6F4F4' : 'transparent' }}; color: {{ !$navIsSuperAdminMode ? '#006A71' : '#334155' }}; transition: background-color 0.15s;"
+                                onmouseover="if ({{ $navIsSuperAdminMode ? 'true' : 'false' }}) this.style.backgroundColor='#F1F5F9';"
+                                onmouseout="if ({{ $navIsSuperAdminMode ? 'true' : 'false' }}) this.style.backgroundColor='transparent';">
+                                <span style="display: flex; align-items: center; gap: 8px;">
+                                    <svg style="width: 18px; height: 18px; color: #006A71; flex-shrink: 0;" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.25a8.25 8.25 0 1115 0H4.5z" />
+                                    </svg>
+                                    <span>Admin</span>
+                                </span>
+                                @if (!$navIsSuperAdminMode)
+                                    <span style="font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 9999px; background-color: #006A71; color: #FFFFFF;">
+                                        Aktif
+                                    </span>
+                                @endif
+                            </button>
+                        </form>
+                        <form id="switchToSuperAdminForm" action="{{ route('account.switch-mode') }}" method="POST" style="margin: 4px 0 0 0;">
+                            @csrf
+                            <input type="hidden" name="mode" value="super_admin">
+                            <button type="button"
+                                onmousedown="event.preventDefault(); document.getElementById('switchToSuperAdminForm').submit();"
+                                style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; font-weight: {{ $navIsSuperAdminMode ? '600' : '500' }}; background-color: {{ $navIsSuperAdminMode ? '#0F172A' : 'transparent' }}; color: {{ $navIsSuperAdminMode ? '#FFFFFF' : '#334155' }}; transition: background-color 0.15s;"
+                                onmouseover="if ({{ !$navIsSuperAdminMode ? 'true' : 'false' }}) this.style.backgroundColor='#F1F5F9';"
+                                onmouseout="if ({{ !$navIsSuperAdminMode ? 'true' : 'false' }}) this.style.backgroundColor='transparent';">
+                                <span style="display: flex; align-items: center; gap: 8px;">
+                                    <svg style="width: 18px; height: 18px; color: {{ $navIsSuperAdminMode ? '#5EEAD4' : '#0F172A' }}; flex-shrink: 0;" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                                    </svg>
+                                    <span>Super Admin</span>
+                                </span>
+                                @if ($navIsSuperAdminMode)
+                                    <span style="font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 9999px; background-color: #14B8A6; color: #0F172A;">
+                                        Aktif
+                                    </span>
+                                @endif
+                            </button>
+                        </form>
+                    </div>
+                @endif
+
+                <div class="border-t border-gray-200"></div>
                 <ul class="py-1">
                     @if (in_array(Auth::user()->role, ['dosen', 'penanggung_jawab', 'tendik'], true))
                         <li>
@@ -220,7 +297,7 @@
                         </li>
                     @endif
                     <li>
-                        <button type="button" onclick="logout()"
+                        <button type="button" onmousedown="event.preventDefault(); logout();"
                             class="flex items-center w-full space-x-2 px-4 py-3 text-sm text-gray-900 hover:bg-gray-100 transition-colors">
                             <!-- Logout Icon -->
                             <svg class="w-5 h-5 text-[#E76F51]" fill="none" stroke="currentColor" stroke-width="1.5"

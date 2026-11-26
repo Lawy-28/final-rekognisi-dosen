@@ -2,7 +2,12 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\HkiController;
+use App\Http\Controllers\AccountModeController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
+use App\Http\Controllers\SuperAdmin\SidebarMenuController as SuperAdminSidebarMenuController;
+use App\Http\Controllers\SuperAdmin\UiSettingController as SuperAdminUiSettingController;
+use App\Http\Controllers\SuperAdmin\FormBuilderController as SuperAdminFormBuilderController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\DosenController;
 use App\Http\Controllers\VisiMisiController;
@@ -101,6 +106,7 @@ Route::controller(AuthController::class)->group(function () {
 
 Route::middleware(['auth'])->group(function () {
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+    Route::post('account/switch-mode', [AccountModeController::class, 'switchMode'])->name('account.switch-mode');
     Route::get('/profile', function () {
         if (!in_array(Auth::user()->role, ['dosen', 'penanggung_jawab', 'tendik'], true)) {
             return redirect()->route('home');
@@ -110,6 +116,48 @@ Route::middleware(['auth'])->group(function () {
         return view('profile.profile', compact('title', 'description'));
     })->name('profile');
 });
+
+// Route khusus mode Super Admin (terisolasi dari operasional Admin)
+Route::prefix('super-admin')
+    ->name('super-admin.')
+    ->middleware(['auth', 'role:admin', 'mode:super_admin'])
+    ->group(function () {
+        Route::get('/dashboard', [SuperAdminDashboardController::class, 'index'])->name('dashboard');
+
+        // Phase 2: Manajemen Sidebar Dinamis
+        Route::get('/sidebar-menus', [SuperAdminSidebarMenuController::class, 'index'])->name('sidebar-menus.index');
+        Route::post('/sidebar-menus', [SuperAdminSidebarMenuController::class, 'store'])->name('sidebar-menus.store');
+        Route::put('/sidebar-menus/{sidebarMenu}', [SuperAdminSidebarMenuController::class, 'update'])->name('sidebar-menus.update');
+        Route::patch('/sidebar-menus/{sidebarMenu}/toggle', [SuperAdminSidebarMenuController::class, 'toggleVisibility'])->name('sidebar-menus.toggle');
+        Route::patch('/sidebar-menus/reorder', [SuperAdminSidebarMenuController::class, 'reorder'])->name('sidebar-menus.reorder');
+        Route::delete('/sidebar-menus/{sidebarMenu}', [SuperAdminSidebarMenuController::class, 'destroy'])->name('sidebar-menus.destroy');
+
+        // Phase 3: Konfigurasi UI & Fitur
+        Route::get('/ui-settings', [SuperAdminUiSettingController::class, 'index'])->name('ui-settings.index');
+        Route::put('/ui-settings', [SuperAdminUiSettingController::class, 'update'])->name('ui-settings.update');
+        Route::post('/ui-settings/reset', [SuperAdminUiSettingController::class, 'resetDefaults'])->name('ui-settings.reset');
+
+        // Phase 4A & 4B: Dynamic Form Builder (Seluruh 10 Kategori Rekognisi)
+        Route::get('/form-builder/publikasi', [SuperAdminFormBuilderController::class, 'index'])->defaults('category', 'publikasi')->name('form-builder.publikasi');
+        Route::post('/form-builder/publikasi/sections', [SuperAdminFormBuilderController::class, 'storeSection'])->defaults('category', 'publikasi')->name('form-builder.publikasi.sections.store');
+        Route::put('/form-builder/publikasi/sections/{formSection}', [SuperAdminFormBuilderController::class, 'updateSection'])->defaults('category', 'publikasi')->name('form-builder.publikasi.sections.update');
+        Route::post('/form-builder/publikasi/fields', [SuperAdminFormBuilderController::class, 'storeField'])->defaults('category', 'publikasi')->name('form-builder.publikasi.fields.store');
+        Route::put('/form-builder/publikasi/fields/{formField}', [SuperAdminFormBuilderController::class, 'updateField'])->defaults('category', 'publikasi')->name('form-builder.publikasi.fields.update');
+        Route::patch('/form-builder/publikasi/fields/{formField}/toggle', [SuperAdminFormBuilderController::class, 'toggleField'])->defaults('category', 'publikasi')->name('form-builder.publikasi.fields.toggle');
+        Route::patch('/form-builder/publikasi/fields/reorder', [SuperAdminFormBuilderController::class, 'reorderFields'])->defaults('category', 'publikasi')->name('form-builder.publikasi.fields.reorder');
+        Route::delete('/form-builder/publikasi/fields/{formField}', [SuperAdminFormBuilderController::class, 'archiveField'])->defaults('category', 'publikasi')->name('form-builder.publikasi.fields.archive');
+        Route::post('/form-builder/publikasi/fields/{id}/restore', [SuperAdminFormBuilderController::class, 'restoreField'])->defaults('category', 'publikasi')->name('form-builder.publikasi.fields.restore');
+
+        Route::get('/form-builder/{category?}', [SuperAdminFormBuilderController::class, 'index'])->name('form-builder.category');
+        Route::post('/form-builder/{category}/sections', [SuperAdminFormBuilderController::class, 'storeSection'])->name('form-builder.sections.store');
+        Route::put('/form-builder/{category}/sections/{formSection}', [SuperAdminFormBuilderController::class, 'updateSection'])->name('form-builder.sections.update');
+        Route::post('/form-builder/{category}/fields', [SuperAdminFormBuilderController::class, 'storeField'])->name('form-builder.fields.store');
+        Route::put('/form-builder/{category}/fields/{formField}', [SuperAdminFormBuilderController::class, 'updateField'])->name('form-builder.fields.update');
+        Route::patch('/form-builder/{category}/fields/{formField}/toggle', [SuperAdminFormBuilderController::class, 'toggleField'])->name('form-builder.fields.toggle');
+        Route::patch('/form-builder/{category}/fields/reorder', [SuperAdminFormBuilderController::class, 'reorderFields'])->name('form-builder.fields.reorder');
+        Route::delete('/form-builder/{category}/fields/{formField}', [SuperAdminFormBuilderController::class, 'archiveField'])->name('form-builder.fields.archive');
+        Route::post('/form-builder/{category}/fields/{id}/restore', [SuperAdminFormBuilderController::class, 'restoreField'])->name('form-builder.fields.restore');
+    });
 
 Route::middleware(['auth'])->group(function () {
     Route::controller(HomeController::class)->group(function () {

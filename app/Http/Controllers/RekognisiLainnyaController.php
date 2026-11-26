@@ -9,6 +9,7 @@ use App\Models\RekognisiLainnya;
 use App\Models\KomentarRekognisiLainnya;
 use App\Models\KolaboratorRekognisiLainnya;
 use App\Models\Rekognisi;
+use App\Services\DynamicFormService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -48,6 +49,8 @@ class RekognisiLainnyaController extends Controller
         return view('dashboard.rekognisi lainnya-dosen.rekognisi-lainnya', [
             'rekognisiLainnya' => $rekognisiLainnya,
             'dosen'            => $dosen,
+            'coreFields'       => DynamicFormService::getCoreFieldsMap('rekognisi_lainnya'),
+            'customFields'     => DynamicFormService::getActiveCustomFields('rekognisi_lainnya'),
         ]);
     }
 
@@ -72,12 +75,17 @@ class RekognisiLainnyaController extends Controller
         }
 
         $dosen = Dosen::all();
+        $customFields = DynamicFormService::getActiveCustomFields('rekognisi_lainnya');
 
         return view('dashboard.rekognisi lainnya-dosen.detail-rekognisi-lainnya', [
-            'rekognisiLainnya' => $rekognisiLainnya,
-            'komentar'         => $komentar,
-            'kolaborator'      => $kolaborator,
-            'dosen'            => $dosen,
+            'rekognisiLainnya'     => $rekognisiLainnya,
+            'komentar'             => $komentar,
+            'kolaborator'          => $kolaborator,
+            'dosen'                => $dosen,
+            'coreFields'           => DynamicFormService::getCoreFieldsMap('rekognisi_lainnya'),
+            'customFields'         => $customFields,
+            'customValues'         => DynamicFormService::getValuesForEntity($rekognisiLainnya),
+            'archivedCustomValues' => DynamicFormService::getArchivedValuesForEntity($rekognisiLainnya, $customFields),
         ]);
     }
 
@@ -120,6 +128,8 @@ class RekognisiLainnyaController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'rekognisi_lainnya', null, false);
+
         $buktiPath = null;
         if ($request->hasFile('bukti_rekognisi')) {
             $buktiPath = $this->simpanBukti($request->file('bukti_rekognisi'));
@@ -136,6 +146,7 @@ class RekognisiLainnyaController extends Controller
             'status'                  => 'Draft',
             'created_by'              => $user->id,
         ]);
+        DynamicFormService::saveCustomValues($data, $validatedCustom, 'rekognisi_lainnya');
 
         // Sinkronisasi ke tabel utama rekognisi agar tampil di Rekognisi Dosen
         Rekognisi::create([
@@ -173,6 +184,10 @@ class RekognisiLainnyaController extends Controller
 
         $data   = RekognisiLainnya::findOrFail($id);
         $auth   = Auth::user();
+
+        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
+            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'rekognisi_lainnya', $data, $isStatusVerificationOnly);
 
         if ($auth->role === 'tendik') {
             if ($request->status === 'Diajukan') {
@@ -219,6 +234,7 @@ class RekognisiLainnyaController extends Controller
             }
 
             $data->update($fields);
+            DynamicFormService::saveCustomValues($data, $validatedCustom, 'rekognisi_lainnya');
 
             Rekognisi::where('kategori', 'Rekognisi Lainnya')
                 ->where('dosen_id', $data->dosen_id)
@@ -261,6 +277,7 @@ class RekognisiLainnyaController extends Controller
         }
 
         $data->update($fields);
+        DynamicFormService::saveCustomValues($data, $validatedCustom, 'rekognisi_lainnya');
 
         // Sinkronisasi update ke tabel utama rekognisi
         Rekognisi::where('kategori', 'Rekognisi Lainnya')

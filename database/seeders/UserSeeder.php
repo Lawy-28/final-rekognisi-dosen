@@ -16,6 +16,7 @@ class UserSeeder extends Seeder
                 'id' => 2,
                 'email' => 'admin@gmail.com',
                 'role' => 'admin',
+                'can_access_super_admin' => true,
                 'auth_provider' => 'local',
                 'created_at' => Carbon::now(),
                 'updated_at' => Carbon::now(),

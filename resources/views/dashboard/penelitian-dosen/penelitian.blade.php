@@ -177,16 +177,19 @@
             type: 'POST',
             processData: false,
             contentType: false,
-            data: buatFormDataBukti({
-                dosen_id: dosen_id,
-                nama_dosen: nama_dosen,
-                jabatan: jabatan,
-                judul: judul,
-                tahun: tahun,
-                dana: dana,
-                sumber: sumber,
-                _token: '{{ csrf_token() }}'
-            }),
+            data: (function() {
+                const fd = buatFormDataBukti({
+                    dosen_id: dosen_id,
+                    nama_dosen: nama_dosen,
+                    jabatan: jabatan,
+                    judul: judul,
+                    tahun: tahun,
+                    dana: dana,
+                    sumber: sumber,
+                    _token: '{{ csrf_token() }}'
+                });
+                return window.appendDynamicCustomFieldsToFormData ? window.appendDynamicCustomFieldsToFormData(fd) : fd;
+            })(),
             success: function(response) {
                 Swal.fire({
                     icon: 'success',
@@ -587,6 +590,11 @@
                                 placeholder="Masukkan sumber dana penelitian" required></textarea>
                             <p id="helpSumber" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
+                    @if (isset($customFields) && $customFields->isNotEmpty())
+                        <div class="pt-2 border-t border-gray-200">
+                            <x-dynamic-custom-fields :fields="$customFields" mode="create" />
+                        </div>
+                    @endif
                     @include('components.upload-bukti')
                     </form>
                 </div>

@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Dosen;
 use App\Models\Notifikasi;
 use App\Policies\UserPolicy;
+use App\Services\SidebarMenuService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
@@ -113,6 +114,14 @@ class AppServiceProvider extends ServiceProvider
                     'notifikasi' => $notifikasi,
                     'unreadCount' => $unreadCount,
                 ]);
+            }
+        });
+
+        View::composer('components.sidebar', function ($view) {
+            if (Auth::check() && !Auth::user()->isInSuperAdminMode()) {
+                $view->with('dynamicSidebarMenus', SidebarMenuService::getMenusForUser(Auth::user()));
+            } else {
+                $view->with('dynamicSidebarMenus', collect());
             }
         });
     }

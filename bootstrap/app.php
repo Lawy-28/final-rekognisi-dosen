@@ -21,10 +21,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             \App\Http\Middleware\SingleSessionMiddleware::class,
+            \App\Http\Middleware\EnforceSuperAdminIsolationMiddleware::class,
         ]);
 
         $middleware->alias([
             'role' => \App\Http\Middleware\RoleMiddleware::class,
+            'mode' => \App\Http\Middleware\EnsureActiveModeMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
