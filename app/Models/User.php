@@ -82,15 +82,14 @@ class User extends Authenticatable
     {
         return match ($this->role) {
             'admin' => 'Admin',
-            'tendik' => 'Tendik',
             'penanggung_jawab' => 'Penanggung Jawab',
+            'tendik' => 'Tendik',
             default => 'Dosen',
         };
     }
 
     /**
      * Nama tampilan pengguna untuk notifikasi dan komentar.
-     * Akun khusus PJ/Tendik tanpa profil dosen tetap menampilkan label perannya, bukan 'Pengguna'.
      */
     public function displayName(): string
     {
@@ -99,7 +98,7 @@ class User extends Authenticatable
         }
 
         if ($this->role === 'tendik') {
-            return 'Tenaga Kependidikan';
+            return $this->dosen?->nama_lengkap ?? 'Tenaga Kependidikan';
         }
 
         if ($this->role === 'penanggung_jawab') {
@@ -223,7 +222,7 @@ class User extends Authenticatable
         if ($this->role == 'admin') {
             return $this->admin;
         } elseif ($this->role == 'tendik') {
-            return (object) [
+            return $this->dosen ?? (object) [
                 'nama_lengkap' => 'Tenaga Kependidikan',
                 'foto_profile' => 'storage/images/profiles/profile.jpeg',
             ];

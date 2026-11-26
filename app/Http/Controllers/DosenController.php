@@ -48,13 +48,9 @@ class DosenController extends Controller
             return response()->json(['message' => 'Data dosen tidak ditemukan!'], 404);
         }
 
-        // Hak akses: Admin boleh mengedit siapa saja, Dosen hanya boleh mengedit profil miliknya sendiri, Tendik dilarang
-        if ($user->role === 'tendik') {
-            SecurityAuditService::logAccessDenied($request, $user, ['admin', 'dosen']);
-            return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah data dosen.'], 403);
-        }
-
+        // Hak akses: Admin boleh mengedit siapa saja, Dosen / PJ / Tendik hanya boleh mengedit profil miliknya sendiri
         if ($user->role !== 'admin' && (int) ($user->dosen?->id) !== (int) $dosen->id) {
+            SecurityAuditService::logAccessDenied($request, $user, ['admin', 'dosen']);
             return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah data profil ini.'], 403);
         }
 
@@ -126,8 +122,8 @@ class DosenController extends Controller
 
         $dosen->update();
 
-        // Admin dapat mengubah peran dosen menjadi Penanggung Jawab ('penanggung_jawab') atau kembali ke 'dosen'
-        if ($user->role === 'admin' && $request->filled('role') && in_array($request->role, ['dosen', 'penanggung_jawab'], true)) {
+        // Admin dapat mengubah peran dosen menjadi Penanggung Jawab ('penanggung_jawab'), Tendik ('tendik'), atau kembali ke 'dosen'
+        if ($user->role === 'admin' && $request->filled('role') && in_array($request->role, ['dosen', 'penanggung_jawab', 'tendik'], true)) {
             if ($dosen->user) {
                 $oldRole = $dosen->user->role;
                 if ($oldRole !== $request->role) {
@@ -146,7 +142,7 @@ class DosenController extends Controller
     {
         $user = Auth::user();
 
-        if ($user->role === 'tendik' || ($user->role !== 'admin' && $user->dosen?->id != $request->id)) {
+        if ($user->role !== 'admin' && (int) ($user->dosen?->id) !== (int) $request->id) {
             SecurityAuditService::logAccessDenied($request, $user, ['admin', 'dosen']);
             return response()->json(['message' => 'Anda tidak memiliki hak akses untuk menghapus foto profil ini.'], 403);
         }

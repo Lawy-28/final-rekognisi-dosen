@@ -189,11 +189,12 @@
                                             disabled>
                                             <option value="dosen" {{ $currentRole === 'dosen' ? 'selected' : '' }}>Dosen</option>
                                             <option value="penanggung_jawab" {{ $currentRole === 'penanggung_jawab' ? 'selected' : '' }}>Penanggung Jawab</option>
+                                            <option value="tendik" {{ $currentRole === 'tendik' ? 'selected' : '' }}>Tenaga Kependidikan (Tendik)</option>
                                         </select>
                                     @else
                                         <input type="text" id="role"
                                             class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg block w-full p-2.5"
-                                            value="{{ $currentRole === 'penanggung_jawab' ? 'Penanggung Jawab' : 'Dosen' }}"
+                                            value="{{ match ($currentRole) { 'penanggung_jawab' => 'Penanggung Jawab', 'tendik' => 'Tenaga Kependidikan (Tendik)', default => 'Dosen' } }}"
                                             disabled readonly />
                                     @endif
                                 </div>

@@ -186,8 +186,8 @@ class RekognisiLainnyaController extends Controller
                     ->update(['status' => 'Diajukan']);
                 User::notifyVerifiers(
                     $data->dosen_id,
-                    'Tenaga Kependidikan',
-                    'storage/images/profiles/profile.jpeg',
+                    Auth::user()->displayName(),
+                    Auth::user()->dosen?->foto_profile ?? 'storage/images/profiles/profile.jpeg',
                     'Data rekognisi lainnya telah diajukan untuk diperiksa.',
                     'rekognisi-lainnya/' . $data->id
                 );
@@ -323,18 +323,11 @@ class RekognisiLainnyaController extends Controller
     public function destroy($id)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            \App\Services\SecurityAuditService::logAccessDenied(request(), $auth, ['admin', 'dosen', 'tendik']);
-            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data.'], 403);
-        }
-
         $data = RekognisiLainnya::findOrFail($id);
 
-        if ($auth->role === 'dosen') {
-            if ((int)$data->dosen_id !== (int)($auth->dosen?->id)) {
-                \App\Services\SecurityAuditService::logAccessDenied(request(), $auth, ['owner']);
-                return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data rekognisi ini.'], 403);
-            }
+        if (!in_array($auth->role, ['admin', 'tendik'], true) && (int)$data->dosen_id !== (int)($auth->dosen?->id)) {
+            \App\Services\SecurityAuditService::logAccessDenied(request(), $auth, ['owner']);
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data rekognisi ini.'], 403);
         }
 
         if ($data->bukti_rekognisi && Storage::disk('public')->exists($data->bukti_rekognisi)) {
@@ -472,8 +465,11 @@ class RekognisiLainnyaController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function addKolaborasi(Request $request, $id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi.'], 403);
+        $auth = Auth::user();
+        $rekognisiLainnya = RekognisiLainnya::findOrFail($id);
+
+        if ($auth->role !== 'admin' && (int) $rekognisiLainnya->dosen_id !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi pada pengajuan ini.'], 403);
         }
 
         $request->validate(['dosen_id' => 'required|exists:dosen,id']);
@@ -497,11 +493,14 @@ class RekognisiLainnyaController extends Controller
 
     public function deleteKolaborasi($kolaborasiId)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi.'], 403);
+        $auth = Auth::user();
+        $kol = KolaboratorRekognisiLainnya::findOrFail($kolaborasiId);
+        $rekognisiLainnya = RekognisiLainnya::find($kol->rekognisi_lainnya_id);
+
+        if ($auth->role !== 'admin' && (int) ($rekognisiLainnya?->dosen_id) !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi pada pengajuan ini.'], 403);
         }
 
-        $kol = KolaboratorRekognisiLainnya::findOrFail($kolaborasiId);
         $kol->delete();
 
         return response()->json(['message' => 'Kolaborator berhasil dihapus!'], 200);

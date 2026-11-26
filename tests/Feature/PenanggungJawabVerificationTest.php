@@ -271,148 +271,86 @@ class PenanggungJawabVerificationTest extends TestCase
         $response->assertSee($this->dosenTi->nama_lengkap);
     }
 
-    public function test_skenario_2_akun_khusus_pj_dapat_menerima_notifikasi_dan_verifikasi(): void
+    public function test_penanggung_jawab_dapat_mengakses_profile_dan_navbar_menampilkan_nama_asli(): void
     {
-        $dedicatedPj = User::create([
-            'email' => 'pj@gmail.com',
-            'password' => Hash::make('password'),
-            'role' => 'penanggung_jawab',
-            'auth_provider' => 'local',
-        ]);
-        Dosen::create([
-            'user_id' => $dedicatedPj->id,
-            'nama_lengkap' => 'Penanggung Jawab FTI',
-            'nip' => '199001012024011001',
-            'fakultas' => 'Fakultas Teknologi Informasi',
-            'prodi' => 'Prodi Teknik Informatika',
-        ]);
+        $homeResponse = $this->actingAs($this->pjTiUser)->get(route('home'));
+        $homeResponse->assertStatus(200);
+        $homeResponse->assertSee($this->pjTiDosen->nama_lengkap);
+        $homeResponse->assertSee('Penanggung Jawab');
+        $homeResponse->assertSee('/profile');
 
-        // Dosen mengajukan rekognisi
-        $pengajuan = Rekognisi::create([
-            'dosen_id' => $this->dosenTi->id,
-            'nama_dosen' => $this->dosenTi->nama_lengkap,
-            'kategori' => 'Rekognisi',
-            'bentuk_rekognisi' => 'Pengajuan Baru Dosen',
-            'penyelenggara' => 'DIKTI',
-            'tingkat' => 'Nasional',
-            'tahun' => 2025,
-            'status' => 'Draft',
-        ]);
-
-        $this->actingAs($this->dosenTiUser)
-            ->postJson(route('update.rekognisi'), [
-                'id' => $pengajuan->id,
-                'bentuk_rekognisi' => $pengajuan->bentuk_rekognisi,
-                'penyelenggara' => $pengajuan->penyelenggara,
-                'tingkat' => $pengajuan->tingkat,
-                'tahun' => $pengajuan->tahun,
-                'status' => 'Diajukan',
-            ])
-            ->assertStatus(200);
-
-        // Akun khusus PJ menerima notifikasi
-        $this->assertDatabaseHas('notifikasi', [
-            'user_id' => $dedicatedPj->id,
-            'nama_pengirim' => $this->dosenTi->nama_lengkap,
-        ]);
-
-        // Akun khusus PJ menyetujui rekognisi
-        $this->actingAs($dedicatedPj)
-            ->postJson(route('update.rekognisi'), [
-                'id' => $pengajuan->id,
-                'bentuk_rekognisi' => $pengajuan->bentuk_rekognisi,
-                'penyelenggara' => $pengajuan->penyelenggara,
-                'tingkat' => $pengajuan->tingkat,
-                'tahun' => $pengajuan->tahun,
-                'status' => 'Disetujui',
-            ])
-            ->assertStatus(200);
-
-        $this->assertEquals('Disetujui', $pengajuan->fresh()->status);
+        $profileResponse = $this->actingAs($this->pjTiUser)->get('/profile');
+        $profileResponse->assertStatus(200);
+        $profileResponse->assertSee($this->pjTiDosen->nama_lengkap);
+        $profileResponse->assertSee('Penanggung Jawab');
     }
 
-    public function test_penanggung_jawab_tidak_bisa_menambah_atau_menghapus_data_rekognisi(): void
+    public function test_penanggung_jawab_dapat_kelola_rekognisi_sendiri_tetapi_tidak_bisa_hapus_atau_ubah_kolaborasi_milik_dosen_lain(): void
     {
-        $pengajuan = Rekognisi::create([
+        $pengajuanDosenLain = Rekognisi::create([
             'dosen_id' => $this->dosenTi->id,
             'nama_dosen' => $this->dosenTi->nama_lengkap,
             'kategori' => 'Rekognisi',
-            'bentuk_rekognisi' => 'Pengajuan Dosen',
+            'bentuk_rekognisi' => 'Pengajuan Dosen Lain',
             'penyelenggara' => 'DIKTI',
             'tingkat' => 'Nasional',
             'tahun' => 2025,
             'status' => 'Diajukan',
         ]);
 
-        // PJ tidak boleh bisa tambah rekognisi
+        // 1. Halaman daftar rekognisi menampilkan tombol tambah bagi PJ
+        $this->actingAs($this->pjTiUser)
+            ->get(route('rekognisi.dosen'))
+            ->assertStatus(200)
+            ->assertSee('data-modal-target="tambahRekognisiModal"', false);
+
+        // 2. PJ bisa menambah rekognisi miliknya sendiri
         $this->actingAs($this->pjTiUser)
             ->postJson(route('add.rekognisi'), [
-                'bentuk_rekognisi' => 'Rekognisi Baru Oleh PJ',
+                'bentuk_rekognisi' => 'Keynote Speaker Pribadi PJ',
+                'penyelenggara' => 'Universitas YARSI',
+                'tingkat' => 'Nasional',
                 'tahun' => 2025,
             ])
-            ->assertStatus(403);
+            ->assertStatus(200);
 
-        // PJ tidak boleh bisa hapus rekognisi
+        $rekognisiPj = Rekognisi::where('dosen_id', $this->pjTiDosen->id)
+            ->where('bentuk_rekognisi', 'Keynote Speaker Pribadi PJ')
+            ->first();
+        $this->assertNotNull($rekognisiPj);
+
+        // 3. PJ bisa menambah kolaborator pada rekognisi miliknya sendiri
         $this->actingAs($this->pjTiUser)
-            ->getJson(route('delete.rekognisi', $pengajuan->id))
+            ->postJson(route('add.kolaborasi.rekognisi'), [
+                'rekognisi_id' => (string) $rekognisiPj->id,
+                'dosen_id' => (string) $this->dosenTi->id,
+            ])
+            ->assertStatus(200);
+
+        // 4. PJ tidak boleh menambah kolaborator pada rekognisi dosen lain
+        $this->actingAs($this->pjTiUser)
+            ->postJson(route('add.kolaborasi.rekognisi'), [
+                'rekognisi_id' => (string) $pengajuanDosenLain->id,
+                'dosen_id' => (string) $this->pjTiDosen->id,
+            ])
             ->assertStatus(403);
 
-        // Data rekognisi tetap ada di database
+        // 5. PJ tidak boleh menghapus rekognisi milik dosen lain
+        $this->actingAs($this->pjTiUser)
+            ->getJson(route('delete.rekognisi', $pengajuanDosenLain->id))
+            ->assertStatus(403);
+
         $this->assertDatabaseHas('rekognisi', [
-            'id' => $pengajuan->id,
-        ]);
-    }
-
-    public function test_notif_dari_akun_khusus_pj_tanpa_profil_dosen_menampilkan_penanggung_jawab(): void
-    {
-        $dedicatedPjTanpaDosen = User::create([
-            'email' => 'pj.dedicated@gmail.com',
-            'password' => Hash::make('password'),
-            'role' => 'penanggung_jawab',
-            'auth_provider' => 'local',
+            'id' => $pengajuanDosenLain->id,
         ]);
 
-        $rekognisiLainnya = RekognisiLainnya::create([
-            'dosen_id' => $this->dosenTi->id,
-            'nama_dosen' => $this->dosenTi->nama_lengkap,
-            'judul_rekognisi' => 'Committee IEEE',
-            'tahun_rekognisi' => 2025,
-            'tingkat_rekognisi' => 'Internasional',
-            'penyelenggara_rekognisi' => 'IEEE',
-            'status' => 'Diajukan',
-        ]);
-
-        // Akun khusus PJ (tanpa profil dosen) menyetujui Rekognisi Lainnya
-        $this->actingAs($dedicatedPjTanpaDosen)
-            ->postJson(route('rekognisi-lainnya.update', $rekognisiLainnya->id), [
-                'judul_rekognisi' => $rekognisiLainnya->judul_rekognisi,
-                'tahun_rekognisi' => $rekognisiLainnya->tahun_rekognisi,
-                'tingkat_rekognisi' => $rekognisiLainnya->tingkat_rekognisi,
-                'penyelenggara_rekognisi' => $rekognisiLainnya->penyelenggara_rekognisi,
-                'status' => 'Disetujui',
-            ])
+        // 6. PJ boleh menghapus rekognisi miliknya sendiri
+        $this->actingAs($this->pjTiUser)
+            ->getJson(route('delete.rekognisi', $rekognisiPj->id))
             ->assertStatus(200);
 
-        $this->assertDatabaseHas('notifikasi', [
-            'user_id' => $this->dosenTiUser->id,
-            'nama_pengirim' => 'Penanggung Jawab',
-            'url' => 'rekognisi-lainnya/' . $rekognisiLainnya->id,
-        ]);
-        $this->assertDatabaseMissing('notifikasi', [
-            'user_id' => $this->dosenTiUser->id,
-            'nama_pengirim' => 'Pengguna',
-        ]);
-
-        // Akun khusus PJ memberi komentar pada Rekognisi Lainnya
-        $this->actingAs($dedicatedPjTanpaDosen)
-            ->postJson(route('rekognisi-lainnya.komentar.add', $rekognisiLainnya->id), [
-                'komentar' => 'Sudah lengkap dan valid.',
-            ])
-            ->assertStatus(200);
-
-        $this->assertDatabaseHas('komentar_rekognisi_lainnyas', [
-            'rekognisi_lainnya_id' => $rekognisiLainnya->id,
-            'nama_lengkap' => 'Penanggung Jawab',
+        $this->assertDatabaseMissing('rekognisi', [
+            'id' => $rekognisiPj->id,
         ]);
     }
 }

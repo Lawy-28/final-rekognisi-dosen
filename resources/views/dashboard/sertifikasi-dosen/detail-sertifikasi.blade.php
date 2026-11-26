@@ -766,7 +766,7 @@
                         <p class="text-gray-900 font-semibold">Kolaborasi</p>
 
                         <!-- Tombol tambah kolaborasi -->
-                        @if (Auth::user()->role !== 'penanggung_jawab')
+                        @if (Auth::user()->role === 'admin' || (int) $sertifikasi->dosen_id === (int) Auth::user()->dosen?->id)
                         <div class="relative group">
                             <button id="dropdownKolaborasiButton" data-dropdown-toggle="dropdownKolaborasi"
                                 class="flex items-center justify-center w-10 h-10 transition">
@@ -822,7 +822,7 @@
                                         class="w-10 h-10 rounded-full object-cover">
                                     <div class="flex justify-between w-full items-center">
                                         <p class="text-gray-900 font-medium text-sm">{{ $data->dosen?->nama_lengkap ?? '-' }}</p>
-                                        @if (Auth::user()->role !== 'penanggung_jawab')
+                                        @if (Auth::user()->role === 'admin' || (int) $sertifikasi->dosen_id === (int) Auth::user()->dosen?->id)
                                         <button type="button" onclick="deleteKolaborasi('{{ $data->id }}')"
                                             class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"

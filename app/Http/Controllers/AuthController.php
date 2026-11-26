@@ -106,8 +106,8 @@ class AuthController extends Controller
                     if ($ldapData) {
                         $user = $existingUser;
 
-                        // Pastikan record profil dosen ada jika role adalah dosen atau penanggung_jawab
-                        if (in_array($user->role, ['dosen', 'penanggung_jawab'], true) && !$user->dosen) {
+                        // Pastikan record profil dosen ada jika role adalah dosen, penanggung_jawab, atau tendik
+                        if (in_array($user->role, ['dosen', 'penanggung_jawab', 'tendik'], true) && !$user->dosen) {
                             $rawLdapName = $ldapData['name'] ?? $ldapData['username'] ?? 'Dosen';
                             $safeLdapName = is_string($rawLdapName) ? trim($rawLdapName) : 'Dosen';
                             if ($safeLdapName === '') {

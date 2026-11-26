@@ -113,7 +113,7 @@ class AnggotaProfesiController extends Controller
             ], $this->pesanValidasiBukti());
             $dosenId   = $request->id_dosen;
             $namaDosen = $request->nama_dosen;
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'nama_organisasi'     => 'required|string|max:255',
                 'jenis_organisasi'    => 'required|string|max:255',
@@ -218,8 +218,8 @@ class AnggotaProfesiController extends Controller
                     ->update(['status' => 'Diajukan']);
                 User::notifyVerifiers(
                     $anggotaProfesi->dosen_id,
-                    'Tenaga Kependidikan',
-                    'storage/images/profiles/profile.jpeg',
+                    Auth::user()->displayName(),
+                    Auth::user()->dosen?->foto_profile ?? 'storage/images/profiles/profile.jpeg',
                     "Data anggota profesi telah diajukan untuk diperiksa.",
                     'detail-anggota-profesi/' . $anggotaProfesi->id
                 );
@@ -432,19 +432,14 @@ class AnggotaProfesiController extends Controller
     public function deleteDataAnggotaProfesi($id)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
-        }
 
         $ap = AnggotaProfesi::find($id);
         if (!$ap) {
             return response()->json(['message' => 'Data anggota profesi tidak ditemukan.'], 404);
         }
 
-        if ($auth->role === 'dosen') {
-            if ((int)$ap->dosen_id !== (int)($auth->dosen?->id)) {
-                return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
-            }
+        if (!in_array($auth->role, ['admin', 'tendik'], true) && (int)$ap->dosen_id !== (int)($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
         }
 
         try {
@@ -550,14 +545,20 @@ class AnggotaProfesiController extends Controller
     public function addKolaborasiAnggotaProfesi(Request $request)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi.'], 403);
-        }
 
         $request->validate([
             'dosen_id'           => 'required|exists:dosen,id',
             'anggota_profesi_id' => 'required|exists:anggota_profesis,id',
         ]);
+
+        $anggotaProfesi = AnggotaProfesi::find($request->anggota_profesi_id);
+        if (!$anggotaProfesi) {
+            return response()->json(['error' => 'Data anggota profesi tidak ditemukan.'], 404);
+        }
+
+        if ($auth->role !== 'admin' && (int) $anggotaProfesi->dosen_id !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi pada pengajuan ini.'], 403);
+        }
 
         $exists = KolaboratorAnggotaProfesi::where('anggota_profesi_id', $request->anggota_profesi_id)
             ->where('dosen_id', $request->dosen_id)
@@ -572,7 +573,6 @@ class AnggotaProfesiController extends Controller
             'dosen_id'           => $request->dosen_id,
         ]);
 
-        $anggotaProfesi = AnggotaProfesi::find($request->anggota_profesi_id);
         $dosen          = Dosen::find($request->dosen_id);
         $senderName     = $auth->displayName();
         $senderProfile  = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
@@ -593,14 +593,17 @@ class AnggotaProfesiController extends Controller
 
     public function deleteKolaborasiAnggotaProfesi($id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi.'], 403);
-        }
-
+        $auth = Auth::user();
         $kol = KolaboratorAnggotaProfesi::find($id);
         if (!$kol) {
             return response()->json(['error' => 'Kolaborator tidak ditemukan.'], 404);
         }
+
+        $anggotaProfesi = AnggotaProfesi::find($kol->anggota_profesi_id);
+        if ($auth->role !== 'admin' && (int) ($anggotaProfesi?->dosen_id) !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi pada pengajuan ini.'], 403);
+        }
+
         $kol->delete();
         return response()->json(['message' => 'Kolaborator berhasil dihapus.'], 200);
     }

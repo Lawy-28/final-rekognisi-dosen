@@ -508,7 +508,7 @@
                     <div class="flex items-center justify-between mb-4">
                         <p class="text-gray-900 font-semibold">Kolaborasi</p>
 
-                        @if (!in_array(Auth::user()->role, ['penanggung_jawab', 'tendik'], true))
+                        @if (Auth::user()->role === 'admin' || (int) $rekognisiLainnya->dosen_id === (int) Auth::user()->dosen?->id)
                         <div class="relative group">
                             <button id="dropdownKolaborasiButton"
                                     data-dropdown-toggle="dropdownKolaborasi"
@@ -570,7 +570,7 @@
                                     @endif
                                     <div class="flex justify-between w-full items-center">
                                         <p class="text-gray-900 font-medium text-sm">{{ $kol->nama_lengkap }}</p>
-                                        @if (!in_array(Auth::user()->role, ['penanggung_jawab', 'tendik'], true))
+                                        @if (Auth::user()->role === 'admin' || (int) $rekognisiLainnya->dosen_id === (int) Auth::user()->dosen?->id)
                                         <button type="button"
                                                 onclick="hapusKolaborasiRekognisiLainnya('{{ $kol->id }}')"
                                                 class="flex items-center justify-center w-10 h-10">

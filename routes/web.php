@@ -102,7 +102,7 @@ Route::controller(AuthController::class)->group(function () {
 Route::middleware(['auth'])->group(function () {
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/profile', function () {
-        if (Auth::user()->role !== 'dosen') {
+        if (!in_array(Auth::user()->role, ['dosen', 'penanggung_jawab', 'tendik'], true)) {
             return redirect()->route('home');
         }
         $title = 'Profil Dosen';

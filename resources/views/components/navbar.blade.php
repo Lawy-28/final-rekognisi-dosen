@@ -19,10 +19,10 @@
                 _token: "{{ csrf_token() }}",
                 id: id
             },
-            success: function(response) {
+            success: function (response) {
                 window.location.href = "/" + url;
             },
-            error: function(xhr, status, error) {
+            error: function (xhr, status, error) {
                 console.log("Terjadi kesalahan saat menandai notifikasi sebagai dibaca.");
             }
         });
@@ -38,7 +38,7 @@
             data: {
                 _token: "{{ csrf_token() }}"
             },
-            success: function() {
+            success: function () {
                 const badge = document.getElementById('notifBadge');
                 if (badge) badge.textContent = '0';
 
@@ -46,11 +46,11 @@
                 const footer = document.getElementById('markAllReadFooter');
                 if (footer) footer.style.display = 'none';
 
-                document.querySelectorAll('#notifDropdown li.notif-item').forEach(function(li) {
+                document.querySelectorAll('#notifDropdown li.notif-item').forEach(function (li) {
                     li.classList.add('bg-gray-100');
                 });
             },
-            error: function() {
+            error: function () {
                 if (btn) btn.disabled = false;
                 console.log("Terjadi kesalahan saat menandai semua notifikasi sebagai dibaca.");
             }
@@ -100,14 +100,34 @@
                                 @else
                                     <div style="background-color: #CBD5E1;"
                                         class="w-10 h-10 rounded-full bg-[#CBD5E1] overflow-hidden flex items-center justify-center shrink-0">
-                                        <svg class="w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor" style="width: 85%; height: 85%; margin-top: 18%;">
-                                            <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z"/>
+                                        <svg class="w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor"
+                                            style="width: 85%; height: 85%; margin-top: 18%;">
+                                            <path
+                                                d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z" />
                                         </svg>
                                     </div>
                                 @endif
-                                <div>
-                                    <p class="font-semibold text-gray-800 text-left mb-1">
-                                        {{ $data->nama_pengirim ?? 'Pengguna' }}</p>
+                                <div class="min-w-0 flex-1">
+                                    <div
+                                        style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px;">
+                                        <p class="font-semibold text-gray-800 text-left"
+                                            style="margin: 0; line-height: 1.3;">
+                                            {{ $data->sender_display_name ?? $data->nama_pengirim ?? 'Pengguna' }}
+                                        </p>
+                                        @if (!empty($data->sender_role_badge))
+                                            @if (($data->sender_role_type ?? '') === 'penanggung_jawab')
+                                                <span
+                                                    style="display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 9999px; font-size: 10px; font-weight: 600; line-height: 1.4; background-color: #E6F4F4; color: #006A71; border: 1px solid #48A6A7; white-space: nowrap;">
+                                                    {{ $data->sender_role_badge }}
+                                                </span>
+                                            @elseif (($data->sender_role_type ?? '') === 'tendik')
+                                                <span
+                                                    style="display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 9999px; font-size: 10px; font-weight: 600; line-height: 1.4; background-color: #FEF3C7; color: #92400E; border: 1px solid #F59E0B; white-space: nowrap;">
+                                                    {{ $data->sender_role_badge }}
+                                                </span>
+                                            @endif
+                                        @endif
+                                    </div>
                                     <p class="text-gray-600 text-left">{{ $data->komentar }}</p>
                                     <div class="flex items-center space-x-4 mt-2">
                                         <span
@@ -127,7 +147,8 @@
                 </ul>
 
                 @if ($unreadCount > 0)
-                    <div id="markAllReadFooter" class="border-t border-gray-200" style="padding: 10px 16px; display: flex; justify-content: flex-end; background-color: #ffffff; border-bottom-left-radius: 0.75rem; border-bottom-right-radius: 0.75rem;">
+                    <div id="markAllReadFooter" class="border-t border-gray-200"
+                        style="padding: 10px 16px; display: flex; justify-content: flex-end; background-color: #ffffff; border-bottom-left-radius: 0.75rem; border-bottom-right-radius: 0.75rem;">
                         <button type="button" id="markAllReadBtn"
                             onmousedown="event.preventDefault(); markAllNotificationsRead();"
                             style="font-size: 12px; font-weight: 600; color: #006A71; background: transparent; border: none; padding: 2px 0; cursor: pointer;"
@@ -156,14 +177,17 @@
                 @else
                     <div style="background-color: #CBD5E1; width: 3rem; height: 3rem; min-width: 3rem; min-height: 3rem; flex-shrink: 0;"
                         class="w-12 h-12 shrink-0 rounded-full border-2 border-[#006A71] bg-[#CBD5E1] overflow-hidden flex items-center justify-center">
-                        <svg class="w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor" style="width: 85%; height: 85%; margin-top: 18%;">
-                            <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z"/>
+                        <svg class="w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor"
+                            style="width: 85%; height: 85%; margin-top: 18%;">
+                            <path
+                                d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z" />
                         </svg>
                     </div>
                 @endif
 
                 <!-- Dropdown Icon -->
-                <svg class="w-4 h-4 shrink-0 text-[#006A71]" style="flex-shrink: 0;" fill="currentColor" viewBox="0 0 20 20">
+                <svg class="w-4 h-4 shrink-0 text-[#006A71]" style="flex-shrink: 0;" fill="currentColor"
+                    viewBox="0 0 20 20">
                     <path fill-rule="evenodd"
                         d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.24a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z"
                         clip-rule="evenodd" />
@@ -175,19 +199,19 @@
                 class="absolute right-0 w-65 bg-white rounded-xl shadow-lg border border-gray-100 opacity-0 scale-95 peer-focus:opacity-100 peer-focus:scale-100 transition-all duration-300 origin-top-right z-50 invisible peer-focus:visible">
                 <div class="px-6 py-2 space-y-2 mt-2">
                     <p class="text-sm font-semibold text-gray-800">
-                        {{ Auth::user()->role === 'tendik' ? 'Tenaga Kependidikan' : (Auth::user()->role === 'penanggung_jawab' ? 'Penanggung Jawab' : (Auth::user()->getTableDatabase()?->nama_lengkap ?? Auth::user()->email)) }}
+                        {{ Auth::user()->displayName() }}
                     </p>
                     <p class="text-sm text-gray-700">{{ Auth::user()->roleLabel() }}</p>
                 </div>
                 <div class="border-t border-gray-400"></div>
                 <ul class="py-1">
-                    @if (Auth::user()->role === 'dosen')
+                    @if (in_array(Auth::user()->role, ['dosen', 'penanggung_jawab', 'tendik'], true))
                         <li>
                             <a href="/profile"
                                 class="flex items-center space-x-2 px-4 py-3 text-sm text-gray-900 hover:bg-gray-100 transition-colors">
                                 <!-- Profile Icon -->
-                                <svg class="w-5 h-5 text-[#006A71]" fill="none" stroke="currentColor"
-                                    stroke-width="1.5" viewBox="0 0 24 24">
+                                <svg class="w-5 h-5 text-[#006A71]" fill="none" stroke="currentColor" stroke-width="1.5"
+                                    viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round"
                                         d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.25a8.25 8.25 0 1115 0H4.5z" />
                                 </svg>
@@ -208,7 +232,7 @@
                         </button>
                     </li>
                     <script>
-                        window.logout = function() {
+                        window.logout = function () {
                             window._isLoggingOut = true;
                             $.ajax({
                                 url: "{{ route('logout') }}",
@@ -216,7 +240,7 @@
                                 data: {
                                     _token: "{{ csrf_token() }}",
                                 },
-                                success: function(response) {
+                                success: function (response) {
                                     Swal.fire({
                                         icon: "success",
                                         title: "Berhasil",
@@ -226,7 +250,7 @@
                                         window.location.href = "/";
                                     });
                                 },
-                                error: function(xhr, status, error) {
+                                error: function (xhr, status, error) {
                                     console.log("Terjadi kesalahan saat logout. Silakan coba lagi.")
                                 }
                             });

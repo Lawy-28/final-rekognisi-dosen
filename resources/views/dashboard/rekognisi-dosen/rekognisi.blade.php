@@ -77,7 +77,9 @@
                             .append('<svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3C5 3 1 8 1 8s4 5 9 5 9-5 9-5-4-5-9-5zm0 8a3 3 0 110-6 3 3 0 010 6z" /></svg>')
                             .append($('<span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Lihat'));
 
-                        let canDelete = {{ in_array(Auth::user()->role, ['admin', 'dosen', 'tendik'], true) ? 'true' : 'false' }};
+                        let isAdmin = {{ in_array(Auth::user()->role, ['admin', 'tendik'], true) ? 'true' : 'false' }};
+                        let currentDosenId = {{ (int) (Auth::user()->dosen?->id ?? 0) }};
+                        let canDelete = isAdmin || (currentDosenId > 0 && Number(item.dosen_id) === currentDosenId);
                         let $actionButtons = $('<div class="flex items-center justify-start gap-3"></div>').append($viewLink);
 
                         if (canDelete) {
@@ -270,7 +272,6 @@
 
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 mt-4">
                 <!-- Tombol Tambah Rekognisi -->
-                @if (Auth::user()->role !== 'penanggung_jawab')
                 <button data-modal-target="tambahRekognisiModal" data-modal-toggle="tambahRekognisiModal" type="button"
                     class="flex items-center gap-2 bg-[#48A6A7] text-white px-4 py-2 rounded-lg hover:bg-[#006A71] transition duration-300 w-full md:w-auto">
                     <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
@@ -280,7 +281,6 @@
                     </svg>
                     Rekognisi Dosen
                 </button>
-                @endif
 
                 <!-- Bagian Pencarian dan Ekspor Excel -->
                 <div class="flex flex-row  items-stretch sm:items-center gap-4 w-full md:w-auto">
@@ -401,7 +401,7 @@
                                         </a>
 
                                         <!-- Button Delete -->
-                                        @if (in_array(Auth::user()->role, ['admin', 'dosen', 'tendik'], true))
+                                        @if (in_array(Auth::user()->role, ['admin', 'tendik'], true) || (int) $data->dosen_id === (int) Auth::user()->dosen?->id)
                                         <button type="button" onclick="deleteDataRekognisi('{{ $data->id }}')"
                                             class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
@@ -510,7 +510,7 @@
                             $user = auth()->user();
                         @endphp
 
-                        @if ($user && ($user->role === 'admin' || $user->role === 'tendik'))
+                        @if ($user && in_array($user->role, ['admin', 'tendik'], true))
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <!-- Dropdown ID Dosen (Full Width) -->
                                 <div class="md:col-span-2">

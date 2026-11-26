@@ -116,8 +116,8 @@ class HkiController extends Controller
                 $hki->update();
                 User::notifyVerifiers(
                     $hki->dosen_id,
-                    'Tenaga Kependidikan',
-                    'storage/images/profiles/profile.jpeg',
+                    Auth::user()->displayName(),
+                    Auth::user()->dosen?->foto_profile ?? 'storage/images/profiles/profile.jpeg',
                     "Data hki dengan judul \"" . $hki->judul . "\" telah diajukan untuk diperiksa.",
                     'detail-hki/' . $hki->id
                 );
@@ -218,7 +218,7 @@ class HkiController extends Controller
 
             $dosenId = $request->dosen_id;
             $namaDosen = $request->nama_dosen;
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'judul' => 'required|string',
                 'jenis' => 'required|string',
@@ -281,7 +281,7 @@ class HkiController extends Controller
                       $sub->select('hki_id')->from('kolaborator_hki')->whereIn('dosen_id', $dosenIds);
                   });
             });
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $dosenId = $user->dosen?->id;
             if (!$dosenId) {
                 return response()->json([]);
@@ -325,19 +325,14 @@ class HkiController extends Controller
     public function deleteDataHki($id)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
-        }
 
         $hki = Hki::find($id);
         if (!$hki) {
             return response()->json(['message' => 'Data HKI tidak ditemukan.'], 404);
         }
 
-        if ($auth->role === 'dosen') {
-            if ((int)$hki->dosen_id !== (int)($auth->dosen?->id)) {
-                return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
-            }
+        if (!in_array($auth->role, ['admin', 'tendik'], true) && (int)$hki->dosen_id !== (int)($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
         }
 
         try {
@@ -498,9 +493,6 @@ class HkiController extends Controller
     public function addKolaborasiHki(Request $request)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi.'], 403);
-        }
 
         $request->validate([
             'dosen_id' => 'required|string',
@@ -513,6 +505,10 @@ class HkiController extends Controller
         $hki = Hki::find($request->hki_id);
         if (!$hki) {
             return response()->json(['error' => 'Data hki tidak ditemukan'], 404);
+        }
+
+        if ($auth->role !== 'admin' && (int) $hki->dosen_id !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi pada pengajuan ini.'], 403);
         }
 
         $kolaborator = new KolaboratorHki();
@@ -545,15 +541,18 @@ class HkiController extends Controller
 
     public function deleteKolaborasiHki($id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi.'], 403);
-        }
-
-        $deleted = KolaboratorHki::where('id', operator: $id)->delete();
-        if ($deleted) {
-            return response()->json(['success' => 'Data kolaborator hki berhasil dihapus.'], 200);
-        } else {
+        $auth = Auth::user();
+        $kolaborator = KolaboratorHki::find($id);
+        if (!$kolaborator) {
             return response()->json(['error' => 'Data tidak ditemukan atau gagal dihapus.'], 404);
         }
+
+        $hki = Hki::find($kolaborator->hki_id);
+        if ($auth->role !== 'admin' && (int) ($hki?->dosen_id) !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi pada pengajuan ini.'], 403);
+        }
+
+        $kolaborator->delete();
+        return response()->json(['success' => 'Data kolaborator hki berhasil dihapus.'], 200);
     }
 }

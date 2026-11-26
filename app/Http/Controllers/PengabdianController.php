@@ -119,8 +119,8 @@ class PengabdianController extends Controller
                 $pengabdian->update();
                 User::notifyVerifiers(
                     $pengabdian->dosen_id,
-                    'Tenaga Kependidikan',
-                    'storage/images/profiles/profile.jpeg',
+                    Auth::user()->displayName(),
+                    Auth::user()->dosen?->foto_profile ?? 'storage/images/profiles/profile.jpeg',
                     "Data pengabdian telah diajukan untuk diperiksa.",
                     'detail-pengabdian/' . $pengabdian->id
                 );
@@ -218,7 +218,7 @@ class PengabdianController extends Controller
 
             $dosenId = $request->dosen_id;
             $namaDosen = $request->nama_dosen;
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'jabatan' => 'required|string',
                 'tahun' => 'required|integer',
@@ -282,7 +282,7 @@ class PengabdianController extends Controller
                       $sub->select('pengabdian_id')->from('kolaborator_pengabdian')->whereIn('dosen_id', $dosenIds);
                   });
             });
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $dosenId = $user->dosen?->id;
             if (!$dosenId) {
                 return response()->json([]);
@@ -325,19 +325,14 @@ class PengabdianController extends Controller
     public function deleteDataPengabdian($id)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
-        }
 
         $pengabdian = Pengabdian::find($id);
         if (!$pengabdian) {
             return response()->json(['message' => 'Data pengabdian tidak ditemukan.'], 404);
         }
 
-        if ($auth->role === 'dosen') {
-            if ((int)$pengabdian->dosen_id !== (int)($auth->dosen?->id)) {
-                return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
-            }
+        if (!in_array($auth->role, ['admin', 'tendik'], true) && (int)$pengabdian->dosen_id !== (int)($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
         }
 
         try {
@@ -499,9 +494,6 @@ class PengabdianController extends Controller
     public function addKolaborasiPengabdian(Request $request)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi.'], 403);
-        }
 
         $request->validate([
             'dosen_id' => 'required|string',
@@ -514,6 +506,10 @@ class PengabdianController extends Controller
         $pengabdian = Pengabdian::find($request->pengabdian_id);
         if (!$pengabdian) {
             return response()->json(['error' => 'Data pengabdian tidak ditemukan'], 404);
+        }
+
+        if ($auth->role !== 'admin' && (int) $pengabdian->dosen_id !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi pada pengajuan ini.'], 403);
         }
 
         $kolaborator = new KolaboratorPengabdian();
@@ -546,15 +542,18 @@ class PengabdianController extends Controller
 
     public function deleteKolaborasiPengabdian($id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi.'], 403);
-        }
-
-        $deleted = KolaboratorPengabdian::where('id', operator: $id)->delete();
-        if ($deleted) {
-            return response()->json(['success' => 'Data kolaborator pengabdian berhasil dihapus.'], 200);
-        } else {
+        $auth = Auth::user();
+        $kolaborator = KolaboratorPengabdian::find($id);
+        if (!$kolaborator) {
             return response()->json(['error' => 'Data tidak ditemukan atau gagal dihapus.'], 404);
         }
+
+        $pengabdian = Pengabdian::find($kolaborator->pengabdian_id);
+        if ($auth->role !== 'admin' && (int) ($pengabdian?->dosen_id) !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi pada pengajuan ini.'], 403);
+        }
+
+        $kolaborator->delete();
+        return response()->json(['success' => 'Data kolaborator pengabdian berhasil dihapus.'], 200);
     }
 }

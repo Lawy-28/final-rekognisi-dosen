@@ -112,7 +112,7 @@ class SertifikasiController extends Controller
             ], $this->pesanValidasiBukti());
             $dosenId   = $request->id_dosen;
             $namaDosen = $request->nama_dosen;
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'jenis_sertifikasi'      => 'required|string|max:255',
                 'no_registrasi_pendidik' => 'required|string|max:255',
@@ -208,8 +208,8 @@ class SertifikasiController extends Controller
                     ->update(['status' => 'Diajukan']);
                 User::notifyVerifiers(
                     $sertifikasi->dosen_id,
-                    'Tenaga Kependidikan',
-                    'storage/images/profiles/profile.jpeg',
+                    Auth::user()->displayName(),
+                    Auth::user()->dosen?->foto_profile ?? 'storage/images/profiles/profile.jpeg',
                     "Data sertifikasi telah diajukan untuk diperiksa.",
                     'detail-sertifikasi/' . $sertifikasi->id
                 );
@@ -414,19 +414,14 @@ class SertifikasiController extends Controller
     public function deleteDataSertifikasi($id)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
-        }
 
         $st = Sertifikasi::find($id);
         if (!$st) {
             return response()->json(['message' => 'Data sertifikasi tidak ditemukan.'], 404);
         }
 
-        if ($auth->role === 'dosen') {
-            if ((int)$st->dosen_id !== (int)($auth->dosen?->id)) {
-                return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
-            }
+        if (!in_array($auth->role, ['admin', 'tendik'], true) && (int)$st->dosen_id !== (int)($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
         }
 
         try {
@@ -532,14 +527,20 @@ class SertifikasiController extends Controller
     public function addKolaborasiSertifikasi(Request $request)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi.'], 403);
-        }
 
         $request->validate([
             'dosen_id'       => 'required|exists:dosen,id',
             'sertifikasi_id' => 'required|exists:sertifikasis,id',
         ]);
+
+        $sertifikasi = Sertifikasi::find($request->sertifikasi_id);
+        if (!$sertifikasi) {
+            return response()->json(['error' => 'Data sertifikasi tidak ditemukan.'], 404);
+        }
+
+        if ($auth->role !== 'admin' && (int) $sertifikasi->dosen_id !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi pada pengajuan ini.'], 403);
+        }
 
         $exists = KolaboratorSertifikasi::where('sertifikasi_id', $request->sertifikasi_id)
             ->where('dosen_id', $request->dosen_id)
@@ -554,7 +555,6 @@ class SertifikasiController extends Controller
             'dosen_id'       => $request->dosen_id,
         ]);
 
-        $sertifikasi = Sertifikasi::find($request->sertifikasi_id);
         $dosen       = Dosen::find($request->dosen_id);
         $senderName  = $auth->displayName();
         $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
@@ -575,14 +575,17 @@ class SertifikasiController extends Controller
 
     public function deleteKolaborasiSertifikasi($id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi.'], 403);
-        }
-
+        $auth = Auth::user();
         $kol = KolaboratorSertifikasi::find($id);
         if (!$kol) {
             return response()->json(['error' => 'Kolaborator tidak ditemukan.'], 404);
         }
+
+        $sertifikasi = Sertifikasi::find($kol->sertifikasi_id);
+        if ($auth->role !== 'admin' && (int) ($sertifikasi?->dosen_id) !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi pada pengajuan ini.'], 403);
+        }
+
         $kol->delete();
         return response()->json(['message' => 'Kolaborator berhasil dihapus.'], 200);
     }

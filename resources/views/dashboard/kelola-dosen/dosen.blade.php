@@ -418,6 +418,10 @@
                                         <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#E6F4F4] text-[#006A71] border border-[#48A6A7]">
                                             Penanggung Jawab
                                         </span>
+                                    @elseif ($data->user?->role === 'tendik')
+                                        <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]">
+                                            Tendik
+                                        </span>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3">{{ $data->nip }}</td>
