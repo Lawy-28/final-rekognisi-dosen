@@ -5,6 +5,12 @@
 
     RewriteEngine On
 
+    # Blokir akses ke file atau direktori tersembunyi (dimulai dengan titik seperti .env, .git)
+    RewriteRule ^(\.|\/\.) - [F,L,NC]
+
+    # Blokir akses ke file cadangan, log, sql dump, konfigurasi, dan ekstensi sensitif
+    RewriteRule \.(bak|backup|old|log|sql|ini|conf|config|sh|inc|swp|dist|env.*)$ - [F,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
@@ -23,3 +29,34 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# Tolak akses ke file tersembunyi (.env, .git, dll)
+<FilesMatch "^\.">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order deny,allow
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Tolak akses ke file cadangan, log, basis data dump, dan environment
+<FilesMatch "(^#.*#|\.(bak|backup|old|log|sql|ini|conf|config|sh|inc|swp|dist|env.*))$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order deny,allow
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Pasang Security Headers pada level Web Server Apache jika mod_headers aktif
+<IfModule mod_headers.c>
+    Header always setifempty X-Content-Type-Options "nosniff"
+    Header always setifempty X-Frame-Options "SAMEORIGIN"
+    Header always setifempty Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+
