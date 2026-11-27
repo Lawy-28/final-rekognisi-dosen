@@ -19,6 +19,77 @@
     }
 </style>
 
+@if (Auth::check() && Auth::user()->isInSuperAdminMode())
+<style id="super-admin-sidebar-theme">
+    #separator-sidebar.sa-sidebar-theme {
+        background-color: #164E4A !important;
+        border-right: 1px solid rgba(214, 163, 84, 0.25);
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-sidebar-header {
+        border-bottom-color: rgba(216, 234, 229, 0.16) !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-sidebar-brand {
+        color: #FFFFFF !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-sidebar-toggle {
+        color: #D8EAE5 !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-sidebar-toggle:hover {
+        background-color: rgba(255, 255, 255, 0.1) !important;
+        color: #FFFFFF !important;
+        box-shadow: none !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-sidebar-toggle svg {
+        color: currentColor !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sidebar-link {
+        color: #D8EAE5 !important;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    #separator-sidebar.sa-sidebar-theme .sidebar-link:hover {
+        background-color: rgba(38, 115, 107, 0.55) !important;
+        color: #FFFFFF !important;
+        box-shadow: none !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-sidebar-icon-box {
+        background-color: rgba(255, 255, 255, 0.08) !important;
+        color: #D8EAE5 !important;
+        box-shadow: none !important;
+        border: 1px solid rgba(216, 234, 229, 0.16);
+    }
+    #separator-sidebar.sa-sidebar-theme .sidebar-link:hover .sa-sidebar-icon-box {
+        background-color: rgba(255, 255, 255, 0.16) !important;
+        color: #FFFFFF !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-sidebar-icon-box svg {
+        color: currentColor !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sidebar-link.sidebar-active {
+        background-color: #D8EAE5 !important;
+        color: #164E4A !important;
+        box-shadow: 0 2px 8px rgba(17, 61, 58, 0.25) !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sidebar-link.sidebar-active:hover {
+        background-color: #C7E0D9 !important;
+        color: #164E4A !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sidebar-link.sidebar-active .sa-sidebar-icon-box {
+        background-color: #26736B !important;
+        border-color: #26736B !important;
+        color: #FFFFFF !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-sidebar-section-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #D6A354;
+        padding: 0 10px;
+        margin-bottom: 6px;
+    }
+</style>
+@endif
+
 <!-- Tombol hamburger hanya untuk mobile -->
 <button aria-controls="separator-sidebar"
     type="button"
@@ -36,19 +107,19 @@
 <aside id="separator-sidebar"
     x-init="if (window.innerWidth < 640) { sidebarOpen = false; }"
     :class="sidebarOpen ? 'w-56' : 'w-0 md:w-16'"
-    class="fixed top-0 left-0 z-40 h-screen transition-all duration-300 bg-gray-100 sm:translate-x-0 overflow-hidden"
+    class="fixed top-0 left-0 z-40 h-screen transition-all duration-300 bg-gray-100 sm:translate-x-0 overflow-hidden {{ (Auth::check() && Auth::user()->isInSuperAdminMode()) ? 'sa-sidebar-theme' : '' }}"
     aria-label="Sidebar">
 
     <!-- Tombol toggle sidebar -->
     <div
-        class="flex items-center justify-between px-3 py-4 border-b border-gray-400 border-opacity-100">
-        <a href="#" class="flex items-center">
+        class="sa-sidebar-header flex items-center justify-between px-3 py-4 border-b border-gray-400 border-opacity-100">
+        <a href="{{ (Auth::check() && Auth::user()->isInSuperAdminMode()) ? route('super-admin.dashboard') : '#' }}" class="flex items-center">
             <!-- Tulisan ini hanya tampil saat sidebar terbuka -->
-            <span class="self-center text-lg font-bold whitespace-nowrap text-[#006A71] px-1" x-show="sidebarOpen"
-                x-transition>Rekognisi Dosen</span>
+            <span class="sa-sidebar-brand self-center text-lg font-bold whitespace-nowrap text-[#006A71] px-1" x-show="sidebarOpen"
+                x-transition>{{ (Auth::check() && Auth::user()->isInSuperAdminMode()) ? 'Super Admin' : 'Rekognisi Dosen' }}</span>
         </a>
         <div class="flex justify-end py-2">
-            <button @click="sidebarOpen = !sidebarOpen; if (window.innerWidth >= 640) localStorage.setItem('sidebarOpen', sidebarOpen)" class="p-2 rounded-lg hover:bg-white hover:shadow-xl">
+            <button @click="sidebarOpen = !sidebarOpen; if (window.innerWidth >= 640) localStorage.setItem('sidebarOpen', sidebarOpen)" class="sa-sidebar-toggle p-2 rounded-lg hover:bg-white hover:shadow-xl">
                 <svg class="w-6 h-6 text-gray-900 hover:text-[#006A71]" fill="none" stroke="currentColor"
                     stroke-width="2" viewBox="0 0 24 24">
                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -63,21 +134,22 @@
         <ul class="space-y-4 font-medium pb-4" @click="if (window.innerWidth < 640 && $event.target.closest('.sidebar-link')) { sidebarOpen = false; }">
             @if (Auth::user()->isInSuperAdminMode())
                 <!-- Navigasi khusus mode Super Admin (terisolasi dari operasional Admin) -->
+                <li x-show="sidebarOpen" x-transition class="sa-sidebar-section-label">Konfigurasi Sistem</li>
                 <li>
                     <a href="{{ route('super-admin.dashboard') }}"
                         class="sidebar-link relative group flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:text-gray-900 hover:shadow-xl {{ request()->routeIs('super-admin.dashboard') ? 'sidebar-active bg-[#48A6A7] text-white shadow-xl hover:text-gray-900' : '' }}">
                         <div
-                            class="shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
+                            class="sa-sidebar-icon-box shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
                             <x-sidebar-icon name="shield" />
                         </div>
-                        <span class="ms-3" x-show="sidebarOpen" x-transition>Super Admin</span>
+                        <span class="ms-3" x-show="sidebarOpen" x-transition>Dashboard</span>
                     </a>
                 </li>
                 <li>
                     <a href="{{ route('super-admin.sidebar-menus.index') }}"
                         class="sidebar-link relative group flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:text-gray-900 hover:shadow-xl {{ request()->routeIs('super-admin.sidebar-menus.*') ? 'sidebar-active bg-[#48A6A7] text-white shadow-xl hover:text-gray-900' : '' }}">
                         <div
-                            class="shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
+                            class="sa-sidebar-icon-box shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
                             <x-sidebar-icon name="layers" />
                         </div>
                         <span class="ms-3" x-show="sidebarOpen" x-transition>Manajemen Sidebar</span>
@@ -87,7 +159,7 @@
                     <a href="{{ route('super-admin.ui-settings.index') }}"
                         class="sidebar-link relative group flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:text-gray-900 hover:shadow-xl {{ request()->routeIs('super-admin.ui-settings.*') ? 'sidebar-active bg-[#48A6A7] text-white shadow-xl hover:text-gray-900' : '' }}">
                         <div
-                            class="shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
+                            class="sa-sidebar-icon-box shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
                             <x-sidebar-icon name="chart-bar" />
                         </div>
                         <span class="ms-3" x-show="sidebarOpen" x-transition>Konfigurasi UI</span>
@@ -97,7 +169,7 @@
                     <a href="{{ route('super-admin.form-builder.publikasi') }}"
                         class="sidebar-link relative group flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:text-gray-900 hover:shadow-xl {{ request()->routeIs('super-admin.form-builder.*') ? 'sidebar-active bg-[#48A6A7] text-white shadow-xl hover:text-gray-900' : '' }}">
                         <div
-                            class="shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
+                            class="sa-sidebar-icon-box shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
                             <x-sidebar-icon name="clipboard" />
                         </div>
                         <span class="ms-3" x-show="sidebarOpen" x-transition>Form Builder</span>

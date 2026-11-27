@@ -1,94 +1,104 @@
 <x-header></x-header>
+<x-super-admin-theme />
 
 <style>
-    /* Super Admin Dashboard — Enterprise, Clean, YARSI Teal Identity */
+    /* Super Admin Dashboard — Enterprise Deep Navy, Indigo & Amber Identity */
     .sa-container {
         width: 100%;
     }
 
-    /* Compact Header Bar */
-    .sa-context-bar {
+    /* Distinctive Pine Green Command Header (Compact, non-banner) */
+    .sa-command-bar {
+        position: relative;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 12px 20px;
-        padding: 14px 20px;
-        background-color: #ffffff;
-        border: 1px solid #e2e8f0;
+        gap: 14px 20px;
+        padding: 18px 22px 18px 24px;
+        background-color: #164E4A;
+        border: 1px solid #1E5E59;
         border-radius: 14px;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        box-shadow: 0 4px 14px -4px rgba(22, 78, 74, 0.22);
+        overflow: hidden;
     }
 
-    .sa-context-meta {
+    .sa-command-bar::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        background-color: #D6A354;
+    }
+
+    .sa-command-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #D8EAE5;
+        margin: 0 0 4px 0;
+    }
+
+    .sa-command-eyebrow::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 9999px;
+        background-color: #D6A354;
+        display: inline-block;
+    }
+
+    .sa-command-greeting {
+        font-size: 16px;
+        font-weight: 700;
+        color: #FFFFFF;
+        margin: 0;
+        line-height: 1.3;
+    }
+
+    .sa-command-meta {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 6px 12px;
-        font-size: 13px;
-        color: #475569;
+        margin-top: 4px;
+        font-size: 12.5px;
+        color: #D8EAE5;
     }
 
-    .sa-context-greeting {
-        font-weight: 600;
-        color: #0f172a;
-    }
-
-    .sa-context-divider {
-        color: #cbd5e1;
+    .sa-command-divider {
+        color: rgba(216, 234, 229, 0.42);
         user-select: none;
     }
 
-    .sa-context-actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .sa-btn-secondary {
+    .sa-btn-return-admin {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 7px 13px;
+        gap: 7px;
+        padding: 8px 14px;
         font-size: 12.5px;
         font-weight: 600;
-        color: #334155;
-        background-color: #ffffff;
-        border: 1px solid #cbd5e1;
+        color: #FFFFFF;
+        background-color: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(216, 234, 229, 0.3);
         border-radius: 9px;
-        text-decoration: none;
         cursor: pointer;
         transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
 
-    .sa-btn-secondary:hover {
-        background-color: #f8fafc;
-        border-color: #94a3b8;
-        color: #0f172a;
+    .sa-btn-return-admin:hover {
+        background-color: #26736B;
+        border-color: rgba(216, 234, 229, 0.5);
+        color: #FFFFFF;
     }
 
-    .sa-btn-primary {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 7px 14px;
-        font-size: 12.5px;
-        font-weight: 600;
-        color: #ffffff;
-        background-color: #006A71;
-        border: 1px solid #006A71;
-        border-radius: 9px;
-        text-decoration: none;
-        cursor: pointer;
-        transition: background-color 0.15s ease;
-    }
-
-    .sa-btn-primary:hover {
-        background-color: #005359;
-    }
-
-    /* Unified 4-Metric Overview Strip (anti repetitive colorful cards) */
+    /* Unified 4-Metric Overview Strip */
     .sa-kpi-strip {
         display: grid;
         grid-template-columns: repeat(1, minmax(0, 1fr));
@@ -96,7 +106,7 @@
         border: 1px solid #e2e8f0;
         border-radius: 14px;
         box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-        margin-top: 20px;
+        margin-top: 18px;
         overflow: hidden;
     }
 
@@ -118,7 +128,7 @@
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        gap: 8px;
+        gap: 6px;
     }
 
     .sa-kpi-cell:last-child {
@@ -151,17 +161,18 @@
     }
 
     .sa-kpi-label {
-        font-size: 12px;
-        font-weight: 600;
+        font-size: 11.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
         color: #64748b;
-        letter-spacing: 0.02em;
         margin: 0;
     }
 
     .sa-kpi-value-row {
         display: flex;
         align-items: baseline;
-        gap: 8px;
+        gap: 7px;
     }
 
     .sa-kpi-value {
@@ -170,6 +181,11 @@
         line-height: 1.15;
         color: #0f172a;
         margin: 0;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .sa-kpi-value.is-indigo {
+        color: #26736B;
     }
 
     .sa-kpi-unit {
@@ -185,7 +201,12 @@
         line-height: 1.4;
     }
 
-    /* Asymmetric Main Grid: 8 cols primary + 4 cols secondary */
+    .sa-text-amber {
+        color: #B45309;
+        font-weight: 600;
+    }
+
+    /* Asymmetric Main Grid: Primary Workspace + Live Status Sidebar */
     .sa-main-grid {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
@@ -198,6 +219,12 @@
         .sa-main-grid {
             grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
         }
+    }
+
+    .sa-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
     }
 
     .sa-panel {
@@ -217,7 +244,8 @@
         border-bottom: 1px solid #f1f5f9;
     }
 
-    .sa-panel-header > .sa-inline-link {
+    .sa-panel-header > .sa-inline-link,
+    .sa-panel-header > .sa-header-pill {
         flex-shrink: 0;
         margin-top: 2px;
     }
@@ -235,7 +263,19 @@
         margin: 2px 0 0 0;
     }
 
-    /* Management Module List */
+    .sa-header-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 9px;
+        font-size: 11px;
+        font-weight: 700;
+        border-radius: 9999px;
+        background-color: #D8EAE5;
+        color: #164E4A;
+        border: 1px solid #B8D8CF;
+    }
+
+    /* Management Module List (Primary Navigation — Zero Redundancy) */
     .sa-module-item {
         display: flex;
         flex-wrap: wrap;
@@ -244,6 +284,11 @@
         gap: 14px 20px;
         padding: 18px 22px;
         border-bottom: 1px solid #f1f5f9;
+        transition: background-color 0.15s ease;
+    }
+
+    .sa-module-item:hover {
+        background-color: #F8FAFC;
     }
 
     .sa-module-item:last-child {
@@ -263,11 +308,12 @@
     }
 
     .sa-module-icon {
-        width: 32px;
-        height: 32px;
-        border-radius: 8px;
-        background-color: #f1f5f9;
-        color: #006A71;
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background-color: #D8EAE5;
+        color: #164E4A;
+        border: 1px solid #B8D8CF;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -284,7 +330,7 @@
     .sa-module-desc {
         font-size: 12.5px;
         color: #64748b;
-        margin: 0 0 8px 42px;
+        margin: 0 0 8px 44px;
         line-height: 1.45;
     }
 
@@ -293,7 +339,7 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 6px 16px;
-        margin-left: 42px;
+        margin-left: 44px;
         font-size: 12px;
         color: #475569;
     }
@@ -306,21 +352,22 @@
     .sa-module-link {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        padding: 7px 12px;
+        gap: 6px;
+        padding: 8px 14px;
         font-size: 12.5px;
         font-weight: 600;
-        color: #006A71;
-        background-color: #f0f9f9;
-        border: 1px solid rgba(0, 106, 113, 0.22);
-        border-radius: 8px;
+        color: #164E4A;
+        background-color: #EDF5F3;
+        border: 1px solid #B8D8CF;
+        border-radius: 9px;
         text-decoration: none;
         white-space: nowrap;
-        transition: background-color 0.15s ease, color 0.15s ease;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
 
     .sa-module-link:hover {
-        background-color: #006A71;
+        background-color: #26736B;
+        border-color: #26736B;
         color: #ffffff;
     }
 
@@ -339,11 +386,11 @@
         text-align: left;
         padding: 10px 16px;
         font-size: 11px;
-        font-weight: 600;
+        font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.04em;
-        color: #64748b;
-        background-color: #f8fafc;
+        color: #475569;
+        background-color: #F8FAFC;
         border-bottom: 1px solid #e2e8f0;
         white-space: nowrap;
     }
@@ -353,6 +400,10 @@
         color: #334155;
         border-bottom: 1px solid #f1f5f9;
         vertical-align: middle;
+    }
+
+    .sa-table tbody tr:hover td {
+        background-color: #F8FAFC;
     }
 
     .sa-table tr:last-child td {
@@ -365,12 +416,25 @@
         font-variant-numeric: tabular-nums;
     }
 
+    .sa-count-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 24px;
+        padding: 1px 7px;
+        border-radius: 9999px;
+        font-size: 11.5px;
+        font-weight: 700;
+        background-color: #D8EAE5;
+        color: #164E4A;
+    }
+
     .sa-status-dot {
         display: inline-flex;
         align-items: center;
         gap: 6px;
         font-size: 12px;
-        font-weight: 500;
+        font-weight: 600;
         white-space: nowrap;
     }
 
@@ -402,11 +466,12 @@
     .sa-inline-link {
         font-size: 12px;
         font-weight: 600;
-        color: #006A71;
+        color: #26736B;
         text-decoration: none;
     }
 
     .sa-inline-link:hover {
+        color: #164E4A;
         text-decoration: underline;
     }
 
@@ -432,56 +497,20 @@
         border-bottom: none;
     }
 
-    .sa-quick-list {
-        display: flex;
-        flex-direction: column;
-        padding: 12px 16px;
-        gap: 6px;
-    }
-
-    .sa-quick-item {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 10px 12px;
-        border-radius: 9px;
-        text-decoration: none;
-        color: #1e293b;
-        font-size: 13px;
-        font-weight: 600;
-        border: 1px solid transparent;
-        transition: background-color 0.15s ease, border-color 0.15s ease;
-    }
-
-    .sa-quick-item:hover {
-        background-color: #f8fafc;
-        border-color: #e2e8f0;
-        color: #006A71;
-    }
-
-    .sa-quick-sub {
-        display: block;
-        font-size: 11.5px;
-        font-weight: 400;
-        color: #64748b;
-        margin-top: 1px;
-    }
-
-    .sa-note-box {
+    /* System Governance Note (Muted Bronze Accent) */
+    .sa-governance-note {
         padding: 14px 18px;
-        background-color: #f8fafc;
-        border: 1px solid #e2e8f0;
+        background-color: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-left: 4px solid #D6A354;
         border-radius: 12px;
         font-size: 12px;
         line-height: 1.55;
         color: #475569;
     }
 
-    .sa-stack {
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
+    .sa-governance-note strong {
+        color: #164E4A;
     }
 
     @media (max-width: 639.98px) {
@@ -501,37 +530,35 @@
 
         <div class="sa-container">
             <x-navbar title="Dashboard Super Admin" description="Kelola konfigurasi tampilan, struktur formulir, dan navigasi sistem secara terpusat" />
+            <x-super-admin-feedback />
 
-            <!-- A. Compact Contextual Header Bar -->
-            <section class="sa-context-bar" aria-label="Ringkasan Sesi Super Admin">
-                <div class="sa-context-meta">
-                    <span class="sa-context-greeting">Selamat datang, {{ $user->displayName() }}</span>
-                    <span class="sa-context-divider" aria-hidden="true">|</span>
-                    <span>{{ $currentDate }}</span>
-                    @if ($lastUpdatedAt)
-                        <span class="sa-context-divider" aria-hidden="true">|</span>
-                        <span>Pembaruan konfigurasi terakhir: {{ $lastUpdatedAt->locale('id')->diffForHumans() }}</span>
-                    @endif
+            <!-- A. Distinctive Deep Navy Command Header -->
+            <section class="sa-command-bar" aria-label="Ringkasan Sesi Super Admin">
+                <div>
+                    <p class="sa-command-eyebrow">Konfigurasi Sistem &middot; Super Admin</p>
+                    <h2 class="sa-command-greeting">Selamat datang, {{ $user->displayName() }}</h2>
+                    <div class="sa-command-meta">
+                        <span>{{ $currentDate }}</span>
+                        @if ($lastUpdatedAt)
+                            <span class="sa-command-divider" aria-hidden="true">|</span>
+                            <span>Pembaruan konfigurasi terakhir: {{ $lastUpdatedAt->locale('id')->diffForHumans() }}</span>
+                        @endif
+                    </div>
                 </div>
 
-                <div class="sa-context-actions">
-                    <a href="{{ route('super-admin.form-builder.publikasi') }}" class="sa-btn-primary">
-                        <span>Buka Form Builder</span>
-                    </a>
-                    <form method="POST" action="{{ route('account.switch-mode') }}" style="margin: 0;">
-                        @csrf
-                        <input type="hidden" name="mode" value="admin">
-                        <button type="submit" class="sa-btn-secondary">
-                            <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                            </svg>
-                            <span>Kembali ke Mode Admin</span>
-                        </button>
-                    </form>
-                </div>
+                <form method="POST" action="{{ route('account.switch-mode') }}" style="margin: 0;">
+                    @csrf
+                    <input type="hidden" name="mode" value="admin">
+                    <button type="submit" class="sa-btn-return-admin">
+                        <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                        </svg>
+                        <span>Kembali ke Mode Admin</span>
+                    </button>
+                </form>
             </section>
 
-            <!-- B. System Configuration Overview Strip -->
+            <!-- B. Unified 4-Metric Configuration Strip -->
             <section class="sa-kpi-strip" aria-label="Ringkasan Konfigurasi Sistem">
                 <div class="sa-kpi-cell">
                     <p class="sa-kpi-label">Menu Sidebar</p>
@@ -540,7 +567,8 @@
                         <span class="sa-kpi-unit">item</span>
                     </div>
                     <p class="sa-kpi-sub">
-                        {{ $sidebarSummary['active'] }} aktif &middot; {{ $sidebarSummary['inactive'] }} nonaktif
+                        {{ $sidebarSummary['active'] }} aktif &middot;
+                        <span class="{{ $sidebarSummary['inactive'] > 0 ? 'sa-text-amber' : '' }}">{{ $sidebarSummary['inactive'] }} nonaktif</span>
                     </p>
                 </div>
 
@@ -558,11 +586,12 @@
                 <div class="sa-kpi-cell">
                     <p class="sa-kpi-label">Custom Fields</p>
                     <div class="sa-kpi-value-row">
-                        <p class="sa-kpi-value">{{ $formSummary['custom_fields_total'] }}</p>
+                        <p class="sa-kpi-value is-indigo">{{ $formSummary['custom_fields_total'] }}</p>
                         <span class="sa-kpi-unit">field tambahan</span>
                     </div>
                     <p class="sa-kpi-sub">
-                        {{ $formSummary['custom_fields_active'] }} aktif &middot; {{ $formSummary['custom_fields_inactive'] }} nonaktif &middot; {{ $formSummary['custom_fields_archived'] }} arsip
+                        {{ $formSummary['custom_fields_active'] }} aktif &middot; {{ $formSummary['custom_fields_inactive'] }} nonaktif &middot;
+                        <span class="{{ $formSummary['custom_fields_archived'] > 0 ? 'sa-text-amber' : '' }}">{{ $formSummary['custom_fields_archived'] }} arsip</span>
                     </p>
                 </div>
 
@@ -578,17 +607,79 @@
                 </div>
             </section>
 
-            <!-- Main Two-Column Content -->
+            <!-- Main Two-Column Asymmetric Layout -->
             <div class="sa-main-grid">
-                <!-- Left Column: Management Overview + 10-Category Form Distribution -->
+                <!-- Left Column: 10-Category Form Distribution (Priority) + Module Hub -->
                 <div class="sa-stack">
-                    <!-- C. Management Overview (3 Core Modules) -->
-                    <section class="sa-panel" aria-label="Modul Manajemen Sistem">
+                    <!-- Ringkasan Distribusi Form per Kategori (Prioritas Utama) -->
+                    <section class="sa-panel" aria-label="Distribusi Formulir per Kategori">
                         <div class="sa-panel-header">
                             <div>
-                                <h2 class="sa-panel-title">Modul Konfigurasi</h2>
-                                <p class="sa-panel-desc">Ringkasan struktur dan kondisi masing-masing modul yang dikelola Super Admin.</p>
+                                <h2 class="sa-panel-title">Konfigurasi Formulir per Kategori</h2>
+                                <p class="sa-panel-desc">Status section, field inti, dan field tambahan pada setiap kategori rekognisi.</p>
                             </div>
+                            <a href="{{ route('super-admin.form-builder.publikasi') }}" class="sa-inline-link">Kelola Semua</a>
+                        </div>
+
+                        @if ($formCategories->isEmpty())
+                            <div style="padding: 28px 22px; text-align: center; font-size: 13px; color: #64748b;">
+                                Belum ada definisi formulir kategori yang tersimpan di database.
+                            </div>
+                        @else
+                            <div class="sa-table-wrap">
+                                <table class="sa-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Kategori</th>
+                                            <th class="num">Section</th>
+                                            <th class="num">Core Fields</th>
+                                            <th class="num">Custom Aktif</th>
+                                            <th>Status</th>
+                                            <th class="num">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($formCategories as $category)
+                                            @php
+                                                $categoryUrl = $category->slug === 'publikasi'
+                                                    ? route('super-admin.form-builder.publikasi')
+                                                    : route('super-admin.form-builder.category', ['category' => $category->slug]);
+                                            @endphp
+                                            <tr>
+                                                <td style="font-weight: 600; color: #0f172a;">{{ $category->name }}</td>
+                                                <td class="num">{{ $category->sections_count }}</td>
+                                                <td class="num">{{ $category->core_fields_count }}</td>
+                                                <td class="num">
+                                                    @if ($category->custom_fields_count > 0)
+                                                        <span class="sa-count-pill">{{ $category->custom_fields_count }}</span>
+                                                    @else
+                                                        <span style="color: #94a3b8;">0</span>
+                                                    @endif
+                                                </td>
+                                                <td>
+                                                    <span class="sa-status-dot {{ $category->is_active ? 'active' : 'inactive' }}">
+                                                        {{ $category->is_active ? 'Aktif' : 'Nonaktif' }}
+                                                    </span>
+                                                </td>
+                                                <td class="num">
+                                                    <a href="{{ $categoryUrl }}" class="sa-inline-link">Atur</a>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @endif
+                    </section>
+
+                    <!-- C. Modul Konfigurasi Sistem -->
+                    <section class="sa-panel" aria-label="Modul Konfigurasi Sistem">
+                        <div class="sa-panel-header">
+                            <div>
+                                <h2 class="sa-panel-title">Modul Konfigurasi Sistem</h2>
+                                <p class="sa-panel-desc">Akses pengelolaan dan ringkasan struktur untuk seluruh modul Super Admin.</p>
+                            </div>
+                            <span class="sa-header-pill">3 Modul Aktif</span>
                         </div>
 
                         <!-- 1. Dynamic Sidebar -->
@@ -600,7 +691,7 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
                                         </svg>
                                     </span>
-                                    <h3 class="sa-module-name">Dynamic Sidebar</h3>
+                                    <h3 class="sa-module-name">Manajemen Sidebar</h3>
                                 </div>
                                 <p class="sa-module-desc">
                                     Struktur navigasi utama, submenu, ikon, urutan tampil, dan visibilitas berdasarkan peran pengguna.
@@ -629,15 +720,15 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
                                         </svg>
                                     </span>
-                                    <h3 class="sa-module-name">UI &amp; Feature Settings</h3>
+                                    <h3 class="sa-module-name">Konfigurasi UI &amp; Fitur</h3>
                                 </div>
                                 <p class="sa-module-desc">
                                     Pengaturan widget dashboard operasional, visibilitas fitur, teks halaman, serta banner pengumuman.
                                 </p>
                                 <div class="sa-module-metrics">
                                     <span>Grup pengaturan: <strong>{{ $uiSummary['groups_count'] }}</strong></span>
-                                    <span>Fitur dashboard aktif: <strong>{{ $uiSummary['enabled_features_count'] }}/{{ $uiSummary['total_features_count'] }}</strong></span>
-                                    <span>Kartu kategori aktif: <strong>{{ $uiSummary['enabled_cards_count'] }}</strong></span>
+                                    <span>Fitur aktif: <strong>{{ $uiSummary['enabled_features_count'] }}/{{ $uiSummary['total_features_count'] }}</strong></span>
+                                    <span>Kartu aktif: <strong>{{ $uiSummary['enabled_cards_count'] }}</strong></span>
                                 </div>
                             </div>
                             <a href="{{ route('super-admin.ui-settings.index') }}" class="sa-module-link">
@@ -677,71 +768,16 @@
                             </a>
                         </div>
                     </section>
-
-                    <!-- Ringkasan Distribusi Form per Kategori (Sumber Data Nyata) -->
-                    <section class="sa-panel" aria-label="Distribusi Formulir per Kategori">
-                        <div class="sa-panel-header">
-                            <div>
-                                <h2 class="sa-panel-title">Konfigurasi Formulir per Kategori</h2>
-                                <p class="sa-panel-desc">Status section, field inti, dan field tambahan pada setiap kategori rekognisi.</p>
-                            </div>
-                            <a href="{{ route('super-admin.form-builder.publikasi') }}" class="sa-inline-link">Kelola Semua</a>
-                        </div>
-
-                        @if ($formCategories->isEmpty())
-                            <div style="padding: 28px 22px; text-align: center; font-size: 13px; color: #64748b;">
-                                Belum ada definisi formulir kategori yang tersimpan di database.
-                            </div>
-                        @else
-                            <div class="sa-table-wrap">
-                                <table class="sa-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Kategori</th>
-                                            <th class="num">Section</th>
-                                            <th class="num">Core Fields</th>
-                                            <th class="num">Custom Aktif</th>
-                                            <th>Status</th>
-                                            <th class="num">Aksi</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach ($formCategories as $category)
-                                            @php
-                                                $categoryUrl = $category->slug === 'publikasi'
-                                                    ? route('super-admin.form-builder.publikasi')
-                                                    : route('super-admin.form-builder.category', ['category' => $category->slug]);
-                                            @endphp
-                                            <tr>
-                                                <td style="font-weight: 600; color: #0f172a;">{{ $category->name }}</td>
-                                                <td class="num">{{ $category->sections_count }}</td>
-                                                <td class="num">{{ $category->core_fields_count }}</td>
-                                                <td class="num">{{ $category->custom_fields_count }}</td>
-                                                <td>
-                                                    <span class="sa-status-dot {{ $category->is_active ? 'active' : 'inactive' }}">
-                                                        {{ $category->is_active ? 'Aktif' : 'Nonaktif' }}
-                                                    </span>
-                                                </td>
-                                                <td class="num">
-                                                    <a href="{{ $categoryUrl }}" class="sa-inline-link">Atur</a>
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        @endif
-                    </section>
                 </div>
 
-                <!-- Right Column: Live UI Configuration Summary + Quick Actions + Mode Scope -->
+                <!-- Right Column: Live UI Status + System Integrity Summary + Governance Note -->
                 <div class="sa-stack">
                     <!-- Ringkasan Status Fitur Dashboard (dari UiSettingService) -->
                     <section class="sa-panel" aria-label="Status Konfigurasi Tampilan Dashboard">
                         <div class="sa-panel-header">
                             <div>
                                 <h2 class="sa-panel-title">Status Fitur Dashboard</h2>
-                                <p class="sa-panel-desc">Kondisi komponen tampilan yang aktif pada halaman operasional.</p>
+                                <p class="sa-panel-desc">Kondisi komponen tampilan aktif pada halaman operasional.</p>
                             </div>
                             <a href="{{ route('super-admin.ui-settings.index') }}" class="sa-inline-link">Ubah</a>
                         </div>
@@ -761,59 +797,48 @@
                                     </li>
                                 @endforeach
                                 <li>
+                                    <span>Kartu Kategori Aktif</span>
+                                    <span style="font-weight: 700; color: #0f172a;">{{ $uiSummary['enabled_cards_count'] }} kategori</span>
+                                </li>
+                                <li>
                                     <span>Batas Kartu per Halaman</span>
-                                    <span style="font-weight: 600; color: #0f172a;">{{ $uiSummary['cards_per_page'] }} kartu</span>
+                                    <span style="font-weight: 700; color: #0f172a;">{{ $uiSummary['cards_per_page'] }} kartu</span>
                                 </li>
                             </ul>
                         @endif
                     </section>
 
-                    <!-- E. Quick Actions -->
-                    <section class="sa-panel" aria-label="Akses Cepat Konfigurasi">
+                    <!-- Ringkasan Integritas & Perlindungan Sistem (Data Nyata DB) -->
+                    <section class="sa-panel" aria-label="Ringkasan Perlindungan Konfigurasi">
                         <div class="sa-panel-header">
                             <div>
-                                <h2 class="sa-panel-title">Akses Cepat</h2>
-                                <p class="sa-panel-desc">Navigasi langsung ke modul pengaturan utama.</p>
+                                <h2 class="sa-panel-title">Perlindungan Konfigurasi</h2>
+                                <p class="sa-panel-desc">Elemen sistem yang dilindungi agar operasional tetap stabil.</p>
                             </div>
                         </div>
 
-                        <div class="sa-quick-list">
-                            <a href="{{ route('super-admin.sidebar-menus.index') }}" class="sa-quick-item">
-                                <span>
-                                    Kelola Sidebar
-                                    <span class="sa-quick-sub">Urutan, submenu, dan visibilitas menu</span>
+                        <ul class="sa-feature-list">
+                            <li>
+                                <span>Menu Sidebar Bawaan</span>
+                                <span style="font-weight: 700; color: #0f172a;">{{ $sidebarSummary['system'] }} dilindungi</span>
+                            </li>
+                            <li>
+                                <span>Field Inti Formulir</span>
+                                <span style="font-weight: 700; color: #0f172a;">{{ $formSummary['core_fields_total'] }} field</span>
+                            </li>
+                            <li>
+                                <span>Custom Field di Arsip</span>
+                                <span style="font-weight: 700; color: {{ $formSummary['custom_fields_archived'] > 0 ? '#B45309' : '#0f172a' }};">
+                                    {{ $formSummary['custom_fields_archived'] }} arsip
                                 </span>
-                                <svg style="width: 15px; height: 15px; color: #94a3b8; flex-shrink: 0;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                                </svg>
-                            </a>
-
-                            <a href="{{ route('super-admin.ui-settings.index') }}" class="sa-quick-item">
-                                <span>
-                                    UI Settings
-                                    <span class="sa-quick-sub">Widget dashboard, label, dan pengumuman</span>
-                                </span>
-                                <svg style="width: 15px; height: 15px; color: #94a3b8; flex-shrink: 0;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                                </svg>
-                            </a>
-
-                            <a href="{{ route('super-admin.form-builder.publikasi') }}" class="sa-quick-item">
-                                <span>
-                                    Form Builder
-                                    <span class="sa-quick-sub">Struktur section &amp; field 10 kategori rekognisi</span>
-                                </span>
-                                <svg style="width: 15px; height: 15px; color: #94a3b8; flex-shrink: 0;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                                </svg>
-                            </a>
-                        </div>
+                            </li>
+                        </ul>
                     </section>
 
-                    <!-- Scope & Isolation Note -->
-                    <div class="sa-note-box">
-                        <strong style="color: #0f172a;">Batasan Mode Super Admin:</strong>
-                        Halaman ini hanya menampilkan data konfigurasi sistem. Untuk memantau data dosen, pengajuan, atau verifikasi rekognisi, beralih ke mode <strong>Admin</strong> melalui tombol di atas atau menu profil.
+                    <!-- Scope & Isolation Governance Note -->
+                    <div class="sa-governance-note">
+                        <strong>Batasan Mode Super Admin:</strong>
+                        Area ini hanya mengelola konfigurasi sistem dan terisolasi dari data operasional. Gunakan tombol <strong>Kembali ke Mode Admin</strong> di atas atau dropdown profil untuk kembali mengelola data dosen dan verifikasi rekognisi.
                     </div>
                 </div>
             </div>
