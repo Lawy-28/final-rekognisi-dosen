@@ -464,14 +464,19 @@
             description="Pantau dan kelola data penghargaan dari {{ $penghargaan->nama_dosen }}" />
 
         {{-- Tombol Kembali ke Halaman Sebelumnya --}}
+        @php
+            $isFromDashboard = request()->query('from') === 'dashboard';
+            $backUrl = $isFromDashboard ? route('home') : route('penghargaan.index');
+            $backLabel = $isFromDashboard ? 'Kembali ke Dashboard' : 'Kembali ke Daftar Penghargaan';
+        @endphp
         <div class="mb-4">
-            <a href="{{ route('penghargaan.index') }}"
+            <a href="{{ $backUrl }}"
                 class="inline-flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-[#006A71] bg-white px-4 py-2 rounded-lg border border-gray-300 shadow-sm hover:bg-gray-50 transition duration-200">
                 <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2"
                     viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                 </svg>
-                <span>Kembali ke Daftar Penghargaan</span>
+                <span>{{ $backLabel }}</span>
             </a>
         </div>
 

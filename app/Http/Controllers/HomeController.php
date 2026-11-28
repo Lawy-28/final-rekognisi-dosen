@@ -13,11 +13,13 @@ use App\Models\VisitingLecture;
 use App\Models\Penghargaan;
 use App\Models\Sertifikasi;
 use App\Models\AnggotaProfesi;
+use App\Exports\RekognisiLevelDetailExport;
 use App\Services\RekognisiLevelStatisticsService;
 use App\Services\UiSettingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Maatwebsite\Excel\Facades\Excel;
 
 class HomeController extends Controller
 {
@@ -289,11 +291,15 @@ class HomeController extends Controller
         $rekognisiLevelStats = Auth::user()->role === 'dosen'
             ? RekognisiLevelStatisticsService::getForDosen(Auth::user()->dosen?->id)
             : null;
+        $rekognisiLevelDetail = Auth::user()->role === 'dosen'
+            ? RekognisiLevelStatisticsService::getDetailBreakdownForDosen(Auth::user()->dosen?->id)
+            : null;
 
         return view('dashboard.home.home', [
             'uiConfig' => UiSettingService::getDashboardConfig(),
             'dosen' => $dosen,
             'rekognisiLevelStats' => $rekognisiLevelStats,
+            'rekognisiLevelDetail' => $rekognisiLevelDetail,
             'totalPublikasi' => $totalPublikasi,
             'totalPenelitian' => $totalPenelitian,
             'totalPengabdian' => $totalPengabdian,
@@ -341,5 +347,46 @@ class HomeController extends Controller
             'sertifikasiByYear' => $sertifikasiByYear,
             'anggotaProfesiByYear' => $anggotaProfesiByYear,
         ]);
+    }
+
+    public function exportDetailLevelRekognisi(Request $request)
+    {
+        $user = Auth::user();
+        if (!$user || $user->role !== 'dosen') {
+            abort(403, 'Ekspor detail persentase level rekognisi hanya tersedia untuk dosen.');
+        }
+
+        $dosen = $user->dosen;
+        $namaDosen = $dosen?->nama_lengkap ?? '-';
+        $detail = RekognisiLevelStatisticsService::getDetailBreakdownForDosen($dosen?->id);
+        $keyword = trim((string) $request->query('keyword', ''));
+        $sort = (string) $request->query('sort', 'default');
+
+        $rows = $detail['rows'];
+        if ($sort === 'desc') {
+            usort($rows, fn (array $a, array $b): int => ((int) ($b['count'] ?? 0)) <=> ((int) ($a['count'] ?? 0)));
+        } elseif ($sort === 'asc') {
+            usort($rows, fn (array $a, array $b): int => ((int) ($a['count'] ?? 0)) <=> ((int) ($b['count'] ?? 0)));
+        }
+
+        if ($keyword !== '') {
+            $needle = mb_strtolower($keyword);
+            $rows = array_values(array_filter($rows, function (array $row) use ($needle, $namaDosen): bool {
+                $haystack = mb_strtolower(
+                    $namaDosen . ' ' . ($row['jenis_label'] ?? '') . ' ' . ($row['level_label'] ?? '')
+                );
+                return str_contains($haystack, $needle);
+            }));
+        }
+
+        $totalCount = array_sum(array_column($rows, 'count'));
+        $totalPercentage = $keyword === ''
+            ? (float) $detail['total_percentage']
+            : round(array_sum(array_column($rows, 'percentage')), 1);
+
+        return Excel::download(
+            new RekognisiLevelDetailExport($namaDosen, $rows, $totalCount, $totalPercentage, $keyword),
+            'detail-persentase-level-rekognisi.xlsx'
+        );
     }
 }

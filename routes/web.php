@@ -162,6 +162,7 @@ Route::prefix('super-admin')
 Route::middleware(['auth'])->group(function () {
     Route::controller(HomeController::class)->group(function () {
         Route::get('home', 'viewPageHome')->name('home');
+        Route::get('home/export-detail-level', 'exportDetailLevelRekognisi')->name('home.export-detail-level');
     });
 });
 Route::middleware(['auth'])->group(function () {

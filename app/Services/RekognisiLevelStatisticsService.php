@@ -221,4 +221,154 @@ class RekognisiLevelStatisticsService
             'levels' => $levels,
         ];
     }
+
+    /**
+     * Mengambil rincian jumlah dan persentase per kombinasi (Level x Jenis Rekognisi)
+     * berstatus "Disetujui" untuk dosen tertentu dari 4 modul yang memiliki kolom tingkatan.
+     * Metode terpisah ini tidak mengubah hasil maupun perilaku getForDosen().
+     *
+     * @return array<string, mixed>
+     */
+    public static function getDetailBreakdownForDosen(?int $dosenId): array
+    {
+        $jenisDefinitions = [
+            'rekognisi' => 'Rekognisi',
+            'rekognisi_lainnya' => 'Rekognisi Lainnya',
+            'visiting_lecture' => 'Visiting Lecture',
+            'penghargaan' => 'Penghargaan',
+        ];
+
+        $matrix = [];
+        $latestIds = [];
+        foreach (array_keys(self::LEVEL_DEFINITIONS) as $levelKey) {
+            foreach (array_keys($jenisDefinitions) as $jenisKey) {
+                $matrix[$levelKey][$jenisKey] = 0;
+                $latestIds[$levelKey][$jenisKey] = null;
+            }
+        }
+
+        if ($dosenId !== null) {
+            $sources = [
+                'rekognisi' => Rekognisi::select('tingkat as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
+                    ->where('dosen_id', $dosenId)
+                    ->where('status', 'Disetujui')
+                    ->where(function ($q) {
+                        $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
+                    })
+                    ->whereNotNull('tingkat')
+                    ->groupBy('tingkat')
+                    ->get(),
+
+                'rekognisi_lainnya' => RekognisiLainnya::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
+                    ->where('dosen_id', $dosenId)
+                    ->where('status', 'Disetujui')
+                    ->whereNotNull('tingkat_rekognisi')
+                    ->groupBy('tingkat_rekognisi')
+                    ->get(),
+
+                'visiting_lecture' => VisitingLecture::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
+                    ->where('dosen_id', $dosenId)
+                    ->where('status', 'Disetujui')
+                    ->whereNotNull('tingkat_rekognisi')
+                    ->groupBy('tingkat_rekognisi')
+                    ->get(),
+
+                'penghargaan' => Penghargaan::select('tingkat_penghargaan as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
+                    ->where('dosen_id', $dosenId)
+                    ->where('status', 'Disetujui')
+                    ->whereNotNull('tingkat_penghargaan')
+                    ->groupBy('tingkat_penghargaan')
+                    ->get(),
+            ];
+
+            foreach ($sources as $jenisKey => $rows) {
+                foreach ($rows as $row) {
+                    $levelKey = self::normalizeLevel($row->level);
+                    if ($levelKey !== null) {
+                        $matrix[$levelKey][$jenisKey] += (int) $row->total;
+                        $candidateId = (int) $row->latest_id;
+                        if ($candidateId > 0) {
+                            $currentId = $latestIds[$levelKey][$jenisKey] ?? 0;
+                            $latestIds[$levelKey][$jenisKey] = max($currentId, $candidateId);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Kumpulkan hanya kombinasi (level, jenis) yang memiliki data > 0 sesuai urutan standar level
+        $nonZeroCounts = [];
+        $rowMeta = [];
+        foreach (self::LEVEL_DEFINITIONS as $levelKey => $levelMeta) {
+            foreach ($jenisDefinitions as $jenisKey => $jenisLabel) {
+                $count = $matrix[$levelKey][$jenisKey];
+                if ($count > 0) {
+                    $compositeKey = $levelKey . '|' . $jenisKey;
+                    $latestId = $latestIds[$levelKey][$jenisKey];
+                    $actionUrl = self::resolveDetailActionUrl($jenisKey, $count, $latestId);
+                    $actionTitle = $count === 1
+                        ? 'Buka Detail ' . $jenisLabel
+                        : 'Buka Daftar ' . $jenisLabel . ' (' . $count . ' data)';
+
+                    $nonZeroCounts[$compositeKey] = $count;
+                    $rowMeta[$compositeKey] = [
+                        'level_key' => $levelKey,
+                        'level_label' => $levelMeta['label'],
+                        'level_color' => $levelMeta['color'],
+                        'level_bg_soft' => $levelMeta['bg_soft'],
+                        'jenis_key' => $jenisKey,
+                        'jenis_label' => $jenisLabel,
+                        'count' => $count,
+                        'action_url' => $actionUrl,
+                        'action_title' => $actionTitle,
+                    ];
+                }
+            }
+        }
+
+        $total = array_sum($nonZeroCounts);
+        $percentages = self::calculatePercentages($nonZeroCounts, 1);
+
+        $detailRows = [];
+        foreach ($rowMeta as $compositeKey => $meta) {
+            $pct = $percentages[$compositeKey] ?? 0.0;
+            $detailRows[] = array_merge($meta, [
+                'percentage' => $pct,
+                'percentage_formatted' => self::formatPercentage($pct),
+            ]);
+        }
+
+        return [
+            'is_empty' => $total === 0,
+            'total' => $total,
+            'total_percentage' => $total > 0 ? round(array_sum($percentages), 1) : 0.0,
+            'rows' => $detailRows,
+        ];
+    }
+
+    /**
+     * Menentukan URL tujuan tombol aksi (ikon mata) pada tabel Detail Persentase Level Rekognisi.
+     * Jika jumlah data pada kombinasi tersebut 1, arahkan langsung ke halaman detail rekognisi terkait.
+     * Jika lebih dari 1, arahkan ke halaman daftar jenis rekognisi terkait.
+     */
+    protected static function resolveDetailActionUrl(string $jenisKey, int $count, ?int $latestId): string
+    {
+        if ($count === 1 && $latestId !== null && $latestId > 0) {
+            return match ($jenisKey) {
+                'rekognisi' => route('detail.rekognisi', ['rekognisi_id' => $latestId, 'from' => 'dashboard']),
+                'rekognisi_lainnya' => route('rekognisi-lainnya.show', ['id' => $latestId, 'from' => 'dashboard']),
+                'visiting_lecture' => route('detail.visiting-lecture', ['id' => $latestId, 'from' => 'dashboard']),
+                'penghargaan' => route('detail.penghargaan', ['id' => $latestId, 'from' => 'dashboard']),
+                default => route('rekognisi.dosen.hub'),
+            };
+        }
+
+        return match ($jenisKey) {
+            'rekognisi' => route('rekognisi.dosen'),
+            'rekognisi_lainnya' => route('rekognisi-lainnya.index'),
+            'visiting_lecture' => route('visiting-lecture.index'),
+            'penghargaan' => route('penghargaan.index'),
+            default => route('rekognisi.dosen.hub'),
+        };
+    }
 }

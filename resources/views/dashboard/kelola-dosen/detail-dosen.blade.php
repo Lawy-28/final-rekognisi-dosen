@@ -224,13 +224,6 @@
             @if (Auth::user()->role == 'admin')
                 <div class="mt-8 flex flex-col md:flex-row justify-end mb-4 gap-4">
                     <div class="flex flex-col sm:flex-row gap-4">
-                        <a href="{{ route('kelola.dosen') }}"
-                            class="flex items-center justify-center gap-2 bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-white hover:text-gray-700 border-2 border-gray-600 transition duration-300 w-full md:w-auto">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                            </svg>
-                            Kembali
-                        </a>
                         <button id="update" type="button" onclick="updateDosen()" disabled
                             class="flex items-center justify-center gap-2 cursor-not-allowed opacity-50 bg-[#5F9AB8] text-white px-4 py-2 rounded-lg hover:bg-white hover:text-[#457B9D] border-2 border-[#457B9D] transition duration-300 w-full md:w-auto">
                             Simpan Perubahan

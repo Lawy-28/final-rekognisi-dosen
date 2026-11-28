@@ -59,7 +59,7 @@
                         addCell(item.tingkat_rekognisi);
                         addCell(item.topik);
                         addCell(item.tahun_kegiatan);
-                        addCell(item.status).css({'color': statusColor, 'font-weight': '600'});
+                        addCell(item.status).css('color', statusColor);
 
                         let $viewLink = $('<a class="relative group flex items-center justify-center w-10 h-10"></a>')
                             .attr('href', '/detail-visiting-lecture/' + encodeURIComponent(item.id))
@@ -396,7 +396,7 @@
                                 <td class="px-4 py-3">{{ $item->tingkat_rekognisi ?? '-' }}</td>
                                 <td class="px-4 py-3">{{ $item->topik }}</td>
                                 <td class="px-4 py-3">{{ $item->tahun_kegiatan }}</td>
-                                <td class="px-4 py-3" style="color: {{ $statusColor }}; font-weight: 600;">{{ $item->status }}</td>
+                                <td class="px-4 py-3" style="color: {{ $statusColor }};">{{ $item->status }}</td>
                                 <td class="px-4 py-3">
                                     <div class="flex items-center justify-start gap-3">
                                         <!-- Button View -->

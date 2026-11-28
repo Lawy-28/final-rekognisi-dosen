@@ -55,7 +55,7 @@
                         addCell(item.penyelenggara_rekognisi);
                         addCell(item.tingkat_rekognisi);
                         addCell(item.tahun_rekognisi);
-                        addCell(item.status, 'font-semibold').css('color', statusColor);
+                        addCell(item.status).css('color', statusColor);
 
                         let $viewLink = $('<a class="relative group flex items-center justify-center w-10 h-10"></a>')
                             .attr('href', '/rekognisi-lainnya/' + encodeURIComponent(item.id))
@@ -435,7 +435,7 @@
                                         default => '#000000',
                                     };
                                 @endphp
-                                <td class="px-6 py-4 font-semibold" style="color: {{ $statusColor }};">
+                                <td class="px-6 py-4" style="color: {{ $statusColor }};">
                                     {{ $data->status ?? '-' }}
                                 </td>
                                 <td class="px-6 py-4">

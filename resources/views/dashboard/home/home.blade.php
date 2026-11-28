@@ -401,6 +401,9 @@
                         if (this.hideDitolakCard && typeof window.initOrUpdateRekognisiLevelChart === 'function') {
                             window.initOrUpdateRekognisiLevelChart();
                         }
+                        if (!this.hideDitolakCard && typeof window.initOrUpdateRekognisiLevelDetailChart === 'function') {
+                            window.initOrUpdateRekognisiLevelDetailChart();
+                        }
                     }, 180);
                 });
             },
@@ -1574,6 +1577,436 @@
                 </div>
             @endif
         </div>
+
+        @if ($hasPersentaseLevelPanel && $showRejectedPanel && isset($rekognisiLevelDetail))
+            <!-- Tabel Detail Persentase Level Rekognisi (Full Width, otomatis tampil saat panel kanan menampilkan Pengajuan Ditolak, khusus Dashboard Dosen) -->
+            <section id="sectionDetailPersentaseLevel"
+                x-show="!hideDitolakCard"
+                x-cloak
+                x-transition:enter="transition ease-out duration-200"
+                x-transition:enter-start="opacity-0 -translate-y-1"
+                x-transition:enter-end="opacity-100 translate-y-0"
+                class="w-full mt-4">
+                <div id="cardDetailPersentaseLevelRekognisi"
+                    class="w-full bg-white p-6 shadow-lg rounded-2xl border border-gray-100">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-gray-200">
+                        <div>
+                            <h3 class="text-base font-semibold text-[#006A71]" style="margin: 0;">
+                                Detail Persentase Level Rekognisi
+                            </h3>
+                            <p class="text-xs text-gray-500 mt-0.5" style="margin-bottom: 0;">
+                                Ringkasan empat level dan rincian per jenis rekognisi berstatus <strong>Disetujui</strong>
+                            </p>
+                        </div>
+                        @if (!$rekognisiLevelDetail['is_empty'])
+                            <span class="text-xs font-medium text-gray-600">
+                                Total: <strong class="text-[#006A71]">{{ $rekognisiLevelStats['total'] }}</strong> data ({{ (int) round($rekognisiLevelStats['total_percentage']) }}%)
+                            </span>
+                        @endif
+                    </div>
+
+                    @if ($rekognisiLevelDetail['is_empty'])
+                        <div id="detailPersentaseLevelEmptyState" class="py-6 px-4 text-center bg-gray-50 rounded-xl border border-dashed border-gray-300">
+                            <p class="text-sm font-medium text-gray-700" style="margin: 0;">Belum ada data detail persentase level rekognisi</p>
+                            <p class="text-xs text-gray-500 mt-1" style="margin-bottom: 0;">Data akan muncul setelah terdapat rekognisi bertingkat yang berstatus Disetujui.</p>
+                        </div>
+                    @else
+                        <!-- 1. Grafik Doughnut + Ringkasan Persentase 4 Level dengan Progress Bar -->
+                        <div class="flex flex-col md:flex-row items-center gap-6 mb-5">
+                            <!-- Doughnut Chart -->
+                            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0;">
+                                <div style="position: relative; width: 165px; height: 165px;">
+                                    <canvas id="rekognisiLevelDetailChart" width="165" height="165"></canvas>
+                                    <div style="pointer-events: none; position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                                        <span style="font-size: 24px; font-weight: 700; color: #006A71; line-height: 1;">{{ $rekognisiLevelStats['total'] }}</span>
+                                        <span style="font-size: 11px; font-weight: 500; color: #6b7280; margin-top: 4px;">Disetujui</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Grid 4 Level (2x2 di desktop agar sejajar rapi dengan grafik doughnut) -->
+                            <div id="detailLevelSummaryGrid" class="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                @foreach ($rekognisiLevelStats['levels'] as $level)
+                                    <div style="padding: 12px 14px; border-radius: 12px; border: 1px solid #E2E8F0; background-color: #F8FAFC;">
+                                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
+                                            <span style="display: inline-flex; align-items: center; gap: 7px; min-width: 0;">
+                                                <span style="width: 9px; height: 9px; border-radius: 9999px; flex-shrink: 0; background-color: {{ $level['color'] }};"></span>
+                                                <span style="font-size: 12.5px; font-weight: 600; color: #1F2937; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $level['label'] }}</span>
+                                            </span>
+                                            <span style="display: inline-flex; align-items: center; justify-content: center; padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 700; background-color: {{ $level['bg_soft'] }}; color: {{ $level['color'] }}; flex-shrink: 0;">
+                                                {{ $level['percentage_formatted'] }}
+                                            </span>
+                                        </div>
+                                        <div style="width: 100%; background-color: #E5E7EB; border-radius: 9999px; height: 7px; overflow: hidden; margin-bottom: 6px;">
+                                            <div style="height: 7px; border-radius: 9999px; width: {{ $level['percentage'] }}%; background-color: {{ $level['color'] }};"></div>
+                                        </div>
+                                        <div style="font-size: 11.5px; color: #64748B;">
+                                            <strong style="color: #1F2937;">{{ $level['count'] }}</strong> data disetujui
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <script>
+                            window.initOrUpdateRekognisiLevelDetailChart = function () {
+                                const detailCanvas = document.getElementById('rekognisiLevelDetailChart');
+                                if (!detailCanvas || detailCanvas.offsetParent === null) return;
+
+                                if (window.rekognisiLevelDetailDoughnutChart) {
+                                    window.rekognisiLevelDetailDoughnutChart.resize();
+                                    window.rekognisiLevelDetailDoughnutChart.update();
+                                    return;
+                                }
+
+                                const detailLevelStats = @json($rekognisiLevelStats['levels']);
+
+                                window.rekognisiLevelDetailDoughnutChart = new Chart(detailCanvas.getContext('2d'), {
+                                    type: 'doughnut',
+                                    data: {
+                                        labels: detailLevelStats.map(item => item.label),
+                                        datasets: [{
+                                            data: detailLevelStats.map(item => item.percentage),
+                                            backgroundColor: detailLevelStats.map(item => item.color),
+                                            borderColor: '#ffffff',
+                                            borderWidth: 3,
+                                            hoverOffset: 6
+                                        }]
+                                    },
+                                    options: {
+                                        responsive: true,
+                                        maintainAspectRatio: false,
+                                        cutout: '64%',
+                                        plugins: {
+                                            legend: {
+                                                display: false
+                                            },
+                                            tooltip: {
+                                                backgroundColor: '#006A71',
+                                                titleColor: '#ffffff',
+                                                bodyColor: '#ffffff',
+                                                padding: 10,
+                                                callbacks: {
+                                                    label: function(context) {
+                                                        const item = detailLevelStats[context.dataIndex];
+                                                        return ` ${item.label}: ${item.count} data (${item.percentage_formatted})`;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                });
+                            };
+
+                            document.addEventListener('DOMContentLoaded', function () {
+                                setTimeout(() => {
+                                    window.initOrUpdateRekognisiLevelDetailChart();
+                                }, 140);
+                            });
+                        </script>
+
+                        <!-- 2. Tabel Rincian Kombinasi Level & Jenis Rekognisi -->
+                        @php
+                            $dosenNamaLengkap = Auth::user()->dosen?->nama_lengkap ?? '-';
+                            $detailTableJsRows = array_values(array_map(function (array $r) use ($dosenNamaLengkap): array {
+                                return [
+                                    'search' => mb_strtolower($dosenNamaLengkap . ' ' . ($r['jenis_label'] ?? '') . ' ' . ($r['level_label'] ?? '')),
+                                    'count' => (int) ($r['count'] ?? 0),
+                                    'percentage' => (float) ($r['percentage'] ?? 0.0),
+                                ];
+                            }, $rekognisiLevelDetail['rows']));
+                            $detailFullPctFormatted = ((int) round($rekognisiLevelDetail['total_percentage'])) . '%';
+                        @endphp
+                        <div id="detailLevelTableWrapper"
+                             x-data="{
+                                 keyword: '',
+                                 page: 1,
+                                 perPage: 10,
+                                 sortMode: 'default',
+                                 baseExportUrl: @js(route('home.export-detail-level')),
+                                 fullTotalPct: @js($detailFullPctFormatted),
+                                 rows: @js($detailTableJsRows),
+                                 get orderedIndexes() {
+                                     const idxs = this.rows.map((_, i) => i);
+                                     if (this.sortMode === 'desc') {
+                                         idxs.sort((a, b) => (this.rows[b].count - this.rows[a].count) || (a - b));
+                                     } else if (this.sortMode === 'asc') {
+                                         idxs.sort((a, b) => (this.rows[a].count - this.rows[b].count) || (a - b));
+                                     }
+                                     return idxs;
+                                 },
+                                 get filteredIndexes() {
+                                     const q = this.keyword.trim().toLowerCase();
+                                     const ordered = this.orderedIndexes;
+                                     if (!q) return ordered;
+                                     return ordered.filter((i) => this.rows[i].search.includes(q));
+                                 },
+                                 get totalPages() {
+                                     return Math.max(1, Math.ceil(this.filteredIndexes.length / this.perPage));
+                                 },
+                                 get currentPage() {
+                                     return Math.min(this.page, this.totalPages);
+                                 },
+                                 get pageNumbers() {
+                                     const total = this.totalPages;
+                                     const cur = this.currentPage;
+                                     if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
+                                     const pages = [1];
+                                     if (cur > 3) pages.push('...');
+                                     const start = Math.max(2, cur - 1);
+                                     const end = Math.min(total - 1, cur + 1);
+                                     for (let p = start; p <= end; p++) pages.push(p);
+                                     if (cur < total - 2) pages.push('...');
+                                     pages.push(total);
+                                     return pages;
+                                 },
+                                 get pagedIndexes() {
+                                     const start = (this.currentPage - 1) * this.perPage;
+                                     return this.filteredIndexes.slice(start, start + this.perPage);
+                                 },
+                                 isRowVisible(idx) {
+                                     return this.pagedIndexes.includes(idx);
+                                 },
+                                 displayNumber(idx) {
+                                     const pos = this.filteredIndexes.indexOf(idx);
+                                     return pos >= 0 ? pos + 1 : idx + 1;
+                                 },
+                                 get startItem() {
+                                     return this.filteredIndexes.length === 0 ? 0 : ((this.currentPage - 1) * this.perPage) + 1;
+                                 },
+                                 get endItem() {
+                                     return Math.min(this.currentPage * this.perPage, this.filteredIndexes.length);
+                                 },
+                                 get filteredTotalCount() {
+                                     return this.filteredIndexes.reduce((sum, idx) => sum + this.rows[idx].count, 0);
+                                 },
+                                 get filteredTotalPctFormatted() {
+                                     if (!this.keyword.trim()) return this.fullTotalPct;
+                                     const sum = this.filteredIndexes.reduce((acc, idx) => acc + this.rows[idx].percentage, 0);
+                                     const rounded = Math.round(sum * 10) / 10;
+                                     return (Number.isInteger(rounded) ? rounded.toString() : rounded.toFixed(1)) + '%';
+                                 },
+                                 get sortLabel() {
+                                     if (this.sortMode === 'desc') return 'Terbanyak';
+                                     if (this.sortMode === 'asc') return 'Terkecil';
+                                     return 'Urutkan';
+                                 },
+                                 get exportUrl() {
+                                     const params = new URLSearchParams();
+                                     const q = this.keyword.trim();
+                                     if (q) params.set('keyword', q);
+                                     if (this.sortMode !== 'default') params.set('sort', this.sortMode);
+                                     const qs = params.toString();
+                                     return qs ? `${this.baseExportUrl}?${qs}` : this.baseExportUrl;
+                                 },
+                                 cycleSort() {
+                                     if (this.sortMode === 'default') this.sortMode = 'desc';
+                                     else if (this.sortMode === 'desc') this.sortMode = 'asc';
+                                     else this.sortMode = 'default';
+                                     this.page = 1;
+                                     this.$nextTick(() => this.syncDomOrder());
+                                 },
+                                 syncDomOrder() {
+                                     const tbody = this.$refs.detailLevelTbody;
+                                     if (!tbody) return;
+                                     const emptyRow = tbody.querySelector('[data-empty-row]');
+                                     const map = {};
+                                     tbody.querySelectorAll('tr[data-row-idx]').forEach((tr) => {
+                                         map[tr.dataset.rowIdx] = tr;
+                                     });
+                                     const frag = document.createDocumentFragment();
+                                     this.orderedIndexes.forEach((idx) => {
+                                         if (map[String(idx)]) frag.appendChild(map[String(idx)]);
+                                     });
+                                     if (emptyRow) frag.appendChild(emptyRow);
+                                     tbody.appendChild(frag);
+                                 },
+                                 goToPage(p) {
+                                     if (typeof p === 'number' && p >= 1 && p <= this.totalPages) this.page = p;
+                                 },
+                                 prevPage() {
+                                     if (this.currentPage > 1) this.page = this.currentPage - 1;
+                                 },
+                                 nextPage() {
+                                     if (this.currentPage < this.totalPages) this.page = this.currentPage + 1;
+                                 }
+                             }">
+                            <!-- Toolbar: Search & Export Excel -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                                <div class="relative w-full sm:w-72">
+                                    <input type="text"
+                                           id="searchDetailLevelRekognisi"
+                                           x-model="keyword"
+                                           @input="page = 1"
+                                           @keydown.enter.prevent="page = 1"
+                                           placeholder="Cari Jenis Rekognisi"
+                                           style="padding: 8px 38px 8px 14px;"
+                                           class="w-full text-sm text-gray-700 bg-white border border-gray-300 rounded-lg focus:outline-none focus:border-[#006A71] focus:ring-1 focus:ring-[#006A71] transition" />
+                                    <button type="button"
+                                            x-show="keyword.trim().length > 0"
+                                            x-cloak
+                                            @click="keyword = ''; page = 1"
+                                            title="Hapus pencarian"
+                                            aria-label="Hapus pencarian"
+                                            style="position: absolute; top: 0; bottom: 0; right: 0; padding: 0 10px; background: transparent; border: none; cursor: pointer;"
+                                            class="flex items-center justify-center text-gray-400 hover:text-gray-700 transition">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    </button>
+                                    <div x-show="keyword.trim().length === 0"
+                                         style="position: absolute; top: 0; bottom: 0; right: 0; padding: 0 10px; pointer-events: none;"
+                                         class="flex items-center justify-center">
+                                        <svg class="w-4 h-4 text-[#006A71]" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd"
+                                                  d="M12.9 14.32a8 8 0 111.414-1.414l4.387 4.387a1 1 0 01-1.414 1.414l-4.387-4.387zM14 8a6 6 0 11-12 0 6 6 0 0112 0z"
+                                                  clip-rule="evenodd" />
+                                        </svg>
+                                    </div>
+                                </div>
+
+                                <a id="btnExportDetailLevelExcel"
+                                   :href="exportUrl"
+                                   href="{{ route('home.export-detail-level') }}"
+                                   class="inline-flex items-center justify-center gap-2 bg-[#5F9AB8] hover:bg-[#457B9D] text-white text-sm font-medium px-4 py-2 rounded-lg transition duration-200 w-full sm:w-auto">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                              d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                    <span>Excel</span>
+                                </a>
+                            </div>
+
+                            <div class="w-full overflow-x-auto">
+                                <table class="w-full text-left border-collapse" style="min-width: 680px;">
+                                    <thead>
+                                        <tr style="background-color: #9ACBD0;">
+                                            <th style="padding: 12px 14px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #374151; width: 52px;">No</th>
+                                            <th style="padding: 12px 14px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #374151;">Nama Lengkap</th>
+                                            <th style="padding: 12px 14px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #374151;">Jenis Rekognisi</th>
+                                            <th style="padding: 12px 14px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #374151;">Level</th>
+                                            <th style="padding: 12px 14px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #374151; text-align: right;">Jumlah</th>
+                                            <th style="padding: 12px 14px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #374151; text-align: right;">Persentase</th>
+                                            <th style="padding: 12px 14px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #374151; text-align: center; width: 84px;">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody x-ref="detailLevelTbody" style="font-size: 13px;">
+                                        @foreach ($rekognisiLevelDetail['rows'] as $row)
+                                            <tr data-row-idx="{{ $loop->index }}" x-show="isRowVisible({{ $loop->index }})" style="border-bottom: 1px solid #F1F5F9;">
+                                                <td style="padding: 11px 14px; color: #64748B; font-variant-numeric: tabular-nums;" x-text="displayNumber({{ $loop->index }})">{{ $loop->iteration }}</td>
+                                                <td style="padding: 11px 14px; font-weight: 500; color: #111827;">{{ $dosenNamaLengkap }}</td>
+                                                <td style="padding: 11px 14px; color: #374151;">{{ $row['jenis_label'] }}</td>
+                                                <td style="padding: 11px 14px; font-weight: 600; color: #1F2937; white-space: nowrap;">
+                                                    <span style="display: inline-flex; align-items: center; gap: 7px;">
+                                                        <span style="width: 8px; height: 8px; border-radius: 9999px; flex-shrink: 0; background-color: {{ $row['level_color'] }};"></span>
+                                                        <span>{{ $row['level_label'] }}</span>
+                                                    </span>
+                                                </td>
+                                                <td style="padding: 11px 14px; text-align: right; font-weight: 600; color: #1F2937; font-variant-numeric: tabular-nums;">{{ $row['count'] }}</td>
+                                                <td style="padding: 11px 14px; text-align: right; font-weight: 700; color: #006A71; font-variant-numeric: tabular-nums;">{{ $row['percentage_formatted'] }}</td>
+                                                <td style="padding: 11px 14px; text-align: center;">
+                                                    <a href="{{ $row['action_url'] }}"
+                                                       title="{{ $row['action_title'] }}"
+                                                       aria-label="{{ $row['action_title'] }}"
+                                                       class="inline-flex items-center justify-center w-8 h-8 rounded-lg hover:bg-gray-100 transition">
+                                                        <svg class="w-5 h-5 text-[#5F9AB8] hover:text-[#457B9D] transition"
+                                                             fill="currentColor" viewBox="0 0 20 20">
+                                                            <path d="M10 3C5 3 1 8 1 8s4 5 9 5 9-5 9-5-4-5-9-5zm0 8a3 3 0 110-6 3 3 0 010 6z" />
+                                                        </svg>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                        <tr data-empty-row x-show="filteredIndexes.length === 0" x-cloak style="border-bottom: 1px solid #F1F5F9;">
+                                            <td colspan="7" style="padding: 20px 14px; text-align: center; color: #64748B; font-size: 13px;">
+                                                Tidak ada data yang cocok dengan pencarian "<span x-text="keyword"></span>".
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                    <tfoot>
+                                        <tr style="background-color: #F8FAFC; border-top: 1px solid #E2E8F0;">
+                                            <td colspan="4" style="padding: 11px 14px; font-size: 12.5px; font-weight: 700; color: #334155;">Total</td>
+                                            <td style="padding: 11px 14px; text-align: right; font-size: 12.5px; font-weight: 700; color: #1F2937; font-variant-numeric: tabular-nums;" x-text="filteredTotalCount">{{ $rekognisiLevelDetail['total'] }}</td>
+                                            <td style="padding: 11px 14px; text-align: right; font-size: 12.5px; font-weight: 700; color: #006A71; font-variant-numeric: tabular-nums;" x-text="filteredTotalPctFormatted">{{ $detailFullPctFormatted }}</td>
+                                            <td style="padding: 11px 14px;"></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+
+                            <!-- Pagination & Sort Bar (mengikuti gaya tabel Rekognisi Dosen) -->
+                            <div id="detailLevelPaginationBar"
+                                 x-show="filteredIndexes.length > 0"
+                                 class="w-full flex flex-wrap items-center justify-between gap-3"
+                                 style="margin-top: 20px; padding-top: 14px; border-top: 1px solid #e5e7eb;">
+                                <div style="font-size: 13px; color: #475569; font-weight: 500;">
+                                    Menampilkan <span x-text="startItem"></span>&ndash;<span x-text="endItem"></span> dari <span x-text="filteredIndexes.length"></span> data
+                                </div>
+                                <div class="flex items-center gap-2.5 flex-wrap ml-auto">
+                                    <button type="button"
+                                            id="btnDetailLevelSort"
+                                            @click="cycleSort()"
+                                            title="Urutkan berdasarkan jumlah (Default / Terbanyak / Terkecil)"
+                                            :style="sortMode !== 'default'
+                                                ? 'display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; font-size: 12px; font-weight: 600; border-radius: 8px; background-color: #E0F4F5; color: #006A71; border: 1px solid #48A6A7; cursor: pointer; transition: all 0.15s ease; user-select: none;'
+                                                : 'display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; font-size: 12px; font-weight: 600; border-radius: 8px; background-color: #ffffff; color: #334155; border: 1px solid #cbd5e1; cursor: pointer; transition: all 0.15s ease; user-select: none;'">
+                                        <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                                        </svg>
+                                        <span x-text="sortLabel">Urutkan</span>
+                                    </button>
+
+                                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                        <!-- Prev -->
+                                        <button type="button"
+                                                id="btnDetailLevelPrev"
+                                                aria-label="Halaman sebelumnya"
+                                                @click="prevPage()"
+                                                :disabled="currentPage <= 1"
+                                                :style="`display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 10px; font-size: 13px; font-weight: 600; border-radius: 8px; background-color: #ffffff; color: #334155; border: 1px solid #cbd5e1; transition: all 0.15s ease; user-select: none; cursor: ${currentPage <= 1 ? 'not-allowed' : 'pointer'}; opacity: ${currentPage <= 1 ? '0.45' : '1'};`">
+                                            <svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                                            </svg>
+                                        </button>
+
+                                        <!-- Page Numbers -->
+                                        <template x-for="(p, pIdx) in pageNumbers" :key="`${p}-${pIdx}`">
+                                            <span>
+                                                <template x-if="p === '...'">
+                                                    <span style="padding: 0 4px; font-size: 13px; color: #94a3b8; user-select: none;">&hellip;</span>
+                                                </template>
+                                                <template x-if="p !== '...'">
+                                                    <button type="button"
+                                                            @click="goToPage(p)"
+                                                            :aria-label="`Halaman ${p}`"
+                                                            x-text="p"
+                                                            :style="p === currentPage
+                                                                ? 'display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 10px; font-size: 13px; font-weight: 600; border-radius: 8px; background-color: #006A71; color: #ffffff; border: 1px solid #006A71; cursor: pointer; transition: all 0.15s ease; user-select: none;'
+                                                                : 'display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 10px; font-size: 13px; font-weight: 600; border-radius: 8px; background-color: #ffffff; color: #334155; border: 1px solid #cbd5e1; cursor: pointer; transition: all 0.15s ease; user-select: none;'">
+                                                    </button>
+                                                </template>
+                                            </span>
+                                        </template>
+
+                                        <!-- Next -->
+                                        <button type="button"
+                                                id="btnDetailLevelNext"
+                                                aria-label="Halaman berikutnya"
+                                                @click="nextPage()"
+                                                :disabled="currentPage >= totalPages"
+                                                :style="`display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 10px; font-size: 13px; font-weight: 600; border-radius: 8px; background-color: #ffffff; color: #334155; border: 1px solid #cbd5e1; transition: all 0.15s ease; user-select: none; cursor: ${currentPage >= totalPages ? 'not-allowed' : 'pointer'}; opacity: ${currentPage >= totalPages ? '0.45' : '1'};`">
+                                            <svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            </section>
+        @endif
 
         <!-- Tabel Data Dosen -->
         @if (in_array(Auth::user()->role, ['admin', 'penanggung_jawab']))
