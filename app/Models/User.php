@@ -129,6 +129,45 @@ class User extends Authenticatable
     }
 
     /**
+     * Inisial 2 huruf dari nama lengkap (mengabaikan gelar depan dan belakang).
+     */
+    public static function initialsFromName(?string $name): string
+    {
+        $rawName = trim((string) $name);
+        if ($rawName === '') {
+            return 'US';
+        }
+
+        $nameNoSuffix = explode(',', $rawName)[0];
+        $nameParts = preg_split('/\s+/u', trim($nameNoSuffix), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $titlePrefixes = ['prof.', 'dr.', 'drg.', 'ir.', 'h.', 'hj.', 'drs.', 'dra.', 'kh.', 'ust.'];
+        $filteredParts = array_values(array_filter($nameParts, function ($word) use ($titlePrefixes) {
+            return !in_array(mb_strtolower($word), $titlePrefixes, true);
+        }));
+        $effectiveParts = count($filteredParts) > 0 ? $filteredParts : $nameParts;
+
+        if (count($effectiveParts) >= 2) {
+            return mb_strtoupper(
+                mb_substr($effectiveParts[0], 0, 1) . mb_substr($effectiveParts[1], 0, 1)
+            );
+        }
+
+        if (count($effectiveParts) === 1) {
+            return mb_strtoupper(mb_substr($effectiveParts[0], 0, 2));
+        }
+
+        return 'US';
+    }
+
+    /**
+     * Inisial default avatar untuk pengguna ini.
+     */
+    public function initials(): string
+    {
+        return self::initialsFromName($this->displayName());
+    }
+
+    /**
      * Daftar ID dosen yang berada dalam kewenangan Program Studi Penanggung Jawab.
      */
     public function accessibleDosenIds(): array
@@ -264,5 +303,10 @@ class User extends Authenticatable
     public function notifikasi()
     {
         return $this->hasOne(Notifikasi::class);
+    }
+
+    public function avatars()
+    {
+        return $this->hasMany(UserAvatar::class);
     }
 }

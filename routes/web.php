@@ -10,6 +10,7 @@ use App\Http\Controllers\SuperAdmin\UiSettingController as SuperAdminUiSettingCo
 use App\Http\Controllers\SuperAdmin\FormBuilderController as SuperAdminFormBuilderController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\DosenController;
+use App\Http\Controllers\ProfileAvatarController;
 use App\Http\Controllers\VisiMisiController;
 use App\Http\Controllers\PublikasiController;
 use App\Http\Controllers\RekognisiController;
@@ -115,6 +116,15 @@ Route::middleware(['auth'])->group(function () {
         $description = 'Pantau dan kelola data profil Anda secara efisien';
         return view('profile.profile', compact('title', 'description'));
     })->name('profile');
+
+    Route::controller(ProfileAvatarController::class)
+        ->prefix('profile/avatars')
+        ->name('profile.avatars.')
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/upload', 'upload')->name('upload');
+            Route::post('/{avatarId}/select', 'select')->whereNumber('avatarId')->name('select');
+        });
 });
 
 // Route khusus mode Super Admin (terisolasi dari operasional Admin)

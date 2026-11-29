@@ -276,6 +276,7 @@
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 mt-4">
                 <!-- Tombol Tambah Rekognisi -->
                 <button data-modal-target="tambahRekognisiModal" data-modal-toggle="tambahRekognisiModal" type="button"
+                    data-tour="btn-tambah-rekognisi"
                     class="flex items-center gap-2 bg-[#48A6A7] text-white px-4 py-2 rounded-lg hover:bg-[#006A71] transition duration-300 w-full md:w-auto">
                     <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                         <path fill-rule="evenodd"
@@ -369,7 +370,7 @@
                     </thead>
                     <tbody id="tabelRekognisi">
                         @foreach ($rekognisi as $data)
-                            <tr class="bg-white border-b">
+                            <tr class="bg-white border-b" data-tour-status="{{ $data->status }}">
                                 <td class="px-4 py-3">{{ $loop->iteration }}</td>
                                 <td class="px-4 py-3 font-medium text-gray-900">{{ $data->nama_dosen }}</td>
                                 <td class="px-4 py-3">{{ $data->bentuk_rekognisi }}</td>
@@ -391,6 +392,8 @@
                                     <div class="flex items-center justify-start gap-3">
                                         <!-- Button View -->
                                         <a href="{{ url('/detail-rekognisi/' . $data->id) }}"
+                                            data-tour="btn-lihat-rekognisi"
+                                            data-tour-status="{{ $data->status }}"
                                             class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition"
                                                 fill="currentColor" viewBox="0 0 20 20">
@@ -604,6 +607,7 @@
                 <!-- Modal footer -->
                 <div class="flex items-center p-4 md:p-5 border-t border-gray-200 rounded-b gap-4">
                     <button type="button" onclick="addRekognisi()"
+                        data-tour="btn-simpan-rekognisi"
                         class="bg-[#5F9AB8] border-2 border-[#457B9D] hover:bg-white text-white hover:text-[#457B9D] font-medium py-2 px-4 rounded-lg transition duration-300">
                         Tambah Rekognisi
                     </button>

@@ -420,7 +420,7 @@
                         }
                     @endphp
 
-                    <div class="flex gap-4">
+                    <div class="flex gap-4" data-tour="detail-status-rekognisi" data-detail-status="{{ $status }}">
                         <h1 class="text-md py-1 font-semibold text-gray-900">Status Rekognisi</h1>
                         <div class="px-8 py-1 rounded-md" style="border: 2px solid {{ $warnaBorder }}">
                             <p class="text-sm font-medium" style="color: {{ $warnaTeks }}">{{ $status }}</p>
@@ -447,7 +447,7 @@
                         }
                     </script>
                 </div>
-                <div class="mt-6">
+                <div class="mt-6" data-tour="detail-info-rekognisi">
                     <form class="space-y-4" action="#">
                         <div class="flex flex-col md:flex-row gap-4">
                             <div class="w-full md:w-1/2 space-y-4">
@@ -518,7 +518,7 @@
                     </form>
                 </div>
 
-                <div class="mt-12 border-t-2 border-gray-300">
+                <div class="mt-12 border-t-2 border-gray-300" data-tour="detail-bukti-rekognisi">
                     <div class="flex items-center justify-between mb-4 mt-6">
                         <h1 class="text-xl font-semibold text-gray-900">Bukti Rekognisi</h1>
                         <!-- Tombol Edit Rekognisi -->
@@ -642,6 +642,7 @@
                             </button>
                             @if ($rekognisi->status != 'Diajukan')
                                 <button type="button" onclick="ajukanRekognisi('{{ $rekognisi->id }}')"
+                                    data-tour="btn-ajukan-rekognisi"
                                     class="bg-[#48A6A7] border-2 border-[#006A71] hover:bg-white text-white hover:text-[#006A71] font-medium py-2 px-4 rounded-lg transition duration-300">
                                     Ajukan Rekognisi
                                 </button>
@@ -767,8 +768,17 @@
                                     <div class="flex items-center justify-between mb-2">
                                         <div class="flex items-center gap-3">
                                             <!-- Foto Profil -->
-                                            <img src="{{ asset($data->foto_profile) }}" alt="User"
-                                                class="w-10 h-10 rounded-full object-cover">
+                                            @if (!empty($data->foto_profile) && file_exists(public_path($data->foto_profile)))
+                                                <img src="{{ asset($data->foto_profile) }}" alt="User"
+                                                    class="w-10 h-10 rounded-full object-cover shrink-0">
+                                            @else
+                                                <div style="background-color: #CBD5E1;"
+                                                    class="w-10 h-10 rounded-full bg-[#CBD5E1] overflow-hidden flex items-center justify-center shrink-0">
+                                                    <span style="font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0.03em; color: #475569; user-select: none;">
+                                                        {{ \App\Models\User::initialsFromName($data->nama_lengkap ?? 'Pengguna') }}
+                                                    </span>
+                                                </div>
+                                            @endif
 
                                             <!-- Nama dan Gelar -->
                                             <div>

@@ -75,9 +75,9 @@
                         @else
                             <div style="background-color: #CBD5E1; width: 200px; height: 200px;"
                                 class="rounded-full border-4 border-[#48A6A7] shadow-lg bg-[#CBD5E1] overflow-hidden flex items-center justify-center">
-                                <svg class="w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor" style="width: 85%; height: 85%; margin-top: 18%;">
-                                    <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z"/>
-                                </svg>
+                                <span style="font-size: 68px; font-weight: 700; line-height: 1; letter-spacing: 0.04em; color: #475569; user-select: none;">
+                                    {{ \App\Models\User::initialsFromName($dosen?->nama_lengkap) }}
+                                </span>
                             </div>
                         @endif
                     </div>
@@ -263,7 +263,9 @@
 
                     form_data.append("_token", "{{ csrf_token() }}");
                     form_data.append("id", id);
-                    form_data.append("foto", file);
+                    if (file) {
+                        form_data.append("foto", file);
+                    }
                     form_data.append("namaLengkap", namaLengkap);
                     form_data.append("fakultas", fakultas);
                     form_data.append("prodi", prodi);

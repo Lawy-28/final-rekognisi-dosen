@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Dosen;
 use App\Models\Notifikasi;
 use App\Services\SecurityAuditService;
+use App\Services\UserAvatarService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -15,8 +16,10 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Maatwebsite\Excel\Facades\Excel;
 
 class DosenController extends Controller
@@ -74,6 +77,7 @@ class DosenController extends Controller
                 'max:25',
                 Rule::unique('dosen', 'nip')->ignore($dosen->id),
             ],
+            'foto' => 'nullable|file|image|mimes:jpg,jpeg,png,webp|max:2048',
         ], [
             'namaLengkap.required' => 'Nama lengkap wajib diisi.',
             'namaLengkap.string' => 'Nama lengkap harus berupa teks.',
@@ -83,6 +87,10 @@ class DosenController extends Controller
             'nip.min' => 'NIP minimal 8 angka.',
             'nip.max' => 'NIP maksimal 25 angka.',
             'nip.unique' => 'NIP tersebut telah terdaftar.',
+            'foto.file' => 'Berkas foto tidak valid.',
+            'foto.image' => 'File yang diunggah harus berupa gambar valid.',
+            'foto.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
+            'foto.max' => 'Ukuran foto maksimal 2 MB.',
         ]);
 
         if ($validator->fails()) {
@@ -92,46 +100,84 @@ class DosenController extends Controller
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
+        $avatarService = app(UserAvatarService::class);
+        $movedAvatar = null;
+
         if ($request->hasFile('foto')) {
-            if ($dosen->foto_profile && file_exists(public_path($dosen->foto_profile))) {
-                @unlink(public_path($dosen->foto_profile));
-            }
-
-            $image = $request->file('foto');
-            $cleanName = preg_replace('/[^A-Za-z0-9\-_]/', '_', $dosen->nama_lengkap);
-            $imageName = time() . '_' . $cleanName . '.' . $image->getClientOriginalExtension();
-            $destinationDir = public_path('storage/images/profiles');
-            if (!file_exists($destinationDir)) {
-                mkdir($destinationDir, 0777, true);
-            }
-            $image->move($destinationDir, $imageName);
-
-            $dosen->foto_profile = 'storage/images/profiles/' . $imageName;
-        }
-
-        // NIP hanya boleh diubah Admin
-        if ($user->role === 'admin' && $request->nip !== null) {
-            $dosen->nip = $request->nip;
-        }
-
-        $dosen->nama_lengkap = $request->namaLengkap;
-
-        $dosen->fakultas = $request->fakultas;
-        $dosen->prodi = $request->prodi;
-        $dosen->no_telepon = $request->nomerTelpon;
-
-        $dosen->update();
-
-        // Admin dapat mengubah peran dosen menjadi Penanggung Jawab ('penanggung_jawab'), Tendik ('tendik'), atau kembali ke 'dosen'
-        if ($user->role === 'admin' && $request->filled('role') && in_array($request->role, ['dosen', 'penanggung_jawab', 'tendik'], true)) {
-            if ($dosen->user) {
-                $oldRole = $dosen->user->role;
-                if ($oldRole !== $request->role) {
-                    $dosen->user->role = $request->role;
-                    $dosen->user->save();
-                    SecurityAuditService::logRoleChange($request, $user, $dosen->user, $oldRole, $request->role);
+            try {
+                if ($dosen->user) {
+                    $movedAvatar = $avatarService->moveValidatedUpload($dosen->user, $request->file('foto'));
+                } else {
+                    $extension = $avatarService->validateUploadedImage($request->file('foto'));
+                    $imageName = sprintf('d%d_%s.%s', (int) $dosen->id, Str::uuid()->toString(), $extension);
+                    $destinationDir = public_path(UserAvatarService::PROFILE_DIRECTORY);
+                    if (!is_dir($destinationDir)) {
+                        mkdir($destinationDir, 0755, true);
+                    }
+                    $request->file('foto')->move($destinationDir, $imageName);
+                    $movedAvatar = [
+                        'relative_path' => UserAvatarService::PROFILE_DIRECTORY . '/' . $imageName,
+                        'full_path' => $destinationDir . DIRECTORY_SEPARATOR . $imageName,
+                    ];
                 }
+            } catch (InvalidArgumentException $e) {
+                \Illuminate\Support\Facades\Log::warning('Validasi avatar gagal pada updateDataDosen: ' . $e->getMessage(), [
+                    'dosen_id' => $dosen->id,
+                ]);
+                $safeMessage = 'File foto tidak valid. Gunakan gambar JPG, JPEG, PNG, atau WEBP maksimal 2 MB.';
+
+                return response()->json([
+                    'message' => $safeMessage,
+                    'errors' => ['foto' => [$safeMessage]],
+                ], 422);
             }
+        }
+
+        try {
+            DB::transaction(function () use ($request, $user, $dosen, $avatarService, $movedAvatar): void {
+                if ($movedAvatar !== null) {
+                    if ($dosen->user) {
+                        $avatarService->recordAndSyncAvatar($dosen->user, $movedAvatar['relative_path']);
+                    }
+                    $dosen->foto_profile = $movedAvatar['relative_path'];
+                }
+
+                // NIP hanya boleh diubah Admin
+                if ($user->role === 'admin' && $request->nip !== null) {
+                    $dosen->nip = $request->nip;
+                }
+
+                $dosen->nama_lengkap = $request->namaLengkap;
+                $dosen->fakultas = $request->fakultas;
+                $dosen->prodi = $request->prodi;
+                $dosen->no_telepon = $request->nomerTelpon;
+
+                $dosen->save();
+
+                // Admin dapat mengubah peran dosen menjadi Penanggung Jawab ('penanggung_jawab'), Tendik ('tendik'), atau kembali ke 'dosen'
+                if ($user->role === 'admin' && $request->filled('role') && in_array($request->role, ['dosen', 'penanggung_jawab', 'tendik'], true)) {
+                    if ($dosen->user) {
+                        $oldRole = $dosen->user->role;
+                        if ($oldRole !== $request->role) {
+                            $dosen->user->role = $request->role;
+                            $dosen->user->save();
+                            SecurityAuditService::logRoleChange($request, $user, $dosen->user, $oldRole, $request->role);
+                        }
+                    }
+                }
+            });
+        } catch (\Throwable $e) {
+            if ($movedAvatar !== null) {
+                $avatarService->cleanupFailedUpload($movedAvatar['full_path'], $movedAvatar['relative_path']);
+            }
+
+            \Illuminate\Support\Facades\Log::error('Gagal memperbarui data profil dosen: ' . $e->getMessage(), [
+                'dosen_id' => $dosen->id,
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+
+            return response()->json(['message' => 'Terjadi kesalahan saat menyimpan data profil. Silakan coba lagi.'], 500);
         }
 
         return response()->json(['msg' => 'Data profil berhasil diubah.'], 200);
@@ -157,13 +203,8 @@ class DosenController extends Controller
             return response()->json(['message' => 'Data profil tidak ditemukan!'], 404);
         }
 
-        if (!empty($profil->foto_profile) && $profil->foto_profile !== 'assets/images/profile.jpeg') {
-            $fullPath = public_path($profil->foto_profile);
-            if (file_exists($fullPath) && is_file($fullPath)) {
-                @unlink($fullPath);
-            }
-        }
-
+        // Jangan menghapus file fisik avatar lama maupun foto default agar riwayat Recent Avatars
+        // dan snapshot foto pada notifikasi/komentar tetap aman.
         $profil->foto_profile = '';
         $profil->save();
 

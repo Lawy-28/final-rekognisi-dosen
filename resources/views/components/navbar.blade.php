@@ -100,11 +100,9 @@
                                 @else
                                     <div style="background-color: #CBD5E1;"
                                         class="w-10 h-10 rounded-full bg-[#CBD5E1] overflow-hidden flex items-center justify-center shrink-0">
-                                        <svg class="w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor"
-                                            style="width: 85%; height: 85%; margin-top: 18%;">
-                                            <path
-                                                d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z" />
-                                        </svg>
+                                        <span style="font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0.03em; color: #475569; user-select: none;">
+                                            {{ \App\Models\User::initialsFromName($data->sender_display_name ?? $data->nama_pengirim ?? 'Pengguna') }}
+                                        </span>
                                     </div>
                                 @endif
                                 <div class="min-w-0 flex-1">
@@ -168,6 +166,7 @@
                 $navProfil = Auth::user()->getTableDatabase();
                 $navFoto = $navProfil?->foto_profile;
                 $navHasFoto = !empty($navFoto) && file_exists(public_path($navFoto));
+                $navInitials = Auth::user()->initials();
             @endphp
             <button class="flex items-center space-x-2 peer shrink-0" style="flex-shrink: 0;">
                 @if ($navHasFoto)
@@ -177,11 +176,7 @@
                 @else
                     <div style="background-color: #CBD5E1; width: 3rem; height: 3rem; min-width: 3rem; min-height: 3rem; flex-shrink: 0;"
                         class="w-12 h-12 shrink-0 rounded-full border-2 border-[#006A71] bg-[#CBD5E1] overflow-hidden flex items-center justify-center">
-                        <svg class="w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor"
-                            style="width: 85%; height: 85%; margin-top: 18%;">
-                            <path
-                                d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z" />
-                        </svg>
+                        <span style="font-size: 16px; font-weight: 700; line-height: 1; letter-spacing: 0.04em; color: #475569; user-select: none;">{{ $navInitials }}</span>
                     </div>
                 @endif
 
@@ -208,11 +203,7 @@
                             style="width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem; border-radius: 9999px; border: 2px solid #006A71; object-fit: cover; flex-shrink: 0;" />
                     @else
                         <div style="background-color: #CBD5E1; width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem; border-radius: 9999px; border: 2px solid #006A71; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                            <svg class="w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor"
-                                style="width: 85%; height: 85%; margin-top: 18%;">
-                                <path
-                                    d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z" />
-                            </svg>
+                            <span style="font-size: 15px; font-weight: 700; line-height: 1; letter-spacing: 0.04em; color: #475569; user-select: none;">{{ $navInitials }}</span>
                         </div>
                     @endif
                     <div style="min-width: 0; flex: 1;">

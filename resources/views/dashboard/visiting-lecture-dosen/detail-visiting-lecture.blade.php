@@ -728,9 +728,17 @@
                                 <div class="bg-gray-100 p-4 rounded-lg shadow-md max-w-md w-full">
                                     <div class="flex items-center justify-between mb-2">
                                         <div class="flex items-center gap-3">
-                                            <img src="{{ asset($data->foto_profile) }}" alt="User"
-                                                class="w-10 h-10 rounded-full object-cover"
-                                                onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name={{ urlencode($data->nama_lengkap) }}&background=random';">
+                                            @if (!empty($data->foto_profile) && file_exists(public_path($data->foto_profile)))
+                                                <img src="{{ asset($data->foto_profile) }}" alt="User"
+                                                    class="w-10 h-10 rounded-full object-cover shrink-0">
+                                            @else
+                                                <div style="background-color: #CBD5E1;"
+                                                    class="w-10 h-10 rounded-full bg-[#CBD5E1] overflow-hidden flex items-center justify-center shrink-0">
+                                                    <span style="font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0.03em; color: #475569; user-select: none;">
+                                                        {{ \App\Models\User::initialsFromName($data->nama_lengkap ?? 'Pengguna') }}
+                                                    </span>
+                                                </div>
+                                            @endif
                                             <div>
                                                 <p class="text-sm font-semibold text-gray-800">{{ $data->nama_lengkap }}</p>
                                                 <p class="text-xs text-gray-500">{{ $data->created_at ? $data->created_at->diffForHumans() : '-' }}</p>

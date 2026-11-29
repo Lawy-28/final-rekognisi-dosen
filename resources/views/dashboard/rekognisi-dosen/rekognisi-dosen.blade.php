@@ -317,6 +317,7 @@
                         <div id="dropdownJenisList" style="max-height: 332px; overflow-y: auto;">
                         <!-- Rekognisi -->
                         <a href="{{ route('rekognisi.dosen') }}"
+                            data-tour="menu-jenis-rekognisi"
                             class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
                             <div class="shrink-0 flex items-center justify-center w-8 h-8 bg-[#E0F4F5] rounded-lg group-hover:bg-[#9ACBD0]">
                                 <svg class="w-4 h-4 text-[#006A71]" fill="currentColor" viewBox="0 0 22 21">
