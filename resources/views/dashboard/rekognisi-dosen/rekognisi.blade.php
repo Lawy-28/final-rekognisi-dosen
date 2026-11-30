@@ -1,13 +1,26 @@
 <x-header></x-header>
+@include('components.filter-state-helper')
 
 <script>
+    const rekognisiFilterConfig = {
+        statusSelector: '.tab-status',
+        keywordSelector: '#search',
+        yearSelector: '#searchTahunRekognisi',
+        levelSelector: '#filterTingkatRekognisi',
+        onApply: searchDataRekognisi,
+    };
+
     $(document).ready(function() {
         $('#search').on('input keyup', function() {
             searchDataRekognisi();
         });
 
-        $('#searchTahunRekognisi').on('change', function() {
+        $('#searchTahunRekognisi, #filterTingkatRekognisi').on('change', function() {
             searchDataRekognisi();
+        });
+
+        $('#btnResetFilterRekognisi').on('click', function() {
+            FilterStateHelper.reset(rekognisiFilterConfig);
         });
 
         $('.tab-status').on('click', function(e) {
@@ -16,12 +29,28 @@
             $(this).addClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
             searchDataRekognisi();
         });
+
+        FilterStateHelper.restoreAndApply(rekognisiFilterConfig);
+        FilterStateHelper.bindBFCache(rekognisiFilterConfig);
     });
+
+    function updateResetButtonRekognisi() {
+        let activeStatus = $('.tab-status.font-semibold').data('status') || 'Semua';
+        let hasFilter = ($('#search').val() || '').trim() !== ''
+            || ($('#searchTahunRekognisi').val() || '') !== ''
+            || ($('#filterTingkatRekognisi').val() || '') !== ''
+            || activeStatus !== 'Semua';
+        $('#btnResetFilterRekognisi').toggle(hasFilter);
+    }
 
     function searchDataRekognisi() {
         let activeStatus = $('.tab-status.font-semibold').data('status') || 'Semua';
         let selectedTahun = $('#searchTahunRekognisi').val() || '';
+        let selectedTingkat = $('#filterTingkatRekognisi').val() || '';
         let keyword = $('#search').val() || '';
+
+        updateResetButtonRekognisi();
+        FilterStateHelper.syncUrl(rekognisiFilterConfig);
 
         $.ajax({
             url: "{{ route('search.rekognisi') }}",
@@ -31,6 +60,7 @@
                 keyword: keyword,
                 status: activeStatus !== 'Semua' ? activeStatus : '',
                 tahun: selectedTahun,
+                tingkat: selectedTingkat,
             },
             success: function(data) {
                 console.log(data);
@@ -214,7 +244,7 @@
                     confirmButtonText: "Oke",
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        window.location.reload();
+                        searchDataRekognisi();
                     }
                 });
             },
@@ -290,7 +320,7 @@
                 <div class="flex flex-row  items-stretch sm:items-center gap-4 w-full md:w-auto">
                     <!-- Input Pencarian -->
                     <div class="relative w-full sm:w-64">
-                        <input type="text" placeholder="Cari Rekognisi Dosen" id="search"
+                        <input type="text" placeholder="Cari Rekognisi Dosen" id="search" autocomplete="off"
                             class="w-full border border-gray-400 rounded-lg px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-[#48A6A7]" />
                         <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                             <svg class="w-5 h-5 text-[#006A71]" fill="currentColor" viewBox="0 0 20 20">
@@ -340,15 +370,31 @@
                     </ul>
                 </div>
 
-                <!-- Dropdown Tahun Rekognisi Dosen -->
-                <div class="w-full max-w-xs">
-                    <select id="searchTahunRekognisi" name="searchTahunRekognisi"
-                        class="mt-1 block w-full px-4 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm">
-                        <option value="">Pilih Tahun Rekognisi Dosen</option>
+                <!-- Dropdown Level, Tahun & Reset Filter (H-01) -->
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+                    <select id="filterTingkatRekognisi" name="filterTingkatRekognisi" autocomplete="off"
+                        style="min-width: 165px;"
+                        class="mt-1 block px-3 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm bg-white">
+                        <option value="">Semua Level</option>
+                        <option value="Lokal">Lokal</option>
+                        <option value="Regional">Regional</option>
+                        <option value="Nasional">Nasional</option>
+                        <option value="Internasional">Internasional</option>
+                    </select>
+
+                    <select id="searchTahunRekognisi" name="searchTahunRekognisi" autocomplete="off"
+                        style="min-width: 165px;"
+                        class="mt-1 block px-3 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm bg-white">
+                        <option value="">Semua Tahun</option>
                         @for ($y = 2030; $y >= 2020; $y--)
                             <option value="{{ $y }}">{{ $y }}</option>
                         @endfor
                     </select>
+
+                    <button type="button" id="btnResetFilterRekognisi" style="display: none; padding: 8px 14px; font-size: 13px; font-weight: 600; color: #b91c1c; background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; cursor: pointer;"
+                        class="mt-1 hover:bg-red-100 transition">
+                        Reset Filter
+                    </button>
                 </div>
 
             </div>

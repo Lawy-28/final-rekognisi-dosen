@@ -567,6 +567,7 @@ class VisitingLectureController extends Controller
         $keyword = $request->get('keyword');
         $status  = $request->get('status');
         $tahun   = $request->get('tahun');
+        $tingkat = trim((string) ($request->get('tingkat') ?? $request->get('level') ?? ''));
         $user    = Auth::user();
         $query   = VisitingLecture::query();
 
@@ -587,7 +588,7 @@ class VisitingLectureController extends Controller
                       $sub->select('visiting_lecture_id')->from('kolaborator_visiting_lectures')->whereIn('dosen_id', $dosenIds);
                   });
             });
-        } elseif ($user->role !== 'admin') {
+        } elseif (!in_array($user->role, ['admin', 'tendik'], true)) {
             $dosenId = $user->dosen?->id;
             if (!$dosenId) return response()->json([]);
             $query->where(function ($q) use ($dosenId) {
@@ -604,6 +605,15 @@ class VisitingLectureController extends Controller
 
         if ($tahun) {
             $query->where('tahun_kegiatan', $tahun);
+        }
+
+        if ($tingkat !== '' && strcasecmp($tingkat, 'Semua') !== 0) {
+            $lowerTingkat = strtolower($tingkat);
+            if (in_array($lowerTingkat, ['regional', 'wilayah'], true)) {
+                $query->whereIn(\Illuminate\Support\Facades\DB::raw('LOWER(TRIM(tingkat_rekognisi))'), ['regional', 'wilayah']);
+            } else {
+                $query->whereRaw('LOWER(TRIM(tingkat_rekognisi)) = ?', [$lowerTingkat]);
+            }
         }
 
         if ($keyword !== null && $keyword !== '') {

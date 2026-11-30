@@ -373,6 +373,7 @@ class RekognisiLainnyaController extends Controller
         $keyword = $request->keyword;
         $status  = $request->status;
         $tahun   = $request->tahun;
+        $tingkat = trim((string) ($request->get('tingkat') ?? $request->get('level') ?? ''));
         $user    = Auth::user();
         $query   = RekognisiLainnya::query();
 
@@ -410,6 +411,15 @@ class RekognisiLainnyaController extends Controller
 
         if ($tahun) {
             $query->where('tahun_rekognisi', $tahun);
+        }
+
+        if ($tingkat !== '' && strcasecmp($tingkat, 'Semua') !== 0) {
+            $lowerTingkat = strtolower($tingkat);
+            if (in_array($lowerTingkat, ['regional', 'wilayah'], true)) {
+                $query->whereIn(\Illuminate\Support\Facades\DB::raw('LOWER(TRIM(tingkat_rekognisi))'), ['regional', 'wilayah']);
+            } else {
+                $query->whereRaw('LOWER(TRIM(tingkat_rekognisi)) = ?', [$lowerTingkat]);
+            }
         }
 
         if ($keyword !== null && trim($keyword) !== '') {

@@ -625,6 +625,7 @@ class PenghargaanController extends Controller
         $keyword = $request->keyword;
         $status  = $request->status;
         $tahun   = $request->tahun;
+        $tingkat = trim((string) ($request->get('tingkat') ?? $request->get('level') ?? ''));
         $user    = Auth::user();
 
         $query = Penghargaan::query();
@@ -640,7 +641,7 @@ class PenghargaanController extends Controller
                           ->whereIn('dosen_id', $dosenIds);
                   });
             });
-        } elseif ($user->role !== 'admin') {
+        } elseif (!in_array($user->role, ['admin', 'tendik'], true)) {
             $dosenId = $user->dosen?->id;
             $query->where(function ($q) use ($dosenId) {
                 $q->where('dosen_id', $dosenId)
@@ -658,6 +659,15 @@ class PenghargaanController extends Controller
 
         if ($tahun) {
             $query->where('tahun', $tahun);
+        }
+
+        if ($tingkat !== '' && strcasecmp($tingkat, 'Semua') !== 0) {
+            $lowerTingkat = strtolower($tingkat);
+            if (in_array($lowerTingkat, ['regional', 'wilayah'], true)) {
+                $query->whereIn(\Illuminate\Support\Facades\DB::raw('LOWER(TRIM(tingkat_penghargaan))'), ['regional', 'wilayah']);
+            } else {
+                $query->whereRaw('LOWER(TRIM(tingkat_penghargaan)) = ?', [$lowerTingkat]);
+            }
         }
 
         if ($keyword !== null && $keyword !== '') {
