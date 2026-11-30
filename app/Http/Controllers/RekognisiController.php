@@ -108,6 +108,7 @@ class RekognisiController extends Controller
                 'nama_dosen' => $r->nama_dosen,
                 'kategori' => 'Rekognisi',
                 'bentuk_rekognisi' => $r->bentuk_rekognisi,
+                'tingkat' => $r->tingkat,
                 'tahun' => (int) $r->tahun,
                 'status' => $r->status,
                 'created_at' => $r->created_at,
@@ -203,6 +204,7 @@ class RekognisiController extends Controller
                 'nama_dosen' => $r->nama_dosen,
                 'kategori' => 'Visiting Lecture',
                 'bentuk_rekognisi' => $r->judul_kegiatan,
+                'tingkat' => $r->tingkat_rekognisi,
                 'tahun' => (int) $r->tahun_kegiatan,
                 'status' => $r->status,
                 'created_at' => $r->created_at,
@@ -222,6 +224,7 @@ class RekognisiController extends Controller
                 'nama_dosen' => $r->nama_dosen,
                 'kategori' => 'Rekognisi Lainnya',
                 'bentuk_rekognisi' => $r->judul_rekognisi,
+                'tingkat' => $r->tingkat_rekognisi,
                 'tahun' => (int) $r->tahun_rekognisi,
                 'status' => $r->status,
                 'created_at' => $r->created_at,
@@ -241,6 +244,7 @@ class RekognisiController extends Controller
                 'nama_dosen' => $r->nama_dosen,
                 'kategori' => 'Penghargaan',
                 'bentuk_rekognisi' => $r->nama_penghargaan,
+                'tingkat' => $r->tingkat_penghargaan,
                 'tahun' => (int) $r->tahun,
                 'status' => $r->status,
                 'created_at' => $r->created_at,
@@ -283,6 +287,7 @@ class RekognisiController extends Controller
                 'nama_dosen' => $r->nama_dosen,
                 'kategori' => 'Anggota Profesi',
                 'bentuk_rekognisi' => $r->nama_organisasi . ($r->peran_jabatan ? ' (' . $r->peran_jabatan . ')' : ''),
+                'tingkat' => $r->jenis_organisasi,
                 'tahun' => $th,
                 'status' => $r->status,
                 'created_at' => $r->created_at,
@@ -314,6 +319,8 @@ class RekognisiController extends Controller
         $keyword = $request->get('keyword');
         $status  = $request->get('status');
         $tahun   = $request->get('tahun');
+        $jenis   = trim((string) $request->get('jenis', ''));
+        $tingkat = trim((string) ($request->get('tingkat') ?? $request->get('level') ?? ''));
 
         if (in_array($keyword, ['Draft', 'Diajukan', 'Disetujui', 'Ditolak']) && empty($status)) {
             $status = $keyword;
@@ -341,12 +348,28 @@ class RekognisiController extends Controller
             });
         }
 
+        if ($jenis !== '' && strcasecmp($jenis, 'Semua') !== 0) {
+            $collection = $collection->filter(function ($item) use ($jenis) {
+                return strcasecmp((string) ($item->kategori ?? ''), $jenis) === 0;
+            });
+        }
+
+        if ($tingkat !== '' && strcasecmp($tingkat, 'Semua') !== 0) {
+            $targetNormalized = \App\Services\RekognisiLevelStatisticsService::normalizeLevel($tingkat) ?? strtolower($tingkat);
+            $collection = $collection->filter(function ($item) use ($targetNormalized) {
+                $itemLevel = \App\Services\RekognisiLevelStatisticsService::normalizeLevel($item->tingkat ?? null)
+                    ?? strtolower(trim((string) ($item->tingkat ?? '')));
+                return $itemLevel !== '' && $itemLevel === $targetNormalized;
+            });
+        }
+
         if ($keyword !== null && trim($keyword) !== '') {
             $kw = strtolower(trim($keyword));
             $collection = $collection->filter(function ($item) use ($kw) {
                 return str_contains(strtolower($item->nama_dosen ?? ''), $kw)
                     || str_contains(strtolower($item->kategori ?? ''), $kw)
                     || str_contains(strtolower($item->bentuk_rekognisi ?? ''), $kw)
+                    || str_contains(strtolower($item->tingkat ?? ''), $kw)
                     || str_contains(strtolower((string) $item->tahun), $kw)
                     || str_contains(strtolower($item->status ?? ''), $kw);
             });
@@ -658,6 +681,7 @@ class RekognisiController extends Controller
         $keyword = $request->get('keyword');
         $status  = $request->get('status');
         $tahun   = $request->get('tahun');
+        $tingkat = trim((string) ($request->get('tingkat') ?? $request->get('level') ?? ''));
 
         // Jika keyword berupa nama status tab atau angka tahun
         if (in_array($keyword, ['Draft', 'Diajukan', 'Disetujui', 'Ditolak'])) {
@@ -708,6 +732,15 @@ class RekognisiController extends Controller
 
         if ($tahun) {
             $query->where('tahun', $tahun);
+        }
+
+        if ($tingkat !== '' && strcasecmp($tingkat, 'Semua') !== 0) {
+            $lowerTingkat = strtolower($tingkat);
+            if (in_array($lowerTingkat, ['regional', 'wilayah'], true)) {
+                $query->whereIn(DB::raw('LOWER(TRIM(tingkat))'), ['regional', 'wilayah']);
+            } else {
+                $query->whereRaw('LOWER(TRIM(tingkat)) = ?', [$lowerTingkat]);
+            }
         }
 
         if ($keyword !== null && $keyword !== '') {

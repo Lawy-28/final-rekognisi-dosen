@@ -1,15 +1,30 @@
 <x-header></x-header>
+@include('components.filter-state-helper')
 
 <script>
+    const rekognisiHubFilterConfig = {
+        statusSelector: '.tab-status',
+        keywordSelector: '#search',
+        yearSelector: '#searchTahunRekognisi',
+        levelSelector: '#filterLevelRekognisiHub',
+        jenisSelector: '#filterJenisRekognisiHub',
+        onApply: searchDataRekognisiDosen,
+    };
+
     $(document).ready(function() {
         // Search by keyword (live search di setiap huruf)
         $('#search').on('input keyup', function() {
             searchDataRekognisiDosen();
         });
 
-        // Filter by tahun
-        $('#searchTahunRekognisi').on('change', function() {
+        // Filter by tahun, jenis, dan level
+        $('#searchTahunRekognisi, #filterJenisRekognisiHub, #filterLevelRekognisiHub').on('change', function() {
             searchDataRekognisiDosen();
+        });
+
+        // Reset semua filter (H-01 AC 3)
+        $('#btnResetFilterRekognisiHub').on('click', function() {
+            FilterStateHelper.reset(rekognisiHubFilterConfig);
         });
 
         // Filter by status tab
@@ -19,6 +34,9 @@
             $(this).addClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
             searchDataRekognisiDosen();
         });
+
+        FilterStateHelper.restoreAndApply(rekognisiHubFilterConfig);
+        FilterStateHelper.bindBFCache(rekognisiHubFilterConfig);
 
         // Dropdown "+ Rekognisi Dosen" (animasi buka/tutup + panah berputar + pencarian jenis)
         function filterJenisRekognisi(keyword) {
@@ -82,10 +100,47 @@
         });
     });
 
+    function syncLevelFilterAvailabilityHub() {
+        const $jenisSel = $('#filterJenisRekognisiHub');
+        const $levelSel = $('#filterLevelRekognisiHub');
+        if (!$jenisSel.length || !$levelSel.length) return;
+
+        const selectedOpt = $jenisSel.find('option:selected');
+        const hasLevelAttr = selectedOpt.attr('data-has-level');
+        const levelDisabled = hasLevelAttr === '0';
+
+        if (levelDisabled) {
+            $levelSel.val('');
+            $levelSel.prop('disabled', true)
+                .css({ opacity: '0.55', cursor: 'not-allowed', backgroundColor: '#f1f5f9' })
+                .attr('title', 'Jenis rekognisi ini tidak memiliki tingkatan level');
+        } else {
+            $levelSel.prop('disabled', false)
+                .css({ opacity: '1', cursor: 'pointer', backgroundColor: '#ffffff' })
+                .attr('title', 'Filter berdasarkan level / tingkatan');
+        }
+    }
+
+    function updateResetButtonRekognisiHub() {
+        let activeStatus = $('.tab-status.font-semibold').data('status') || 'Semua';
+        let hasFilter = ($('#search').val() || '').trim() !== ''
+            || ($('#searchTahunRekognisi').val() || '') !== ''
+            || ($('#filterJenisRekognisiHub').val() || '') !== ''
+            || ($('#filterLevelRekognisiHub').val() || '') !== ''
+            || activeStatus !== 'Semua';
+        $('#btnResetFilterRekognisiHub').toggle(hasFilter);
+    }
+
     function searchDataRekognisiDosen() {
+        syncLevelFilterAvailabilityHub();
         let activeStatus = $('.tab-status.font-semibold').data('status') || 'Semua';
         let selectedTahun = $('#searchTahunRekognisi').val() || '';
+        let selectedJenis = $('#filterJenisRekognisiHub').val() || '';
+        let selectedLevel = $('#filterLevelRekognisiHub').val() || '';
         let keyword = $('#search').val() || '';
+
+        updateResetButtonRekognisiHub();
+        FilterStateHelper.syncUrl(rekognisiHubFilterConfig);
 
         $.ajax({
             url: "{{ route('search.rekognisi.hub') }}",
@@ -95,6 +150,8 @@
                 keyword: keyword,
                 status: activeStatus !== 'Semua' ? activeStatus : '',
                 tahun: selectedTahun,
+                jenis: selectedJenis,
+                tingkat: selectedLevel,
             },
             success: function(data) {
                 let tbody = $("#tabelRekognisiDosen");
@@ -137,6 +194,7 @@
                                 <td class="px-4 py-3">${i + 1}</td>
                                 <td class="px-4 py-3 font-medium text-gray-900">${data[i].nama_dosen || '-'}</td>
                                 <td class="px-4 py-3">${jenisRekognisi}</td>
+                                <td class="px-4 py-3">${data[i].tingkat || '-'}</td>
                                 <td class="px-4 py-3">${tahun}</td>
                                 <td class="px-4 py-3" style="color: ${statusColor};">${data[i].status || '-'}</td>
                                 <td class="px-4 py-3">
@@ -161,7 +219,7 @@
                         );
                     }
                 } else {
-                    tbody.append('<tr class="bg-white border-b"><td colspan="6" class="text-center py-6 text-gray-500">Tidak ada data ditemukan</td></tr>');
+                    tbody.append('<tr class="bg-white border-b"><td colspan="7" class="text-center py-6 text-gray-500">Data rekognisi tidak ditemukan.</td></tr>');
                 }
             },
             error: function() {
@@ -192,7 +250,7 @@
                             text: "Data rekognisi berhasil dihapus!",
                             icon: "success",
                             confirmButtonText: "Oke",
-                        }).then(() => { window.location.reload(); });
+                        }).then(() => { searchDataRekognisiDosen(); });
                     },
                     error: function(xhr) {
                         Swal.fire({
@@ -229,7 +287,7 @@
                             text: "Data rekognisi berhasil dihapus!",
                             icon: "success",
                             confirmButtonText: "Oke",
-                        }).then(() => { window.location.reload(); });
+                        }).then(() => { searchDataRekognisiDosen(); });
                     },
                     error: function(xhr) {
                         Swal.fire({
@@ -465,7 +523,7 @@
                 <div class="flex flex-row items-stretch sm:items-center gap-4 w-full md:w-auto">
                     <!-- Input Pencarian -->
                     <div class="relative w-full sm:w-64">
-                        <input type="text" placeholder="Cari Rekognisi Dosen" id="search"
+                        <input type="text" placeholder="Cari Rekognisi Dosen" id="search" autocomplete="off"
                             class="w-full border border-gray-400 rounded-lg px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-[#48A6A7]" />
                         <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                             <svg class="w-5 h-5 text-[#006A71]" fill="currentColor" viewBox="0 0 20 20">
@@ -488,44 +546,84 @@
                 </div>
             </div>
 
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-12">
-                <div class="text-sm font-medium text-center text-gray-700 border-b-2 border-[#457B9D]">
-                    <ul class="flex flex-wrap -mb-px">
-                        <li class="me-2">
+            <div class="mb-6">
+                <!-- Tab Status -->
+                <div class="w-full text-sm font-medium text-gray-700 border-b border-gray-200 overflow-x-auto">
+                    <ul class="flex flex-nowrap items-center gap-1 -mb-px whitespace-nowrap">
+                        <li>
                             <a href="#" data-status="Semua"
-                                class="tab-status inline-block p-4 text-[#457B9D] border-b-2 border-[#457B9D] font-semibold rounded-t-lg hover:text-[#457B9D] hover:border-b-3 hover:border-[#457B9D]">Semua
-                                Status</a>
+                                class="tab-status inline-block px-4 py-3 text-[#457B9D] border-b-2 border-[#457B9D] font-semibold rounded-t-lg hover:text-[#457B9D] transition">Semua Status</a>
                         </li>
-                        <li class="me-2">
+                        <li>
                             <a href="#" data-status="Draft"
-                                class="tab-status inline-block p-4 border-b-2 border-transparent rounded-t-lg hover:text-[#457B9D] hover:border-b-3 hover:border-[#457B9D]">Draft</a>
+                                class="tab-status inline-block px-4 py-3 border-b-2 border-transparent rounded-t-lg hover:text-[#457B9D] hover:border-[#457B9D] transition">Draft</a>
                         </li>
-                        <li class="me-2">
+                        <li>
                             <a href="#" data-status="Diajukan"
-                                class="tab-status inline-block p-4 border-b-2 border-transparent rounded-t-lg hover:text-[#457B9D] hover:border-b-3 hover:border-[#457B9D]">Diajukan</a>
+                                class="tab-status inline-block px-4 py-3 border-b-2 border-transparent rounded-t-lg hover:text-[#457B9D] hover:border-[#457B9D] transition">Diajukan</a>
                         </li>
-                        <li class="me-2">
+                        <li>
                             <a href="#" data-status="Ditolak"
-                                class="tab-status inline-block p-4 border-b-2 border-transparent rounded-t-lg hover:text-[#457B9D] hover:border-b-3 hover:border-[#457B9D]">Ditolak</a>
+                                class="tab-status inline-block px-4 py-3 border-b-2 border-transparent rounded-t-lg hover:text-[#457B9D] hover:border-[#457B9D] transition">Ditolak</a>
                         </li>
-                        <li class="me-2">
+                        <li>
                             <a href="#" data-status="Disetujui"
-                                class="tab-status inline-block p-4 border-b-2 border-transparent rounded-t-lg hover:text-[#457B9D] hover:border-b-3 hover:border-[#457B9D]">Disetujui</a>
+                                class="tab-status inline-block px-4 py-3 border-b-2 border-transparent rounded-t-lg hover:text-[#457B9D] hover:border-[#457B9D] transition">Disetujui</a>
                         </li>
                     </ul>
                 </div>
 
-                <!-- Dropdown Tahun Rekognisi Dosen -->
-                <div class="w-full max-w-xs">
-                    <select id="searchTahunRekognisi" name="searchTahunRekognisi"
-                        class="mt-1 block w-full px-4 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm">
-                        <option value="">Pilih Tahun Rekognisi Dosen</option>
+                <!-- Filter Dropdown: Jenis, Level, Tahun & Reset (H-01) -->
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px;">
+                    <span style="display: inline-flex; align-items: center; gap: 6px; margin-right: 4px;"
+                        class="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        <svg class="w-4 h-4 text-[#006A71]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                        </svg>
+                        Filter:
+                    </span>
+
+                    <select id="filterJenisRekognisiHub" name="filterJenisRekognisiHub" autocomplete="off"
+                        style="height: 38px; min-width: 190px;"
+                        class="px-3 py-1.5 rounded-lg border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] text-sm bg-white text-gray-700">
+                        <option value="">Semua Jenis Rekognisi</option>
+                        <option value="Rekognisi" data-has-level="1">★ Rekognisi</option>
+                        <option value="Publikasi" data-has-level="0">Publikasi</option>
+                        <option value="Hak Kekayaan Intelektual" data-has-level="0">Hak Kekayaan Intelektual</option>
+                        <option value="Penelitian" data-has-level="0">Penelitian</option>
+                        <option value="Pengabdian" data-has-level="0">Pengabdian</option>
+                        <option value="Visiting Lecture" data-has-level="1">★ Visiting Lecture</option>
+                        <option value="Rekognisi Lainnya" data-has-level="1">★ Rekognisi Lainnya</option>
+                        <option value="Penghargaan" data-has-level="1">★ Penghargaan</option>
+                        <option value="Sertifikasi" data-has-level="0">Sertifikasi</option>
+                        <option value="Anggota Profesi" data-has-level="1">★ Anggota Profesi</option>
+                    </select>
+
+                    <select id="filterLevelRekognisiHub" name="filterLevelRekognisiHub" autocomplete="off"
+                        style="height: 38px; min-width: 165px;"
+                        class="px-3 py-1.5 rounded-lg border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] text-sm bg-white text-gray-700">
+                        <option value="">Semua Level</option>
+                        <option value="Lokal">Lokal</option>
+                        <option value="Regional">Regional / Wilayah</option>
+                        <option value="Nasional">Nasional</option>
+                        <option value="Internasional">Internasional</option>
+                    </select>
+
+                    <select id="searchTahunRekognisi" name="searchTahunRekognisi" autocomplete="off"
+                        style="height: 38px; min-width: 140px;"
+                        class="px-3 py-1.5 rounded-lg border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] text-sm bg-white text-gray-700">
+                        <option value="">Semua Tahun</option>
                         @for ($y = 2030; $y >= 2020; $y--)
                             <option value="{{ $y }}">{{ $y }}</option>
                         @endfor
                     </select>
-                </div>
 
+                    <button type="button" id="btnResetFilterRekognisiHub"
+                        style="display: none; height: 38px; padding: 0 14px; font-size: 13px; font-weight: 600; color: #b91c1c; background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; cursor: pointer; white-space: nowrap;"
+                        class="inline-flex items-center justify-center hover:bg-red-100 transition">
+                        Reset Filter
+                    </button>
+                </div>
             </div>
 
             <!-- Tabel Rekognisi Dosen -->
@@ -534,10 +632,11 @@
                     <thead class="text-xs text-gray-700 uppercase bg-[#9ACBD0]">
                         <tr>
                             <th scope="col" class="px-4 py-3 w-16">No</th>
-                            <th scope="col" class="px-4 py-3 w-[32%]">Nama Lengkap</th>
-                            <th scope="col" class="px-4 py-3 w-[28%]">Jenis Rekognisi</th>
-                            <th scope="col" class="px-4 py-3 w-[14%]">Tahun</th>
-                            <th scope="col" class="px-4 py-3 w-[14%]">Status</th>
+                            <th scope="col" class="px-4 py-3">Nama Lengkap</th>
+                            <th scope="col" class="px-4 py-3">Jenis Rekognisi</th>
+                            <th scope="col" class="px-4 py-3">Level</th>
+                            <th scope="col" class="px-4 py-3">Tahun</th>
+                            <th scope="col" class="px-4 py-3">Status</th>
                             <th scope="col" class="px-4 py-3 w-28">Aksi</th>
                         </tr>
                     </thead>
@@ -547,6 +646,7 @@
                                 <td class="px-4 py-3">{{ $loop->iteration }}</td>
                                 <td class="px-4 py-3 font-medium text-gray-900">{{ $data->nama_dosen ?? '-' }}</td>
                                 <td class="px-4 py-3">{{ $data->kategori ?? $data->bentuk_rekognisi ?? '-' }}</td>
+                                <td class="px-4 py-3">{{ $data->tingkat ?? '-' }}</td>
                                 <td class="px-4 py-3">{{ $data->tahun ?? '-' }}</td>
                                 @php
                                     $statusColor = match ($data->status) {

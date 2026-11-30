@@ -1,13 +1,26 @@
 <x-header></x-header>
+@include('components.filter-state-helper')
 
 <script>
+    const penghargaanFilterConfig = {
+        statusSelector: '.tab-status',
+        keywordSelector: '#search',
+        yearSelector: '#searchTahunPenghargaan',
+        levelSelector: '#filterTingkatPenghargaan',
+        onApply: searchDataPenghargaan,
+    };
+
     $(document).ready(function() {
         $('#search').on('input keyup', function() {
             searchDataPenghargaan();
         });
 
-        $('#searchTahunPenghargaan').on('change', function() {
+        $('#searchTahunPenghargaan, #filterTingkatPenghargaan').on('change', function() {
             searchDataPenghargaan();
+        });
+
+        $('#btnResetFilterPenghargaan').on('click', function() {
+            FilterStateHelper.reset(penghargaanFilterConfig);
         });
 
         $('.tab-status').on('click', function(e) {
@@ -16,12 +29,28 @@
             $(this).addClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
             searchDataPenghargaan();
         });
+
+        FilterStateHelper.restoreAndApply(penghargaanFilterConfig);
+        FilterStateHelper.bindBFCache(penghargaanFilterConfig);
     });
 
+    function updateResetButtonPenghargaan() {
+        let activeStatus = $('.tab-status.font-semibold').data('status') || 'Semua';
+        let hasFilter = ($('#search').val() || '').trim() !== ''
+            || ($('#searchTahunPenghargaan').val() || '') !== ''
+            || ($('#filterTingkatPenghargaan').val() || '') !== ''
+            || activeStatus !== 'Semua';
+        $('#btnResetFilterPenghargaan').toggle(hasFilter);
+    }
+
     function searchDataPenghargaan() {
-        let activeStatus  = $('.tab-status.font-semibold').data('status') || 'Semua';
-        let selectedTahun = $('#searchTahunPenghargaan').val() || '';
-        let keyword       = $('#search').val() || '';
+        let activeStatus    = $('.tab-status.font-semibold').data('status') || 'Semua';
+        let selectedTahun   = $('#searchTahunPenghargaan').val() || '';
+        let selectedTingkat = $('#filterTingkatPenghargaan').val() || '';
+        let keyword         = $('#search').val() || '';
+
+        updateResetButtonPenghargaan();
+        FilterStateHelper.syncUrl(penghargaanFilterConfig);
 
         $.ajax({
             url: "{{ route('search.penghargaan') }}",
@@ -31,6 +60,7 @@
                 keyword: keyword,
                 status: activeStatus !== 'Semua' ? activeStatus : '',
                 tahun: selectedTahun,
+                tingkat: selectedTingkat,
             },
             success: function(data) {
                 let tbody = $("#tabelPenghargaan");
@@ -221,7 +251,7 @@
                             icon: "success",
                             confirmButtonText: "Oke",
                         }).then(() => {
-                            window.location.reload();
+                            searchDataPenghargaan();
                         });
                     },
                     error: function(xhr) {
@@ -299,7 +329,7 @@
                 <div class="flex flex-row items-stretch sm:items-center gap-4 w-full md:w-auto">
                     <!-- Input Pencarian -->
                     <div class="relative w-full sm:w-64">
-                        <input type="text" placeholder="Cari Penghargaan" id="search"
+                        <input type="text" placeholder="Cari Penghargaan" id="search" autocomplete="off"
                             class="w-full border border-gray-400 rounded-lg px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-[#48A6A7]" />
                         <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                             <svg class="w-5 h-5 text-[#006A71]" fill="currentColor" viewBox="0 0 20 20">
@@ -349,15 +379,31 @@
                     </ul>
                 </div>
 
-                <!-- Dropdown Tahun Penghargaan -->
-                <div class="w-full max-w-xs">
-                    <select id="searchTahunPenghargaan" name="searchTahunPenghargaan"
-                        class="mt-1 block w-full px-4 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm">
-                        <option value="">Pilih Tahun Penghargaan</option>
+                <!-- Dropdown Level, Tahun & Reset Filter (H-01) -->
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+                    <select id="filterTingkatPenghargaan" name="filterTingkatPenghargaan" autocomplete="off"
+                        style="min-width: 165px;"
+                        class="mt-1 block px-3 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm bg-white">
+                        <option value="">Semua Level</option>
+                        <option value="Lokal">Lokal</option>
+                        <option value="Wilayah">Wilayah / Regional</option>
+                        <option value="Nasional">Nasional</option>
+                        <option value="Internasional">Internasional</option>
+                    </select>
+
+                    <select id="searchTahunPenghargaan" name="searchTahunPenghargaan" autocomplete="off"
+                        style="min-width: 165px;"
+                        class="mt-1 block px-3 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm bg-white">
+                        <option value="">Semua Tahun</option>
                         @for ($y = 2030; $y >= 2020; $y--)
                             <option value="{{ $y }}">{{ $y }}</option>
                         @endfor
                     </select>
+
+                    <button type="button" id="btnResetFilterPenghargaan" style="display: none; padding: 8px 14px; font-size: 13px; font-weight: 600; color: #b91c1c; background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; cursor: pointer;"
+                        class="mt-1 hover:bg-red-100 transition">
+                        Reset Filter
+                    </button>
                 </div>
             </div>
 
