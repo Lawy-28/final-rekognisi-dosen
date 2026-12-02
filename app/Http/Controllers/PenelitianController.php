@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Dosen;
 use App\Models\Notifikasi;
 use App\Models\Penelitian;
+use App\Services\DynamicFormService;
 use Illuminate\Http\Request;
 use App\Models\FilePenelitian;
 use App\Models\KomentarPenelitian;
@@ -50,7 +51,9 @@ class PenelitianController extends Controller
         }
         return view('dashboard.penelitian-dosen.penelitian', [
             'penelitian' => $penelitian,
-            'dosen' => $dosen ?? []
+            'dosen' => $dosen ?? [],
+            'coreFields' => DynamicFormService::getCoreFieldsMap('penelitian'),
+            'customFields' => DynamicFormService::getActiveCustomFields('penelitian'),
         ]);
     }
 
@@ -69,12 +72,18 @@ class PenelitianController extends Controller
             abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
         }
 
+        $customFields = DynamicFormService::getActiveCustomFields('penelitian');
+
         return view('dashboard.penelitian-dosen.detail-penelitian', [
             'penelitian' => $penelitian,
             'filePenelitian' => $filePenelitian,
             'komentarPenelitian' => $komentarPenelitian,
             'dosen' => $dosen,
             'kolaborator' => $kolaborator,
+            'coreFields' => DynamicFormService::getCoreFieldsMap('penelitian'),
+            'customFields' => $customFields,
+            'customValues' => DynamicFormService::getValuesForEntity($penelitian),
+            'archivedCustomValues' => DynamicFormService::getArchivedValuesForEntity($penelitian, $customFields),
         ]);
     }
 
@@ -108,6 +117,10 @@ class PenelitianController extends Controller
             return response()->json(['error' => 'Data penelitian tidak ditemukan'], 404);
         }
 
+        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
+            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'penelitian', $penelitian, $isStatusVerificationOnly);
+
         // Pembatasan hak akses role Tendik: Tendik hanya boleh mengajukan (status Draft -> Diajukan), tidak boleh mengedit data atau verifikasi
         if ($auth->role === 'tendik') {
             if ($request->status === 'Diajukan') {
@@ -118,8 +131,8 @@ class PenelitianController extends Controller
                 $penelitian->update();
                 User::notifyVerifiers(
                     $penelitian->dosen_id,
-                    'Tenaga Kependidikan',
-                    'storage/images/profiles/profile.jpeg',
+                    Auth::user()->displayName(),
+                    Auth::user()->dosen?->foto_profile ?? 'storage/images/profiles/profile.jpeg',
                     "Data penelitian dengan judul \"" . $penelitian->judul . "\" telah diajukan untuk diperiksa.",
                     'detail-penelitian/' . $penelitian->id
                 );
@@ -141,6 +154,7 @@ class PenelitianController extends Controller
             $penelitian->besaran_dana = $request->besaran_dana;
             $penelitian->sumber_dana  = $request->sumber_dana;
             $penelitian->update();
+            DynamicFormService::saveCustomValues($penelitian, $validatedCustom, 'penelitian');
 
             return response()->json(['message' => 'Data Penelitian berhasil diperbarui!'], 200);
         }
@@ -162,6 +176,7 @@ class PenelitianController extends Controller
             $penelitian->status = $request->status;
         }
         $penelitian->update();
+        DynamicFormService::saveCustomValues($penelitian, $validatedCustom, 'penelitian');
 
         $user = $penelitian->dosen->user;
 
@@ -217,7 +232,7 @@ class PenelitianController extends Controller
 
             $dosenId = $request->dosen_id;
             $namaDosen = $request->nama_dosen;
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'jabatan' => 'required|string',
                 'judul' => 'required|string',
@@ -239,17 +254,20 @@ class PenelitianController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'penelitian', null, false);
+
         $penelitian = new Penelitian();
         $penelitian->dosen_id = $dosenId;
         $penelitian->nama_dosen = $namaDosen;
         $penelitian->jabatan = $request->jabatan;
         $penelitian->judul = $request->judul;
         $penelitian->tahun = $request->tahun;
-        $penelitian->besaran_dana = $request->dana;
-        $penelitian->sumber_dana = $request->sumber;
+        $penelitian->besaran_dana = $request->dana ?? $request->besaran_dana;
+        $penelitian->sumber_dana = $request->sumber ?? $request->sumber_dana;
         $penelitian->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
         $penelitian->created_by = $user->id;
         $penelitian->save();
+        DynamicFormService::saveCustomValues($penelitian, $validatedCustom, 'penelitian');
         $this->simpanBukti($request, \App\Models\FilePenelitian::class, 'penelitian_id', $penelitian->id, 'file-penelitian');
 
         return response()->json(['message' => 'Data Penelitian berhasil ditambahkan!'], 200);
@@ -283,7 +301,7 @@ class PenelitianController extends Controller
                       $sub->select('penelitian_id')->from('kolaborator_penelitian')->whereIn('dosen_id', $dosenIds);
                   });
             });
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $dosenId = $user->dosen?->id;
             if (!$dosenId) {
                 return response()->json([]);
@@ -327,19 +345,14 @@ class PenelitianController extends Controller
     public function deleteDataPenelitian($id)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
-        }
 
         $penelitian = Penelitian::find($id);
         if (!$penelitian) {
             return response()->json(['message' => 'Data penelitian tidak ditemukan.'], 404);
         }
 
-        if ($auth->role === 'dosen') {
-            if ((int)$penelitian->dosen_id !== (int)($auth->dosen?->id)) {
-                return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
-            }
+        if (!in_array($auth->role, ['admin', 'tendik'], true) && (int)$penelitian->dosen_id !== (int)($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
         }
 
         try {
@@ -490,24 +503,32 @@ class PenelitianController extends Controller
 
     public function deleteKomentarPenelitian($id)
     {
-        $deleted = KomentarPenelitian::where('id', $id)->delete();
-        if ($deleted) {
-            return response()->json(['success' => 'Data komentar penelitian berhasil dihapus.'], 200);
-        } else {
+        $auth = Auth::user();
+        if (!$auth || !$auth->isVerifier()) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus komentar ini.'], 403);
+        }
+
+        $komentar = KomentarPenelitian::find($id);
+        if (!$komentar) {
             return response()->json(['error' => 'Data tidak ditemukan atau gagal dihapus.'], 404);
         }
+
+        $parent = Penelitian::find($komentar->penelitian_id);
+        if ($parent && !$auth->canVerifyDosenId($parent->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk menghapus komentar dari program studi ini.'], 403);
+        }
+
+        $komentar->delete();
+        return response()->json(['success' => 'Data komentar penelitian berhasil dihapus.'], 200);
     }
 
     public function addKolaborasiPenelitian(Request $request)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi.'], 403);
-        }
 
         $request->validate([
-            'dosen_id' => 'required|string',
-            'penelitian_id' => 'required|string',
+            'dosen_id' => 'required|exists:dosen,id',
+            'penelitian_id' => 'required|exists:penelitian,id',
         ]);
 
         $dosen_id = $request->dosen_id;
@@ -516,6 +537,17 @@ class PenelitianController extends Controller
         $penelitian = Penelitian::find($request->penelitian_id);
         if (!$penelitian) {
             return response()->json(['error' => 'Data penelitian tidak ditemukan'], 404);
+        }
+
+        if ($auth->role !== 'admin' && (int) $penelitian->dosen_id !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi pada pengajuan ini.'], 403);
+        }
+
+        $exists = KolaboratorPenelitian::where('penelitian_id', $penelitian_id)
+            ->where('dosen_id', $dosen_id)
+            ->exists();
+        if ($exists) {
+            return response()->json(['error' => 'Dosen sudah menjadi kolaborator.'], 422);
         }
 
         $kolaborator = new KolaboratorPenelitian();
@@ -529,7 +561,7 @@ class PenelitianController extends Controller
         }
 
         $user = $dosen->user;
-        $senderName = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->name ?? 'Pengguna');
+        $senderName = $auth->displayName();
         $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
         if ($user) {
@@ -548,15 +580,18 @@ class PenelitianController extends Controller
 
     public function deleteKolaborasiPenelitian($id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi.'], 403);
-        }
-
-        $deleted = KolaboratorPenelitian::where('id', operator: $id)->delete();
-        if ($deleted) {
-            return response()->json(['success' => 'Data kolaborator penelitian berhasil dihapus.'], 200);
-        } else {
+        $auth = Auth::user();
+        $kolaborator = KolaboratorPenelitian::find($id);
+        if (!$kolaborator) {
             return response()->json(['error' => 'Data tidak ditemukan atau gagal dihapus.'], 404);
         }
+
+        $penelitian = Penelitian::find($kolaborator->penelitian_id);
+        if ($auth->role !== 'admin' && (int) ($penelitian?->dosen_id) !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi pada pengajuan ini.'], 403);
+        }
+
+        $kolaborator->delete();
+        return response()->json(['success' => 'Data kolaborator penelitian berhasil dihapus.'], 200);
     }
 }

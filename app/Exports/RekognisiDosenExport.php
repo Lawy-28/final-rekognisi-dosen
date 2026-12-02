@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Rekognisi;
 use App\Http\Controllers\RekognisiController;
 use Illuminate\Support\Facades\Auth;
@@ -15,13 +16,23 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 class RekognisiDosenExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents
 {
+    use AppliesExportFilters;
+
     public function collection()
     {
         $user = Auth::user();
         $dosenFilter = $user->role === 'admin'
             ? null
             : ($user->role === 'penanggung_jawab' ? $user->accessibleDosenIds() : ($user->dosen ? [$user->dosen->id] : []));
-        return RekognisiController::getConsolidatedRekognisiData($dosenFilter);
+        $rows = RekognisiController::getConsolidatedRekognisiData($dosenFilter);
+
+        return $this->applyExportFilters($rows, 'tahun', [
+            'nama_dosen',
+            'kategori',
+            'bentuk_rekognisi',
+            'tahun',
+            'status',
+        ]);
     }
 
     public function headings(): array

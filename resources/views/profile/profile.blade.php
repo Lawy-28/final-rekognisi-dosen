@@ -37,14 +37,23 @@
                     Edit Dosen
                 </button>
                 <script>
+                    window.isProfileEditMode = false;
                     window.addEdit = function () {
-                        $('input:not(#role):not([data-locked]):disabled, select:disabled, textarea:disabled, button:disabled').each(function () {
+                        window.isProfileEditMode = true;
+                        $('main input:not(#role):not([data-locked]):disabled, main select:disabled, main textarea:disabled, main button:disabled').each(function () {
                             $(this).removeAttr('disabled');
                         });
-                        $('input:not(#role):not([data-locked]), select, textarea, button').removeClass('cursor-not-allowed opacity-50 opacity-60');
+                        $('main input:not(#role):not([data-locked]), main select, main textarea, main button').removeClass('cursor-not-allowed opacity-50 opacity-60');
                         // Enable custom file label
                         $('#fileLabel').removeClass('opacity-50 pointer-events-none bg-gray-100').addClass('bg-white cursor-pointer');
                         $('#foto').removeAttr('disabled');
+                        // Tampilkan tombol hapus foto hanya saat mode Edit aktif dan foto tersedia
+                        const hasPhotoNow = Boolean(window.profileHasSavedFoto)
+                            || Boolean(window.pendingAvatarChange)
+                            || ($('#foto')[0] && $('#foto')[0].files && $('#foto')[0].files.length > 0);
+                        if (hasPhotoNow) {
+                            $('#btnHapusFoto').removeClass('hidden').addClass('flex');
+                        }
                     }
                 </script>
             </div>
@@ -58,30 +67,29 @@
                             $fotoPath = $dosen?->foto_profile ?? $dosen?->foto ?? null;
                             $hasFoto = !empty($fotoPath) && file_exists(public_path($fotoPath));
                             $isAdmin = Auth::user()->role === 'admin';
+                            $avatarInitialsText = Auth::user()->initials();
                         @endphp
                         <div class="relative inline-block">
-                            <div class="rounded-full overflow-hidden border-4 border-[#48A6A7] shadow-md bg-[#CBD5E1] flex items-center justify-center text-white shrink-0"
+                            <div class="rounded-full overflow-hidden border-4 border-[#48A6A7] shadow-md bg-[#CBD5E1] flex items-center justify-center shrink-0"
                                 style="width: 220px; height: 220px; min-width: 220px; min-height: 220px; max-width: 220px; max-height: 220px; aspect-ratio: 1 / 1; background-color: #CBD5E1;">
                                 @if($hasFoto)
                                     <img id="avatarPreview" src="{{ asset($fotoPath) }}" alt="Foto Profil" class="w-full h-full object-cover" style="width: 100%; height: 100%; object-fit: cover; object-position: center; border-radius: 9999px;">
-                                    <svg id="avatarInitials" class="hidden w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor" style="width: 85%; height: 85%; margin-top: 18%;">
-                                        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z"/>
-                                    </svg>
+                                    <span id="avatarInitials" class="hidden select-none"
+                                        style="font-size: 76px; font-weight: 700; line-height: 1; letter-spacing: 0.04em; color: #475569;">{{ $avatarInitialsText }}</span>
                                 @else
                                     <img id="avatarPreview" src="" alt="Foto Profil" class="w-full h-full object-cover hidden" style="width: 100%; height: 100%; object-fit: cover; object-position: center; border-radius: 9999px;">
-                                    <svg id="avatarInitials" class="w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor" style="width: 85%; height: 85%; margin-top: 18%;">
-                                        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z"/>
-                                    </svg>
+                                    <span id="avatarInitials" class="select-none"
+                                        style="font-size: 76px; font-weight: 700; line-height: 1; letter-spacing: 0.04em; color: #475569;">{{ $avatarInitialsText }}</span>
                                 @endif
                             </div>
 
-                            <!-- Tombol Icon Hapus Foto Profil -->
+                            <!-- Tombol Icon Hapus Foto Profil (hanya tampil saat mode Edit Dosen aktif) -->
                             <button type="button" id="btnHapusFoto" onclick="konfirmasiHapusFoto()"
                                 title="Hapus Foto Profil"
                                 style="bottom: 8px; right: 8px; width: 42px; height: 42px; background-color: #EF4444; border: 2px solid #ffffff;"
                                 onmouseover="this.style.backgroundColor='#DC2626'"
                                 onmouseout="this.style.backgroundColor='#EF4444'"
-                                class="{{ $hasFoto ? 'flex' : 'hidden' }} absolute rounded-full text-white items-center justify-center shadow-lg transition duration-200 cursor-pointer group">
+                                class="hidden absolute rounded-full text-white items-center justify-center shadow-lg transition duration-200 cursor-pointer group">
                                 <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                                     <path fill-rule="evenodd"
                                         d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z"
@@ -207,13 +215,15 @@
                             <div>
                                 <label class="block mb-1.5 text-sm font-semibold text-gray-800">Unggah Foto Baru</label>
                                 <div class="relative w-full">
-                                    <label id="fileLabel" class="w-full flex items-center bg-gray-100 border border-gray-400 rounded-lg overflow-hidden opacity-50 pointer-events-none shadow-sm transition">
+                                    <label id="fileLabel"
+                                        onclick="if(!document.getElementById('foto').disabled){event.preventDefault();window.openAvatarPickerModal && window.openAvatarPickerModal();}"
+                                        class="w-full flex items-center bg-gray-100 border border-gray-400 rounded-lg overflow-hidden opacity-50 pointer-events-none shadow-sm transition">
                                         <span class="px-5 py-2.5 bg-[#48A6A7] text-white text-sm font-semibold shrink-0 transition">Pilih Foto</span>
                                         <span class="px-4 text-sm text-gray-500 truncate" id="file-name-label">Tidak ada file dipilih</span>
                                         <input type="file" id="foto" name="foto" accept="image/*" class="hidden"
                                             disabled onchange="handleFileChange(this)" />
                                     </label>
-                                    <p class="text-xs text-gray-400 mt-1">Format: JPG, JPEG, PNG. Maks. 2MB. Klik "Edit Dosen" untuk mengaktifkan.</p>
+                                    <p class="text-xs text-gray-400 mt-1">Format: JPG, JPEG, PNG, WEBP. Maks. 2MB. Klik "Edit Dosen" untuk mengaktifkan.</p>
                                 </div>
                             </div>
                         </form>
@@ -248,7 +258,9 @@
 
                     form_data.append("_token", "{{ csrf_token() }}");
                     form_data.append("id", id);
-                    form_data.append("foto", file);
+                    if (file) {
+                        form_data.append("foto", file);
+                    }
                     form_data.append("namaLengkap", namaLengkap);
                     form_data.append("fakultas", fakultas);
                     form_data.append("prodi", prodi);
@@ -260,38 +272,89 @@
                     return form_data;
                 }
 
+                window.pendingDeleteFoto = false;
+
                 window.updateDosen = function () {
-                    console.log("Data yang akan dikirim:", getData());
-                    $.ajax({
-                        type: "POST",
-                        url: "{{ route('update.dosen') }}",
-                        data: getData(),
-                        cache: false,
-                        contentType: false,
-                        processData: false,
-                        success: function (response) {
-                            Swal.fire({
-                                title: "Berhasil",
-                                text: "Data dosen berhasil diubah!",
-                                icon: "success",
-                                confirmButtonText: "Oke",
-                            }).then(() => {
-                                window.location.reload();
+                    const $updateBtn = $('#update');
+                    if ($updateBtn.data('submitting')) {
+                        return;
+                    }
+                    $updateBtn.data('submitting', true).prop('disabled', true).addClass('opacity-60 cursor-wait');
+
+                    let commitAvatar;
+                    if (window.pendingDeleteFoto) {
+                        commitAvatar = new Promise(function (resolve, reject) {
+                            $.ajax({
+                                type: "POST",
+                                url: "{{ route('delete.foto.dosen') }}",
+                                data: {
+                                    _token: "{{ csrf_token() }}",
+                                    id: @json(Auth::user()->getTableDatabase()?->id),
+                                    is_self_profile: true,
+                                },
+                                success: function (res) {
+                                    window.pendingDeleteFoto = false;
+                                    window.profileHasSavedFoto = false;
+                                    resolve(res);
+                                },
+                                error: function (xhr) {
+                                    let msg = "Gagal menghapus foto profil.";
+                                    try {
+                                        const res = JSON.parse(xhr.responseText);
+                                        msg = res.message || msg;
+                                    } catch (e) {}
+                                    reject(msg);
+                                }
                             });
-                        },
-                        error: function (xhr) {
-                            let msg = "Terjadi kesalahan saat menyimpan data.";
-                            try {
-                                const response = JSON.parse(xhr.responseText);
-                                msg = response.message || (response.errors ? Object.values(response.errors).flat().join(', ') : msg);
-                            } catch (e) {}
-                            Swal.fire({
-                                title: "Update Gagal",
-                                text: msg,
-                                icon: "error",
-                                confirmButtonText: "Oke",
-                            });
-                        }
+                        });
+                    } else if (typeof window.commitPendingAvatarChange === 'function') {
+                        commitAvatar = window.commitPendingAvatarChange();
+                    } else {
+                        commitAvatar = Promise.resolve(null);
+                    }
+
+                    commitAvatar.then(function () {
+                        $.ajax({
+                            type: "POST",
+                            url: "{{ route('update.dosen') }}",
+                            data: getData(),
+                            cache: false,
+                            contentType: false,
+                            processData: false,
+                            success: function (response) {
+                                $updateBtn.data('submitting', false);
+                                Swal.fire({
+                                    title: "Berhasil",
+                                    text: "Data dosen berhasil diubah!",
+                                    icon: "success",
+                                    confirmButtonText: "Oke",
+                                }).then(() => {
+                                    window.location.reload();
+                                });
+                            },
+                            error: function (xhr) {
+                                $updateBtn.data('submitting', false).prop('disabled', false).removeClass('opacity-60 cursor-wait');
+                                let msg = "Terjadi kesalahan saat menyimpan data.";
+                                try {
+                                    const response = JSON.parse(xhr.responseText);
+                                    msg = response.message || (response.errors ? Object.values(response.errors).flat().join(', ') : msg);
+                                } catch (e) {}
+                                Swal.fire({
+                                    title: "Update Gagal",
+                                    text: msg,
+                                    icon: "error",
+                                    confirmButtonText: "Oke",
+                                });
+                            }
+                        });
+                    }).catch(function (avatarErrMsg) {
+                        $updateBtn.data('submitting', false).prop('disabled', false).removeClass('opacity-60 cursor-wait');
+                        Swal.fire({
+                            title: "Update Gagal",
+                            text: typeof avatarErrMsg === 'string' ? avatarErrMsg : "Gagal menyimpan foto profil.",
+                            icon: "error",
+                            confirmButtonText: "Oke",
+                        });
                     });
                 }
                 window.handleFileChange = function (input) {
@@ -310,13 +373,17 @@
                     }
                 };
 
+                window.profileHasSavedFoto = @json($hasFoto);
+
                 window.konfirmasiHapusFoto = function () {
-                    const hasSavedFoto = @json($hasFoto);
+                    const hasSavedFoto = Boolean(window.profileHasSavedFoto);
                     const fileInput = document.getElementById('foto');
 
                     Swal.fire({
                         title: "Hapus Foto Profil?",
-                        text: "Apakah Anda yakin ingin menghapus foto profil ini?",
+                        text: hasSavedFoto
+                            ? "Foto profil akan dihapus setelah Anda menekan tombol Simpan Perubahan."
+                            : "Apakah Anda yakin ingin membatalkan foto profil yang dipilih?",
                         icon: "warning",
                         showCancelButton: true,
                         confirmButtonColor: "#EF4444",
@@ -325,53 +392,21 @@
                         cancelButtonText: "Batal",
                     }).then((result) => {
                         if (result.isConfirmed) {
-                            if (!hasSavedFoto && fileInput && fileInput.files.length > 0) {
+                            if (fileInput) {
                                 fileInput.value = '';
-                                document.getElementById('file-name-label').textContent = 'Tidak ada file dipilih';
-                                $('#avatarPreview').attr('src', '').addClass('hidden');
-                                $('#avatarInitials').removeClass('hidden');
-                                $('#btnHapusFoto').addClass('hidden').removeClass('flex');
-                                Swal.fire({
-                                    title: "Berhasil",
-                                    text: "Foto profil telah dihapus.",
-                                    icon: "success",
-                                    confirmButtonText: "Oke",
-                                });
-                                return;
+                            }
+                            if (typeof window.clearPendingAvatarChange === 'function') {
+                                window.clearPendingAvatarChange();
                             }
 
-                            $.ajax({
-                                type: "POST",
-                                url: "{{ route('delete.foto.dosen') }}",
-                                data: {
-                                    _token: "{{ csrf_token() }}",
-                                    id: @json(Auth::user()->getTableDatabase()?->id),
-                                    is_self_profile: true,
-                                },
-                                success: function (response) {
-                                    Swal.fire({
-                                        title: "Berhasil",
-                                        text: response.msg || "Foto profil berhasil dihapus!",
-                                        icon: "success",
-                                        confirmButtonText: "Oke",
-                                    }).then(() => {
-                                        window.location.reload();
-                                    });
-                                },
-                                error: function (xhr) {
-                                    let msg = "Gagal menghapus foto profil.";
-                                    try {
-                                        const res = JSON.parse(xhr.responseText);
-                                        msg = res.message || msg;
-                                    } catch (e) {}
-                                    Swal.fire({
-                                        title: "Gagal",
-                                        text: msg,
-                                        icon: "error",
-                                        confirmButtonText: "Oke",
-                                    });
-                                }
-                            });
+                            window.pendingDeleteFoto = hasSavedFoto;
+
+                            document.getElementById('file-name-label').textContent = hasSavedFoto
+                                ? 'Foto akan dihapus (klik Simpan Perubahan)'
+                                : 'Tidak ada file dipilih';
+                            $('#avatarPreview').attr('src', '').addClass('hidden');
+                            $('#avatarInitials').removeClass('hidden');
+                            $('#btnHapusFoto').addClass('hidden').removeClass('flex');
                         }
                     });
                 };
@@ -382,6 +417,7 @@
 
     </main>
 
+    @include('components.avatar-picker-modal')
 
 </body>
 

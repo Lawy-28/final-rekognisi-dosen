@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Sertifikasi;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -14,13 +15,15 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 class SertifikasiExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents
 {
+    use AppliesExportFilters;
+
     public function collection()
     {
         if (Auth::user()->role === 'admin') {
-            return Sertifikasi::all();
+            $rows = Sertifikasi::all();
         } else {
             $dosenId = Auth::user()->dosen?->id;
-            return $dosenId
+            $rows = $dosenId
                 ? Sertifikasi::where('dosen_id', $dosenId)
                     ->orWhereIn('id', function ($query) use ($dosenId) {
                         $query->select('sertifikasi_id')
@@ -30,6 +33,15 @@ class SertifikasiExport implements FromCollection, WithHeadings, WithMapping, Wi
                     ->get()
                 : collect();
         }
+
+        return $this->applyExportFilters($rows, 'tahun_sertifikasi', [
+            'nama_dosen',
+            'jenis_sertifikasi',
+            'no_registrasi_pendidik',
+            'no_sk',
+            'tahun_sertifikasi',
+            'status',
+        ]);
     }
 
     public function headings(): array

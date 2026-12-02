@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Publikasi;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -14,14 +15,26 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 class PublikasiExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents
 {
+    use AppliesExportFilters;
+
     public function collection()
     {
         if (Auth::user()->role === 'admin') {
-            return Publikasi::all();
+            $rows = Publikasi::all();
         } else {
             $dosenId = Auth::user()->dosen?->id;
-            return $dosenId ? Publikasi::where('dosen_id', $dosenId)->get() : collect();
+            $rows = $dosenId ? Publikasi::where('dosen_id', $dosenId)->get() : collect();
         }
+
+        return $this->applyExportFilters($rows, 'tahun', [
+            'nama_dosen',
+            'kontributor',
+            'judul',
+            'jenis',
+            'penerbit',
+            'tahun',
+            'status',
+        ]);
     }
 
     public function headings(): array

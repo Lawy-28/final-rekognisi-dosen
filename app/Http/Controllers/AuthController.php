@@ -106,8 +106,8 @@ class AuthController extends Controller
                     if ($ldapData) {
                         $user = $existingUser;
 
-                        // Pastikan record profil dosen ada jika role adalah dosen atau penanggung_jawab
-                        if (in_array($user->role, ['dosen', 'penanggung_jawab'], true) && !$user->dosen) {
+                        // Pastikan record profil dosen ada jika role adalah dosen, penanggung_jawab, atau tendik
+                        if (in_array($user->role, ['dosen', 'penanggung_jawab', 'tendik'], true) && !$user->dosen) {
                             $rawLdapName = $ldapData['name'] ?? $ldapData['username'] ?? 'Dosen';
                             $safeLdapName = is_string($rawLdapName) ? trim($rawLdapName) : 'Dosen';
                             if ($safeLdapName === '') {
@@ -207,6 +207,7 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
         $request->session()->put('login_time', now()->timestamp);
+        $request->session()->put('active_mode', 'admin');
 
         // Session Limit (Single Active Session):
         // Simpan ID sesi aktif terbaru dan putuskan sesi lain di browser/perangkat berbeda.

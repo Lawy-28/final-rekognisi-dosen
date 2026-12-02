@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Pengabdian;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -14,14 +15,24 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 class PengabdianExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents
 {
+    use AppliesExportFilters;
+
     public function collection()
     {
         if (Auth::user()->role === 'admin') {
-            return Pengabdian::all();
+            $rows = Pengabdian::all();
         } else {
             $dosenId = Auth::user()->dosen?->id;
-            return $dosenId ? Pengabdian::where('dosen_id', $dosenId)->get() : collect();
+            $rows = $dosenId ? Pengabdian::where('dosen_id', $dosenId)->get() : collect();
         }
+
+        return $this->applyExportFilters($rows, 'tahun', [
+            'nama_dosen',
+            'jabatan',
+            'sumber_dana',
+            'tahun',
+            'status',
+        ]);
     }
 
     public function headings(): array

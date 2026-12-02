@@ -1,13 +1,26 @@
 <x-header></x-header>
+@include('components.filter-state-helper')
 
 <script>
+    const rekognisiFilterConfig = {
+        statusSelector: '.tab-status',
+        keywordSelector: '#search',
+        yearSelector: '#searchTahunRekognisi',
+        levelSelector: '#filterTingkatRekognisi',
+        onApply: searchDataRekognisi,
+    };
+
     $(document).ready(function() {
         $('#search').on('input keyup', function() {
             searchDataRekognisi();
         });
 
-        $('#searchTahunRekognisi').on('change', function() {
+        $('#searchTahunRekognisi, #filterTingkatRekognisi').on('change', function() {
             searchDataRekognisi();
+        });
+
+        $('#btnResetFilterRekognisi').on('click', function() {
+            FilterStateHelper.reset(rekognisiFilterConfig);
         });
 
         $('.tab-status').on('click', function(e) {
@@ -16,12 +29,28 @@
             $(this).addClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
             searchDataRekognisi();
         });
+
+        FilterStateHelper.restoreAndApply(rekognisiFilterConfig);
+        FilterStateHelper.bindBFCache(rekognisiFilterConfig);
     });
+
+    function updateResetButtonRekognisi() {
+        let activeStatus = $('.tab-status.font-semibold').data('status') || 'Semua';
+        let hasFilter = ($('#search').val() || '').trim() !== ''
+            || ($('#searchTahunRekognisi').val() || '') !== ''
+            || ($('#filterTingkatRekognisi').val() || '') !== ''
+            || activeStatus !== 'Semua';
+        $('#btnResetFilterRekognisi').toggle(hasFilter);
+    }
 
     function searchDataRekognisi() {
         let activeStatus = $('.tab-status.font-semibold').data('status') || 'Semua';
         let selectedTahun = $('#searchTahunRekognisi').val() || '';
+        let selectedTingkat = $('#filterTingkatRekognisi').val() || '';
         let keyword = $('#search').val() || '';
+
+        updateResetButtonRekognisi();
+        FilterStateHelper.syncUrl(rekognisiFilterConfig);
 
         $.ajax({
             url: "{{ route('search.rekognisi') }}",
@@ -31,6 +60,7 @@
                 keyword: keyword,
                 status: activeStatus !== 'Semua' ? activeStatus : '',
                 tahun: selectedTahun,
+                tingkat: selectedTingkat,
             },
             success: function(data) {
                 console.log(data);
@@ -77,7 +107,9 @@
                             .append('<svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3C5 3 1 8 1 8s4 5 9 5 9-5 9-5-4-5-9-5zm0 8a3 3 0 110-6 3 3 0 010 6z" /></svg>')
                             .append($('<span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Lihat'));
 
-                        let canDelete = {{ in_array(Auth::user()->role, ['admin', 'dosen', 'tendik'], true) ? 'true' : 'false' }};
+                        let isAdmin = {{ in_array(Auth::user()->role, ['admin', 'tendik'], true) ? 'true' : 'false' }};
+                        let currentDosenId = {{ (int) (Auth::user()->dosen?->id ?? 0) }};
+                        let canDelete = isAdmin || (currentDosenId > 0 && Number(item.dosen_id) === currentDosenId);
                         let $actionButtons = $('<div class="flex items-center justify-start gap-3"></div>').append($viewLink);
 
                         if (canDelete) {
@@ -156,15 +188,18 @@
             type: 'POST',
             processData: false,
             contentType: false,
-            data: buatFormDataBukti({
-                dosen_id: dosen_id,
-                nama_dosen: nama_dosen,
-                bentuk_rekognisi: bentuk,
-                tahun: tahun,
-                tingkat: tingkat,
-                penyelenggara: penyelenggara,
-                _token: '{{ csrf_token() }}'
-            }),
+            data: (function() {
+                const fd = buatFormDataBukti({
+                    dosen_id: dosen_id,
+                    nama_dosen: nama_dosen,
+                    bentuk_rekognisi: bentuk,
+                    tahun: tahun,
+                    tingkat: tingkat,
+                    penyelenggara: penyelenggara,
+                    _token: '{{ csrf_token() }}'
+                });
+                return window.appendDynamicCustomFieldsToFormData ? window.appendDynamicCustomFieldsToFormData(fd) : fd;
+            })(),
             success: function(response) {
                 Swal.fire({
                     icon: 'success',
@@ -209,7 +244,7 @@
                     confirmButtonText: "Oke",
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        window.location.reload();
+                        searchDataRekognisi();
                     }
                 });
             },
@@ -270,8 +305,8 @@
 
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 mt-4">
                 <!-- Tombol Tambah Rekognisi -->
-                @if (Auth::user()->role !== 'penanggung_jawab')
                 <button data-modal-target="tambahRekognisiModal" data-modal-toggle="tambahRekognisiModal" type="button"
+                    data-tour="btn-tambah-rekognisi"
                     class="flex items-center gap-2 bg-[#48A6A7] text-white px-4 py-2 rounded-lg hover:bg-[#006A71] transition duration-300 w-full md:w-auto">
                     <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                         <path fill-rule="evenodd"
@@ -280,13 +315,12 @@
                     </svg>
                     Rekognisi Dosen
                 </button>
-                @endif
 
                 <!-- Bagian Pencarian dan Ekspor Excel -->
                 <div class="flex flex-row  items-stretch sm:items-center gap-4 w-full md:w-auto">
                     <!-- Input Pencarian -->
                     <div class="relative w-full sm:w-64">
-                        <input type="text" placeholder="Cari Rekognisi Dosen" id="search"
+                        <input type="text" placeholder="Cari Rekognisi Dosen" id="search" autocomplete="off"
                             class="w-full border border-gray-400 rounded-lg px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-[#48A6A7]" />
                         <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                             <svg class="w-5 h-5 text-[#006A71]" fill="currentColor" viewBox="0 0 20 20">
@@ -336,15 +370,31 @@
                     </ul>
                 </div>
 
-                <!-- Dropdown Tahun Rekognisi Dosen -->
-                <div class="w-full max-w-xs">
-                    <select id="searchTahunRekognisi" name="searchTahunRekognisi"
-                        class="mt-1 block w-full px-4 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm">
-                        <option value="">Pilih Tahun Rekognisi Dosen</option>
+                <!-- Dropdown Level, Tahun & Reset Filter (H-01) -->
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+                    <select id="filterTingkatRekognisi" name="filterTingkatRekognisi" autocomplete="off"
+                        style="min-width: 165px;"
+                        class="mt-1 block px-3 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm bg-white">
+                        <option value="">Semua Level</option>
+                        <option value="Lokal">Lokal</option>
+                        <option value="Regional">Regional</option>
+                        <option value="Nasional">Nasional</option>
+                        <option value="Internasional">Internasional</option>
+                    </select>
+
+                    <select id="searchTahunRekognisi" name="searchTahunRekognisi" autocomplete="off"
+                        style="min-width: 165px;"
+                        class="mt-1 block px-3 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm bg-white">
+                        <option value="">Semua Tahun</option>
                         @for ($y = 2030; $y >= 2020; $y--)
                             <option value="{{ $y }}">{{ $y }}</option>
                         @endfor
                     </select>
+
+                    <button type="button" id="btnResetFilterRekognisi" style="display: none; padding: 8px 14px; font-size: 13px; font-weight: 600; color: #b91c1c; background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; cursor: pointer;"
+                        class="mt-1 hover:bg-red-100 transition">
+                        Reset Filter
+                    </button>
                 </div>
 
             </div>
@@ -366,7 +416,7 @@
                     </thead>
                     <tbody id="tabelRekognisi">
                         @foreach ($rekognisi as $data)
-                            <tr class="bg-white border-b">
+                            <tr class="bg-white border-b" data-tour-status="{{ $data->status }}">
                                 <td class="px-4 py-3">{{ $loop->iteration }}</td>
                                 <td class="px-4 py-3 font-medium text-gray-900">{{ $data->nama_dosen }}</td>
                                 <td class="px-4 py-3">{{ $data->bentuk_rekognisi }}</td>
@@ -388,6 +438,8 @@
                                     <div class="flex items-center justify-start gap-3">
                                         <!-- Button View -->
                                         <a href="{{ url('/detail-rekognisi/' . $data->id) }}"
+                                            data-tour="btn-lihat-rekognisi"
+                                            data-tour-status="{{ $data->status }}"
                                             class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition"
                                                 fill="currentColor" viewBox="0 0 20 20">
@@ -401,7 +453,7 @@
                                         </a>
 
                                         <!-- Button Delete -->
-                                        @if (in_array(Auth::user()->role, ['admin', 'dosen', 'tendik'], true))
+                                        @if (in_array(Auth::user()->role, ['admin', 'tendik'], true) || (int) $data->dosen_id === (int) Auth::user()->dosen?->id)
                                         <button type="button" onclick="deleteDataRekognisi('{{ $data->id }}')"
                                             class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
@@ -422,6 +474,8 @@
                         @endforeach
                     </tbody>
                 </table>
+
+                <x-table-pagination tbody-id="tabelRekognisi" :per-page="10" default-order="asc" />
 
                 <!-- Pagination Table -->
                 {{-- <div class="flex items-center justify-between mt-8">
@@ -508,7 +562,7 @@
                             $user = auth()->user();
                         @endphp
 
-                        @if ($user && ($user->role === 'admin' || $user->role === 'tendik'))
+                        @if ($user && in_array($user->role, ['admin', 'tendik'], true))
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <!-- Dropdown ID Dosen (Full Width) -->
                                 <div class="md:col-span-2">
@@ -588,12 +642,18 @@
                                 placeholder="Masukkan penyelenggara rekognisi" required></textarea>
                             <p id="helpPenyelenggara" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
+                    @if (isset($customFields) && $customFields->isNotEmpty())
+                        <div class="pt-2 border-t border-gray-200">
+                            <x-dynamic-custom-fields :fields="$customFields" mode="create" />
+                        </div>
+                    @endif
                     @include('components.upload-bukti')
                     </form>
                 </div>
                 <!-- Modal footer -->
                 <div class="flex items-center p-4 md:p-5 border-t border-gray-200 rounded-b gap-4">
                     <button type="button" onclick="addRekognisi()"
+                        data-tour="btn-simpan-rekognisi"
                         class="bg-[#5F9AB8] border-2 border-[#457B9D] hover:bg-white text-white hover:text-[#457B9D] font-medium py-2 px-4 rounded-lg transition duration-300">
                         Tambah Rekognisi
                     </button>

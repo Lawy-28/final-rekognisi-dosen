@@ -45,7 +45,27 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'can_access_super_admin' => 'boolean',
         ];
+    }
+
+    public function canAccessSuperAdmin(): bool
+    {
+        return $this->role === 'admin' && (bool) $this->can_access_super_admin;
+    }
+
+    public function activeMode(): string
+    {
+        if ($this->canAccessSuperAdmin() && session('active_mode') === 'super_admin') {
+            return 'super_admin';
+        }
+
+        return 'admin';
+    }
+
+    public function isInSuperAdminMode(): bool
+    {
+        return $this->canAccessSuperAdmin() && session('active_mode') === 'super_admin';
     }
 
     public function isLdap(): bool
@@ -82,10 +102,69 @@ class User extends Authenticatable
     {
         return match ($this->role) {
             'admin' => 'Admin',
-            'tendik' => 'Tendik',
             'penanggung_jawab' => 'Penanggung Jawab',
+            'tendik' => 'Tendik',
             default => 'Dosen',
         };
+    }
+
+    /**
+     * Nama tampilan pengguna untuk notifikasi dan komentar.
+     */
+    public function displayName(): string
+    {
+        if ($this->role === 'admin') {
+            return $this->admin?->nama_lengkap ?? 'Admin';
+        }
+
+        if ($this->role === 'tendik') {
+            return $this->dosen?->nama_lengkap ?? 'Tenaga Kependidikan';
+        }
+
+        if ($this->role === 'penanggung_jawab') {
+            return $this->dosen?->nama_lengkap ?? 'Penanggung Jawab';
+        }
+
+        return $this->dosen?->nama_lengkap ?? $this->email ?? 'Pengguna';
+    }
+
+    /**
+     * Inisial 2 huruf dari nama lengkap (mengabaikan gelar depan dan belakang).
+     */
+    public static function initialsFromName(?string $name): string
+    {
+        $rawName = trim((string) $name);
+        if ($rawName === '') {
+            return 'US';
+        }
+
+        $nameNoSuffix = explode(',', $rawName)[0];
+        $nameParts = preg_split('/\s+/u', trim($nameNoSuffix), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $titlePrefixes = ['prof.', 'dr.', 'drg.', 'ir.', 'h.', 'hj.', 'drs.', 'dra.', 'kh.', 'ust.'];
+        $filteredParts = array_values(array_filter($nameParts, function ($word) use ($titlePrefixes) {
+            return !in_array(mb_strtolower($word), $titlePrefixes, true);
+        }));
+        $effectiveParts = count($filteredParts) > 0 ? $filteredParts : $nameParts;
+
+        if (count($effectiveParts) >= 2) {
+            return mb_strtoupper(
+                mb_substr($effectiveParts[0], 0, 1) . mb_substr($effectiveParts[1], 0, 1)
+            );
+        }
+
+        if (count($effectiveParts) === 1) {
+            return mb_strtoupper(mb_substr($effectiveParts[0], 0, 2));
+        }
+
+        return 'US';
+    }
+
+    /**
+     * Inisial default avatar untuk pengguna ini.
+     */
+    public function initials(): string
+    {
+        return self::initialsFromName($this->displayName());
     }
 
     /**
@@ -202,7 +281,7 @@ class User extends Authenticatable
         if ($this->role == 'admin') {
             return $this->admin;
         } elseif ($this->role == 'tendik') {
-            return (object) [
+            return $this->dosen ?? (object) [
                 'nama_lengkap' => 'Tenaga Kependidikan',
                 'foto_profile' => 'storage/images/profiles/profile.jpeg',
             ];
@@ -224,5 +303,10 @@ class User extends Authenticatable
     public function notifikasi()
     {
         return $this->hasOne(Notifikasi::class);
+    }
+
+    public function avatars()
+    {
+        return $this->hasMany(UserAvatar::class);
     }
 }

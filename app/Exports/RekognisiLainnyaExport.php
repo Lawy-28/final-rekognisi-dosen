@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\RekognisiLainnya;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -14,16 +15,27 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 class RekognisiLainnyaExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents
 {
+    use AppliesExportFilters;
+
     public function collection()
     {
         if (Auth::user()->role === 'admin') {
-            return RekognisiLainnya::all();
+            $rows = RekognisiLainnya::all();
         } else {
             $dosenId = Auth::user()->dosen?->id;
-            return $dosenId
+            $rows = $dosenId
                 ? RekognisiLainnya::where('dosen_id', $dosenId)->get()
                 : collect();
         }
+
+        return $this->applyExportFilters($rows, 'tahun_rekognisi', [
+            'nama_dosen',
+            'judul_rekognisi',
+            'tingkat_rekognisi',
+            'penyelenggara_rekognisi',
+            'tahun_rekognisi',
+            'status',
+        ]);
     }
 
     public function headings(): array
