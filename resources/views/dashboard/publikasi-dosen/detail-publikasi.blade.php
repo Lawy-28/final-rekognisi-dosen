@@ -37,10 +37,11 @@
         let judul = $("#judul").val();
         let tahun = $("#tahun").val();
         let jenis = $("#jenis").val();
+        let tingkat_rekognisi = $("#tingkat_rekognisi").val();
         let penerbit = $("#penerbit").val();
         let link_publikasi = ($("#link_publikasi").val() || "").trim();
 
-        if (kontributor == "" || judul == "" || tahun == "" || jenis == "" || penerbit == "") {
+        if (kontributor == "" || judul == "" || tahun == "" || jenis == "" || !tingkat_rekognisi || penerbit == "") {
             Swal.fire({
                 title: "Info",
                 text: "Semua field wajib diisi!",
@@ -62,6 +63,7 @@
                 judul: judul,
                 tahun: tahun,
                 jenis: jenis,
+                tingkat_rekognisi: tingkat_rekognisi,
                 penerbit: penerbit,
                 link_publikasi: link_publikasi,
                 custom_fields: collectDynamicCustomFields(),
@@ -99,10 +101,11 @@
         let judul = $("#judul").val();
         let tahun = $("#tahun").val();
         let jenis = $("#jenis").val();
+        let tingkat_rekognisi = $("#tingkat_rekognisi").val();
         let penerbit = $("#penerbit").val();
         let link_publikasi = ($("#link_publikasi").val() || "").trim();
 
-        if (kontributor == "" || judul == "" || tahun == "" || jenis == "" || penerbit == "") {
+        if (kontributor == "" || judul == "" || tahun == "" || jenis == "" || !tingkat_rekognisi || penerbit == "") {
             Swal.fire({
                 title: "Info",
                 text: "Semua field wajib diisi!",
@@ -124,6 +127,7 @@
                 judul: judul,
                 tahun: tahun,
                 jenis: jenis,
+                tingkat_rekognisi: tingkat_rekognisi,
                 penerbit: penerbit,
                 link_publikasi: link_publikasi,
                 custom_fields: collectDynamicCustomFields(),
@@ -161,6 +165,7 @@
         let judul = $("#judul").val();
         let tahun = $("#tahun").val();
         let jenis = $("#jenis").val();
+        let tingkat_rekognisi = $("#tingkat_rekognisi").val();
         let penerbit = $("#penerbit").val();
         let link_publikasi = ($("#link_publikasi").val() || "").trim();
 
@@ -186,6 +191,7 @@
                 judul: judul,
                 tahun: tahun,
                 jenis: jenis,
+                tingkat_rekognisi: tingkat_rekognisi,
                 penerbit: penerbit,
                 link_publikasi: link_publikasi,
                 status: "Disetujui",
@@ -221,6 +227,7 @@
         let judul = $("#judul").val();
         let tahun = $("#tahun").val();
         let jenis = $("#jenis").val();
+        let tingkat_rekognisi = $("#tingkat_rekognisi").val();
         let penerbit = $("#penerbit").val();
         let link_publikasi = ($("#link_publikasi").val() || "").trim();
 
@@ -246,6 +253,7 @@
                 judul: judul,
                 tahun: tahun,
                 jenis: jenis,
+                tingkat_rekognisi: tingkat_rekognisi,
                 penerbit: penerbit,
                 link_publikasi: link_publikasi,
                 status: "Ditolak",
@@ -388,6 +396,23 @@
             }
         });
     }
+
+    /* Animasi panah chevron tingkat rekognisi */
+    document.addEventListener('DOMContentLoaded', function () {
+        const sel = document.getElementById('tingkat_rekognisi');
+        const arrow = document.getElementById('tingkat_rekognisi_chevron');
+        if (!sel || !arrow) return;
+        let open = false;
+        const render = () => arrow.style.transform = open ? 'rotate(90deg)' : 'rotate(0deg)';
+        sel.addEventListener('mousedown', () => { if (!sel.disabled) { open = !open; render(); } });
+        sel.addEventListener('change', () => { open = false; render(); });
+        sel.addEventListener('blur', () => { open = false; render(); });
+        sel.addEventListener('keydown', e => {
+            if (sel.disabled) return;
+            if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { open = true; render(); }
+            if (e.key === 'Escape') { open = false; render(); }
+        });
+    });
 </script>
 
 @include('components.konfirmasi-hapus')
@@ -402,13 +427,18 @@
         <x-navbar title="Detail Publikasi" description="Pantau dan kelola publikasi dari {{ $publikasi->nama_dosen }}" />
 
         {{-- Tombol Kembali ke Halaman Sebelumnya --}}
+        @php
+            $isFromDashboard = request()->query('from') === 'dashboard';
+            $backUrl = $isFromDashboard ? route('home') : route('publikasi.dosen');
+            $backLabel = $isFromDashboard ? 'Kembali ke Dashboard' : 'Kembali ke Daftar Publikasi';
+        @endphp
         <div class="mb-4">
-            <a href="{{ route('publikasi.dosen') }}"
+            <a href="{{ $backUrl }}"
                 class="inline-flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-[#006A71] bg-white px-4 py-2 rounded-lg border border-gray-300 shadow-sm hover:bg-gray-50 transition duration-200">
                 <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                 </svg>
-                <span>Kembali ke Daftar Publikasi</span>
+                <span>{{ $backLabel }}</span>
             </a>
         </div>
 
@@ -533,6 +563,26 @@
                                         class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
                                         placeholder="{{ $cfPenerbit?->placeholder ?? 'Masukkan penerbit dari publikasi' }}"
                                         value="{{ $publikasi->penerbit }}" required disabled />
+                                </div>
+
+                                <!-- Tingkat Rekognisi -->
+                                <div>
+                                    <label for="tingkat_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">Tingkat Rekognisi</label>
+                                    <div style="position:relative;">
+                                        <select id="tingkat_rekognisi" name="tingkat_rekognisi"
+                                            style="-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:none;"
+                                            class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 pr-10 cursor-pointer"
+                                            required disabled>
+                                            <option value="" disabled {{ empty($publikasi->tingkat_rekognisi) ? 'selected' : '' }}>Pilih Tingkat Rekognisi</option>
+                                            <option value="Internasional" {{ $publikasi->tingkat_rekognisi == 'Internasional' ? 'selected' : '' }}>Internasional</option>
+                                            <option value="Nasional" {{ $publikasi->tingkat_rekognisi == 'Nasional' ? 'selected' : '' }}>Nasional</option>
+                                            <option value="Regional" {{ $publikasi->tingkat_rekognisi == 'Regional' ? 'selected' : '' }}>Regional</option>
+                                            <option value="Lokal" {{ $publikasi->tingkat_rekognisi == 'Lokal' ? 'selected' : '' }}>Lokal</option>
+                                        </select>
+                                        <svg id="tingkat_rekognisi_chevron" style="position:absolute;right:0.75rem;top:50%;margin-top:-0.5rem;width:1rem;height:1rem;color:#6b7280;pointer-events:none;transition:transform 0.3s ease-in-out;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                        </svg>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -840,17 +890,7 @@
                                     <div class="flex items-center justify-between mb-2">
                                         <div class="flex items-center gap-3">
                                             <!-- Foto Profil -->
-                                            @if (!empty($data->foto_profile) && file_exists(public_path($data->foto_profile)))
-                                                <img src="{{ asset($data->foto_profile) }}" alt="User"
-                                                    class="w-10 h-10 rounded-full object-cover shrink-0">
-                                            @else
-                                                <div style="background-color: #CBD5E1;"
-                                                    class="w-10 h-10 rounded-full bg-[#CBD5E1] overflow-hidden flex items-center justify-center shrink-0">
-                                                    <span style="font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0.03em; color: #475569; user-select: none;">
-                                                        {{ \App\Models\User::initialsFromName($data->nama_lengkap ?? 'Pengguna') }}
-                                                    </span>
-                                                </div>
-                                            @endif
+                                            <x-comment-avatar :foto="$data->foto_profile" :nama="$data->nama_lengkap" />
 
                                             <!-- Nama dan Tanggal -->
                                             <div>
@@ -862,19 +902,7 @@
                                         </div>
                                         <!-- Tombol Ceklis -->
                                         @if (Auth::user()->isVerifier())
-                                            <button type="button" onclick="deleteKomentar('{{ $data->id }}')"
-                                                class="relative group w-6 h-6 flex items-center justify-center bg-green-100 hover:bg-green-200 rounded-full transition">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-green-600"
-                                                    viewBox="0 0 20 20" fill="currentColor">
-                                                    <path fill-rule="evenodd"
-                                                        d="M16.707 5.293a1 1 0 00-1.414 0L8 12.586 4.707 9.293a1 1 0 00-1.414 1.414l4 4a1 1 0 001.414 0l8-8a1 1 0 000-1.414z"
-                                                        clip-rule="evenodd" />
-                                                </svg>
-                                                <span
-                                                    class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
-                                                    Telah Selesai
-                                                </span>
-                                            </button>
+                                            <x-comment-actions onclick="deleteKomentar('{{ $data->id }}')" />
                                         @endif
                                     </div>
                                     <!-- Isi Komentar -->
@@ -1050,8 +1078,7 @@
                             @foreach ($kolaborator as $data)
                                 <div class="flex items-center gap-4 w-full p-4 bg-gray-100 rounded-lg shadow-lg">
                                     <!-- Foto Profil -->
-                                    <img src="{{ $data->dosen?->foto_profile ? asset($data->dosen->foto_profile) : 'https://ui-avatars.com/api/?name=' . urlencode($data->dosen?->user?->email ?? $data->dosen?->nama_lengkap ?? 'User') . '&background=random' }}" alt="User"
-                                        class="w-10 h-10 rounded-full object-cover">
+                                    <x-comment-avatar :foto="$data->dosen?->foto_profile" :nama="$data->dosen?->nama_lengkap ?? 'Pengguna'" />
                                     <div class="flex justify-between w-full items-center">
                                         <p class="text-gray-900 font-medium text-sm">{{ $data->dosen?->nama_lengkap ?? '-' }}
                                         </p>

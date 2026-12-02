@@ -4,7 +4,7 @@
 <script>
     /* ── Edit mode ── */
     window.addEdit = function () {
-        $('input:disabled, textarea:disabled, select:disabled').each(function () { $(this).removeAttr('disabled'); });
+        $('input:disabled, textarea:disabled, select:disabled, button:disabled').each(function () { $(this).removeAttr('disabled'); });
         $('input, textarea, select, button').removeClass('cursor-not-allowed opacity-50');
     };
 
@@ -39,7 +39,7 @@
             },
             success: function () {
                 const pesanMap = {
-                    Draft:     'Data rekognisi lainnya berhasil diubah!',
+                    Draft:     'Data rekognisi berhasil diubah!',
                     Diajukan:  'Rekognisi lainnya telah diajukan. Mohon tunggu notifikasi dari admin!',
                     Disetujui: 'Rekognisi lainnya telah disetujui!',
                     Ditolak:   'Rekognisi lainnya telah ditolak!',
@@ -483,30 +483,14 @@
                                 <div class="bg-gray-100 p-4 rounded-lg shadow-md max-w-md w-full">
                                     <div class="flex items-center justify-between mb-2">
                                         <div class="flex items-center gap-3">
-                                            @if ($km->foto_profile)
-                                                <img src="{{ asset($km->foto_profile) }}" alt="User"
-                                                     class="w-10 h-10 rounded-full object-cover">
-                                            @else
-                                                <div class="w-10 h-10 rounded-full bg-[#9ACBD0] flex items-center justify-center text-white font-bold">
-                                                    {{ strtoupper(substr($km->nama_lengkap, 0, 1)) }}
-                                                </div>
-                                            @endif
+                                            <x-comment-avatar :foto="$km->foto_profile" :nama="$km->nama_lengkap" />
                                             <div>
                                                 <p class="text-sm font-semibold text-gray-800">{{ $km->nama_lengkap }}</p>
                                                 <p class="text-xs text-gray-500">{{ $km->created_at?->format('d M Y, H:i') }}</p>
                                             </div>
                                         </div>
                                         @if (Auth::user()->isVerifier())
-                                            <button type="button"
-                                                    onclick="hapusKomentarRekognisiLainnya('{{ $km->id }}')"
-                                                    class="relative group w-6 h-6 flex items-center justify-center bg-green-100 hover:bg-green-200 rounded-full transition">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-green-600" viewBox="0 0 20 20" fill="currentColor">
-                                                    <path fill-rule="evenodd"
-                                                          d="M16.707 5.293a1 1 0 00-1.414 0L8 12.586 4.707 9.293a1 1 0 00-1.414 1.414l4 4a1 1 0 001.414 0l8-8a1 1 0 000-1.414z"
-                                                          clip-rule="evenodd"/>
-                                                </svg>
-                                                <span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">Telah Selesai</span>
-                                            </button>
+                                            <x-comment-actions onclick="hapusKomentarRekognisiLainnya('{{ $km->id }}')" />
                                         @endif
                                     </div>
                                     <p class="text-sm text-gray-800">{{ $km->komentar }}</p>
@@ -574,14 +558,7 @@
                         @else
                             @foreach ($kolaborator as $kol)
                                 <div class="flex items-center gap-4 w-full p-4 bg-gray-100 rounded-lg shadow-lg">
-                                    @if ($kol->foto_profile)
-                                        <img src="{{ asset($kol->foto_profile) }}" alt="User"
-                                             class="w-10 h-10 rounded-full object-cover">
-                                    @else
-                                        <div class="w-10 h-10 rounded-full bg-[#9ACBD0] flex items-center justify-center text-white font-bold text-sm">
-                                            {{ strtoupper(substr($kol->nama_lengkap, 0, 1)) }}
-                                        </div>
-                                    @endif
+                                    <x-comment-avatar :foto="$kol->foto_profile" :nama="$kol->nama_lengkap ?? 'Pengguna'" />
                                     <div class="flex justify-between w-full items-center">
                                         <p class="text-gray-900 font-medium text-sm">{{ $kol->nama_lengkap }}</p>
                                         @if (Auth::user()->role === 'admin' || (int) $rekognisiLainnya->dosen_id === (int) Auth::user()->dosen?->id)

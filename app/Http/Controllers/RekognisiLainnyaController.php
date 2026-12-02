@@ -481,7 +481,17 @@ class RekognisiLainnyaController extends Controller
 
     public function deleteKomentar($komentarId)
     {
+        $auth = Auth::user();
+        if (!$auth || !$auth->isVerifier()) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus komentar ini.'], 403);
+        }
+
         $komentar = KomentarRekognisiLainnya::findOrFail($komentarId);
+        $parent = RekognisiLainnya::find($komentar->rekognisi_lainnya_id);
+        if ($parent && !$auth->canVerifyDosenId($parent->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk menghapus komentar dari program studi ini.'], 403);
+        }
+
         $komentar->delete();
 
         return response()->json(['message' => 'Komentar berhasil dihapus!'], 200);

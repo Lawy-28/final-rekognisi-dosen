@@ -104,6 +104,9 @@ class PublikasiController extends Controller
             'kontributor' => 'required|string',
             'judul' => 'required|string',
             'jenis' => 'required|string',
+            'tingkat_rekognisi' => in_array($request->status, ['Disetujui', 'Ditolak'], true)
+                ? 'nullable|string|max:255'
+                : 'required|string|max:255',
             'penerbit' => 'required|string',
             'tahun' => 'required|integer',
             'link_publikasi' => 'nullable|url|max:500',
@@ -166,10 +169,11 @@ class PublikasiController extends Controller
                 return response()->json(['message' => 'Pengajuan dengan status ' . $publikasi->status . ' tidak dapat diedit.'], 403);
             }
 
-            $publikasi->kontributor = $request->kontributor;
-            $publikasi->judul       = $request->judul;
-            $publikasi->tahun       = $request->tahun;
-            $publikasi->jenis       = $request->jenis;
+            $publikasi->kontributor       = $request->kontributor;
+            $publikasi->judul             = $request->judul;
+            $publikasi->tahun             = $request->tahun;
+            $publikasi->jenis             = $request->jenis;
+            $publikasi->tingkat_rekognisi = $request->tingkat_rekognisi;
             if ($request->filled('penerbit')) {
                 $publikasi->penerbit = $request->penerbit;
             }
@@ -194,6 +198,9 @@ class PublikasiController extends Controller
         $publikasi->judul = $request->judul;
         $publikasi->tahun = $request->tahun;
         $publikasi->jenis = $request->jenis;
+        if ($request->filled('tingkat_rekognisi')) {
+            $publikasi->tingkat_rekognisi = $request->tingkat_rekognisi;
+        }
         $publikasi->penerbit = $request->penerbit;
         if ($request->has('link_publikasi')) {
             $publikasi->link_publikasi = $request->filled('link_publikasi') ? trim($request->link_publikasi) : null;
@@ -257,6 +264,7 @@ class PublikasiController extends Controller
                 'kontributor' => 'required|string',
                 'judul' => 'required|string',
                 'jenis' => 'required|string',
+                'tingkat_rekognisi' => 'required|string|max:255',
                 'penerbit' => 'required|string',
                 'tahun' => 'required|integer',
                 'link_publikasi' => $linkRule,
@@ -272,6 +280,7 @@ class PublikasiController extends Controller
                 'kontributor' => 'required|string',
                 'judul' => 'required|string',
                 'jenis' => 'required|string',
+                'tingkat_rekognisi' => 'required|string|max:255',
                 'penerbit' => 'required|string',
                 'tahun' => 'required|integer',
                 'link_publikasi' => $linkRule,
@@ -301,6 +310,9 @@ class PublikasiController extends Controller
         $publikasi->judul = $request->judul;
         $publikasi->tahun = $request->tahun;
         $publikasi->jenis = $request->jenis;
+        if ($request->filled('tingkat_rekognisi')) {
+            $publikasi->tingkat_rekognisi = $request->tingkat_rekognisi;
+        }
         $publikasi->penerbit = $request->penerbit;
         $publikasi->link_publikasi = $request->filled('link_publikasi') ? trim($request->link_publikasi) : null;
         $publikasi->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
@@ -367,6 +379,7 @@ class PublikasiController extends Controller
                     ->orWhere('kontributor', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('judul', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('jenis', 'LIKE', '%' . $keyword . '%')
+                    ->orWhere('tingkat_rekognisi', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('penerbit', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('tahun', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('status', 'LIKE', '%' . $keyword . '%');
@@ -544,12 +557,23 @@ class PublikasiController extends Controller
 
     public function deleteKomentarPublikasi($id)
     {
-        $deleted = KomentarPublikasi::where('id', $id)->delete();
-        if ($deleted) {
-            return response()->json(['success' => 'Data komentar publikasi berhasil dihapus.'], 200);
-        } else {
+        $auth = Auth::user();
+        if (!$auth || !$auth->isVerifier()) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus komentar ini.'], 403);
+        }
+
+        $komentar = KomentarPublikasi::find($id);
+        if (!$komentar) {
             return response()->json(['error' => 'Data tidak ditemukan atau gagal dihapus.'], 404);
         }
+
+        $parent = Publikasi::find($komentar->publikasi_id);
+        if ($parent && !$auth->canVerifyDosenId($parent->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk menghapus komentar dari program studi ini.'], 403);
+        }
+
+        $komentar->delete();
+        return response()->json(['success' => 'Data komentar publikasi berhasil dihapus.'], 200);
     }
 
     public function addKolaborasiPublikasi(Request $request)
@@ -557,8 +581,8 @@ class PublikasiController extends Controller
         $auth = Auth::user();
 
         $request->validate([
-            'dosen_id' => 'required|string',
-            'publikasi_id' => 'required|string',
+            'dosen_id' => 'required|exists:dosen,id',
+            'publikasi_id' => 'required|exists:publikasi,id',
         ]);
 
         $dosen_id = $request->dosen_id;
@@ -571,6 +595,13 @@ class PublikasiController extends Controller
 
         if ($auth->role !== 'admin' && (int) $publikasi->dosen_id !== (int) ($auth->dosen?->id)) {
             return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi pada pengajuan ini.'], 403);
+        }
+
+        $exists = KolaboratorPublikasi::where('publikasi_id', $publikasi_id)
+            ->where('dosen_id', $dosen_id)
+            ->exists();
+        if ($exists) {
+            return response()->json(['error' => 'Dosen sudah menjadi kolaborator.'], 422);
         }
 
         $kolaborator = new KolaboratorPublikasi();

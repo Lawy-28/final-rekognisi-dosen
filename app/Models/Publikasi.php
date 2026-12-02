@@ -17,6 +17,7 @@ class Publikasi extends Model
         'tahun',
         'judul',
         'jenis',
+        'tingkat_rekognisi',
         'penerbit',
         'link_publikasi',
         'status',

@@ -128,6 +128,7 @@ class RekognisiController extends Controller
                 'nama_dosen' => $r->nama_dosen,
                 'kategori' => 'Publikasi',
                 'bentuk_rekognisi' => $r->judul,
+                'tingkat' => $r->tingkat_rekognisi,
                 'tahun' => (int) $r->tahun,
                 'status' => $r->status,
                 'created_at' => $r->created_at,
@@ -264,6 +265,7 @@ class RekognisiController extends Controller
                 'nama_dosen' => $r->nama_dosen,
                 'kategori' => 'Sertifikasi',
                 'bentuk_rekognisi' => $r->jenis_sertifikasi . ($r->no_sk ? ' (SK: ' . $r->no_sk . ')' : ''),
+                'tingkat' => $r->tingkat_rekognisi,
                 'tahun' => (int) $r->tahun_sertifikasi,
                 'status' => $r->status,
                 'created_at' => $r->created_at,
@@ -964,12 +966,23 @@ class RekognisiController extends Controller
 
     public function deleteKomentarRekognisi($id)
     {
-        $deleted = KomentarRekognisi::where('id', $id)->delete();
-        if ($deleted) {
-            return response()->json(['success' => 'Data komentar rekognisi berhasil dihapus.'], 200);
-        } else {
+        $auth = Auth::user();
+        if (!$auth || !$auth->isVerifier()) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus komentar ini.'], 403);
+        }
+
+        $komentar = KomentarRekognisi::find($id);
+        if (!$komentar) {
             return response()->json(['error' => 'Data tidak ditemukan atau gagal dihapus.'], 404);
         }
+
+        $parent = Rekognisi::find($komentar->rekognisi_id);
+        if ($parent && !$auth->canVerifyDosenId($parent->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk menghapus komentar dari program studi ini.'], 403);
+        }
+
+        $komentar->delete();
+        return response()->json(['success' => 'Data komentar rekognisi berhasil dihapus.'], 200);
     }
 
     public function addKolaborasiRekognisi(Request $request)
@@ -977,8 +990,8 @@ class RekognisiController extends Controller
         $auth = Auth::user();
 
         $request->validate([
-            'dosen_id' => 'required|string',
-            'rekognisi_id' => 'required|string',
+            'dosen_id' => 'required|exists:dosen,id',
+            'rekognisi_id' => 'required|exists:rekognisi,id',
         ]);
 
         $dosen_id = $request->dosen_id;
@@ -991,6 +1004,13 @@ class RekognisiController extends Controller
 
         if ($auth->role !== 'admin' && (int) $rekognisi->dosen_id !== (int) ($auth->dosen?->id)) {
             return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi pada pengajuan ini.'], 403);
+        }
+
+        $exists = KolaboratorRekognisi::where('rekognisi_id', $rekognisi_id)
+            ->where('dosen_id', $dosen_id)
+            ->exists();
+        if ($exists) {
+            return response()->json(['error' => 'Dosen sudah menjadi kolaborator.'], 422);
         }
 
         $kolaborator = new KolaboratorRekognisi();

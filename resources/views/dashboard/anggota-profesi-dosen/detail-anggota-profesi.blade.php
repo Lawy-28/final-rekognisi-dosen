@@ -791,27 +791,14 @@
                                 <div class="bg-gray-100 p-4 rounded-lg shadow-md max-w-md w-full">
                                     <div class="flex items-center justify-between mb-2">
                                         <div class="flex items-center gap-3">
-                                            <img src="{{ $data->foto_profile ? asset($data->foto_profile) : 'https://ui-avatars.com/api/?name=' . urlencode($data->nama_lengkap ?? 'User') . '&background=random' }}" alt="User"
-                                                class="w-10 h-10 rounded-full object-cover">
+                                            <x-comment-avatar :foto="$data->foto_profile" :nama="$data->nama_lengkap" />
                                             <div>
                                                 <p class="text-sm font-semibold text-gray-800">{{ $data->nama_lengkap }}</p>
                                                 <p class="text-xs text-gray-500">{{ $data->created_at ? $data->created_at->diffForHumans() : '' }}</p>
                                             </div>
                                         </div>
                                         @if (Auth::user()->isVerifier())
-                                            <button type="button" onclick="deleteKomentar('{{ $data->id }}')"
-                                                class="relative group w-6 h-6 flex items-center justify-center bg-green-100 hover:bg-green-200 rounded-full transition">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-green-600"
-                                                    viewBox="0 0 20 20" fill="currentColor">
-                                                    <path fill-rule="evenodd"
-                                                        d="M16.707 5.293a1 1 0 00-1.414 0L8 12.586 4.707 9.293a1 1 0 00-1.414 1.414l4 4a1 1 0 001.414 0l8-8a1 1 0 000-1.414z"
-                                                        clip-rule="evenodd" />
-                                                </svg>
-                                                <span
-                                                    class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
-                                                    Telah Selesai
-                                                </span>
-                                            </button>
+                                            <x-comment-actions onclick="deleteKomentar('{{ $data->id }}')" />
                                         @endif
                                     </div>
                                     <p class="text-sm text-gray-800 mb-1">{{ $data->komentar }}</p>
@@ -879,8 +866,7 @@
                         @else
                             @foreach ($kolaborator as $data)
                                 <div class="flex items-center gap-4 w-full p-4 bg-gray-100 rounded-lg shadow-lg">
-                                    <img src="{{ $data->dosen?->foto_profile ? asset($data->dosen->foto_profile) : 'https://ui-avatars.com/api/?name=' . urlencode($data->dosen?->nama_lengkap ?? 'User') . '&background=random' }}" alt="User"
-                                        class="w-10 h-10 rounded-full object-cover">
+                                    <x-comment-avatar :foto="$data->dosen?->foto_profile" :nama="$data->dosen?->nama_lengkap ?? 'Pengguna'" />
                                     <div class="flex justify-between w-full items-center">
                                         <p class="text-gray-900 font-medium text-sm">{{ $data->dosen?->nama_lengkap ?? '-' }}</p>
                                         @if (Auth::user()->role === 'admin' || (int) $anggotaProfesi->dosen_id === (int) Auth::user()->dosen?->id)

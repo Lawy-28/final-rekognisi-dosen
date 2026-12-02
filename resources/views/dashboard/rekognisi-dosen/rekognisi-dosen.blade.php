@@ -588,14 +588,14 @@
                         class="px-3 py-1.5 rounded-lg border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] text-sm bg-white text-gray-700">
                         <option value="">Semua Jenis Rekognisi</option>
                         <option value="Rekognisi" data-has-level="1">★ Rekognisi</option>
-                        <option value="Publikasi" data-has-level="0">Publikasi</option>
+                        <option value="Publikasi" data-has-level="1">★ Publikasi</option>
                         <option value="Hak Kekayaan Intelektual" data-has-level="0">Hak Kekayaan Intelektual</option>
                         <option value="Penelitian" data-has-level="0">Penelitian</option>
                         <option value="Pengabdian" data-has-level="0">Pengabdian</option>
                         <option value="Visiting Lecture" data-has-level="1">★ Visiting Lecture</option>
                         <option value="Rekognisi Lainnya" data-has-level="1">★ Rekognisi Lainnya</option>
                         <option value="Penghargaan" data-has-level="1">★ Penghargaan</option>
-                        <option value="Sertifikasi" data-has-level="0">Sertifikasi</option>
+                        <option value="Sertifikasi" data-has-level="1">★ Sertifikasi</option>
                         <option value="Anggota Profesi" data-has-level="1">★ Anggota Profesi</option>
                     </select>
 

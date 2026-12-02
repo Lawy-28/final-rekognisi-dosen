@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\Penghargaan;
+use App\Models\Publikasi;
 use App\Models\Rekognisi;
 use App\Models\RekognisiLainnya;
+use App\Models\Sertifikasi;
 use App\Models\VisitingLecture;
 use Illuminate\Support\Facades\DB;
 
@@ -187,7 +189,23 @@ class RekognisiLevelStatisticsService
                 ->groupBy('tingkat_penghargaan')
                 ->get();
 
-            foreach ([$rekognisiRows, $rekognisiLainnyaRows, $visitingLectureRows, $penghargaanRows] as $rows) {
+            // 5. Sertifikasi (kolom: tingkat_rekognisi)
+            $sertifikasiRows = Sertifikasi::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'))
+                ->where('dosen_id', $dosenId)
+                ->where('status', 'Disetujui')
+                ->whereNotNull('tingkat_rekognisi')
+                ->groupBy('tingkat_rekognisi')
+                ->get();
+
+            // 6. Publikasi (kolom: tingkat_rekognisi)
+            $publikasiRows = Publikasi::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'))
+                ->where('dosen_id', $dosenId)
+                ->where('status', 'Disetujui')
+                ->whereNotNull('tingkat_rekognisi')
+                ->groupBy('tingkat_rekognisi')
+                ->get();
+
+            foreach ([$rekognisiRows, $rekognisiLainnyaRows, $visitingLectureRows, $penghargaanRows, $sertifikasiRows, $publikasiRows] as $rows) {
                 foreach ($rows as $row) {
                     $key = self::normalizeLevel($row->level);
                     if ($key !== null) {
@@ -236,6 +254,8 @@ class RekognisiLevelStatisticsService
             'rekognisi_lainnya' => 'Rekognisi Lainnya',
             'visiting_lecture' => 'Visiting Lecture',
             'penghargaan' => 'Penghargaan',
+            'sertifikasi' => 'Sertifikasi',
+            'publikasi' => 'Publikasi',
         ];
 
         $matrix = [];
@@ -278,6 +298,20 @@ class RekognisiLevelStatisticsService
                     ->where('status', 'Disetujui')
                     ->whereNotNull('tingkat_penghargaan')
                     ->groupBy('tingkat_penghargaan')
+                    ->get(),
+
+                'sertifikasi' => Sertifikasi::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
+                    ->where('dosen_id', $dosenId)
+                    ->where('status', 'Disetujui')
+                    ->whereNotNull('tingkat_rekognisi')
+                    ->groupBy('tingkat_rekognisi')
+                    ->get(),
+
+                'publikasi' => Publikasi::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
+                    ->where('dosen_id', $dosenId)
+                    ->where('status', 'Disetujui')
+                    ->whereNotNull('tingkat_rekognisi')
+                    ->groupBy('tingkat_rekognisi')
                     ->get(),
             ];
 
@@ -359,6 +393,8 @@ class RekognisiLevelStatisticsService
                 'rekognisi_lainnya' => route('rekognisi-lainnya.show', ['id' => $latestId, 'from' => 'dashboard']),
                 'visiting_lecture' => route('detail.visiting-lecture', ['id' => $latestId, 'from' => 'dashboard']),
                 'penghargaan' => route('detail.penghargaan', ['id' => $latestId, 'from' => 'dashboard']),
+                'sertifikasi' => route('detail.sertifikasi', ['id' => $latestId, 'from' => 'dashboard']),
+                'publikasi' => route('detail.publikasi', ['publikasi_id' => $latestId, 'from' => 'dashboard']),
                 default => route('rekognisi.dosen.hub'),
             };
         }
@@ -368,6 +404,8 @@ class RekognisiLevelStatisticsService
             'rekognisi_lainnya' => route('rekognisi-lainnya.index'),
             'visiting_lecture' => route('visiting-lecture.index'),
             'penghargaan' => route('penghargaan.index'),
+            'sertifikasi' => route('sertifikasi.index'),
+            'publikasi' => route('publikasi.dosen'),
             default => route('rekognisi.dosen.hub'),
         };
     }

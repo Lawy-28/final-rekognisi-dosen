@@ -749,17 +749,7 @@
                                     <div class="flex items-center justify-between mb-2">
                                         <div class="flex items-center gap-3">
                                             <!-- Foto Profil -->
-                                            @if (!empty($data->foto_profile) && file_exists(public_path($data->foto_profile)))
-                                                <img src="{{ asset($data->foto_profile) }}" alt="User"
-                                                    class="w-10 h-10 rounded-full object-cover shrink-0">
-                                            @else
-                                                <div style="background-color: #CBD5E1;"
-                                                    class="w-10 h-10 rounded-full bg-[#CBD5E1] overflow-hidden flex items-center justify-center shrink-0">
-                                                    <span style="font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0.03em; color: #475569; user-select: none;">
-                                                        {{ \App\Models\User::initialsFromName($data->nama_lengkap ?? 'Pengguna') }}
-                                                    </span>
-                                                </div>
-                                            @endif
+                                            <x-comment-avatar :foto="$data->foto_profile" :nama="$data->nama_lengkap" />
 
                                             <!-- Nama dan Tanggal -->
                                             <div>
@@ -771,19 +761,7 @@
                                         </div>
                                         <!-- Tombol Ceklis -->
                                         @if (Auth::user()->isVerifier())
-                                            <button type="button" onclick="deleteKomentar('{{ $data->id }}')"
-                                                class="relative group w-6 h-6 flex items-center justify-center bg-green-100 hover:bg-green-200 rounded-full transition">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-green-600"
-                                                    viewBox="0 0 20 20" fill="currentColor">
-                                                    <path fill-rule="evenodd"
-                                                        d="M16.707 5.293a1 1 0 00-1.414 0L8 12.586 4.707 9.293a1 1 0 00-1.414 1.414l4 4a1 1 0 001.414 0l8-8a1 1 0 000-1.414z"
-                                                        clip-rule="evenodd" />
-                                                </svg>
-                                                <span
-                                                    class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
-                                                    Telah Selesai
-                                                </span>
-                                            </button>
+                                            <x-comment-actions onclick="deleteKomentar('{{ $data->id }}')" />
                                         @endif
                                     </div>
                                     <!-- Isi Komentar -->
@@ -957,8 +935,7 @@
                             @foreach ($kolaborator as $data)
                                 <div class="flex items-center gap-4 w-full p-4 bg-gray-100 rounded-lg shadow-lg">
                                     <!-- Foto Profil -->
-                                    <img src="{{ $data->dosen?->foto_profile ? asset($data->dosen->foto_profile) : 'https://ui-avatars.com/api/?name=' . urlencode($data->dosen?->user?->email ?? $data->dosen?->nama_lengkap ?? 'User') . '&background=random' }}" alt="User"
-                                        class="w-10 h-10 rounded-full object-cover">
+                                    <x-comment-avatar :foto="$data->dosen?->foto_profile" :nama="$data->dosen?->nama_lengkap ?? 'Pengguna'" />
                                     <div class="flex justify-between w-full items-center">
                                         <p class="text-gray-900 font-medium text-sm">{{ $data->dosen?->nama_lengkap ?? '-' }}
                                         </p>

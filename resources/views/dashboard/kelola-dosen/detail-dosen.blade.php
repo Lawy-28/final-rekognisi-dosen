@@ -10,17 +10,6 @@
 
         <x-navbar title="Detail Dosen" description="Pantau dan kelola data dosen secara efisien" />
 
-        {{-- Tombol Kembali ke Halaman Sebelumnya --}}
-        <div class="mb-4">
-            <a href="{{ route('kelola.dosen') }}"
-                class="inline-flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-[#006A71] bg-white px-4 py-2 rounded-lg border border-gray-300 shadow-sm hover:bg-gray-50 transition duration-200">
-                <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                </svg>
-                <span>Kembali ke Kelola Dosen</span>
-            </a>
-        </div>
-
         <div class="bg-white w-full p-6 shadow-lg rounded">
             <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-4">
                 <div class="flex items-center justify-start gap-6">

@@ -483,11 +483,23 @@ class VisitingLectureController extends Controller
 
     public function deleteKomentarVisitingLecture($id)
     {
-        $deleted = KomentarVisitingLecture::where('id', $id)->delete();
-        if ($deleted) {
-            return response()->json(['success' => 'Komentar berhasil dihapus.'], 200);
+        $auth = Auth::user();
+        if (!$auth || !$auth->isVerifier()) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus komentar ini.'], 403);
         }
-        return response()->json(['error' => 'Data tidak ditemukan.'], 404);
+
+        $komentar = KomentarVisitingLecture::find($id);
+        if (!$komentar) {
+            return response()->json(['error' => 'Data tidak ditemukan.'], 404);
+        }
+
+        $parent = VisitingLecture::find($komentar->visiting_lecture_id);
+        if ($parent && !$auth->canVerifyDosenId($parent->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk menghapus komentar dari program studi ini.'], 403);
+        }
+
+        $komentar->delete();
+        return response()->json(['success' => 'Komentar berhasil dihapus.'], 200);
     }
 
     /* ═══════════════════════════════════════════════════════

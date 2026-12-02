@@ -549,10 +549,21 @@ class AnggotaProfesiController extends Controller
 
     public function deleteKomentarAnggotaProfesi($id)
     {
+        $auth = Auth::user();
+        if (!$auth || !$auth->isVerifier()) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus komentar ini.'], 403);
+        }
+
         $komentar = KomentarAnggotaProfesi::find($id);
         if (!$komentar) {
             return response()->json(['error' => 'Komentar tidak ditemukan.'], 404);
         }
+
+        $parent = AnggotaProfesi::find($komentar->anggota_profesi_id);
+        if ($parent && !$auth->canVerifyDosenId($parent->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk menghapus komentar dari program studi ini.'], 403);
+        }
+
         $komentar->delete();
         return response()->json(['message' => 'Komentar berhasil dihapus.'], 200);
     }

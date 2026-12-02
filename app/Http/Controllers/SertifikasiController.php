@@ -116,6 +116,7 @@ class SertifikasiController extends Controller
                 'jenis_sertifikasi'      => 'required|string|max:255',
                 'no_registrasi_pendidik' => 'required|string|max:255',
                 'no_sk'                  => 'required|string|max:255',
+                'tingkat_rekognisi'      => 'required|string|max:255',
                 'tahun_sertifikasi'      => 'required|integer|min:2000|max:2030',
                 'bukti'                  => 'nullable|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
             ], $this->pesanValidasiBukti());
@@ -126,6 +127,7 @@ class SertifikasiController extends Controller
                 'jenis_sertifikasi'      => 'required|string|max:255',
                 'no_registrasi_pendidik' => 'required|string|max:255',
                 'no_sk'                  => 'required|string|max:255',
+                'tingkat_rekognisi'      => 'required|string|max:255',
                 'tahun_sertifikasi'      => 'required|integer|min:2000|max:2030',
                 'bukti'                  => 'nullable|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
             ], $this->pesanValidasiBukti());
@@ -147,6 +149,7 @@ class SertifikasiController extends Controller
             'jenis_sertifikasi'      => $request->jenis_sertifikasi,
             'no_registrasi_pendidik' => $request->no_registrasi_pendidik,
             'no_sk'                  => $request->no_sk,
+            'tingkat_rekognisi'      => $request->tingkat_rekognisi,
             'tahun_sertifikasi'      => $request->tahun_sertifikasi,
             'status'                 => 'Draft',
             'created_by'             => $user->id,
@@ -161,7 +164,7 @@ class SertifikasiController extends Controller
             'kategori'         => 'Sertifikasi',
             'tahun'            => $request->tahun_sertifikasi,
             'penyelenggara'    => 'No. Reg: ' . $request->no_registrasi_pendidik,
-            'tingkat'          => 'Nasional',
+            'tingkat'          => $request->tingkat_rekognisi,
             'status'           => 'Draft',
             'created_by'       => $user->id,
         ]);
@@ -185,6 +188,9 @@ class SertifikasiController extends Controller
             'jenis_sertifikasi'      => 'required|string|max:255',
             'no_registrasi_pendidik' => 'required|string|max:255',
             'no_sk'                  => 'required|string|max:255',
+            'tingkat_rekognisi'      => in_array($request->status, ['Disetujui', 'Ditolak'], true)
+                ? 'nullable|string|max:255'
+                : 'required|string|max:255',
             'tahun_sertifikasi'      => 'required|integer|min:2000|max:2030',
             'status'                 => 'nullable|string',
         ]);
@@ -246,6 +252,7 @@ class SertifikasiController extends Controller
             $sertifikasi->jenis_sertifikasi      = $request->jenis_sertifikasi;
             $sertifikasi->no_registrasi_pendidik = $request->no_registrasi_pendidik;
             $sertifikasi->no_sk                  = $request->no_sk;
+            $sertifikasi->tingkat_rekognisi      = $request->tingkat_rekognisi;
             $sertifikasi->tahun_sertifikasi      = $request->tahun_sertifikasi;
             $sertifikasi->save();
             DynamicFormService::saveCustomValues($sertifikasi, $validatedCustom, 'sertifikasi');
@@ -260,6 +267,7 @@ class SertifikasiController extends Controller
                 ->update([
                     'bentuk_rekognisi' => $newBentuk,
                     'tahun'            => $request->tahun_sertifikasi,
+                    'tingkat'          => $request->tingkat_rekognisi,
                 ]);
 
             return response()->json(['message' => 'Data Sertifikasi berhasil diperbarui!'], 200);
@@ -278,6 +286,9 @@ class SertifikasiController extends Controller
         $sertifikasi->jenis_sertifikasi      = $request->jenis_sertifikasi;
         $sertifikasi->no_registrasi_pendidik = $request->no_registrasi_pendidik;
         $sertifikasi->no_sk                  = $request->no_sk;
+        if ($request->filled('tingkat_rekognisi')) {
+            $sertifikasi->tingkat_rekognisi  = $request->tingkat_rekognisi;
+        }
         $sertifikasi->tahun_sertifikasi      = $request->tahun_sertifikasi;
 
         if ($request->filled('status')) {
@@ -321,15 +332,23 @@ class SertifikasiController extends Controller
         }
 
         // Sinkronisasi pembaruan ke tabel utama rekognisi
+        $newBentuk = $sertifikasi->jenis_sertifikasi . ' - ' . $sertifikasi->no_sk;
+        $rekognisiSyncData = [
+            'bentuk_rekognisi' => $newBentuk,
+            'tahun'            => $sertifikasi->tahun_sertifikasi,
+            'penyelenggara'    => 'No. Reg: ' . $sertifikasi->no_registrasi_pendidik,
+            'status'           => $sertifikasi->status,
+        ];
+        if (!empty($sertifikasi->tingkat_rekognisi)) {
+            $rekognisiSyncData['tingkat'] = $sertifikasi->tingkat_rekognisi;
+        }
         Rekognisi::where('kategori', 'Sertifikasi')
             ->where('dosen_id', $sertifikasi->dosen_id)
-            ->where('bentuk_rekognisi', $oldBentuk)
-            ->update([
-                'bentuk_rekognisi' => $sertifikasi->jenis_sertifikasi . ' - ' . $sertifikasi->no_sk,
-                'tahun'            => $sertifikasi->tahun_sertifikasi,
-                'penyelenggara'    => 'No. Reg: ' . $sertifikasi->no_registrasi_pendidik,
-                'status'           => $sertifikasi->status,
-            ]);
+            ->where(function ($q) use ($oldBentuk, $newBentuk) {
+                $q->where('bentuk_rekognisi', $oldBentuk)
+                  ->orWhere('bentuk_rekognisi', $newBentuk);
+            })
+            ->update($rekognisiSyncData);
 
         return response()->json(['message' => 'Data sertifikasi berhasil diubah!'], 200);
     }
@@ -531,10 +550,21 @@ class SertifikasiController extends Controller
 
     public function deleteKomentarSertifikasi($id)
     {
+        $auth = Auth::user();
+        if (!$auth || !$auth->isVerifier()) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus komentar ini.'], 403);
+        }
+
         $komentar = KomentarSertifikasi::find($id);
         if (!$komentar) {
             return response()->json(['error' => 'Komentar tidak ditemukan.'], 404);
         }
+
+        $parent = Sertifikasi::find($komentar->sertifikasi_id);
+        if ($parent && !$auth->canVerifyDosenId($parent->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk menghapus komentar dari program studi ini.'], 403);
+        }
+
         $komentar->delete();
         return response()->json(['message' => 'Komentar berhasil dihapus.'], 200);
     }
@@ -657,6 +687,7 @@ class SertifikasiController extends Controller
                   ->orWhere('jenis_sertifikasi',      'like', "%{$keyword}%")
                   ->orWhere('no_registrasi_pendidik', 'like', "%{$keyword}%")
                   ->orWhere('no_sk',                  'like', "%{$keyword}%")
+                  ->orWhere('tingkat_rekognisi',      'like', "%{$keyword}%")
                   ->orWhere('tahun_sertifikasi',      'like', "%{$keyword}%")
                   ->orWhere('status',                 'like', "%{$keyword}%");
             });

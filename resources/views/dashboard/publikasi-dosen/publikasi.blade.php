@@ -67,6 +67,7 @@
                         addCell(item.kontributor);
                         addCell(item.judul);
                         addCell(item.jenis);
+                        addCell(item.tingkat_rekognisi || '-');
                         addCell(item.penerbit);
                         addCell(item.tahun);
                         addCell(item.status).css('color', statusColor);
@@ -97,7 +98,7 @@
 
                 } else {
                     tabelPublikasi.append(
-                        '<tr class="bg-white border-b"><td colspan="9" class="text-center">Tidak ada data ditemukan</td></tr>'
+                        '<tr class="bg-white border-b"><td colspan="10" class="text-center">Tidak ada data ditemukan</td></tr>'
                     );
                 }
             },
@@ -111,6 +112,7 @@
         let kontributor = $("#kontributor").val();
         let judul = $("#judul").val();
         let jenis = $("#jenis").val();
+        let tingkat_rekognisi = $("#tingkat_rekognisi").val();
         let penerbit = $("#penerbit").val();
         let tahun = $("#tahun").val();
         let dosen_id = $("#id_dosen").val(); // ambil dari dropdown
@@ -147,6 +149,18 @@
             return;
         } else {
             $("#helpJenis").text("").removeClass("is-safe").addClass("is-danger");
+        }
+
+        if (!tingkat_rekognisi) {
+            $("#helpTingkatRekognisi")
+                .text("Silahkan pilih tingkat rekognisi!")
+                .removeClass("is-hidden")
+                .removeClass("is-safe")
+                .addClass("is-danger");
+            $("#tingkat_rekognisi").focus();
+            return;
+        } else {
+            $("#helpTingkatRekognisi").text("").addClass("is-hidden").removeClass("is-danger");
         }
 
         if (penerbit === "") {
@@ -198,6 +212,7 @@
             judul: judul,
             tahun: tahun,
             jenis: jenis,
+            tingkat_rekognisi: tingkat_rekognisi,
             penerbit: penerbit,
             link_publikasi: link_publikasi,
             custom_fields_present: '1',
@@ -286,6 +301,23 @@
             }
         });
     }
+
+    /* Animasi panah chevron tingkat rekognisi */
+    document.addEventListener('DOMContentLoaded', function () {
+        const sel = document.getElementById('tingkat_rekognisi');
+        const arrow = document.getElementById('tingkat_rekognisi_chevron');
+        if (!sel || !arrow) return;
+        let open = false;
+        const render = () => arrow.style.transform = open ? 'rotate(90deg)' : 'rotate(0deg)';
+        sel.addEventListener('mousedown', () => { if (!sel.disabled) { open = !open; render(); } });
+        sel.addEventListener('change', () => { open = false; render(); });
+        sel.addEventListener('blur', () => { open = false; render(); });
+        sel.addEventListener('keydown', e => {
+            if (sel.disabled) return;
+            if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { open = true; render(); }
+            if (e.key === 'Escape') { open = false; render(); }
+        });
+    });
 </script>
 
 @include('components.konfirmasi-hapus')
@@ -402,6 +434,7 @@
                             <th scope="col" class="px-4 py-3">Kontributor</th>
                             <th scope="col" class="px-4 py-3">Judul Karya</th>
                             <th scope="col" class="px-4 py-3">Jenis Publikasi</th>
+                            <th scope="col" class="px-4 py-3">Tingkat Rekognisi</th>
                             <th scope="col" class="px-4 py-3">Penerbit</th>
                             <th scope="col" class="px-4 py-3">Tahun Publikasi</th>
                             <th scope="col" class="px-4 py-3">Status</th>
@@ -416,6 +449,7 @@
                                 <td class="px-4 py-3">{{ $data->kontributor }}</td>
                                 <td class="px-4 py-3">{{ $data->judul }}</td>
                                 <td class="px-4 py-3">{{ $data->jenis }}</td>
+                                <td class="px-4 py-3">{{ $data->tingkat_rekognisi ?? '-' }}</td>
                                 <td class="px-4 py-3">{{ $data->penerbit }}</td>
                                 <td class="px-4 py-3">{{ $data->tahun }}</td>
                                 @php
@@ -617,6 +651,25 @@
                                 class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
                                 placeholder="{{ $cfJenis?->placeholder ?? 'Masukkan jenis publikasi' }}" required />
                             <p id="helpJenis" class="help is-hidden text-xs mt-2 text-red-400"></p>
+                        </div>
+                        <div>
+                            <label for="tingkat_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">Tingkat Rekognisi</label>
+                            <div style="position:relative;">
+                                <select name="tingkat_rekognisi" id="tingkat_rekognisi"
+                                    style="-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:none;"
+                                    class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 pr-10 cursor-pointer"
+                                    required>
+                                    <option value="" disabled selected>Pilih Tingkat Rekognisi</option>
+                                    <option value="Internasional">Internasional</option>
+                                    <option value="Nasional">Nasional</option>
+                                    <option value="Regional">Regional</option>
+                                    <option value="Lokal">Lokal</option>
+                                </select>
+                                <svg id="tingkat_rekognisi_chevron" style="position:absolute;right:0.75rem;top:50%;margin-top:-0.5rem;width:1rem;height:1rem;color:#6b7280;pointer-events:none;transition:transform 0.3s ease-in-out;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                </svg>
+                            </div>
+                            <p id="helpTingkatRekognisi" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
                         <div>
                             <label for="penerbit" class="block mb-2 text-sm font-medium text-gray-900">{{ $cfPenerbit?->label ?? 'Penerbit' }}</label>

@@ -503,12 +503,23 @@ class PenelitianController extends Controller
 
     public function deleteKomentarPenelitian($id)
     {
-        $deleted = KomentarPenelitian::where('id', $id)->delete();
-        if ($deleted) {
-            return response()->json(['success' => 'Data komentar penelitian berhasil dihapus.'], 200);
-        } else {
+        $auth = Auth::user();
+        if (!$auth || !$auth->isVerifier()) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus komentar ini.'], 403);
+        }
+
+        $komentar = KomentarPenelitian::find($id);
+        if (!$komentar) {
             return response()->json(['error' => 'Data tidak ditemukan atau gagal dihapus.'], 404);
         }
+
+        $parent = Penelitian::find($komentar->penelitian_id);
+        if ($parent && !$auth->canVerifyDosenId($parent->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk menghapus komentar dari program studi ini.'], 403);
+        }
+
+        $komentar->delete();
+        return response()->json(['success' => 'Data komentar penelitian berhasil dihapus.'], 200);
     }
 
     public function addKolaborasiPenelitian(Request $request)
@@ -516,8 +527,8 @@ class PenelitianController extends Controller
         $auth = Auth::user();
 
         $request->validate([
-            'dosen_id' => 'required|string',
-            'penelitian_id' => 'required|string',
+            'dosen_id' => 'required|exists:dosen,id',
+            'penelitian_id' => 'required|exists:penelitian,id',
         ]);
 
         $dosen_id = $request->dosen_id;
@@ -530,6 +541,13 @@ class PenelitianController extends Controller
 
         if ($auth->role !== 'admin' && (int) $penelitian->dosen_id !== (int) ($auth->dosen?->id)) {
             return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi pada pengajuan ini.'], 403);
+        }
+
+        $exists = KolaboratorPenelitian::where('penelitian_id', $penelitian_id)
+            ->where('dosen_id', $dosen_id)
+            ->exists();
+        if ($exists) {
+            return response()->json(['error' => 'Dosen sudah menjadi kolaborator.'], 422);
         }
 
         $kolaborator = new KolaboratorPenelitian();

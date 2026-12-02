@@ -57,6 +57,7 @@
                         addCell(item.jenis_sertifikasi);
                         addCell(item.no_registrasi_pendidik);
                         addCell(item.no_sk);
+                        addCell(item.tingkat_rekognisi);
                         addCell(item.tahun_sertifikasi);
                         addCell(item.status).css('color', statusColor);
 
@@ -84,7 +85,7 @@
                         tbody.append($row);
                     }
                 } else {
-                    tbody.append('<tr><td colspan="8" class="text-center py-6 text-gray-500">Tidak ada data ditemukan</td></tr>');
+                    tbody.append('<tr><td colspan="9" class="text-center py-6 text-gray-500">Tidak ada data ditemukan</td></tr>');
                 }
             },
             error: function() {
@@ -99,6 +100,7 @@
         let jenis_sertifikasi      = $('#jenis_sertifikasi').val();
         let no_registrasi_pendidik = $('#no_registrasi_pendidik').val();
         let no_sk                  = $('#no_sk').val();
+        let tingkat_rekognisi      = $('#tingkat_rekognisi').val();
         let tahun_sertifikasi      = $('#tahun_sertifikasi').val();
 
         @if (auth()->user() && in_array(auth()->user()->role, ['admin', 'tendik'], true))
@@ -135,6 +137,14 @@
             $('#helpNoSk').text('').addClass('is-hidden');
         }
 
+        if (!tingkat_rekognisi) {
+            $('#helpTingkatRekognisi').text('Silahkan pilih tingkat rekognisi!').removeClass('is-hidden');
+            $('#tingkat_rekognisi').focus();
+            return;
+        } else {
+            $('#helpTingkatRekognisi').text('').addClass('is-hidden');
+        }
+
         if (!tahun_sertifikasi) {
             $('#helpTahunSertifikasi').text('Silahkan masukkan tahun sertifikasi!').removeClass('is-hidden');
             $('#tahun_sertifikasi').focus();
@@ -152,6 +162,7 @@
         formData.append('jenis_sertifikasi', jenis_sertifikasi);
         formData.append('no_registrasi_pendidik', no_registrasi_pendidik);
         formData.append('no_sk', no_sk);
+        formData.append('tingkat_rekognisi', tingkat_rekognisi);
         formData.append('tahun_sertifikasi', tahun_sertifikasi);
 
         let inputBukti = document.getElementById('bukti_file');
@@ -227,6 +238,23 @@
             }
         });
     }
+
+    /* Animasi panah chevron tingkat rekognisi */
+    document.addEventListener('DOMContentLoaded', function () {
+        const sel = document.getElementById('tingkat_rekognisi');
+        const arrow = document.getElementById('tingkat_rekognisi_chevron');
+        if (!sel || !arrow) return;
+        let open = false;
+        const render = () => arrow.style.transform = open ? 'rotate(90deg)' : 'rotate(0deg)';
+        sel.addEventListener('mousedown', () => { if (!sel.disabled) { open = !open; render(); } });
+        sel.addEventListener('change', () => { open = false; render(); });
+        sel.addEventListener('blur', () => { open = false; render(); });
+        sel.addEventListener('keydown', e => {
+            if (sel.disabled) return;
+            if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { open = true; render(); }
+            if (e.key === 'Escape') { open = false; render(); }
+        });
+    });
 </script>
 
 @include('components.konfirmasi-hapus')
@@ -352,6 +380,7 @@
                             <th scope="col" class="px-4 py-3">JENIS SERTIFIKASI</th>
                             <th scope="col" class="px-4 py-3">NO. REGISTRASI PENDIDIK</th>
                             <th scope="col" class="px-4 py-3">NO. SK</th>
+                            <th scope="col" class="px-4 py-3">TINGKAT REKOGNISI</th>
                             <th scope="col" class="px-4 py-3">TAHUN SERTIFIKASI</th>
                             <th scope="col" class="px-4 py-3">STATUS</th>
                             <th scope="col" class="px-4 py-3">AKSI</th>
@@ -374,6 +403,7 @@
                                 <td class="px-4 py-3">{{ $item->jenis_sertifikasi }}</td>
                                 <td class="px-4 py-3">{{ $item->no_registrasi_pendidik }}</td>
                                 <td class="px-4 py-3">{{ $item->no_sk }}</td>
+                                <td class="px-4 py-3">{{ $item->tingkat_rekognisi ?? '-' }}</td>
                                 <td class="px-4 py-3">{{ $item->tahun_sertifikasi }}</td>
                                 <td class="px-4 py-3" style="color: {{ $statusColor }};">{{ $item->status }}</td>
                                 <td class="px-4 py-3">
@@ -408,7 +438,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="text-center py-6 text-gray-500">Belum ada data sertifikasi</td>
+                                <td colspan="9" class="text-center py-6 text-gray-500">Belum ada data sertifikasi</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -505,7 +535,28 @@
                             <p id="helpNoSk" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
 
-                        <!-- 4. Tahun Sertifikasi -->
+                        <!-- 4. Tingkat Rekognisi -->
+                        <div>
+                            <label for="tingkat_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">Tingkat Rekognisi</label>
+                            <div style="position:relative;">
+                                <select name="tingkat_rekognisi" id="tingkat_rekognisi"
+                                    style="-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:none;"
+                                    class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 pr-10 cursor-pointer"
+                                    required>
+                                    <option value="" disabled selected>Pilih Tingkat Rekognisi</option>
+                                    <option value="Internasional">Internasional</option>
+                                    <option value="Nasional">Nasional</option>
+                                    <option value="Regional">Regional</option>
+                                    <option value="Lokal">Lokal</option>
+                                </select>
+                                <svg id="tingkat_rekognisi_chevron" style="position:absolute;right:0.75rem;top:50%;margin-top:-0.5rem;width:1rem;height:1rem;color:#6b7280;pointer-events:none;transition:transform 0.3s ease-in-out;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                </svg>
+                            </div>
+                            <p id="helpTingkatRekognisi" class="help is-hidden text-xs mt-2 text-red-400"></p>
+                        </div>
+
+                        <!-- 5. Tahun Sertifikasi -->
                         <div>
                             <label for="tahun_sertifikasi" class="block mb-2 text-sm font-medium text-gray-900">Tahun Sertifikasi</label>
                             <input type="number" name="tahun_sertifikasi" id="tahun_sertifikasi"
@@ -540,4 +591,4 @@
     </div>
 
 </body>
-<x-footer></x-footer>
+</html>
