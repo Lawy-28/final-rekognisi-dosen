@@ -23,6 +23,7 @@ class TendikRoleTest extends TestCase
     private User $dosenUser;
     private Dosen $dosen;
     private User $tendikUser;
+    private Dosen $tendikDosen;
 
     protected function setUp(): void
     {
@@ -52,12 +53,45 @@ class TendikRoleTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
+        // Skenario 1: Tendik diangkat dari akun dosen
         $this->tendikUser = User::create([
-            'email' => 'tendik@gmail.com',
+            'email' => 'umikalsum.tendik@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'tendik',
             'auth_provider' => 'local',
         ]);
+
+        $this->tendikDosen = Dosen::create([
+            'user_id' => $this->tendikUser->id,
+            'nama_lengkap' => 'Umi Kalsum, M.Kom.',
+            'nip' => '1402021099',
+            'fakultas' => 'Fakultas Teknologi Informasi',
+            'prodi' => 'Prodi Teknik Informatika',
+            'no_telepon' => '08123456700',
+            'foto_profile' => 'storage/images/profiles/profile.jpeg',
+        ]);
+    }
+
+    public function test_admin_dapat_mengangkat_dosen_menjadi_tendik_lewat_detail_dosen(): void
+    {
+        $this->actingAs($this->adminUser)
+            ->get('/detail-dosen/' . $this->dosen->id)
+            ->assertStatus(200)
+            ->assertSee('value="tendik"', false);
+
+        $this->actingAs($this->adminUser)
+            ->postJson(route('update.dosen'), [
+                'id' => $this->dosen->id,
+                'namaLengkap' => $this->dosen->nama_lengkap,
+                'nip' => $this->dosen->nip,
+                'fakultas' => $this->dosen->fakultas,
+                'prodi' => $this->dosen->prodi,
+                'nomerTelpon' => $this->dosen->no_telepon,
+                'role' => 'tendik',
+            ])
+            ->assertStatus(200);
+
+        $this->assertEquals('tendik', $this->dosenUser->fresh()->role);
     }
 
     public function test_tendik_bisa_login_dengan_akun_dan_password_pengujian_lokal(): void
@@ -67,7 +101,7 @@ class TendikRoleTest extends TestCase
         });
 
         $response = $this->postJson('/login-check', [
-            'email' => 'tendik@gmail.com',
+            'email' => 'umikalsum.tendik@yarsi.ac.id',
             'password' => 'password',
         ]);
 
@@ -87,15 +121,32 @@ class TendikRoleTest extends TestCase
         $response->assertViewHas('totalRekognisi');
     }
 
-    public function test_navbar_dropdown_profil_menampilkan_tenaga_kependidikan_dan_tendik(): void
+    public function test_navbar_dropdown_profil_menampilkan_nama_asli_tendik_dan_akses_profile(): void
     {
         $response = $this->actingAs($this->tendikUser)->get('/home');
 
         $response->assertStatus(200);
-        $response->assertSee('Tenaga Kependidikan');
+        $response->assertSee($this->tendikDosen->nama_lengkap);
         $response->assertSee('Tendik');
         $response->assertSee('Logout');
-        $response->assertDontSee('/profile'); // Link profile khusus dosen
+        $response->assertSee('/profile');
+
+        // Tendik yang diangkat dari dosen dapat mengakses halaman profil miliknya sendiri
+        $this->actingAs($this->tendikUser)
+            ->get('/profile')
+            ->assertStatus(200)
+            ->assertSee($this->tendikDosen->nama_lengkap);
+
+        // Tendik dapat mengubah profil miliknya sendiri
+        $this->actingAs($this->tendikUser)
+            ->postJson('/update-dosen', [
+                'id' => $this->tendikDosen->id,
+                'namaLengkap' => 'Umi Kalsum, M.Kom.',
+                'fakultas' => $this->tendikDosen->fakultas,
+                'prodi' => $this->tendikDosen->prodi,
+                'nomerTelpon' => '08123456701',
+            ])
+            ->assertStatus(200);
     }
 
     public function test_sidebar_tendik_hanya_menampilkan_5_menu_dan_tanpa_visi_misi(): void

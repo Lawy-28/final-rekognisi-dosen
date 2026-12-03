@@ -5,7 +5,6 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Symfony\Component\HttpFoundation\Response;
 
 class Authenticate
 {
@@ -19,27 +18,28 @@ class Authenticate
         if (Auth::check()) {
             $timeout = 240 * 60;
             $lastActivity = session('last_activity', time());
-        
+
             if ((time() - $lastActivity) > $timeout) {
                 if (! $request->user()->getRememberToken()) {
                     Auth::logout();
                     session()->flush();
+
                     return redirect()->route('login');
                 }
             }
-        
+
             session(['last_activity' => time()]);
         }
         if (Auth::guard($guards)->guest()) {
             return redirect()->route('login')->with('msg', 'Anda harus login terlebih dahulu.');
-        }        
-        
+        }
 
         return $next($request);
     }
 
-    public function logout(Request $request){
-        
+    public function logout(Request $request)
+    {
+
         Auth::logout();
 
         $request->session()->invalidate();

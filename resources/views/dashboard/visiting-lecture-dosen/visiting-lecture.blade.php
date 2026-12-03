@@ -1,13 +1,26 @@
 <x-header></x-header>
+@include('components.filter-state-helper')
 
 <script>
+    const visitingLectureFilterConfig = {
+        statusSelector: '.tab-status',
+        keywordSelector: '#search',
+        yearSelector: '#searchTahunVisitingLecture',
+        levelSelector: '#filterTingkatVisitingLecture',
+        onApply: searchDataVisitingLecture,
+    };
+
     $(document).ready(function() {
         $('#search').on('input keyup', function() {
             searchDataVisitingLecture();
         });
 
-        $('#searchTahunVisitingLecture').on('change', function() {
+        $('#searchTahunVisitingLecture, #filterTingkatVisitingLecture').on('change', function() {
             searchDataVisitingLecture();
+        });
+
+        $('#btnResetFilterVisitingLecture').on('click', function() {
+            FilterStateHelper.reset(visitingLectureFilterConfig);
         });
 
         $('.tab-status').on('click', function(e) {
@@ -16,12 +29,28 @@
             $(this).addClass('text-[#457B9D] border-b-2 border-[#457B9D] font-semibold');
             searchDataVisitingLecture();
         });
+
+        FilterStateHelper.restoreAndApply(visitingLectureFilterConfig);
+        FilterStateHelper.bindBFCache(visitingLectureFilterConfig);
     });
+
+    function updateResetButtonVisitingLecture() {
+        let activeStatus = $('.tab-status.font-semibold').data('status') || 'Semua';
+        let hasFilter = ($('#search').val() || '').trim() !== ''
+            || ($('#searchTahunVisitingLecture').val() || '') !== ''
+            || ($('#filterTingkatVisitingLecture').val() || '') !== ''
+            || activeStatus !== 'Semua';
+        $('#btnResetFilterVisitingLecture').toggle(hasFilter);
+    }
 
     function searchDataVisitingLecture() {
         let activeStatus = $('.tab-status.font-semibold').data('status') || 'Semua';
         let selectedTahun = $('#searchTahunVisitingLecture').val() || '';
+        let selectedTingkat = $('#filterTingkatVisitingLecture').val() || '';
         let keyword = $('#search').val() || '';
+
+        updateResetButtonVisitingLecture();
+        FilterStateHelper.syncUrl(visitingLectureFilterConfig);
 
         $.ajax({
             url: "{{ route('search.visiting-lecture') }}",
@@ -31,6 +60,7 @@
                 keyword: keyword,
                 status: activeStatus !== 'Semua' ? activeStatus : '',
                 tahun: selectedTahun,
+                tingkat: selectedTingkat,
             },
             success: function(data) {
                 let tbody = $("#tabelVisitingLecture");
@@ -59,7 +89,7 @@
                         addCell(item.tingkat_rekognisi);
                         addCell(item.topik);
                         addCell(item.tahun_kegiatan);
-                        addCell(item.status).css({'color': statusColor, 'font-weight': '600'});
+                        addCell(item.status).css('color', statusColor);
 
                         let $viewLink = $('<a class="relative group flex items-center justify-center w-10 h-10"></a>')
                             .attr('href', '/detail-visiting-lecture/' + encodeURIComponent(item.id))
@@ -67,8 +97,9 @@
                             .append($('<span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Lihat'));
 
                         let $actionContainer = $('<div class="flex items-center justify-start gap-3"></div>').append($viewLink);
-                        let isPj = {{ Auth::user()->role === 'penanggung_jawab' ? 'true' : 'false' }};
-                        if (!isPj) {
+                        let isAdmin = {{ in_array(Auth::user()->role, ['admin', 'tendik'], true) ? 'true' : 'false' }};
+                        let currentDosenId = {{ (int) (Auth::user()->dosen?->id ?? 0) }};
+                        if (isAdmin || (currentDosenId > 0 && Number(item.dosen_id) === currentDosenId)) {
                             let $deleteBtn = $('<button type="button" class="relative group flex items-center justify-center w-10 h-10"></button>')
                                 .append('<svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z" clip-rule="evenodd" /></svg>')
                                 .append($('<span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Hapus'))
@@ -168,6 +199,9 @@
         if (inputBukti && inputBukti.files && inputBukti.files[0]) {
             formData.append('bukti', inputBukti.files[0]);
         }
+        if (window.appendDynamicCustomFieldsToFormData) {
+            window.appendDynamicCustomFieldsToFormData(formData);
+        }
 
         $.ajax({
             type: "POST",
@@ -217,7 +251,7 @@
                             icon: "success",
                             confirmButtonText: "Oke",
                         }).then(() => {
-                            window.location.reload();
+                            searchDataVisitingLecture();
                         });
                     },
                     error: function(xhr) {
@@ -280,7 +314,6 @@
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 mt-4">
 
                 <!-- Tombol Tambah Visiting Lecture -->
-                @if (Auth::user()->role !== 'penanggung_jawab')
                 <button data-modal-target="tambahVisitingLectureModal"
                     data-modal-toggle="tambahVisitingLectureModal" type="button"
                     class="flex items-center gap-2 bg-[#48A6A7] text-white px-4 py-2 rounded-lg hover:bg-[#006A71] transition duration-300 w-full md:w-auto">
@@ -291,13 +324,12 @@
                     </svg>
                     Visiting Lecture
                 </button>
-                @endif
 
                 <!-- Bagian Pencarian dan Ekspor Excel -->
                 <div class="flex flex-row items-stretch sm:items-center gap-4 w-full md:w-auto">
                     <!-- Input Pencarian -->
                     <div class="relative w-full sm:w-64">
-                        <input type="text" placeholder="Cari Visiting Lecture" id="search"
+                        <input type="text" placeholder="Cari Visiting Lecture" id="search" autocomplete="off"
                             class="w-full border border-gray-400 rounded-lg px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-[#48A6A7]" />
                         <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                             <svg class="w-5 h-5 text-[#006A71]" fill="currentColor" viewBox="0 0 20 20">
@@ -347,15 +379,31 @@
                     </ul>
                 </div>
 
-                <!-- Dropdown Tahun Visiting Lecture -->
-                <div class="w-full max-w-xs">
-                    <select id="searchTahunVisitingLecture" name="searchTahunVisitingLecture"
-                        class="mt-1 block w-full px-4 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm">
-                        <option value="">Pilih Tahun Visiting Lecture</option>
+                <!-- Dropdown Level, Tahun & Reset Filter (H-01) -->
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+                    <select id="filterTingkatVisitingLecture" name="filterTingkatVisitingLecture" autocomplete="off"
+                        style="min-width: 165px;"
+                        class="mt-1 block px-3 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm bg-white">
+                        <option value="">Semua Level</option>
+                        <option value="Lokal">Lokal</option>
+                        <option value="Regional">Regional</option>
+                        <option value="Nasional">Nasional</option>
+                        <option value="Internasional">Internasional</option>
+                    </select>
+
+                    <select id="searchTahunVisitingLecture" name="searchTahunVisitingLecture" autocomplete="off"
+                        style="min-width: 165px;"
+                        class="mt-1 block px-3 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm bg-white">
+                        <option value="">Semua Tahun</option>
                         @for ($y = 2030; $y >= 2020; $y--)
                             <option value="{{ $y }}">{{ $y }}</option>
                         @endfor
                     </select>
+
+                    <button type="button" id="btnResetFilterVisitingLecture" style="display: none; padding: 8px 14px; font-size: 13px; font-weight: 600; color: #b91c1c; background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; cursor: pointer;"
+                        class="mt-1 hover:bg-red-100 transition">
+                        Reset Filter
+                    </button>
                 </div>
             </div>
 
@@ -394,7 +442,7 @@
                                 <td class="px-4 py-3">{{ $item->tingkat_rekognisi ?? '-' }}</td>
                                 <td class="px-4 py-3">{{ $item->topik }}</td>
                                 <td class="px-4 py-3">{{ $item->tahun_kegiatan }}</td>
-                                <td class="px-4 py-3" style="color: {{ $statusColor }}; font-weight: 600;">{{ $item->status }}</td>
+                                <td class="px-4 py-3" style="color: {{ $statusColor }};">{{ $item->status }}</td>
                                 <td class="px-4 py-3">
                                     <div class="flex items-center justify-start gap-3">
                                         <!-- Button View -->
@@ -410,7 +458,7 @@
                                         </a>
 
                                         <!-- Button Delete -->
-                                        @if (Auth::user()->role !== 'penanggung_jawab')
+                                        @if (in_array(Auth::user()->role, ['admin', 'tendik'], true) || (int) $item->dosen_id === (int) Auth::user()->dosen?->id)
                                         <button type="button" onclick="deleteDataVisitingLecture('{{ $item->id }}')"
                                             class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
@@ -435,6 +483,8 @@
                     </tbody>
                 </table>
             </div>
+
+            <x-table-pagination tbody-id="tabelVisitingLecture" :per-page="10" />
 
         </div>
 
@@ -556,7 +606,12 @@
                         </div>
 
                         <!-- 6. Area Dropzone Unggah Bukti Menggunakan Komponen Standar -->
-                        @include('components.upload-bukti')
+                        @if (isset($customFields) && $customFields->isNotEmpty())
+                        <div class="pt-2 border-t border-gray-200">
+                            <x-dynamic-custom-fields :fields="$customFields" mode="create" />
+                        </div>
+                    @endif
+                    @include('components.upload-bukti')
                     </form>
                 </div>
 

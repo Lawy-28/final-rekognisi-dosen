@@ -9,8 +9,11 @@ use App\Models\RekognisiLainnya;
 use App\Models\KomentarRekognisiLainnya;
 use App\Models\KolaboratorRekognisiLainnya;
 use App\Models\Rekognisi;
+use App\Services\DynamicFormService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use App\Exports\RekognisiLainnyaExport;
@@ -48,6 +51,8 @@ class RekognisiLainnyaController extends Controller
         return view('dashboard.rekognisi lainnya-dosen.rekognisi-lainnya', [
             'rekognisiLainnya' => $rekognisiLainnya,
             'dosen'            => $dosen,
+            'coreFields'       => DynamicFormService::getCoreFieldsMap('rekognisi_lainnya'),
+            'customFields'     => DynamicFormService::getActiveCustomFields('rekognisi_lainnya'),
         ]);
     }
 
@@ -72,12 +77,17 @@ class RekognisiLainnyaController extends Controller
         }
 
         $dosen = Dosen::all();
+        $customFields = DynamicFormService::getActiveCustomFields('rekognisi_lainnya');
 
         return view('dashboard.rekognisi lainnya-dosen.detail-rekognisi-lainnya', [
-            'rekognisiLainnya' => $rekognisiLainnya,
-            'komentar'         => $komentar,
-            'kolaborator'      => $kolaborator,
-            'dosen'            => $dosen,
+            'rekognisiLainnya'     => $rekognisiLainnya,
+            'komentar'             => $komentar,
+            'kolaborator'          => $kolaborator,
+            'dosen'                => $dosen,
+            'coreFields'           => DynamicFormService::getCoreFieldsMap('rekognisi_lainnya'),
+            'customFields'         => $customFields,
+            'customValues'         => DynamicFormService::getValuesForEntity($rekognisiLainnya),
+            'archivedCustomValues' => DynamicFormService::getArchivedValuesForEntity($rekognisiLainnya, $customFields),
         ]);
     }
 
@@ -120,6 +130,8 @@ class RekognisiLainnyaController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'rekognisi_lainnya', null, false);
+
         $buktiPath = null;
         if ($request->hasFile('bukti_rekognisi')) {
             $buktiPath = $this->simpanBukti($request->file('bukti_rekognisi'));
@@ -136,6 +148,7 @@ class RekognisiLainnyaController extends Controller
             'status'                  => 'Draft',
             'created_by'              => $user->id,
         ]);
+        DynamicFormService::saveCustomValues($data, $validatedCustom, 'rekognisi_lainnya');
 
         // Sinkronisasi ke tabel utama rekognisi agar tampil di Rekognisi Dosen
         Rekognisi::create([
@@ -174,6 +187,10 @@ class RekognisiLainnyaController extends Controller
         $data   = RekognisiLainnya::findOrFail($id);
         $auth   = Auth::user();
 
+        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
+            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'rekognisi_lainnya', $data, $isStatusVerificationOnly);
+
         if ($auth->role === 'tendik') {
             if ($request->status === 'Diajukan') {
                 if ($data->status !== 'Draft') {
@@ -186,8 +203,8 @@ class RekognisiLainnyaController extends Controller
                     ->update(['status' => 'Diajukan']);
                 User::notifyVerifiers(
                     $data->dosen_id,
-                    'Tenaga Kependidikan',
-                    'storage/images/profiles/profile.jpeg',
+                    Auth::user()->displayName(),
+                    Auth::user()->dosen?->foto_profile ?? 'storage/images/profiles/profile.jpeg',
                     'Data rekognisi lainnya telah diajukan untuk diperiksa.',
                     'rekognisi-lainnya/' . $data->id
                 );
@@ -219,6 +236,7 @@ class RekognisiLainnyaController extends Controller
             }
 
             $data->update($fields);
+            DynamicFormService::saveCustomValues($data, $validatedCustom, 'rekognisi_lainnya');
 
             Rekognisi::where('kategori', 'Rekognisi Lainnya')
                 ->where('dosen_id', $data->dosen_id)
@@ -261,6 +279,7 @@ class RekognisiLainnyaController extends Controller
         }
 
         $data->update($fields);
+        DynamicFormService::saveCustomValues($data, $validatedCustom, 'rekognisi_lainnya');
 
         // Sinkronisasi update ke tabel utama rekognisi
         Rekognisi::where('kategori', 'Rekognisi Lainnya')
@@ -279,7 +298,7 @@ class RekognisiLainnyaController extends Controller
 
         // ── Kirim Notifikasi Status ──
         $auth          = Auth::user();
-        $senderName    = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? $auth->name ?? 'Pengguna';
+        $senderName    = $auth->displayName();
         $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
         $dosenUser = $data->dosen?->user;
@@ -323,34 +342,68 @@ class RekognisiLainnyaController extends Controller
     public function destroy($id)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            \App\Services\SecurityAuditService::logAccessDenied(request(), $auth, ['admin', 'dosen', 'tendik']);
-            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data.'], 403);
+        $data = RekognisiLainnya::find($id);
+
+        if (!$data) {
+            return response()->json(['message' => 'Data rekognisi lainnya tidak ditemukan.'], 404);
         }
 
-        $data = RekognisiLainnya::findOrFail($id);
+        if (!in_array($auth->role, ['admin', 'tendik'], true) && (int)$data->dosen_id !== (int)($auth->dosen?->id)) {
+            \App\Services\SecurityAuditService::logAccessDenied(request(), $auth, ['owner']);
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data rekognisi ini.'], 403);
+        }
 
-        if ($auth->role === 'dosen') {
-            if ((int)$data->dosen_id !== (int)($auth->dosen?->id)) {
-                \App\Services\SecurityAuditService::logAccessDenied(request(), $auth, ['owner']);
-                return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data rekognisi ini.'], 403);
+        $buktiPath = $data->bukti_rekognisi;
+
+        DB::beginTransaction();
+        try {
+            // Hapus notifikasi terkait
+            Notifikasi::where('url', 'rekognisi-lainnya/' . $id)->delete();
+
+            // Hapus sinkronisasi dari tabel utama rekognisi
+            Rekognisi::where('kategori', 'Rekognisi Lainnya')
+                ->where('dosen_id', $data->dosen_id)
+                ->where('bentuk_rekognisi', $data->judul_rekognisi)
+                ->delete();
+
+            $data->delete();
+
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            Log::error('Gagal menghapus data rekognisi lainnya: ' . $e->getMessage(), [
+                'rekognisi_lainnya_id' => $id,
+                'user_id' => $auth?->id,
+                'exception' => get_class($e),
+            ]);
+
+            return response()->json([
+                'message' => 'Terjadi kesalahan saat menghapus data rekognisi lainnya. Silakan coba lagi.',
+            ], 500);
+        }
+
+        // Hapus file fisik hanya setelah transaksi database berhasil di-commit
+        if ($buktiPath) {
+            try {
+                if (Storage::disk('public')->exists($buktiPath)) {
+                    $deleted = Storage::disk('public')->delete($buktiPath);
+                    if (!$deleted) {
+                        Log::warning('Gagal membersihkan file bukti rekognisi lainnya setelah commit database.', [
+                            'rekognisi_lainnya_id' => $id,
+                            'file_path' => $buktiPath,
+                            'user_id' => $auth?->id,
+                        ]);
+                    }
+                }
+            } catch (\Throwable $fileException) {
+                Log::warning('Pembersihan file bukti rekognisi lainnya gagal setelah commit database: ' . $fileException->getMessage(), [
+                    'rekognisi_lainnya_id' => $id,
+                    'file_path' => $buktiPath,
+                    'user_id' => $auth?->id,
+                    'exception' => get_class($fileException),
+                ]);
             }
         }
-
-        if ($data->bukti_rekognisi && Storage::disk('public')->exists($data->bukti_rekognisi)) {
-            Storage::disk('public')->delete($data->bukti_rekognisi);
-        }
-
-        // Hapus notifikasi terkait
-        Notifikasi::where('url', 'rekognisi-lainnya/' . $id)->delete();
-
-        // Hapus sinkronisasi dari tabel utama rekognisi
-        Rekognisi::where('kategori', 'Rekognisi Lainnya')
-            ->where('dosen_id', $data->dosen_id)
-            ->where('bentuk_rekognisi', $data->judul_rekognisi)
-            ->delete();
-
-        $data->delete();
 
         return response()->json(['message' => 'Data berhasil dihapus!'], 200);
     }
@@ -363,6 +416,7 @@ class RekognisiLainnyaController extends Controller
         $keyword = $request->keyword;
         $status  = $request->status;
         $tahun   = $request->tahun;
+        $tingkat = trim((string) ($request->get('tingkat') ?? $request->get('level') ?? ''));
         $user    = Auth::user();
         $query   = RekognisiLainnya::query();
 
@@ -402,6 +456,15 @@ class RekognisiLainnyaController extends Controller
             $query->where('tahun_rekognisi', $tahun);
         }
 
+        if ($tingkat !== '' && strcasecmp($tingkat, 'Semua') !== 0) {
+            $lowerTingkat = strtolower($tingkat);
+            if (in_array($lowerTingkat, ['regional', 'wilayah'], true)) {
+                $query->whereIn(\Illuminate\Support\Facades\DB::raw('LOWER(TRIM(tingkat_rekognisi))'), ['regional', 'wilayah']);
+            } else {
+                $query->whereRaw('LOWER(TRIM(tingkat_rekognisi)) = ?', [$lowerTingkat]);
+            }
+        }
+
         if ($keyword !== null && trim($keyword) !== '') {
             $query->where(function ($q) use ($keyword) {
                 $q->where('nama_dosen',              'like', "%{$keyword}%")
@@ -430,7 +493,7 @@ class RekognisiLainnyaController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk memverifikasi pengajuan dari program studi ini.'], 403);
         }
 
-        $senderName    = ($user->role === 'admin' ? $user->admin?->nama_lengkap : $user->dosen?->nama_lengkap) ?? $user->name ?? 'Pengguna';
+        $senderName    = $user->displayName();
         $senderProfile = ($user->role === 'admin' ? $user->admin?->foto_profile : $user->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
         KomentarRekognisiLainnya::create([
@@ -461,7 +524,17 @@ class RekognisiLainnyaController extends Controller
 
     public function deleteKomentar($komentarId)
     {
+        $auth = Auth::user();
+        if (!$auth || !$auth->isVerifier()) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus komentar ini.'], 403);
+        }
+
         $komentar = KomentarRekognisiLainnya::findOrFail($komentarId);
+        $parent = RekognisiLainnya::find($komentar->rekognisi_lainnya_id);
+        if ($parent && !$auth->canVerifyDosenId($parent->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk menghapus komentar dari program studi ini.'], 403);
+        }
+
         $komentar->delete();
 
         return response()->json(['message' => 'Komentar berhasil dihapus!'], 200);
@@ -472,8 +545,11 @@ class RekognisiLainnyaController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function addKolaborasi(Request $request, $id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi.'], 403);
+        $auth = Auth::user();
+        $rekognisiLainnya = RekognisiLainnya::findOrFail($id);
+
+        if ($auth->role !== 'admin' && (int) $rekognisiLainnya->dosen_id !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi pada pengajuan ini.'], 403);
         }
 
         $request->validate(['dosen_id' => 'required|exists:dosen,id']);
@@ -497,11 +573,14 @@ class RekognisiLainnyaController extends Controller
 
     public function deleteKolaborasi($kolaborasiId)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi.'], 403);
+        $auth = Auth::user();
+        $kol = KolaboratorRekognisiLainnya::findOrFail($kolaborasiId);
+        $rekognisiLainnya = RekognisiLainnya::find($kol->rekognisi_lainnya_id);
+
+        if ($auth->role !== 'admin' && (int) ($rekognisiLainnya?->dosen_id) !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi pada pengajuan ini.'], 403);
         }
 
-        $kol = KolaboratorRekognisiLainnya::findOrFail($kolaborasiId);
         $kol->delete();
 
         return response()->json(['message' => 'Kolaborator berhasil dihapus!'], 200);

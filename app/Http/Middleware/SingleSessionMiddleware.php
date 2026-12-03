@@ -24,7 +24,7 @@ class SingleSessionMiddleware
             if ($loginTime && (now()->timestamp - $loginTime > $absoluteTimeout)) {
                 $userId = Auth::id();
                 if ($userId) {
-                    Cache::forget('active_session_user_' . $userId);
+                    Cache::forget('active_session_user_'.$userId);
                 }
 
                 Auth::logout();
@@ -46,7 +46,7 @@ class SingleSessionMiddleware
 
             $userId = Auth::id();
             $currentSessionId = $request->session()->getId();
-            $activeSessionId = Cache::get('active_session_user_' . $userId);
+            $activeSessionId = Cache::get('active_session_user_'.$userId);
 
             if ($activeSessionId !== null && $activeSessionId !== $currentSessionId) {
                 Auth::logout();

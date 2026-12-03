@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Penelitian;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -14,14 +15,25 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 class PenelitianExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents
 {
+    use AppliesExportFilters;
+
     public function collection()
     {
         if (Auth::user()->role === 'admin') {
-            return Penelitian::all();
+            $rows = Penelitian::all();
         } else {
             $dosenId = Auth::user()->dosen?->id;
-            return $dosenId ? Penelitian::where('dosen_id', $dosenId)->get() : collect();
+            $rows = $dosenId ? Penelitian::where('dosen_id', $dosenId)->get() : collect();
         }
+
+        return $this->applyExportFilters($rows, 'tahun', [
+            'nama_dosen',
+            'jabadan',
+            'judul',
+            'sumber_dana',
+            'tahun',
+            'status',
+        ]);
     }
 
     public function headings(): array

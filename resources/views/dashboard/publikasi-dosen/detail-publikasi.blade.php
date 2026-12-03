@@ -1,6 +1,33 @@
 <x-header></x-header>
 
 <script>
+    function collectDynamicCustomFields() {
+        let customFields = {};
+        let checkboxKeys = {};
+        $('#dynamicCustomFieldsContainer [data-custom-field]').each(function() {
+            let key = $(this).data('custom-field');
+            let type = $(this).data('custom-type');
+            if (type === 'checkbox') {
+                if (!checkboxKeys[key]) {
+                    checkboxKeys[key] = true;
+                    customFields[key] = [];
+                }
+                if ($(this).is(':checked')) {
+                    customFields[key].push($(this).val());
+                }
+            } else if (type === 'radio') {
+                if ($(this).is(':checked')) {
+                    customFields[key] = $(this).val();
+                } else if (!(key in customFields)) {
+                    customFields[key] = '';
+                }
+            } else {
+                customFields[key] = $(this).val() ?? '';
+            }
+        });
+        return customFields;
+    }
+
     function ubahPublikasi(id) {
         if ($('#btnUbahPublikasi').is(':disabled') || $('#judul').prop('disabled')) {
             return;
@@ -10,9 +37,11 @@
         let judul = $("#judul").val();
         let tahun = $("#tahun").val();
         let jenis = $("#jenis").val();
+        let tingkat_rekognisi = $("#tingkat_rekognisi").val();
         let penerbit = $("#penerbit").val();
+        let link_publikasi = ($("#link_publikasi").val() || "").trim();
 
-        if (kontributor == "" || judul == "" || tahun == "" || jenis == "" || penerbit == "") {
+        if (kontributor == "" || judul == "" || tahun == "" || jenis == "" || !tingkat_rekognisi || penerbit == "") {
             Swal.fire({
                 title: "Info",
                 text: "Semua field wajib diisi!",
@@ -21,6 +50,7 @@
             }).then(() => {
                 window.location.reload();
             });
+            return;
         }
 
         $.ajax({
@@ -33,7 +63,11 @@
                 judul: judul,
                 tahun: tahun,
                 jenis: jenis,
+                tingkat_rekognisi: tingkat_rekognisi,
                 penerbit: penerbit,
+                link_publikasi: link_publikasi,
+                custom_fields: collectDynamicCustomFields(),
+                custom_fields_present: 1,
                 status: "Draft",
             },
             success: function(response) {
@@ -67,9 +101,11 @@
         let judul = $("#judul").val();
         let tahun = $("#tahun").val();
         let jenis = $("#jenis").val();
+        let tingkat_rekognisi = $("#tingkat_rekognisi").val();
         let penerbit = $("#penerbit").val();
+        let link_publikasi = ($("#link_publikasi").val() || "").trim();
 
-        if (kontributor == "" || judul == "" || tahun == "" || jenis == "" || penerbit == "") {
+        if (kontributor == "" || judul == "" || tahun == "" || jenis == "" || !tingkat_rekognisi || penerbit == "") {
             Swal.fire({
                 title: "Info",
                 text: "Semua field wajib diisi!",
@@ -78,6 +114,7 @@
             }).then(() => {
                 window.location.reload();
             });
+            return;
         }
 
         $.ajax({
@@ -90,7 +127,11 @@
                 judul: judul,
                 tahun: tahun,
                 jenis: jenis,
+                tingkat_rekognisi: tingkat_rekognisi,
                 penerbit: penerbit,
+                link_publikasi: link_publikasi,
+                custom_fields: collectDynamicCustomFields(),
+                custom_fields_present: 1,
                 status: "Diajukan",
             },
             success: function(response) {
@@ -124,7 +165,9 @@
         let judul = $("#judul").val();
         let tahun = $("#tahun").val();
         let jenis = $("#jenis").val();
+        let tingkat_rekognisi = $("#tingkat_rekognisi").val();
         let penerbit = $("#penerbit").val();
+        let link_publikasi = ($("#link_publikasi").val() || "").trim();
 
         if (kontributor == "" || judul == "" || tahun == "" || jenis == "" || penerbit == "") {
             Swal.fire({
@@ -135,6 +178,7 @@
             }).then(() => {
                 window.location.reload();
             });
+            return;
         }
 
         $.ajax({
@@ -147,7 +191,9 @@
                 judul: judul,
                 tahun: tahun,
                 jenis: jenis,
+                tingkat_rekognisi: tingkat_rekognisi,
                 penerbit: penerbit,
+                link_publikasi: link_publikasi,
                 status: "Disetujui",
             },
             success: function(response) {
@@ -181,7 +227,9 @@
         let judul = $("#judul").val();
         let tahun = $("#tahun").val();
         let jenis = $("#jenis").val();
+        let tingkat_rekognisi = $("#tingkat_rekognisi").val();
         let penerbit = $("#penerbit").val();
+        let link_publikasi = ($("#link_publikasi").val() || "").trim();
 
         if (kontributor == "" || judul == "" || tahun == "" || jenis == "" || penerbit == "") {
             Swal.fire({
@@ -192,6 +240,7 @@
             }).then(() => {
                 window.location.reload();
             });
+            return;
         }
 
         $.ajax({
@@ -204,7 +253,9 @@
                 judul: judul,
                 tahun: tahun,
                 jenis: jenis,
+                tingkat_rekognisi: tingkat_rekognisi,
                 penerbit: penerbit,
+                link_publikasi: link_publikasi,
                 status: "Ditolak",
             },
             success: function(response) {
@@ -345,6 +396,23 @@
             }
         });
     }
+
+    /* Animasi panah chevron tingkat rekognisi */
+    document.addEventListener('DOMContentLoaded', function () {
+        const sel = document.getElementById('tingkat_rekognisi');
+        const arrow = document.getElementById('tingkat_rekognisi_chevron');
+        if (!sel || !arrow) return;
+        let open = false;
+        const render = () => arrow.style.transform = open ? 'rotate(90deg)' : 'rotate(0deg)';
+        sel.addEventListener('mousedown', () => { if (!sel.disabled) { open = !open; render(); } });
+        sel.addEventListener('change', () => { open = false; render(); });
+        sel.addEventListener('blur', () => { open = false; render(); });
+        sel.addEventListener('keydown', e => {
+            if (sel.disabled) return;
+            if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { open = true; render(); }
+            if (e.key === 'Escape') { open = false; render(); }
+        });
+    });
 </script>
 
 @include('components.konfirmasi-hapus')
@@ -359,13 +427,18 @@
         <x-navbar title="Detail Publikasi" description="Pantau dan kelola publikasi dari {{ $publikasi->nama_dosen }}" />
 
         {{-- Tombol Kembali ke Halaman Sebelumnya --}}
+        @php
+            $isFromDashboard = request()->query('from') === 'dashboard';
+            $backUrl = $isFromDashboard ? route('home') : route('publikasi.dosen');
+            $backLabel = $isFromDashboard ? 'Kembali ke Dashboard' : 'Kembali ke Daftar Publikasi';
+        @endphp
         <div class="mb-4">
-            <a href="{{ route('publikasi.dosen') }}"
+            <a href="{{ $backUrl }}"
                 class="inline-flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-[#006A71] bg-white px-4 py-2 rounded-lg border border-gray-300 shadow-sm hover:bg-gray-50 transition duration-200">
                 <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                 </svg>
-                <span>Kembali ke Daftar Publikasi</span>
+                <span>{{ $backLabel }}</span>
             </a>
         </div>
 
@@ -432,37 +505,43 @@
                 </div>
                 <div class="mt-6">
                     <form class="space-y-4" action="#">
+                        @php
+                            $cfKontributor = $coreFields['kontributor'] ?? null;
+                            $cfJudul = $coreFields['judul'] ?? null;
+                            $cfJenis = $coreFields['jenis'] ?? null;
+                            $cfPenerbit = $coreFields['penerbit'] ?? null;
+                            $cfTahun = $coreFields['tahun'] ?? null;
+                            $cfLink = $coreFields['link_publikasi'] ?? null;
+                            $showLinkField = !$cfLink || ($cfLink->is_active && $cfLink->is_visible) || !empty($publikasi->link_publikasi);
+                        @endphp
                         <div class="flex flex-col md:flex-row gap-4">
                             <div class="w-full md:w-1/2 space-y-4">
                                 <!-- kontributor -->
                                 <div>
                                     <label for="kontributor"
-                                        class="block mb-2 text-sm font-medium text-gray-900">Kontributor
-                                        Publikasi</label>
+                                        class="block mb-2 text-sm font-medium text-gray-900">{{ $cfKontributor?->label ?? 'Kontributor Publikasi' }}</label>
                                     <input type="text" name="kontributor" id="kontributor"
                                         class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                        placeholder="Masukkan kontributor dalam publikasi"
+                                        placeholder="{{ $cfKontributor?->placeholder ?? 'Masukkan kontributor dalam publikasi' }}"
                                         value="{{ $publikasi->kontributor }}" required disabled />
                                 </div>
 
                                 <!-- Jenis Publikasi -->
                                 <div>
-                                    <label for="jenis" class="block mb-2 text-sm font-medium text-gray-900">Jenis
-                                        Publikasi</label>
+                                    <label for="jenis" class="block mb-2 text-sm font-medium text-gray-900">{{ $cfJenis?->label ?? 'Jenis Publikasi' }}</label>
                                     <input type="text" name="jenis" id="jenis"
                                         class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                        placeholder="Masukkan jenis publikasi" value="{{ $publikasi->jenis }}" required
+                                        placeholder="{{ $cfJenis?->placeholder ?? 'Masukkan jenis publikasi' }}" value="{{ $publikasi->jenis }}" required
                                         disabled />
                                 </div>
 
                                 <!-- Tahun Publikasi -->
                                 <div>
-                                    <label for="tahun" class="block mb-2 text-sm font-medium text-gray-900">Tahun
-                                        Publikasi</label>
+                                    <label for="tahun" class="block mb-2 text-sm font-medium text-gray-900">{{ $cfTahun?->label ?? 'Tahun Publikasi' }}</label>
                                     <input type="number" name="tahun" id="tahun"
                                         class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                        value="{{ $publikasi->tahun }}" placeholder="Masukkan tahun publikasi"
-                                        min="2000" max="2025" required disabled />
+                                        value="{{ $publikasi->tahun }}" placeholder="{{ $cfTahun?->placeholder ?? 'Masukkan tahun publikasi' }}"
+                                        min="2000" max="2030" required disabled />
                                 </div>
 
                             </div>
@@ -470,24 +549,95 @@
                             <div class="w-full md:w-1/2 space-y-4">
                                 <!-- Judul Publikasi -->
                                 <div>
-                                    <label for="judul" class="block mb-2 text-sm font-medium text-gray-900">Judul
-                                        Publikasi</label>
+                                    <label for="judul" class="block mb-2 text-sm font-medium text-gray-900">{{ $cfJudul?->label ?? 'Judul Publikasi' }}</label>
                                     <textarea name="judul" id="judul"
                                         class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 h-32 resize-none"
-                                        placeholder="Masukkan judul publikasi" required disabled>{{ $publikasi->judul }}</textarea>
+                                        placeholder="{{ $cfJudul?->placeholder ?? 'Masukkan judul publikasi' }}" required disabled>{{ $publikasi->judul }}</textarea>
                                 </div>
 
-                                <!-- Sumber Dana -->
+                                <!-- Penerbit -->
                                 <div>
                                     <label for="penerbit"
-                                        class="block mb-2 text-sm font-medium text-gray-900">Penerbit</label>
+                                        class="block mb-2 text-sm font-medium text-gray-900">{{ $cfPenerbit?->label ?? 'Penerbit' }}</label>
                                     <input type="text" name="penerbit" id="penerbit"
                                         class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                        placeholder="Masukkan penerbit dari publikasi"
+                                        placeholder="{{ $cfPenerbit?->placeholder ?? 'Masukkan penerbit dari publikasi' }}"
                                         value="{{ $publikasi->penerbit }}" required disabled />
+                                </div>
+
+                                <!-- Tingkat Rekognisi -->
+                                <div>
+                                    <label for="tingkat_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">Tingkat Rekognisi</label>
+                                    <div style="position:relative;">
+                                        <select id="tingkat_rekognisi" name="tingkat_rekognisi"
+                                            style="-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:none;"
+                                            class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 pr-10 cursor-pointer"
+                                            required disabled>
+                                            <option value="" disabled {{ empty($publikasi->tingkat_rekognisi) ? 'selected' : '' }}>Pilih Tingkat Rekognisi</option>
+                                            <option value="Internasional" {{ $publikasi->tingkat_rekognisi == 'Internasional' ? 'selected' : '' }}>Internasional</option>
+                                            <option value="Nasional" {{ $publikasi->tingkat_rekognisi == 'Nasional' ? 'selected' : '' }}>Nasional</option>
+                                            <option value="Regional" {{ $publikasi->tingkat_rekognisi == 'Regional' ? 'selected' : '' }}>Regional</option>
+                                            <option value="Lokal" {{ $publikasi->tingkat_rekognisi == 'Lokal' ? 'selected' : '' }}>Lokal</option>
+                                        </select>
+                                        <svg id="tingkat_rekognisi_chevron" style="position:absolute;right:0.75rem;top:50%;margin-top:-0.5rem;width:1rem;height:1rem;color:#6b7280;pointer-events:none;transition:transform 0.3s ease-in-out;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                        </svg>
+                                    </div>
                                 </div>
                             </div>
                         </div>
+
+                        <!-- Link Publikasi (Opsional / Konfigurasi) -->
+                        @if ($showLinkField)
+                        <div>
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 8px;">
+                                <label for="link_publikasi" class="block text-sm font-medium text-gray-900" style="margin: 0;">
+                                    {{ $cfLink?->label ?? 'Link Publikasi' }}
+                                    @if (!($cfLink && $cfLink->is_required))
+                                        <span class="text-xs font-normal text-gray-500">(Opsional)</span>
+                                    @endif
+                                </label>
+                                @if (!empty($publikasi->link_publikasi) && preg_match('/^https?:\/\//i', $publikasi->link_publikasi))
+                                    <a href="{{ $publikasi->link_publikasi }}" target="_blank" rel="noopener noreferrer"
+                                        style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: #006A71; text-decoration: none;"
+                                        onmouseover="this.style.textDecoration='underline';"
+                                        onmouseout="this.style.textDecoration='none';">
+                                        <span>Buka Link</span>
+                                        <svg style="width: 13px; height: 13px;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                        </svg>
+                                    </a>
+                                @endif
+                            </div>
+                            <input type="url" name="link_publikasi" id="link_publikasi"
+                                class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
+                                placeholder="{{ $cfLink?->placeholder ?? 'https://contoh-jurnal.ac.id/artikel-publikasi' }}"
+                                value="{{ $publikasi->link_publikasi ?? '' }}" disabled />
+                        </div>
+                        @endif
+
+                        <!-- Custom Fields Dinamis Publikasi -->
+                        @if (isset($customFields) && $customFields->isNotEmpty())
+                            <div class="pt-4 border-t border-gray-200">
+                                <h2 class="text-sm font-semibold text-[#006A71] mb-3">Informasi Tambahan Publikasi</h2>
+                                <x-dynamic-custom-fields :fields="$customFields" :values="$customValues ?? collect()" mode="edit" :disabled="true" />
+                            </div>
+                        @endif
+
+                        <!-- Nilai Historis dari Custom Field yang Diarsipkan (Read-Only) -->
+                        @if (isset($archivedCustomValues) && $archivedCustomValues->isNotEmpty())
+                            <div class="pt-4 border-t border-gray-200">
+                                <h2 class="text-sm font-semibold text-gray-600 mb-3">Data Historis (Field Arsip)</h2>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    @foreach ($archivedCustomValues as $archVal)
+                                        <div style="padding: 10px 12px; border-radius: 10px; background: #F8FAFC; border: 1px solid #E2E8F0;">
+                                            <div style="font-size: 11px; font-weight: 600; color: #64748B;">{{ $archVal->field->label }}</div>
+                                            <div style="font-size: 13px; color: #1E293B; margin-top: 2px;">{{ $archVal->displayValue() }}</div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
                     </form>
                 </div>
 
@@ -740,8 +890,7 @@
                                     <div class="flex items-center justify-between mb-2">
                                         <div class="flex items-center gap-3">
                                             <!-- Foto Profil -->
-                                            <img src="{{ asset($data->foto_profile) }}" alt="User"
-                                                class="w-10 h-10 rounded-full object-cover">
+                                            <x-comment-avatar :foto="$data->foto_profile" :nama="$data->nama_lengkap" />
 
                                             <!-- Nama dan Tanggal -->
                                             <div>
@@ -753,19 +902,7 @@
                                         </div>
                                         <!-- Tombol Ceklis -->
                                         @if (Auth::user()->isVerifier())
-                                            <button type="button" onclick="deleteKomentar('{{ $data->id }}')"
-                                                class="relative group w-6 h-6 flex items-center justify-center bg-green-100 hover:bg-green-200 rounded-full transition">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-green-600"
-                                                    viewBox="0 0 20 20" fill="currentColor">
-                                                    <path fill-rule="evenodd"
-                                                        d="M16.707 5.293a1 1 0 00-1.414 0L8 12.586 4.707 9.293a1 1 0 00-1.414 1.414l4 4a1 1 0 001.414 0l8-8a1 1 0 000-1.414z"
-                                                        clip-rule="evenodd" />
-                                                </svg>
-                                                <span
-                                                    class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
-                                                    Telah Selesai
-                                                </span>
-                                            </button>
+                                            <x-comment-actions onclick="deleteKomentar('{{ $data->id }}')" />
                                         @endif
                                     </div>
                                     <!-- Isi Komentar -->
@@ -813,7 +950,7 @@
                         <p class="text-gray-900 font-semibold">Kolaborasi</p>
 
                         <!-- Tombol tambah kolaborasi -->
-                        @if (Auth::user()->role !== 'penanggung_jawab')
+                        @if (Auth::user()->role === 'admin' || (int) $publikasi->dosen_id === (int) Auth::user()->dosen?->id)
                         <div class="relative group">
                             <button id="dropdownKolaborasiButton" data-dropdown-toggle="dropdownKolaborasi"
                                 class="flex items-center justify-center w-10 h-10 transition">
@@ -941,13 +1078,12 @@
                             @foreach ($kolaborator as $data)
                                 <div class="flex items-center gap-4 w-full p-4 bg-gray-100 rounded-lg shadow-lg">
                                     <!-- Foto Profil -->
-                                    <img src="{{ $data->dosen?->foto_profile ? asset($data->dosen->foto_profile) : 'https://ui-avatars.com/api/?name=' . urlencode($data->dosen?->user?->email ?? $data->dosen?->nama_lengkap ?? 'User') . '&background=random' }}" alt="User"
-                                        class="w-10 h-10 rounded-full object-cover">
+                                    <x-comment-avatar :foto="$data->dosen?->foto_profile" :nama="$data->dosen?->nama_lengkap ?? 'Pengguna'" />
                                     <div class="flex justify-between w-full items-center">
                                         <p class="text-gray-900 font-medium text-sm">{{ $data->dosen?->nama_lengkap ?? '-' }}
                                         </p>
                                         <!-- Button Delete -->
-                                        @if (Auth::user()->role !== 'penanggung_jawab')
+                                        @if (Auth::user()->role === 'admin' || (int) $publikasi->dosen_id === (int) Auth::user()->dosen?->id)
                                         <button type="button" onclick="deleteKolaborasi('{{ $data->id }}')"
                                             class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"

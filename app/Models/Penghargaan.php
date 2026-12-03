@@ -43,4 +43,9 @@ class Penghargaan extends Model
     {
         return $this->hasMany(KolaboratorPenghargaan::class, 'penghargaan_id');
     }
+
+    public function dynamicFieldValues()
+    {
+        return $this->morphMany(DynamicFieldValue::class, 'entity');
+    }
 }

@@ -41,4 +41,9 @@ class Penelitian extends Model
     {
         return $this->belongsToMany(Dosen::class, 'kolaborator_penelitian');
     }
+
+    public function dynamicFieldValues()
+    {
+        return $this->morphMany(DynamicFieldValue::class, 'entity');
+    }
 }

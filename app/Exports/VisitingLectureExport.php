@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\VisitingLecture;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -14,16 +15,28 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 class VisitingLectureExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents
 {
+    use AppliesExportFilters;
+
     public function collection()
     {
         if (Auth::user()->role === 'admin') {
-            return VisitingLecture::all();
+            $rows = VisitingLecture::all();
         } else {
             $dosenId = Auth::user()->dosen?->id;
-            return $dosenId
+            $rows = $dosenId
                 ? VisitingLecture::where('dosen_id', $dosenId)->get()
                 : collect();
         }
+
+        return $this->applyExportFilters($rows, 'tahun_kegiatan', [
+            'nama_dosen',
+            'judul_kegiatan',
+            'institusi_tujuan',
+            'tingkat_rekognisi',
+            'topik',
+            'tahun_kegiatan',
+            'status',
+        ]);
     }
 
     public function headings(): array

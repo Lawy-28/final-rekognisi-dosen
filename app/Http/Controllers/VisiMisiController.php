@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Visi;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 class VisiMisiController extends Controller
 {
@@ -28,6 +29,8 @@ class VisiMisiController extends Controller
             'deskripsi' => $request->deskripsi,
         ]);
 
+        Cache::forget(LandingPageController::VISI_MISI_CACHE_KEY);
+
         return response()->json(['message' => 'Visi berhasil ditambahkan.'], 200);
     }
 
@@ -41,6 +44,8 @@ class VisiMisiController extends Controller
             'deskripsi' => $request->deskripsi,
         ]);
 
+        Cache::forget(LandingPageController::VISI_MISI_CACHE_KEY);
+
         return response()->json(['message' => 'Misi berhasil ditambahkan.'], 200);
 
     }
@@ -48,12 +53,14 @@ class VisiMisiController extends Controller
     public function deleteVisi($id)
     {
         Visi::where('id', $id)->delete();
+        Cache::forget(LandingPageController::VISI_MISI_CACHE_KEY);
         return response()->json(['message' => 'Data visi berhasil dihapus.'], 200);
     }
 
     public function deleteMisi($id)
     {
         Misi::where('id', $id)->delete();
+        Cache::forget(LandingPageController::VISI_MISI_CACHE_KEY);
         return response()->json(['message' => 'Data misi berhasil dihapus.'], 200);
     }
 }

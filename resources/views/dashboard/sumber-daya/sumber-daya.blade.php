@@ -40,7 +40,7 @@
                     <h3 style="font-size: 15px; margin-top: -6px; margin-bottom: 20px;" class="text-white font-bold tracking-wide">
                         Panduan Penggunaan Website
                     </h3>
-                    <button type="button" onclick="openPanduanModal()"
+                    <button type="button" onclick="openPanduanChooserModal()"
                         style="background-color: #176B74; border-radius: 12px; width: 135px; height: 40px; display: flex; align-items: center; justify-content: center;"
                         onmouseover="this.style.backgroundColor='#10525A'"
                         onmouseout="this.style.backgroundColor='#176B74'"
@@ -562,13 +562,60 @@
             },
             error: function(xhr) {
                 Swal.fire({
-                    title: "Gagal",
-                    text: "Terjadi kesalahan saat mengunggah file.",
+                    title: "Gagal Mengunggah",
+                    text: extractSafeAjaxErrorMessage(xhr, "Terjadi kesalahan saat mengunggah berkas. Silakan coba lagi."),
                     icon: "error",
                     confirmButtonText: "Coba Lagi",
                 });
             }
         });
+    }
+
+    function isSafeUserErrorMessage(msg) {
+        if (typeof msg !== 'string') return false;
+        const trimmed = msg.trim();
+        if (trimmed === '' || trimmed.length > 300) return false;
+        const technicalPattern = /(SQLSTATE|Exception|Stack trace|Undefined\s|Call to\s|\.php\b|vendor\/|Illuminate\\|<[a-z][\s\S]*>)/i;
+        return !technicalPattern.test(trimmed);
+    }
+
+    function extractSafeAjaxErrorMessage(xhr, fallbackMessage) {
+        const status = xhr ? xhr.status : 0;
+        const json = xhr && xhr.responseJSON ? xhr.responseJSON : null;
+
+        if (status === 419) {
+            return "Sesi formulir Anda telah berakhir. Silakan muat ulang halaman dan coba lagi.";
+        }
+        if (status === 403) {
+            return "Anda tidak memiliki hak akses untuk melakukan tindakan ini.";
+        }
+        if (status === 404) {
+            if (json && isSafeUserErrorMessage(json.error)) return json.error;
+            if (json && isSafeUserErrorMessage(json.message)) return json.message;
+            return "Data atau berkas yang diminta tidak ditemukan.";
+        }
+        if (status === 422 && json) {
+            if (json.errors && typeof json.errors === 'object') {
+                const firstKey = Object.keys(json.errors)[0];
+                const firstList = firstKey ? json.errors[firstKey] : null;
+                const firstMsg = Array.isArray(firstList) ? firstList[0] : firstList;
+                if (isSafeUserErrorMessage(firstMsg)) {
+                    return firstMsg;
+                }
+            }
+            if (isSafeUserErrorMessage(json.message)) {
+                return json.message;
+            }
+            return "Data yang dikirimkan tidak valid. Silakan periksa kembali formulir Anda.";
+        }
+        if (status >= 500) {
+            return fallbackMessage;
+        }
+        if (json) {
+            if (isSafeUserErrorMessage(json.error)) return json.error;
+            if (isSafeUserErrorMessage(json.message)) return json.message;
+        }
+        return fallbackMessage;
     }
 
     function hapusFileSumberDaya(file_id) {
@@ -592,8 +639,8 @@
             },
             error: function(xhr) {
                 Swal.fire({
-                    title: "Delete Failed",
-                    text: xhr.responseText,
+                    title: "Gagal Menghapus",
+                    text: extractSafeAjaxErrorMessage(xhr, "Terjadi kesalahan saat menghapus berkas. Silakan coba lagi."),
                     icon: "error",
                     confirmButtonText: "Oke",
                 });
@@ -674,7 +721,7 @@
                             <h3 style="font-size: 15px; margin-top: -6px; margin-bottom: 20px;" class="text-white font-bold tracking-wide">
                                 Panduan Penggunaan Website
                             </h3>
-                            <button type="button" onclick="openPanduanModal()"
+                            <button type="button" onclick="openPanduanChooserModal()"
                                 style="background-color: #176B74; border-radius: 12px; width: 135px; height: 40px; display: flex; align-items: center; justify-content: center;"
                                 onmouseover="this.style.backgroundColor='#10525A'"
                                 onmouseout="this.style.backgroundColor='#176B74'"
@@ -756,6 +803,449 @@
         </div>
 
     </main>
+
+    <!-- Modal Pilihan Panduan: Informasi Panduan (lama) & Panduan Pengguna (interaktif) -->
+    <style>
+        .pc-backdrop {
+            background-color: rgba(15, 23, 42, 0.58);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        .pc-card {
+            width: 100%;
+            max-width: 660px;
+            background: #ffffff;
+            border-radius: 20px;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            box-shadow: 0 24px 54px -12px rgba(15, 23, 42, 0.28);
+            overflow: hidden;
+        }
+
+        .pc-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 22px 26px 18px;
+            background: linear-gradient(135deg, #F0F9FA 0%, #FFFFFF 100%);
+            border-bottom: 1px solid #E2E8F0;
+        }
+
+        .pc-header-title {
+            margin: 0;
+            font-size: 1.175rem;
+            font-weight: 700;
+            color: #006A71;
+            line-height: 1.3;
+        }
+
+        .pc-header-sub {
+            margin: 4px 0 0;
+            font-size: 0.8125rem;
+            color: #64748B;
+            line-height: 1.45;
+        }
+
+        .pc-close-btn {
+            flex-shrink: 0;
+            width: 34px;
+            height: 34px;
+            border-radius: 9999px;
+            border: 1px solid #E2E8F0;
+            background: #FFFFFF;
+            color: #64748B;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+
+        .pc-close-btn:hover {
+            background: #F1F5F9;
+            color: #0F172A;
+            border-color: #CBD5E1;
+        }
+
+        .pc-body {
+            padding: 24px 26px 26px;
+        }
+
+        .pc-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .pc-choice-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 20px;
+            text-align: left;
+            background: #FFFFFF;
+            border: 1.5px solid #E2E8F0;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+        }
+
+        .pc-choice-card:hover {
+            transform: translateY(-2px);
+            border-color: #48A6A7;
+            background: #FAFEFE;
+            box-shadow: 0 12px 24px -8px rgba(0, 106, 113, 0.16);
+        }
+
+        .pc-choice-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .pc-icon-box {
+            width: 46px;
+            height: 46px;
+            min-width: 46px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .pc-icon-box.is-teal {
+            background: #E6F4F4;
+            color: #006A71;
+        }
+
+        .pc-icon-box.is-coral {
+            background: #FEF2F2;
+            color: #DC2626;
+        }
+
+        .pc-pill {
+            font-size: 0.6875rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 9999px;
+            letter-spacing: 0.02em;
+        }
+
+        .pc-pill.is-teal {
+            background: #E6F4F4;
+            color: #006A71;
+        }
+
+        .pc-pill.is-coral {
+            background: #FEE2E2;
+            color: #B91C1C;
+        }
+
+        .pc-choice-title {
+            margin: 0 0 6px;
+            font-size: 0.975rem;
+            font-weight: 700;
+            color: #0F172A;
+            line-height: 1.35;
+        }
+
+        .pc-choice-desc {
+            margin: 0;
+            font-size: 0.8rem;
+            color: #64748B;
+            line-height: 1.55;
+        }
+
+        .pc-choice-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: #006A71;
+            padding-top: 10px;
+            border-top: 1px solid #F1F5F9;
+        }
+
+        .pc-back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 9px;
+            border: 1px solid #E2E8F0;
+            background: #F8FAFC;
+            color: #475569;
+            font-size: 0.785rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            margin-bottom: 16px;
+        }
+
+        .pc-back-btn:hover {
+            background: #E6F4F4;
+            border-color: #9ACBD0;
+            color: #006A71;
+        }
+
+        .pc-tour-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            padding: 18px 20px;
+            border-radius: 16px;
+            border: 1.5px solid #E2E8F0;
+            background: #FAFCFD;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .pc-tour-card:hover {
+            border-color: #48A6A7;
+            box-shadow: 0 10px 20px -8px rgba(0, 106, 113, 0.14);
+        }
+
+        .pc-tour-left {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+
+        .pc-tour-title-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .pc-tour-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #0F172A;
+            line-height: 1.35;
+        }
+
+        .pc-tour-desc {
+            margin: 0;
+            font-size: 0.8rem;
+            color: #64748B;
+            line-height: 1.55;
+        }
+
+        .pc-start-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 10px 18px;
+            border-radius: 11px;
+            border: none;
+            background: linear-gradient(135deg, #48A6A7 0%, #006A71 100%);
+            color: #FFFFFF;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(0, 106, 113, 0.25);
+            transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+        }
+
+        .pc-start-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(0, 106, 113, 0.35);
+        }
+
+        @media (max-width: 640px) {
+            .pc-header {
+                padding: 18px 18px 14px;
+            }
+            .pc-body {
+                padding: 18px;
+            }
+            .pc-grid {
+                grid-template-columns: 1fr;
+            }
+            .pc-tour-card {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .pc-start-btn {
+                width: 100%;
+            }
+        }
+    </style>
+
+    <div id="panduanChooserModal" tabindex="-1" aria-hidden="true"
+        class="pc-backdrop hidden fixed inset-0 z-50 justify-center items-center w-full h-full p-4 overflow-y-auto">
+        <div class="pc-card my-auto">
+            <!-- Header -->
+            <div class="pc-header">
+                <div>
+                    <h3 id="panduanChooserTitle" class="pc-header-title">Panduan Penggunaan Website</h3>
+                    <p id="panduanChooserSubtitle" class="pc-header-sub">Pilih jenis panduan yang ingin Anda buka.</p>
+                </div>
+                <button type="button" id="btnClosePanduanChooser" onclick="closePanduanChooserModal()" aria-label="Tutup modal" class="pc-close-btn">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Tampilan 1: Dua Pilihan Utama -->
+            <div id="panduanChooserMainView" class="pc-body">
+                <div class="pc-grid">
+                    <!-- Pilihan 1: Informasi Panduan (Panduan Lama Utuh) -->
+                    <button type="button" id="btnPilihInformasiPanduan" onclick="pilihInformasiPanduan()" class="pc-choice-card">
+                        <div>
+                            <div class="pc-choice-top">
+                                <span class="pc-icon-box is-teal">
+                                    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                                    </svg>
+                                </span>
+                                <span class="pc-pill is-teal">6 Langkah</span>
+                            </div>
+                            <h4 class="pc-choice-title">Informasi Panduan</h4>
+                            <p class="pc-choice-desc">
+                                Ringkasan 6 langkah pengenalan sistem, profil dosen, kategori tridharma, unggah bukti, hingga ekspor laporan.
+                            </p>
+                        </div>
+                        <span class="pc-choice-cta">
+                            <span>Buka Informasi Panduan</span>
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                            </svg>
+                        </span>
+                    </button>
+
+                    <!-- Pilihan 2: Panduan Pengguna (Guided Tutorial Interaktif) -->
+                    <button type="button" id="btnPilihPanduanPengguna" onclick="showPanduanTutorialList()" class="pc-choice-card">
+                        <div>
+                            <div class="pc-choice-top">
+                                <span class="pc-icon-box is-coral">
+                                    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
+                                    </svg>
+                                </span>
+                                <span class="pc-pill is-coral">Interaktif</span>
+                            </div>
+                            <h4 class="pc-choice-title">Panduan Pengguna</h4>
+                            <p class="pc-choice-desc">
+                                Tutorial interaktif langsung pada halaman website dengan sorotan elemen dan penunjuk langkah demi langkah.
+                            </p>
+                        </div>
+                        <span class="pc-choice-cta">
+                            <span>Pilih Tutorial Interaktif</span>
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                            </svg>
+                        </span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tampilan 2: Daftar Tutorial Interaktif -->
+            <div id="panduanTutorialListView" class="hidden pc-body">
+                <div>
+                    <button type="button" onclick="backToPanduanChooserMain()" class="pc-back-btn">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                        </svg>
+                        <span>Kembali ke Pilihan Panduan</span>
+                    </button>
+                </div>
+
+                <div class="space-y-3">
+                    <div id="tourCardPengisianRekognisi" class="pc-tour-card">
+                        <div class="pc-tour-left">
+                            <span class="pc-icon-box is-teal">
+                                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                            </span>
+                            <div>
+                                <div class="pc-tour-title-row">
+                                    <span class="pc-tour-title">Panduan Pengisian Form Rekognisi</span>
+                                    <span class="pc-pill is-teal">Interaktif</span>
+                                </div>
+                                <p class="pc-tour-desc">
+                                    Panduan langkah demi langkah mulai dari halaman Rekognisi Dosen, memilih kategori Rekognisi, mengisi formulir, mengunggah bukti, hingga penyimpanan Draft dan pengajuan di halaman Detail.
+                                </p>
+                            </div>
+                        </div>
+                        <button type="button" id="btnMulaiTutorialRekognisi"
+                            onclick="mulaiTutorialInteraktif('pengisian-rekognisi')"
+                            class="pc-start-btn">
+                            <span>Mulai Panduan</span>
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openPanduanChooserModal() {
+            const modal = document.getElementById('panduanChooserModal');
+            if (!modal) return;
+            backToPanduanChooserMain();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePanduanChooserModal() {
+            const modal = document.getElementById('panduanChooserModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function showPanduanTutorialList() {
+            const mainView = document.getElementById('panduanChooserMainView');
+            const listView = document.getElementById('panduanTutorialListView');
+            const titleEl = document.getElementById('panduanChooserTitle');
+            const subEl = document.getElementById('panduanChooserSubtitle');
+            if (mainView) mainView.classList.add('hidden');
+            if (listView) listView.classList.remove('hidden');
+            if (titleEl) titleEl.textContent = 'Panduan Pengguna Interaktif';
+            if (subEl) subEl.textContent = 'Pilih tutorial di bawah untuk memulai panduan langkah demi langkah.';
+        }
+
+        function backToPanduanChooserMain() {
+            const mainView = document.getElementById('panduanChooserMainView');
+            const listView = document.getElementById('panduanTutorialListView');
+            const titleEl = document.getElementById('panduanChooserTitle');
+            const subEl = document.getElementById('panduanChooserSubtitle');
+            if (mainView) mainView.classList.remove('hidden');
+            if (listView) listView.classList.add('hidden');
+            if (titleEl) titleEl.textContent = 'Panduan Penggunaan Website';
+            if (subEl) subEl.textContent = 'Pilih jenis panduan yang ingin Anda buka.';
+        }
+
+        function pilihInformasiPanduan() {
+            closePanduanChooserModal();
+            openPanduanModal();
+        }
+
+        function mulaiTutorialInteraktif(tourId) {
+            closePanduanChooserModal();
+            if (window.GuidedTutorial && typeof window.GuidedTutorial.start === 'function') {
+                window.GuidedTutorial.start(tourId);
+            }
+        }
+    </script>
 
     <!-- Modal Detail Panduan Pengguna (Hanya bisa ditutup lewat tombol Lewati/Selesai) -->
     <div id="panduanPenggunaModal" tabindex="-1" aria-hidden="true"

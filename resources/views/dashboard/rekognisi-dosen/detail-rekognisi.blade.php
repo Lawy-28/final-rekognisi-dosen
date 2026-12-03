@@ -32,6 +32,8 @@
                 tingkat: tingkat,
                 penyelenggara: penyelenggara,
                 status: "Draft",
+                custom_fields: window.collectDynamicCustomFieldsObject ? window.collectDynamicCustomFieldsObject() : {},
+                custom_fields_present: 1,
             },
             success: function(response) {
                 Swal.fire({
@@ -87,6 +89,8 @@
                 tingkat: tingkat,
                 penyelenggara: penyelenggara,
                 status: "Diajukan",
+                custom_fields: window.collectDynamicCustomFieldsObject ? window.collectDynamicCustomFieldsObject() : {},
+                custom_fields_present: 1,
             },
             success: function(response) {
                 Swal.fire({
@@ -367,13 +371,18 @@
         <x-navbar title="Detail Rekognisi" description="Pantau dan kelola rekognisi dari {{ $rekognisi->nama_dosen }}" />
 
         {{-- Tombol Kembali ke Halaman Sebelumnya --}}
+        @php
+            $isFromDashboard = request()->query('from') === 'dashboard';
+            $backUrl = $isFromDashboard ? route('home') : route('rekognisi.dosen');
+            $backLabel = $isFromDashboard ? 'Kembali ke Dashboard' : 'Kembali ke Daftar Rekognisi';
+        @endphp
         <div class="mb-4">
-            <a href="{{ route('rekognisi.dosen') }}"
+            <a href="{{ $backUrl }}"
                 class="inline-flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-[#006A71] bg-white px-4 py-2 rounded-lg border border-gray-300 shadow-sm hover:bg-gray-50 transition duration-200">
                 <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                 </svg>
-                <span>Kembali ke Daftar Rekognisi</span>
+                <span>{{ $backLabel }}</span>
             </a>
         </div>
 
@@ -411,7 +420,7 @@
                         }
                     @endphp
 
-                    <div class="flex gap-4">
+                    <div class="flex gap-4" data-tour="detail-status-rekognisi" data-detail-status="{{ $status }}">
                         <h1 class="text-md py-1 font-semibold text-gray-900">Status Rekognisi</h1>
                         <div class="px-8 py-1 rounded-md" style="border: 2px solid {{ $warnaBorder }}">
                             <p class="text-sm font-medium" style="color: {{ $warnaTeks }}">{{ $status }}</p>
@@ -438,7 +447,7 @@
                         }
                     </script>
                 </div>
-                <div class="mt-6">
+                <div class="mt-6" data-tour="detail-info-rekognisi">
                     <form class="space-y-4" action="#">
                         <div class="flex flex-col md:flex-row gap-4">
                             <div class="w-full md:w-1/2 space-y-4">
@@ -499,10 +508,17 @@
                                 </div>
                             </div>
                         </div>
+                        @if (isset($customFields) && $customFields->isNotEmpty())
+                            <div class="pt-4 border-t border-gray-200">
+                                <h2 class="text-sm font-semibold text-[#006A71] mb-3">Informasi Tambahan Rekognisi</h2>
+                                <x-dynamic-custom-fields :fields="$customFields" :values="$customValues ?? collect()" mode="edit" :disabled="true" />
+                            </div>
+                        @endif
+                        <x-dynamic-archived-values :archivedValues="$archivedCustomValues ?? collect()" />
                     </form>
                 </div>
 
-                <div class="mt-12 border-t-2 border-gray-300">
+                <div class="mt-12 border-t-2 border-gray-300" data-tour="detail-bukti-rekognisi">
                     <div class="flex items-center justify-between mb-4 mt-6">
                         <h1 class="text-xl font-semibold text-gray-900">Bukti Rekognisi</h1>
                         <!-- Tombol Edit Rekognisi -->
@@ -626,6 +642,7 @@
                             </button>
                             @if ($rekognisi->status != 'Diajukan')
                                 <button type="button" onclick="ajukanRekognisi('{{ $rekognisi->id }}')"
+                                    data-tour="btn-ajukan-rekognisi"
                                     class="bg-[#48A6A7] border-2 border-[#006A71] hover:bg-white text-white hover:text-[#006A71] font-medium py-2 px-4 rounded-lg transition duration-300">
                                     Ajukan Rekognisi
                                 </button>
@@ -751,8 +768,7 @@
                                     <div class="flex items-center justify-between mb-2">
                                         <div class="flex items-center gap-3">
                                             <!-- Foto Profil -->
-                                            <img src="{{ asset($data->foto_profile) }}" alt="User"
-                                                class="w-10 h-10 rounded-full object-cover">
+                                            <x-comment-avatar :foto="$data->foto_profile" :nama="$data->nama_lengkap" />
 
                                             <!-- Nama dan Gelar -->
                                             <div>
@@ -764,19 +780,7 @@
                                         </div>
                                         <!-- Tombol Ceklis -->
                                         @if (Auth::user()->isVerifier())
-                                            <button type="button" onclick="deleteKomentar('{{ $data->id }}')"
-                                                class="relative group w-6 h-6 flex items-center justify-center bg-green-100 hover:bg-green-200 rounded-full transition">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-green-600"
-                                                    viewBox="0 0 20 20" fill="currentColor">
-                                                    <path fill-rule="evenodd"
-                                                        d="M16.707 5.293a1 1 0 00-1.414 0L8 12.586 4.707 9.293a1 1 0 00-1.414 1.414l4 4a1 1 0 001.414 0l8-8a1 1 0 000-1.414z"
-                                                        clip-rule="evenodd" />
-                                                </svg>
-                                                <span
-                                                    class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
-                                                    Telah Selesai
-                                                </span>
-                                            </button>
+                                            <x-comment-actions onclick="deleteKomentar('{{ $data->id }}')" />
                                         @endif
                                     </div>
                                     <!-- Isi Komentar -->
@@ -823,7 +827,7 @@
                         <p class="text-gray-900 font-semibold">Kolaborasi</p>
 
                         <!-- Tombol tambah kolaborasi -->
-                        @if (!in_array(Auth::user()->role, ['penanggung_jawab', 'tendik'], true))
+                        @if (Auth::user()->role === 'admin' || (int) $rekognisi->dosen_id === (int) Auth::user()->dosen?->id)
                         <div class="relative group">
                             <button id="dropdownKolaborasiButton" data-dropdown-toggle="dropdownKolaborasi"
                                 class="flex items-center justify-center w-10 h-10 transition">
@@ -950,13 +954,12 @@
                             @foreach ($kolaborator as $data)
                                 <div class="flex items-center gap-4 w-full p-4 bg-gray-100 rounded-lg shadow-lg">
                                     <!-- Foto Profil -->
-                                    <img src="{{ $data->dosen?->foto_profile ? asset($data->dosen->foto_profile) : 'https://ui-avatars.com/api/?name=' . urlencode($data->dosen?->user?->email ?? $data->dosen?->nama_lengkap ?? 'User') . '&background=random' }}" alt="User"
-                                        class="w-10 h-10 rounded-full object-cover">
+                                    <x-comment-avatar :foto="$data->dosen?->foto_profile" :nama="$data->dosen?->nama_lengkap ?? 'Pengguna'" />
                                     <div class="flex justify-between w-full items-center">
                                         <p class="text-gray-900 font-medium text-sm">{{ $data->dosen?->nama_lengkap ?? '-' }}
                                         </p>
                                         <!-- Button Delete -->
-                                        @if (!in_array(Auth::user()->role, ['penanggung_jawab', 'tendik'], true))
+                                        @if (Auth::user()->role === 'admin' || (int) $rekognisi->dosen_id === (int) Auth::user()->dosen?->id)
                                         <button type="button" onclick="deleteKolaborasi('{{ $data->id }}')"
                                             class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"

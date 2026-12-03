@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Rekognisi;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -14,6 +15,8 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 class RekognisiExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents
 {
+    use AppliesExportFilters;
+
     public function collection()
     {
         $filter = function ($q) {
@@ -24,14 +27,23 @@ class RekognisiExport implements FromCollection, WithHeadings, WithMapping, With
         };
 
         if (Auth::user()->role === 'admin') {
-            return Rekognisi::where($filter)->get();
+            $rows = Rekognisi::where($filter)->get();
         } elseif (Auth::user()->role === 'penanggung_jawab') {
             $dosenIds = Auth::user()->accessibleDosenIds();
-            return !empty($dosenIds) ? Rekognisi::where($filter)->whereIn('dosen_id', $dosenIds)->get() : collect();
+            $rows = !empty($dosenIds) ? Rekognisi::where($filter)->whereIn('dosen_id', $dosenIds)->get() : collect();
         } else {
             $dosenId = Auth::user()->dosen?->id;
-            return $dosenId ? Rekognisi::where($filter)->where('dosen_id', $dosenId)->get() : collect();
+            $rows = $dosenId ? Rekognisi::where($filter)->where('dosen_id', $dosenId)->get() : collect();
         }
+
+        return $this->applyExportFilters($rows, 'tahun', [
+            'nama_dosen',
+            'bentuk_rekognisi',
+            'penyelenggara',
+            'tingkat_rekognisi',
+            'tahun',
+            'status',
+        ]);
     }
 
     public function headings(): array
