@@ -6,10 +6,12 @@ use App\Models\User;
 use App\Models\Dosen;
 use App\Models\Rekognisi;
 use App\Services\DynamicFormService;
+use App\Services\RekognisiLevelStatisticsService;
 use App\Services\SecurityAuditService;
 use App\Models\VisitingLecture;
 use App\Models\Notifikasi;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use App\Models\FileRekognisi;
 use App\Models\KomentarRekognisi;
 use Illuminate\Support\Facades\DB;
@@ -301,12 +303,116 @@ class RekognisiController extends Controller
         return $items->sortByDesc('created_at')->values();
     }
 
+    /**
+     * Tentukan cakupan filter dosen_id untuk hub rekognisi berdasarkan role pengguna.
+     *
+     * @return array<int, int>|null
+     */
+    protected function resolveHubDosenFilter(?User $user): ?array
+    {
+        if (!$user || in_array($user->role, ['admin', 'tendik'], true)) {
+            return null;
+        }
+
+        if ($user->role === 'penanggung_jawab') {
+            return $user->accessibleDosenIds();
+        }
+
+        return $user->dosen ? [$user->dosen->id] : [];
+    }
+
+    /**
+     * Normalisasi parameter pencarian & filter dari request (mendukung keyword berupa status atau tahun 4 digit).
+     *
+     * @return array{keyword: ?string, status: ?string, tahun: ?string, jenis: string, tingkat: string}
+     */
+    protected function extractSearchCriteria(Request $request): array
+    {
+        $keyword = $request->get('keyword');
+        $status  = $request->get('status');
+        $tahun   = $request->get('tahun');
+        $jenis   = trim((string) $request->get('jenis', ''));
+        $tingkat = trim((string) ($request->get('tingkat') ?? $request->get('level') ?? ''));
+
+        if (in_array($keyword, ['Draft', 'Diajukan', 'Disetujui', 'Ditolak'], true) && empty($status)) {
+            $status = $keyword;
+            $keyword = null;
+        } elseif (is_numeric($keyword) && strlen((string) $keyword) === 4 && (int) $keyword >= 2000 && (int) $keyword <= 2050 && empty($tahun)) {
+            $tahun = (string) $keyword;
+            $keyword = null;
+        }
+
+        return [
+            'keyword' => $keyword !== null ? (string) $keyword : null,
+            'status' => $status !== null ? (string) $status : null,
+            'tahun' => $tahun !== null ? (string) $tahun : null,
+            'jenis' => $jenis,
+            'tingkat' => $tingkat,
+        ];
+    }
+
+    /**
+     * Terapkan pipeline filter multi-kriteria terhadap Collection terpadu seluruh modul rekognisi.
+     *
+     * @param  array{keyword: ?string, status: ?string, tahun: ?string, jenis: string, tingkat: string}  $criteria
+     */
+    protected function applyConsolidatedFilters(Collection $collection, array $criteria): Collection
+    {
+        if (!empty($criteria['status']) && $criteria['status'] !== 'Semua') {
+            $status = $criteria['status'];
+            $collection = $collection->filter(fn ($item) => strcasecmp((string) $item->status, $status) === 0);
+        }
+
+        if (!empty($criteria['tahun'])) {
+            $tahun = $criteria['tahun'];
+            $collection = $collection->filter(fn ($item) => (string) $item->tahun === $tahun);
+        }
+
+        if ($criteria['jenis'] !== '' && strcasecmp($criteria['jenis'], 'Semua') !== 0) {
+            $jenis = $criteria['jenis'];
+            $collection = $collection->filter(fn ($item) => strcasecmp((string) ($item->kategori ?? ''), $jenis) === 0);
+        }
+
+        if ($criteria['tingkat'] !== '' && strcasecmp($criteria['tingkat'], 'Semua') !== 0) {
+            $targetNormalized = RekognisiLevelStatisticsService::normalizeLevel($criteria['tingkat'])
+                ?? strtolower($criteria['tingkat']);
+            $collection = $collection->filter(function ($item) use ($targetNormalized) {
+                $itemLevel = RekognisiLevelStatisticsService::normalizeLevel($item->tingkat ?? null)
+                    ?? strtolower(trim((string) ($item->tingkat ?? '')));
+
+                return $itemLevel !== '' && $itemLevel === $targetNormalized;
+            });
+        }
+
+        if ($criteria['keyword'] !== null && trim($criteria['keyword']) !== '') {
+            $kw = strtolower(trim($criteria['keyword']));
+            $collection = $collection->filter(function ($item) use ($kw) {
+                $searchableFields = [
+                    $item->nama_dosen ?? '',
+                    $item->kategori ?? '',
+                    $item->bentuk_rekognisi ?? '',
+                    $item->tingkat ?? '',
+                    (string) $item->tahun,
+                    $item->status ?? '',
+                ];
+
+                foreach ($searchableFields as $fieldValue) {
+                    if (str_contains(strtolower($fieldValue), $kw)) {
+                        return true;
+                    }
+                }
+
+                return false;
+            });
+        }
+
+        return $collection->values();
+    }
+
     public function viewPageRekognisiDosen()
     {
         $user = Auth::user();
-        $dosenFilter = in_array($user->role, ['admin', 'tendik'], true)
-            ? null
-            : ($user->role === 'penanggung_jawab' ? $user->accessibleDosenIds() : ($user->dosen ? [$user->dosen->id] : []));
+        $dosenFilter = $this->resolveHubDosenFilter($user);
         $rekognisi = self::getConsolidatedRekognisiData($dosenFilter);
         $dosen = in_array($user->role, ['admin', 'tendik'], true) ? Dosen::all() : [];
 
@@ -318,66 +424,12 @@ class RekognisiController extends Controller
 
     public function searchDataRekognisiHub(Request $request)
     {
-        $keyword = $request->get('keyword');
-        $status  = $request->get('status');
-        $tahun   = $request->get('tahun');
-        $jenis   = trim((string) $request->get('jenis', ''));
-        $tingkat = trim((string) ($request->get('tingkat') ?? $request->get('level') ?? ''));
-
-        if (in_array($keyword, ['Draft', 'Diajukan', 'Disetujui', 'Ditolak']) && empty($status)) {
-            $status = $keyword;
-            $keyword = null;
-        } elseif (is_numeric($keyword) && strlen($keyword) === 4 && (int)$keyword >= 2000 && (int)$keyword <= 2050 && empty($tahun)) {
-            $tahun = $keyword;
-            $keyword = null;
-        }
-
         $user = Auth::user();
-        $dosenFilter = in_array($user->role, ['admin', 'tendik'], true)
-            ? null
-            : ($user->role === 'penanggung_jawab' ? $user->accessibleDosenIds() : ($user->dosen ? [$user->dosen->id] : []));
+        $criteria = $this->extractSearchCriteria($request);
+        $dosenFilter = $this->resolveHubDosenFilter($user);
         $collection = self::getConsolidatedRekognisiData($dosenFilter);
 
-        if ($status && $status !== 'Semua') {
-            $collection = $collection->filter(function ($item) use ($status) {
-                return strcasecmp($item->status, $status) === 0;
-            });
-        }
-
-        if ($tahun) {
-            $collection = $collection->filter(function ($item) use ($tahun) {
-                return (string) $item->tahun === (string) $tahun;
-            });
-        }
-
-        if ($jenis !== '' && strcasecmp($jenis, 'Semua') !== 0) {
-            $collection = $collection->filter(function ($item) use ($jenis) {
-                return strcasecmp((string) ($item->kategori ?? ''), $jenis) === 0;
-            });
-        }
-
-        if ($tingkat !== '' && strcasecmp($tingkat, 'Semua') !== 0) {
-            $targetNormalized = \App\Services\RekognisiLevelStatisticsService::normalizeLevel($tingkat) ?? strtolower($tingkat);
-            $collection = $collection->filter(function ($item) use ($targetNormalized) {
-                $itemLevel = \App\Services\RekognisiLevelStatisticsService::normalizeLevel($item->tingkat ?? null)
-                    ?? strtolower(trim((string) ($item->tingkat ?? '')));
-                return $itemLevel !== '' && $itemLevel === $targetNormalized;
-            });
-        }
-
-        if ($keyword !== null && trim($keyword) !== '') {
-            $kw = strtolower(trim($keyword));
-            $collection = $collection->filter(function ($item) use ($kw) {
-                return str_contains(strtolower($item->nama_dosen ?? ''), $kw)
-                    || str_contains(strtolower($item->kategori ?? ''), $kw)
-                    || str_contains(strtolower($item->bentuk_rekognisi ?? ''), $kw)
-                    || str_contains(strtolower($item->tingkat ?? ''), $kw)
-                    || str_contains(strtolower((string) $item->tahun), $kw)
-                    || str_contains(strtolower($item->status ?? ''), $kw);
-            });
-        }
-
-        return response()->json($collection->values());
+        return response()->json($this->applyConsolidatedFilters($collection, $criteria));
     }
 
     public function detailDataRekognisi($id)
@@ -680,19 +732,11 @@ class RekognisiController extends Controller
 
     public function searchDataRekognisi(Request $request, bool $onlyRekognisi = true)
     {
-        $keyword = $request->get('keyword');
-        $status  = $request->get('status');
-        $tahun   = $request->get('tahun');
-        $tingkat = trim((string) ($request->get('tingkat') ?? $request->get('level') ?? ''));
-
-        // Jika keyword berupa nama status tab atau angka tahun
-        if (in_array($keyword, ['Draft', 'Diajukan', 'Disetujui', 'Ditolak'])) {
-            $status = $keyword;
-            $keyword = null;
-        } elseif (is_numeric($keyword) && strlen($keyword) === 4 && (int)$keyword >= 2000 && (int)$keyword <= 2050) {
-            $tahun = $keyword;
-            $keyword = null;
-        }
+        $criteria = $this->extractSearchCriteria($request);
+        $keyword = $criteria['keyword'];
+        $status  = $criteria['status'];
+        $tahun   = $criteria['tahun'];
+        $tingkat = $criteria['tingkat'];
 
         $user = Auth::user();
         $query = Rekognisi::query();

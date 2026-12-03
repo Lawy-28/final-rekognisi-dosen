@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Hki;
+use App\Models\User;
 use App\Models\Dosen;
 use App\Models\Publikasi;
 use App\Models\Rekognisi;
@@ -16,6 +17,7 @@ use App\Models\AnggotaProfesi;
 use App\Exports\RekognisiLevelDetailExport;
 use App\Services\RekognisiLevelStatisticsService;
 use App\Services\UiSettingService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -23,330 +25,302 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class HomeController extends Controller
 {
-    public function viewPageHome()
+    /**
+     * Peta definisi 10 modul rekognisi pada dashboard beserta nama kolom tahun
+     * dan kunci variabel view yang diharapkan oleh template Blade.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function dashboardModuleDefinitions(): array
     {
+        return [
+            [
+                'model' => Publikasi::class,
+                'year_column' => 'tahun',
+                'is_year_expression' => false,
+                'only_rekognisi' => false,
+                'total_key' => 'totalPublikasi',
+                'active_key' => 'totalPublikasiAktif',
+                'rejected_key' => 'totalPublikasiDitolak',
+                'rejected_pct_key' => 'persenPublikasiDitolak',
+                'by_year_key' => 'publikasiByYear',
+            ],
+            [
+                'model' => Penelitian::class,
+                'year_column' => 'tahun',
+                'is_year_expression' => false,
+                'only_rekognisi' => false,
+                'total_key' => 'totalPenelitian',
+                'active_key' => 'totalPenelitianiAktif',
+                'rejected_key' => 'totalPenelitianDitolak',
+                'rejected_pct_key' => 'persenPenelitianDitolak',
+                'by_year_key' => 'penelitianByYear',
+            ],
+            [
+                'model' => Pengabdian::class,
+                'year_column' => 'tahun',
+                'is_year_expression' => false,
+                'only_rekognisi' => false,
+                'total_key' => 'totalPengabdian',
+                'active_key' => 'totalPengabdianAktif',
+                'rejected_key' => 'totalPengabdianDitolak',
+                'rejected_pct_key' => 'persenPengabdianDitolak',
+                'by_year_key' => 'pengabdianByYear',
+            ],
+            [
+                'model' => Hki::class,
+                'year_column' => 'tahun',
+                'is_year_expression' => false,
+                'only_rekognisi' => false,
+                'total_key' => 'totalHki',
+                'active_key' => 'totalHkiAktif',
+                'rejected_key' => 'totalHkiDitolak',
+                'rejected_pct_key' => 'persenHkiDitolak',
+                'by_year_key' => 'hkiByYear',
+            ],
+            [
+                'model' => Rekognisi::class,
+                'year_column' => 'tahun',
+                'is_year_expression' => false,
+                'only_rekognisi' => true,
+                'total_key' => 'totalRekognisi',
+                'active_key' => 'totalRekognisiAktif',
+                'rejected_key' => 'totalRekognisiDitolak',
+                'rejected_pct_key' => 'persenRekognisiDitolak',
+                'by_year_key' => 'rekognisiByYear',
+            ],
+            [
+                'model' => RekognisiLainnya::class,
+                'year_column' => 'tahun_rekognisi',
+                'is_year_expression' => false,
+                'only_rekognisi' => false,
+                'total_key' => null,
+                'active_key' => 'totalRekognisiLainnyaAktif',
+                'rejected_key' => 'totalRekognisiLainnyaDitolak',
+                'rejected_pct_key' => 'persenRekognisiLainnyaDitolak',
+                'by_year_key' => 'rekognisiLainnyaByYear',
+            ],
+            [
+                'model' => VisitingLecture::class,
+                'year_column' => 'tahun_kegiatan',
+                'is_year_expression' => false,
+                'only_rekognisi' => false,
+                'total_key' => null,
+                'active_key' => 'totalVisitingLectureAktif',
+                'rejected_key' => 'totalVisitingLectureDitolak',
+                'rejected_pct_key' => 'persenVisitingLectureDitolak',
+                'by_year_key' => 'visitingLectureByYear',
+            ],
+            [
+                'model' => Penghargaan::class,
+                'year_column' => 'tahun',
+                'is_year_expression' => false,
+                'only_rekognisi' => false,
+                'total_key' => null,
+                'active_key' => 'totalPenghargaanAktif',
+                'rejected_key' => 'totalPenghargaanDitolak',
+                'rejected_pct_key' => 'persenPenghargaanDitolak',
+                'by_year_key' => 'penghargaanByYear',
+            ],
+            [
+                'model' => Sertifikasi::class,
+                'year_column' => 'tahun_sertifikasi',
+                'is_year_expression' => false,
+                'only_rekognisi' => false,
+                'total_key' => null,
+                'active_key' => 'totalSertifikasiAktif',
+                'rejected_key' => 'totalSertifikasiDitolak',
+                'rejected_pct_key' => 'persenSertifikasiDitolak',
+                'by_year_key' => 'sertifikasiByYear',
+            ],
+            [
+                'model' => AnggotaProfesi::class,
+                'year_column' => 'periode_keanggotaan',
+                'is_year_expression' => true,
+                'only_rekognisi' => false,
+                'total_key' => null,
+                'active_key' => 'totalAnggotaProfesiAktif',
+                'rejected_key' => 'totalAnggotaProfesiDitolak',
+                'rejected_pct_key' => 'persenAnggotaProfesiDitolak',
+                'by_year_key' => 'anggotaProfesiByYear',
+            ],
+        ];
+    }
 
-        $years = range(2021, 2025);
-
-        if (in_array(Auth::user()->role, ['admin', 'tendik'], true)) {
-            $totalPublikasi = Publikasi::count();
-            $totalPenelitian = Penelitian::count();
-            $totalPengabdian = Pengabdian::count();
-            $totalHki = Hki::count();
-            $totalRekognisi = Rekognisi::where(function ($q) {
-                $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
-            })->count();
-            $totalRekognisiLainnya = RekognisiLainnya::count();
-            $totalVisitingLecture = VisitingLecture::count();
-            $totalPenghargaan = Penghargaan::count();
-            $totalSertifikasi = Sertifikasi::count();
-            $totalAnggotaProfesi = AnggotaProfesi::count();
-
-            $totalPublikasiAktif = Publikasi::where('status', 'Disetujui')->count();
-            $totalPublikasiDitolak = Publikasi::where('status', 'Ditolak')->count();
-
-            $totalPenelitianiAktif = Penelitian::where('status', 'Disetujui')->count();
-            $totalPenelitianDitolak = Penelitian::where('status', 'Ditolak')->count();
-
-            $totalPengabdianAktif = Pengabdian::where('status', 'Disetujui')->count();
-            $totalPengabdianDitolak = Pengabdian::where('status', 'Ditolak')->count();
-
-            $totalHkiAktif = Hki::where('status', 'Disetujui')->count();
-            $totalHkiDitolak = Hki::where('status', 'Ditolak')->count();
-
-            $totalRekognisiAktif = Rekognisi::where(function ($q) {
-                $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
-            })->where('status', 'Disetujui')->count();
-            $totalRekognisiDitolak = Rekognisi::where(function ($q) {
-                $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
-            })->where('status', 'Ditolak')->count();
-
-            $totalRekognisiLainnyaAktif = RekognisiLainnya::where('status', 'Disetujui')->count();
-            $totalRekognisiLainnyaDitolak = RekognisiLainnya::where('status', 'Ditolak')->count();
-
-            $totalVisitingLectureAktif = VisitingLecture::where('status', 'Disetujui')->count();
-            $totalVisitingLectureDitolak = VisitingLecture::where('status', 'Ditolak')->count();
-
-            $totalPenghargaanAktif = Penghargaan::where('status', 'Disetujui')->count();
-            $totalPenghargaanDitolak = Penghargaan::where('status', 'Ditolak')->count();
-
-            $totalSertifikasiAktif = Sertifikasi::where('status', 'Disetujui')->count();
-            $totalSertifikasiDitolak = Sertifikasi::where('status', 'Ditolak')->count();
-
-            $totalAnggotaProfesiAktif = AnggotaProfesi::where('status', 'Disetujui')->count();
-            $totalAnggotaProfesiDitolak = AnggotaProfesi::where('status', 'Ditolak')->count();
-
-            $publikasiByYear = Publikasi::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray();
-
-            $penelitianByYear = Penelitian::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray();
-
-            $pengabdianByYear = Pengabdian::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray();
-
-            $rekognisiByYear = Rekognisi::select(DB::raw('tahun, COUNT(*) as total'))
-                ->where(function ($q) {
-                    $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
-                })
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray();
-
-            $hkiByYear = Hki::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray();
-
-            $rekognisiLainnyaByYear = RekognisiLainnya::select(DB::raw('tahun_rekognisi as tahun, COUNT(*) as total'))
-                ->whereNotNull('tahun_rekognisi')
-                ->groupBy('tahun_rekognisi')
-                ->pluck('total', 'tahun')
-                ->toArray();
-
-            $visitingLectureByYear = VisitingLecture::select(DB::raw('tahun_kegiatan as tahun, COUNT(*) as total'))
-                ->whereNotNull('tahun_kegiatan')
-                ->groupBy('tahun_kegiatan')
-                ->pluck('total', 'tahun')
-                ->toArray();
-
-            $penghargaanByYear = Penghargaan::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray();
-
-            $sertifikasiByYear = Sertifikasi::select(DB::raw('tahun_sertifikasi as tahun, COUNT(*) as total'))
-                ->whereNotNull('tahun_sertifikasi')
-                ->groupBy('tahun_sertifikasi')
-                ->pluck('total', 'tahun')
-                ->toArray();
-
-            $anggotaProfesiByYear = AnggotaProfesi::select(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4) as tahun, COUNT(*) as total'))
-                ->whereNotNull('periode_keanggotaan')
-                ->groupBy(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4)'))
-                ->pluck('total', 'tahun')
-                ->toArray();
-        } else {
-            $user = Auth::user();
-            $dosenIds = $user->role === 'penanggung_jawab'
-                ? $user->accessibleDosenIds()
-                : ($user->dosen ? [$user->dosen->id] : []);
-            $hasDosen = !empty($dosenIds);
-
-            $totalPublikasi = $hasDosen ? Publikasi::whereIn('dosen_id', $dosenIds)->count() : 0;
-            $totalPenelitian = $hasDosen ? Penelitian::whereIn('dosen_id', $dosenIds)->count() : 0;
-            $totalPengabdian = $hasDosen ? Pengabdian::whereIn('dosen_id', $dosenIds)->count() : 0;
-            $totalHki = $hasDosen ? Hki::whereIn('dosen_id', $dosenIds)->count() : 0;
-            $totalRekognisi = $hasDosen ? Rekognisi::whereIn('dosen_id', $dosenIds)->where(function ($q) {
-                $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
-            })->count() : 0;
-            $totalRekognisiLainnya = $hasDosen ? RekognisiLainnya::whereIn('dosen_id', $dosenIds)->count() : 0;
-            $totalVisitingLecture = $hasDosen ? VisitingLecture::whereIn('dosen_id', $dosenIds)->count() : 0;
-            $totalPenghargaan = $hasDosen ? Penghargaan::whereIn('dosen_id', $dosenIds)->count() : 0;
-            $totalSertifikasi = $hasDosen ? Sertifikasi::whereIn('dosen_id', $dosenIds)->count() : 0;
-            $totalAnggotaProfesi = $hasDosen ? AnggotaProfesi::whereIn('dosen_id', $dosenIds)->count() : 0;
-
-            $totalPublikasiAktif = $hasDosen ? Publikasi::whereIn('dosen_id', $dosenIds)->where('status', 'Disetujui')->count() : 0;
-            $totalPublikasiDitolak = $hasDosen ? Publikasi::whereIn('dosen_id', $dosenIds)->where('status', 'Ditolak')->count() : 0;
-
-            $totalPenelitianiAktif = $hasDosen ? Penelitian::whereIn('dosen_id', $dosenIds)->where('status', 'Disetujui')->count() : 0;
-            $totalPenelitianDitolak = $hasDosen ? Penelitian::whereIn('dosen_id', $dosenIds)->where('status', 'Ditolak')->count() : 0;
-
-            $totalPengabdianAktif = $hasDosen ? Pengabdian::whereIn('dosen_id', $dosenIds)->where('status', 'Disetujui')->count() : 0;
-            $totalPengabdianDitolak = $hasDosen ? Pengabdian::whereIn('dosen_id', $dosenIds)->where('status', 'Ditolak')->count() : 0;
-
-            $totalHkiAktif = $hasDosen ? Hki::whereIn('dosen_id', $dosenIds)->where('status', 'Disetujui')->count() : 0;
-            $totalHkiDitolak = $hasDosen ? Hki::whereIn('dosen_id', $dosenIds)->where('status', 'Ditolak')->count() : 0;
-
-            $totalRekognisiAktif = $hasDosen ? Rekognisi::whereIn('dosen_id', $dosenIds)->where(function ($q) {
-                $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
-            })->where('status', 'Disetujui')->count() : 0;
-            $totalRekognisiDitolak = $hasDosen ? Rekognisi::whereIn('dosen_id', $dosenIds)->where(function ($q) {
-                $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
-            })->where('status', 'Ditolak')->count() : 0;
-
-            $totalRekognisiLainnyaAktif = $hasDosen ? RekognisiLainnya::whereIn('dosen_id', $dosenIds)->where('status', 'Disetujui')->count() : 0;
-            $totalRekognisiLainnyaDitolak = $hasDosen ? RekognisiLainnya::whereIn('dosen_id', $dosenIds)->where('status', 'Ditolak')->count() : 0;
-
-            $totalVisitingLectureAktif = $hasDosen ? VisitingLecture::whereIn('dosen_id', $dosenIds)->where('status', 'Disetujui')->count() : 0;
-            $totalVisitingLectureDitolak = $hasDosen ? VisitingLecture::whereIn('dosen_id', $dosenIds)->where('status', 'Ditolak')->count() : 0;
-
-            $totalPenghargaanAktif = $hasDosen ? Penghargaan::whereIn('dosen_id', $dosenIds)->where('status', 'Disetujui')->count() : 0;
-            $totalPenghargaanDitolak = $hasDosen ? Penghargaan::whereIn('dosen_id', $dosenIds)->where('status', 'Ditolak')->count() : 0;
-
-            $totalSertifikasiAktif = $hasDosen ? Sertifikasi::whereIn('dosen_id', $dosenIds)->where('status', 'Disetujui')->count() : 0;
-            $totalSertifikasiDitolak = $hasDosen ? Sertifikasi::whereIn('dosen_id', $dosenIds)->where('status', 'Ditolak')->count() : 0;
-
-            $totalAnggotaProfesiAktif = $hasDosen ? AnggotaProfesi::whereIn('dosen_id', $dosenIds)->where('status', 'Disetujui')->count() : 0;
-            $totalAnggotaProfesiDitolak = $hasDosen ? AnggotaProfesi::whereIn('dosen_id', $dosenIds)->where('status', 'Ditolak')->count() : 0;
-
-            $publikasiByYear = $hasDosen ? Publikasi::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
-
-            $penelitianByYear = $hasDosen ? Penelitian::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
-
-            $pengabdianByYear = $hasDosen ? Pengabdian::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
-
-            $rekognisiByYear = $hasDosen ? Rekognisi::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->where(function ($q) {
-                    $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
-                })
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
-
-            $hkiByYear = $hasDosen ? Hki::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
-
-            $rekognisiLainnyaByYear = $hasDosen ? RekognisiLainnya::select(DB::raw('tahun_rekognisi as tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->whereNotNull('tahun_rekognisi')
-                ->groupBy('tahun_rekognisi')
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
-
-            $visitingLectureByYear = $hasDosen ? VisitingLecture::select(DB::raw('tahun_kegiatan as tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->whereNotNull('tahun_kegiatan')
-                ->groupBy('tahun_kegiatan')
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
-
-            $penghargaanByYear = $hasDosen ? Penghargaan::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
-
-            $sertifikasiByYear = $hasDosen ? Sertifikasi::select(DB::raw('tahun_sertifikasi as tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->whereNotNull('tahun_sertifikasi')
-                ->groupBy('tahun_sertifikasi')
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
-
-            $anggotaProfesiByYear = $hasDosen ? AnggotaProfesi::select(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4) as tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->whereNotNull('periode_keanggotaan')
-                ->groupBy(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4)'))
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
+    /**
+     * Tentukan cakupan dosen_id yang dapat dilihat oleh pengguna pada dashboard.
+     * Mengembalikan null untuk akses global (admin/tendik) atau array ID untuk dosen/PJ.
+     *
+     * @return array<int, int>|null
+     */
+    protected function resolveDashboardDosenScope(User $user): ?array
+    {
+        if (in_array($user->role, ['admin', 'tendik'], true)) {
+            return null;
         }
 
-        $persenPublikasiDitolak = $totalPublikasi > 0 ? ($totalPublikasiDitolak / $totalPublikasi) * 100 : 0;
-        $persenPenelitianDitolak = $totalPenelitian > 0 ? ($totalPenelitianDitolak / $totalPenelitian) * 100 : 0;
-        $persenPengabdianDitolak = $totalPengabdian > 0 ? ($totalPengabdianDitolak / $totalPengabdian) * 100 : 0;
-        $persenHkiDitolak = $totalHki > 0 ? ($totalHkiDitolak / $totalHki) * 100 : 0;
-        $persenRekognisiDitolak = $totalRekognisi > 0 ? ($totalRekognisiDitolak / $totalRekognisi) * 100 : 0;
-        $persenRekognisiLainnyaDitolak = $totalRekognisiLainnya > 0 ? ($totalRekognisiLainnyaDitolak / $totalRekognisiLainnya) * 100 : 0;
-        $persenVisitingLectureDitolak = $totalVisitingLecture > 0 ? ($totalVisitingLectureDitolak / $totalVisitingLecture) * 100 : 0;
-        $persenPenghargaanDitolak = $totalPenghargaan > 0 ? ($totalPenghargaanDitolak / $totalPenghargaan) * 100 : 0;
-        $persenSertifikasiDitolak = $totalSertifikasi > 0 ? ($totalSertifikasiDitolak / $totalSertifikasi) * 100 : 0;
-        $persenAnggotaProfesiDitolak = $totalAnggotaProfesi > 0 ? ($totalAnggotaProfesiDitolak / $totalAnggotaProfesi) * 100 : 0;
+        if ($user->role === 'penanggung_jawab') {
+            return $user->accessibleDosenIds();
+        }
+
+        return $user->dosen ? [$user->dosen->id] : [];
+    }
+
+    /**
+     * Hitung persentase pengajuan ditolak terhadap total pengajuan secara aman.
+     */
+    protected function calculateRejectionPercentage(int $rejectedCount, int $totalCount): float
+    {
+        return $totalCount > 0 ? ($rejectedCount / $totalCount) * 100 : 0.0;
+    }
+
+    /**
+     * Bangun base query modul rekognisi yang sudah menerapkan filter cakupan dosen & kategori.
+     */
+    protected function buildScopedModuleQuery(array $def, ?array $dosenIds): Builder
+    {
+        /** @var class-string<\Illuminate\Database\Eloquent\Model> $modelClass */
+        $modelClass = $def['model'];
+        $query = $modelClass::query();
+
+        if ($dosenIds !== null) {
+            $query->whereIn('dosen_id', $dosenIds);
+        }
+
+        if (!empty($def['only_rekognisi'])) {
+            $query->where(function ($q) {
+                $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
+            });
+        }
+
+        return $query;
+    }
+
+    /**
+     * Hitung seluruh statistik ringkasan (total, disetujui, ditolak, persentase, tren tahunan)
+     * untuk satu modul rekognisi secara seragam.
+     *
+     * @return array<string, mixed>
+     */
+    protected function collectModuleStats(array $def, ?array $dosenIds): array
+    {
+        $hasNoDosenScope = $dosenIds !== null && empty($dosenIds);
+
+        if ($hasNoDosenScope) {
+            $total = 0;
+            $active = 0;
+            $rejected = 0;
+            $byYear = [];
+        } else {
+            $total = (clone $this->buildScopedModuleQuery($def, $dosenIds))->count();
+            $active = (clone $this->buildScopedModuleQuery($def, $dosenIds))
+                ->where('status', 'Disetujui')
+                ->count();
+            $rejected = (clone $this->buildScopedModuleQuery($def, $dosenIds))
+                ->where('status', 'Ditolak')
+                ->count();
+
+            $yearColumn = $def['year_column'];
+            $yearQuery = $this->buildScopedModuleQuery($def, $dosenIds)
+                ->whereNotNull($yearColumn);
+
+            if (!empty($def['is_year_expression'])) {
+                $yearExpr = "SUBSTRING({$yearColumn}, 1, 4)";
+                $byYear = $yearQuery
+                    ->select(DB::raw("{$yearExpr} as tahun, COUNT(*) as total"))
+                    ->groupBy(DB::raw($yearExpr))
+                    ->pluck('total', 'tahun')
+                    ->toArray();
+            } else {
+                $byYear = $yearQuery
+                    ->select(DB::raw("{$yearColumn} as tahun, COUNT(*) as total"))
+                    ->groupBy($yearColumn)
+                    ->pluck('total', 'tahun')
+                    ->toArray();
+            }
+        }
+
+        $stats = [
+            $def['active_key'] => $active,
+            $def['rejected_key'] => $rejected,
+            $def['rejected_pct_key'] => $this->calculateRejectionPercentage($rejected, $total),
+            $def['by_year_key'] => $byYear,
+        ];
+
+        if (!empty($def['total_key'])) {
+            $stats[$def['total_key']] = $total;
+        }
+
+        return $stats;
+    }
+
+    /**
+     * Terapkan pengurutan dan penyaringan kata kunci pada baris rincian level rekognisi.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return array<int, array<string, mixed>>
+     */
+    protected function sortAndFilterDetailRows(array $rows, string $keyword, string $sort, string $namaDosen): array
+    {
+        if ($sort === 'desc') {
+            usort($rows, fn (array $a, array $b): int => ((int) ($b['count'] ?? 0)) <=> ((int) ($a['count'] ?? 0)));
+        } elseif ($sort === 'asc') {
+            usort($rows, fn (array $a, array $b): int => ((int) ($a['count'] ?? 0)) <=> ((int) ($b['count'] ?? 0)));
+        }
+
+        if ($keyword === '') {
+            return $rows;
+        }
+
+        $needle = mb_strtolower($keyword);
+
+        return array_values(array_filter($rows, function (array $row) use ($needle, $namaDosen): bool {
+            $haystack = mb_strtolower(
+                $namaDosen . ' ' . ($row['jenis_label'] ?? '') . ' ' . ($row['level_label'] ?? '')
+            );
+
+            return str_contains($haystack, $needle);
+        }));
+    }
+
+    public function viewPageHome()
+    {
+        $user = Auth::user();
+        $years = range(2021, 2025);
+        $dosenScope = $this->resolveDashboardDosenScope($user);
+
+        $moduleStatsPayload = [];
+        foreach ($this->dashboardModuleDefinitions() as $def) {
+            $moduleStatsPayload = array_merge(
+                $moduleStatsPayload,
+                $this->collectModuleStats($def, $dosenScope)
+            );
+        }
 
         $dosenQuery = Dosen::query();
-        if (Auth::user()->role === 'penanggung_jawab') {
-            $user = Auth::user();
-            $dosenIds = $user->accessibleDosenIds();
-            if (!empty($dosenIds)) {
-                $dosenQuery->whereIn('id', $dosenIds);
+        if ($user->role === 'penanggung_jawab') {
+            $pjDosenIds = $user->accessibleDosenIds();
+            if (!empty($pjDosenIds)) {
+                $dosenQuery->whereIn('id', $pjDosenIds);
             }
         }
         $dosen = $dosenQuery->take(3)->get();
 
         // PBI D-05: Grafik persentase level rekognisi khusus role dosen (status Disetujui)
-        $rekognisiLevelStats = Auth::user()->role === 'dosen'
-            ? RekognisiLevelStatisticsService::getForDosen(Auth::user()->dosen?->id)
+        $rekognisiLevelStats = $user->role === 'dosen'
+            ? RekognisiLevelStatisticsService::getForDosen($user->dosen?->id)
             : null;
-        $rekognisiLevelDetail = Auth::user()->role === 'dosen'
-            ? RekognisiLevelStatisticsService::getDetailBreakdownForDosen(Auth::user()->dosen?->id)
+        $rekognisiLevelDetail = $user->role === 'dosen'
+            ? RekognisiLevelStatisticsService::getDetailBreakdownForDosen($user->dosen?->id)
             : null;
 
-        return view('dashboard.home.home', [
+        return view('dashboard.home.home', array_merge([
             'uiConfig' => UiSettingService::getDashboardConfig(),
             'dosen' => $dosen,
             'rekognisiLevelStats' => $rekognisiLevelStats,
             'rekognisiLevelDetail' => $rekognisiLevelDetail,
-            'totalPublikasi' => $totalPublikasi,
-            'totalPenelitian' => $totalPenelitian,
-            'totalPengabdian' => $totalPengabdian,
-            'totalHki' => $totalHki,
-            'totalRekognisi' => $totalRekognisi,
-            'totalPublikasiAktif' => $totalPublikasiAktif,
-            'totalPenelitianiAktif' => $totalPenelitianiAktif,
-            'totalHkiAktif' => $totalHkiAktif,
-            'totalPengabdianAktif' => $totalPengabdianAktif,
-            'totalRekognisiAktif' => $totalRekognisiAktif,
-            'totalPublikasiDitolak' => $totalPublikasiDitolak,
-            'totalPenelitianDitolak' => $totalPenelitianDitolak,
-            'totalHkiDitolak' => $totalHkiDitolak,
-            'totalPengabdianDitolak' => $totalPengabdianDitolak,
-            'totalRekognisiDitolak' => $totalRekognisiDitolak,
-            'totalRekognisiLainnyaAktif' => $totalRekognisiLainnyaAktif,
-            'totalRekognisiLainnyaDitolak' => $totalRekognisiLainnyaDitolak,
-            'totalVisitingLectureAktif' => $totalVisitingLectureAktif,
-            'totalVisitingLectureDitolak' => $totalVisitingLectureDitolak,
-            'totalPenghargaanAktif' => $totalPenghargaanAktif,
-            'totalPenghargaanDitolak' => $totalPenghargaanDitolak,
-            'totalSertifikasiAktif' => $totalSertifikasiAktif,
-            'totalSertifikasiDitolak' => $totalSertifikasiDitolak,
-            'totalAnggotaProfesiAktif' => $totalAnggotaProfesiAktif,
-            'totalAnggotaProfesiDitolak' => $totalAnggotaProfesiDitolak,
-            'persenPublikasiDitolak' => $persenPublikasiDitolak,
-            'persenPenelitianDitolak' => $persenPenelitianDitolak,
-            'persenPengabdianDitolak' => $persenPengabdianDitolak,
-            'persenRekognisiDitolak' => $persenRekognisiDitolak,
-            'persenHkiDitolak' => $persenHkiDitolak,
-            'persenRekognisiLainnyaDitolak' => $persenRekognisiLainnyaDitolak,
-            'persenVisitingLectureDitolak' => $persenVisitingLectureDitolak,
-            'persenPenghargaanDitolak' => $persenPenghargaanDitolak,
-            'persenSertifikasiDitolak' => $persenSertifikasiDitolak,
-            'persenAnggotaProfesiDitolak' => $persenAnggotaProfesiDitolak,
             'years' => $years,
-            'publikasiByYear' => $publikasiByYear,
-            'penelitianByYear' => $penelitianByYear,
-            'pengabdianByYear' => $pengabdianByYear,
-            'hkiByYear' => $hkiByYear,
-            'rekognisiByYear' => $rekognisiByYear,
-            'rekognisiLainnyaByYear' => $rekognisiLainnyaByYear,
-            'visitingLectureByYear' => $visitingLectureByYear,
-            'penghargaanByYear' => $penghargaanByYear,
-            'sertifikasiByYear' => $sertifikasiByYear,
-            'anggotaProfesiByYear' => $anggotaProfesiByYear,
-        ]);
+        ], $moduleStatsPayload));
     }
 
     public function exportDetailLevelRekognisi(Request $request)
@@ -362,22 +336,7 @@ class HomeController extends Controller
         $keyword = trim((string) $request->query('keyword', ''));
         $sort = (string) $request->query('sort', 'default');
 
-        $rows = $detail['rows'];
-        if ($sort === 'desc') {
-            usort($rows, fn (array $a, array $b): int => ((int) ($b['count'] ?? 0)) <=> ((int) ($a['count'] ?? 0)));
-        } elseif ($sort === 'asc') {
-            usort($rows, fn (array $a, array $b): int => ((int) ($a['count'] ?? 0)) <=> ((int) ($b['count'] ?? 0)));
-        }
-
-        if ($keyword !== '') {
-            $needle = mb_strtolower($keyword);
-            $rows = array_values(array_filter($rows, function (array $row) use ($needle, $namaDosen): bool {
-                $haystack = mb_strtolower(
-                    $namaDosen . ' ' . ($row['jenis_label'] ?? '') . ' ' . ($row['level_label'] ?? '')
-                );
-                return str_contains($haystack, $needle);
-            }));
-        }
+        $rows = $this->sortAndFilterDetailRows($detail['rows'], $keyword, $sort, $namaDosen);
 
         $totalCount = array_sum(array_column($rows, 'count'));
         $totalPercentage = $keyword === ''

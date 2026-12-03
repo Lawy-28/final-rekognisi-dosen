@@ -40,6 +40,69 @@ class DosenController extends Controller
         return view('dashboard.kelola-dosen.detail-dosen', ['dosen' => $dosen]);
     }
 
+    /**
+     * Normalisasi alias input nama lengkap (`nama_lengkap` -> `namaLengkap`).
+     */
+    protected function normalizeNamaLengkapInput(Request $request): void
+    {
+        if (!$request->has('namaLengkap') && $request->has('nama_lengkap')) {
+            $request->merge(['namaLengkap' => $request->input('nama_lengkap')]);
+        }
+    }
+
+    /**
+     * Aturan validasi bersama untuk nama lengkap dan NIP dosen pada tambah/ubah profil.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    protected function dosenIdentityRules(?int $ignoreDosenId = null, bool $requireNip = false): array
+    {
+        $nipUniqueRule = $ignoreDosenId !== null
+            ? Rule::unique('dosen', 'nip')->ignore($ignoreDosenId)
+            : Rule::unique('dosen', 'nip');
+
+        return [
+            'namaLengkap' => [
+                'required',
+                'string',
+                'max:255',
+                'regex:/^[\pL\s.,\'\-]+$/u',
+            ],
+            'nip' => [
+                $requireNip ? 'required' : 'nullable',
+                'string',
+                'regex:/^[0-9]+$/',
+                'min:8',
+                'max:25',
+                $nipUniqueRule,
+            ],
+        ];
+    }
+
+    /**
+     * Pesan kesalahan validasi terstandar untuk entitas dosen.
+     *
+     * @return array<string, string>
+     */
+    protected function dosenValidationMessages(): array
+    {
+        return [
+            'namaLengkap.required' => 'Nama lengkap wajib diisi.',
+            'namaLengkap.string' => 'Nama lengkap harus berupa teks.',
+            'namaLengkap.max' => 'Nama lengkap tidak boleh lebih dari 255 karakter.',
+            'namaLengkap.regex' => 'Format nama lengkap tidak valid. Hanya boleh mengandung huruf, spasi, titik, koma, tanda hubung, dan apostrof.',
+            'nip.required' => 'NIP wajib diisi.',
+            'nip.regex' => 'NIP hanya boleh berisi angka.',
+            'nip.min' => 'NIP minimal 8 angka.',
+            'nip.max' => 'NIP maksimal 25 angka.',
+            'nip.unique' => 'NIP tersebut telah terdaftar.',
+            'foto.file' => 'Berkas foto tidak valid.',
+            'foto.image' => 'File yang diunggah harus berupa gambar valid.',
+            'foto.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
+            'foto.max' => 'Ukuran foto maksimal 2 MB.',
+        ];
+    }
+
     public function updateDataDosen(Request $request)
     {
         $user = Auth::user();
@@ -57,41 +120,12 @@ class DosenController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah data profil ini.'], 403);
         }
 
-        // Dukung baik namaLengkap maupun nama_lengkap
-        if (!$request->has('namaLengkap') && $request->has('nama_lengkap')) {
-            $request->merge(['namaLengkap' => $request->input('nama_lengkap')]);
-        }
+        $this->normalizeNamaLengkapInput($request);
 
-        $validator = Validator::make($request->all(), [
-            'namaLengkap' => [
-                'required',
-                'string',
-                'max:255',
-                'regex:/^[\pL\s.,\'\-]+$/u',
-            ],
-            'nip' => [
-                'nullable',
-                'string',
-                'regex:/^[0-9]+$/',
-                'min:8',
-                'max:25',
-                Rule::unique('dosen', 'nip')->ignore($dosen->id),
-            ],
+        $rules = array_merge($this->dosenIdentityRules($dosen->id, false), [
             'foto' => 'nullable|file|image|mimes:jpg,jpeg,png,webp|max:2048',
-        ], [
-            'namaLengkap.required' => 'Nama lengkap wajib diisi.',
-            'namaLengkap.string' => 'Nama lengkap harus berupa teks.',
-            'namaLengkap.max' => 'Nama lengkap tidak boleh lebih dari 255 karakter.',
-            'namaLengkap.regex' => 'Format nama lengkap tidak valid. Hanya boleh mengandung huruf, spasi, titik, koma, tanda hubung, dan apostrof.',
-            'nip.regex' => 'NIP hanya boleh berisi angka.',
-            'nip.min' => 'NIP minimal 8 angka.',
-            'nip.max' => 'NIP maksimal 25 angka.',
-            'nip.unique' => 'NIP tersebut telah terdaftar.',
-            'foto.file' => 'Berkas foto tidak valid.',
-            'foto.image' => 'File yang diunggah harus berupa gambar valid.',
-            'foto.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
-            'foto.max' => 'Ukuran foto maksimal 2 MB.',
         ]);
+        $validator = Validator::make($request->all(), $rules, $this->dosenValidationMessages());
 
         if ($validator->fails()) {
             if ($validator->errors()->has('email')) {
@@ -213,43 +247,17 @@ class DosenController extends Controller
 
     public function addDataDosen(Request $request)
     {
-        // Dukung baik namaLengkap maupun nama_lengkap
-        if (!$request->has('namaLengkap') && $request->has('nama_lengkap')) {
-            $request->merge(['namaLengkap' => $request->input('nama_lengkap')]);
-        }
+        $this->normalizeNamaLengkapInput($request);
 
-        $request->validate([
+        $rules = array_merge($this->dosenIdentityRules(null, true), [
             'email' => 'required|email|unique:users',
             'password' => 'required|min:6',
-            'namaLengkap' => [
-                'required',
-                'string',
-                'max:255',
-                'regex:/^[\pL\s.,\'\-]+$/u',
-            ],
-            'nip' => [
-                'required',
-                'string',
-                'regex:/^[0-9]+$/',
-                'min:8',
-                'max:25',
-                'unique:dosen,nip',
-            ],
             'fakultas' => 'required',
             'prodi' => 'required',
             'no_telepon' => 'nullable|string',
             'foto_profile' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
-        ], [
-            'namaLengkap.required' => 'Nama lengkap wajib diisi.',
-            'namaLengkap.string' => 'Nama lengkap harus berupa teks.',
-            'namaLengkap.max' => 'Nama lengkap tidak boleh lebih dari 255 karakter.',
-            'namaLengkap.regex' => 'Format nama lengkap tidak valid. Hanya boleh mengandung huruf, spasi, titik, koma, tanda hubung, dan apostrof.',
-            'nip.required' => 'NIP wajib diisi.',
-            'nip.regex' => 'NIP hanya boleh berisi angka.',
-            'nip.min' => 'NIP minimal 8 angka.',
-            'nip.max' => 'NIP maksimal 25 angka.',
-            'nip.unique' => 'NIP tersebut telah terdaftar.',
         ]);
+        $request->validate($rules, $this->dosenValidationMessages());
 
         $user = User::create([
             'email' => $request->email,
@@ -273,16 +281,20 @@ class DosenController extends Controller
     public function searchDataDosen(Request $request)
     {
         $keyword = $request->get('keyword');
+        $searchableColumns = ['nama_lengkap', 'nip', 'fakultas', 'prodi', 'no_telepon'];
 
         $query = Dosen::query();
 
         if ($keyword !== null && trim($keyword) !== '') {
-            $query->where(function ($q) use ($keyword) {
-                $q->where('nama_lengkap', 'LIKE', '%' . $keyword . '%')
-                    ->orWhere('nip', 'LIKE', '%' . $keyword . '%')
-                    ->orWhere('fakultas', 'LIKE', '%' . $keyword . '%')
-                    ->orWhere('prodi', 'LIKE', '%' . $keyword . '%')
-                    ->orWhere('no_telepon', 'LIKE', '%' . $keyword . '%');
+            $likePattern = '%' . trim($keyword) . '%';
+            $query->where(function ($q) use ($searchableColumns, $likePattern) {
+                foreach ($searchableColumns as $index => $column) {
+                    if ($index === 0) {
+                        $q->where($column, 'LIKE', $likePattern);
+                    } else {
+                        $q->orWhere($column, 'LIKE', $likePattern);
+                    }
+                }
             });
         }
 
