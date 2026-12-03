@@ -66,7 +66,7 @@ class PenelitianController extends Controller
         $filePenelitian = FilePenelitian::where('penelitian_id', $penelitian->id)->get();
         $komentarPenelitian = KomentarPenelitian::where('penelitian_id', $penelitian->id)->get();
         $dosen = Dosen::all();
-        $kolaborator = KolaboratorPenelitian::where('penelitian_id', $penelitian->id)->get();
+        $kolaborator = KolaboratorPenelitian::with('dosen')->where('penelitian_id', $penelitian->id)->get();
 
         if (!Auth::user()->canAccessSubmission($penelitian->dosen_id, $kolaborator->pluck('dosen_id')->all())) {
             abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');

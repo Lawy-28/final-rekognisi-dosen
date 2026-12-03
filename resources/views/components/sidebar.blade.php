@@ -292,8 +292,8 @@
         // Monitor Sesi Aktif (Single Session Limit):
         // Otomatis disconnect jika akun login di browser atau perangkat lain.
         let sessionDisconnected = false;
-        let sessionCheckTimer = setInterval(function() {
-            if (window._isLoggingOut || sessionDisconnected) return;
+        function checkSessionStatus() {
+            if (window._isLoggingOut || sessionDisconnected || document.hidden) return;
 
             $.ajax({
                 url: "{{ route('session.status') }}",
@@ -322,6 +322,13 @@
                     }
                 }
             });
-        }, 4000);
+        }
+
+        let sessionCheckTimer = setInterval(checkSessionStatus, 15000);
+        document.addEventListener("visibilitychange", function() {
+            if (!document.hidden) {
+                checkSessionStatus();
+            }
+        });
     });
 </script>

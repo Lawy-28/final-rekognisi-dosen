@@ -440,7 +440,7 @@ class RekognisiController extends Controller
         $fileRekognisi = FileRekognisi::where('rekognisi_id', $rekognisi->id)->get();
         $komentarRekognisi = KomentarRekognisi::where('rekognisi_id', $rekognisi->id)->get();
         $dosen = Dosen::all();
-        $kolaborator = KolaboratorRekognisi::where('rekognisi_id', $rekognisi->id)->get();
+        $kolaborator = KolaboratorRekognisi::with('dosen')->where('rekognisi_id', $rekognisi->id)->get();
 
         if (!Auth::user()->canAccessSubmission($rekognisi->dosen_id, $kolaborator->pluck('dosen_id')->all())) {
             abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');

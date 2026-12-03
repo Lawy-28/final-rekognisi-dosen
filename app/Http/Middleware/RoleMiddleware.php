@@ -18,13 +18,13 @@ class RoleMiddleware
      */
     public function handle(Request $request, Closure $next, ...$roles): Response
     {
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             return redirect()->route('login')->with('msg', 'Anda harus login terlebih dahulu.');
         }
 
         $user = Auth::user();
 
-        if (!in_array($user->role, $roles)) {
+        if (! in_array($user->role, $roles)) {
             SecurityAuditService::logAccessDenied($request, $user, $roles);
             abort(403, 'Anda tidak memiliki hak akses untuk fitur ini.');
         }

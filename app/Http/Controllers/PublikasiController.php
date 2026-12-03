@@ -71,7 +71,7 @@ class PublikasiController extends Controller
         $filePublikasi = FilePublikasi::where('publikasi_id', $publikasi->id)->get();
         $komentarPublikasi = KomentarPublikasi::where('publikasi_id', $publikasi->id)->get();
         $dosen = Dosen::all();
-        $kolaborator = KolaboratorPublikasi::where('publikasi_id', $publikasi->id)->get();
+        $kolaborator = KolaboratorPublikasi::with('dosen')->where('publikasi_id', $publikasi->id)->get();
 
         if (!Auth::user()->canAccessSubmission($publikasi->dosen_id, $kolaborator->pluck('dosen_id')->all())) {
             abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');

@@ -15,19 +15,19 @@ class EnsureActiveModeMiddleware
      */
     public function handle(Request $request, Closure $next, string $requiredMode): Response
     {
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             return redirect()->route('login')->with('msg', 'Anda harus login terlebih dahulu.');
         }
 
         $user = Auth::user();
 
         if ($requiredMode === 'super_admin') {
-            if (!$user->canAccessSuperAdmin()) {
+            if (! $user->canAccessSuperAdmin()) {
                 SecurityAuditService::logAccessDenied($request, $user, ['super_admin']);
                 abort(403, 'Anda tidak memiliki hak akses Super Admin.');
             }
 
-            if (!$user->isInSuperAdminMode()) {
+            if (! $user->isInSuperAdminMode()) {
                 SecurityAuditService::logAccessDenied($request, $user, ['super_admin_mode']);
                 abort(403, 'Anda sedang berada di mode Admin. Silakan beralih ke mode Super Admin untuk mengakses halaman ini.');
             }

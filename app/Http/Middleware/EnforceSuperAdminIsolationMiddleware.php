@@ -17,12 +17,12 @@ class EnforceSuperAdminIsolationMiddleware
     {
         if (Auth::check() && Auth::user()->isInSuperAdminMode()) {
             if (
-                !$request->is('super-admin') &&
-                !$request->is('super-admin/*') &&
-                !$request->is('account/switch-mode') &&
-                !$request->is('logout') &&
-                !$request->is('session-status') &&
-                !$request->is('up')
+                ! $request->is('super-admin') &&
+                ! $request->is('super-admin/*') &&
+                ! $request->is('account/switch-mode') &&
+                ! $request->is('logout') &&
+                ! $request->is('session-status') &&
+                ! $request->is('up')
             ) {
                 if ($request->expectsJson() || $request->ajax()) {
                     return response()->json([

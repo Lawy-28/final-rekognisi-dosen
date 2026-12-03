@@ -562,13 +562,60 @@
             },
             error: function(xhr) {
                 Swal.fire({
-                    title: "Gagal",
-                    text: "Terjadi kesalahan saat mengunggah file.",
+                    title: "Gagal Mengunggah",
+                    text: extractSafeAjaxErrorMessage(xhr, "Terjadi kesalahan saat mengunggah berkas. Silakan coba lagi."),
                     icon: "error",
                     confirmButtonText: "Coba Lagi",
                 });
             }
         });
+    }
+
+    function isSafeUserErrorMessage(msg) {
+        if (typeof msg !== 'string') return false;
+        const trimmed = msg.trim();
+        if (trimmed === '' || trimmed.length > 300) return false;
+        const technicalPattern = /(SQLSTATE|Exception|Stack trace|Undefined\s|Call to\s|\.php\b|vendor\/|Illuminate\\|<[a-z][\s\S]*>)/i;
+        return !technicalPattern.test(trimmed);
+    }
+
+    function extractSafeAjaxErrorMessage(xhr, fallbackMessage) {
+        const status = xhr ? xhr.status : 0;
+        const json = xhr && xhr.responseJSON ? xhr.responseJSON : null;
+
+        if (status === 419) {
+            return "Sesi formulir Anda telah berakhir. Silakan muat ulang halaman dan coba lagi.";
+        }
+        if (status === 403) {
+            return "Anda tidak memiliki hak akses untuk melakukan tindakan ini.";
+        }
+        if (status === 404) {
+            if (json && isSafeUserErrorMessage(json.error)) return json.error;
+            if (json && isSafeUserErrorMessage(json.message)) return json.message;
+            return "Data atau berkas yang diminta tidak ditemukan.";
+        }
+        if (status === 422 && json) {
+            if (json.errors && typeof json.errors === 'object') {
+                const firstKey = Object.keys(json.errors)[0];
+                const firstList = firstKey ? json.errors[firstKey] : null;
+                const firstMsg = Array.isArray(firstList) ? firstList[0] : firstList;
+                if (isSafeUserErrorMessage(firstMsg)) {
+                    return firstMsg;
+                }
+            }
+            if (isSafeUserErrorMessage(json.message)) {
+                return json.message;
+            }
+            return "Data yang dikirimkan tidak valid. Silakan periksa kembali formulir Anda.";
+        }
+        if (status >= 500) {
+            return fallbackMessage;
+        }
+        if (json) {
+            if (isSafeUserErrorMessage(json.error)) return json.error;
+            if (isSafeUserErrorMessage(json.message)) return json.message;
+        }
+        return fallbackMessage;
     }
 
     function hapusFileSumberDaya(file_id) {
@@ -592,8 +639,8 @@
             },
             error: function(xhr) {
                 Swal.fire({
-                    title: "Delete Failed",
-                    text: xhr.responseText,
+                    title: "Gagal Menghapus",
+                    text: extractSafeAjaxErrorMessage(xhr, "Terjadi kesalahan saat menghapus berkas. Silakan coba lagi."),
                     icon: "error",
                     confirmButtonText: "Oke",
                 });

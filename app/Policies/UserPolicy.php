@@ -15,6 +15,7 @@ class UserPolicy
         if ($user->role !== 'admin') {
             throw new AuthorizationException('Anda tidak memiliki hak akses untuk melihat halaman ini.');
         }
+
         return true;
     }
 }

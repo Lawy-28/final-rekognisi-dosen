@@ -68,7 +68,7 @@ class PengabdianController extends Controller
         $filePengabdian = FilePengabdian::where('pengabdian_id', $pengabdian->id)->get();
         $komentarPengabdian = KomentarPengabdian::where('pengabdian_id', $pengabdian->id)->get();
         $dosen = Dosen::all();
-        $kolaborator = KolaboratorPengabdian::where('pengabdian_id', $pengabdian->id)->get();
+        $kolaborator = KolaboratorPengabdian::with('dosen')->where('pengabdian_id', $pengabdian->id)->get();
 
         if (!Auth::user()->canAccessSubmission($pengabdian->dosen_id, $kolaborator->pluck('dosen_id')->all())) {
             abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');

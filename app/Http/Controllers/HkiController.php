@@ -67,7 +67,7 @@ class HkiController extends Controller
         $fileHki = FileHki::where('hki_id', $hki->id)->get();
         $komentarHki = KomentarHki::where('hki_id', $hki->id)->get();
         $dosen = Dosen::all();
-        $kolaborator = KolaboratorHki::where('hki_id', $hki->id)->get();
+        $kolaborator = KolaboratorHki::with('dosen')->where('hki_id', $hki->id)->get();
 
         if (!Auth::user()->canAccessSubmission($hki->dosen_id, $kolaborator->pluck('dosen_id')->all())) {
             abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');

@@ -138,13 +138,72 @@ class RekognisiLevelStatisticsService
     }
 
     /**
-     * Mengambil statistik persentase level rekognisi berstatus "Disetujui"
-     * untuk dosen tertentu dari 4 modul yang memiliki kolom tingkatan:
-     * Rekognisi, Rekognisi Lainnya, Visiting Lecture, dan Penghargaan.
+     * Mengambil data terkelompok per modul untuk dosen tertentu sekali saja
+     * agar dapat digunakan bersama oleh ringkasan level dan tabel detail breakdown.
      *
+     * @return array<string, \Illuminate\Support\Collection<int, object>>
+     */
+    protected static function fetchGroupedSourcesForDosen(?int $dosenId): array
+    {
+        if ($dosenId === null) {
+            return [];
+        }
+
+        return [
+            'rekognisi' => Rekognisi::select('tingkat as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
+                ->where('dosen_id', $dosenId)
+                ->where('status', 'Disetujui')
+                ->where(function ($q) {
+                    $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
+                })
+                ->whereNotNull('tingkat')
+                ->groupBy('tingkat')
+                ->get(),
+
+            'rekognisi_lainnya' => RekognisiLainnya::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
+                ->where('dosen_id', $dosenId)
+                ->where('status', 'Disetujui')
+                ->whereNotNull('tingkat_rekognisi')
+                ->groupBy('tingkat_rekognisi')
+                ->get(),
+
+            'visiting_lecture' => VisitingLecture::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
+                ->where('dosen_id', $dosenId)
+                ->where('status', 'Disetujui')
+                ->whereNotNull('tingkat_rekognisi')
+                ->groupBy('tingkat_rekognisi')
+                ->get(),
+
+            'penghargaan' => Penghargaan::select('tingkat_penghargaan as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
+                ->where('dosen_id', $dosenId)
+                ->where('status', 'Disetujui')
+                ->whereNotNull('tingkat_penghargaan')
+                ->groupBy('tingkat_penghargaan')
+                ->get(),
+
+            'sertifikasi' => Sertifikasi::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
+                ->where('dosen_id', $dosenId)
+                ->where('status', 'Disetujui')
+                ->whereNotNull('tingkat_rekognisi')
+                ->groupBy('tingkat_rekognisi')
+                ->get(),
+
+            'publikasi' => Publikasi::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
+                ->where('dosen_id', $dosenId)
+                ->where('status', 'Disetujui')
+                ->whereNotNull('tingkat_rekognisi')
+                ->groupBy('tingkat_rekognisi')
+                ->get(),
+        ];
+    }
+
+    /**
+     * Membangun ringkasan statistik level dari hasil query terkelompok.
+     *
+     * @param  array<string, \Illuminate\Support\Collection<int, object>>  $sources
      * @return array<string, mixed>
      */
-    public static function getForDosen(?int $dosenId): array
+    protected static function buildStatsFromSources(array $sources): array
     {
         $counts = [
             'internasional' => 0,
@@ -153,64 +212,11 @@ class RekognisiLevelStatisticsService
             'lokal' => 0,
         ];
 
-        if ($dosenId !== null) {
-            // 1. Rekognisi (kolom: tingkat)
-            $rekognisiRows = Rekognisi::select('tingkat as level', DB::raw('COUNT(*) as total'))
-                ->where('dosen_id', $dosenId)
-                ->where('status', 'Disetujui')
-                ->where(function ($q) {
-                    $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
-                })
-                ->whereNotNull('tingkat')
-                ->groupBy('tingkat')
-                ->get();
-
-            // 2. Rekognisi Lainnya (kolom: tingkat_rekognisi)
-            $rekognisiLainnyaRows = RekognisiLainnya::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'))
-                ->where('dosen_id', $dosenId)
-                ->where('status', 'Disetujui')
-                ->whereNotNull('tingkat_rekognisi')
-                ->groupBy('tingkat_rekognisi')
-                ->get();
-
-            // 3. Visiting Lecture (kolom: tingkat_rekognisi)
-            $visitingLectureRows = VisitingLecture::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'))
-                ->where('dosen_id', $dosenId)
-                ->where('status', 'Disetujui')
-                ->whereNotNull('tingkat_rekognisi')
-                ->groupBy('tingkat_rekognisi')
-                ->get();
-
-            // 4. Penghargaan (kolom: tingkat_penghargaan)
-            $penghargaanRows = Penghargaan::select('tingkat_penghargaan as level', DB::raw('COUNT(*) as total'))
-                ->where('dosen_id', $dosenId)
-                ->where('status', 'Disetujui')
-                ->whereNotNull('tingkat_penghargaan')
-                ->groupBy('tingkat_penghargaan')
-                ->get();
-
-            // 5. Sertifikasi (kolom: tingkat_rekognisi)
-            $sertifikasiRows = Sertifikasi::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'))
-                ->where('dosen_id', $dosenId)
-                ->where('status', 'Disetujui')
-                ->whereNotNull('tingkat_rekognisi')
-                ->groupBy('tingkat_rekognisi')
-                ->get();
-
-            // 6. Publikasi (kolom: tingkat_rekognisi)
-            $publikasiRows = Publikasi::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'))
-                ->where('dosen_id', $dosenId)
-                ->where('status', 'Disetujui')
-                ->whereNotNull('tingkat_rekognisi')
-                ->groupBy('tingkat_rekognisi')
-                ->get();
-
-            foreach ([$rekognisiRows, $rekognisiLainnyaRows, $visitingLectureRows, $penghargaanRows, $sertifikasiRows, $publikasiRows] as $rows) {
-                foreach ($rows as $row) {
-                    $key = self::normalizeLevel($row->level);
-                    if ($key !== null) {
-                        $counts[$key] += (int) $row->total;
-                    }
+        foreach ($sources as $rows) {
+            foreach ($rows as $row) {
+                $key = self::normalizeLevel($row->level);
+                if ($key !== null) {
+                    $counts[$key] += (int) $row->total;
                 }
             }
         }
@@ -241,13 +247,12 @@ class RekognisiLevelStatisticsService
     }
 
     /**
-     * Mengambil rincian jumlah dan persentase per kombinasi (Level x Jenis Rekognisi)
-     * berstatus "Disetujui" untuk dosen tertentu dari 4 modul yang memiliki kolom tingkatan.
-     * Metode terpisah ini tidak mengubah hasil maupun perilaku getForDosen().
+     * Membangun rincian tabel detail (Level x Jenis Rekognisi) dari hasil query terkelompok.
      *
+     * @param  array<string, \Illuminate\Support\Collection<int, object>>  $sources
      * @return array<string, mixed>
      */
-    public static function getDetailBreakdownForDosen(?int $dosenId): array
+    protected static function buildDetailBreakdownFromSources(array $sources): array
     {
         $jenisDefinitions = [
             'rekognisi' => 'Rekognisi',
@@ -267,64 +272,15 @@ class RekognisiLevelStatisticsService
             }
         }
 
-        if ($dosenId !== null) {
-            $sources = [
-                'rekognisi' => Rekognisi::select('tingkat as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
-                    ->where('dosen_id', $dosenId)
-                    ->where('status', 'Disetujui')
-                    ->where(function ($q) {
-                        $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
-                    })
-                    ->whereNotNull('tingkat')
-                    ->groupBy('tingkat')
-                    ->get(),
-
-                'rekognisi_lainnya' => RekognisiLainnya::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
-                    ->where('dosen_id', $dosenId)
-                    ->where('status', 'Disetujui')
-                    ->whereNotNull('tingkat_rekognisi')
-                    ->groupBy('tingkat_rekognisi')
-                    ->get(),
-
-                'visiting_lecture' => VisitingLecture::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
-                    ->where('dosen_id', $dosenId)
-                    ->where('status', 'Disetujui')
-                    ->whereNotNull('tingkat_rekognisi')
-                    ->groupBy('tingkat_rekognisi')
-                    ->get(),
-
-                'penghargaan' => Penghargaan::select('tingkat_penghargaan as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
-                    ->where('dosen_id', $dosenId)
-                    ->where('status', 'Disetujui')
-                    ->whereNotNull('tingkat_penghargaan')
-                    ->groupBy('tingkat_penghargaan')
-                    ->get(),
-
-                'sertifikasi' => Sertifikasi::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
-                    ->where('dosen_id', $dosenId)
-                    ->where('status', 'Disetujui')
-                    ->whereNotNull('tingkat_rekognisi')
-                    ->groupBy('tingkat_rekognisi')
-                    ->get(),
-
-                'publikasi' => Publikasi::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
-                    ->where('dosen_id', $dosenId)
-                    ->where('status', 'Disetujui')
-                    ->whereNotNull('tingkat_rekognisi')
-                    ->groupBy('tingkat_rekognisi')
-                    ->get(),
-            ];
-
-            foreach ($sources as $jenisKey => $rows) {
-                foreach ($rows as $row) {
-                    $levelKey = self::normalizeLevel($row->level);
-                    if ($levelKey !== null) {
-                        $matrix[$levelKey][$jenisKey] += (int) $row->total;
-                        $candidateId = (int) $row->latest_id;
-                        if ($candidateId > 0) {
-                            $currentId = $latestIds[$levelKey][$jenisKey] ?? 0;
-                            $latestIds[$levelKey][$jenisKey] = max($currentId, $candidateId);
-                        }
+        foreach ($sources as $jenisKey => $rows) {
+            foreach ($rows as $row) {
+                $levelKey = self::normalizeLevel($row->level);
+                if ($levelKey !== null) {
+                    $matrix[$levelKey][$jenisKey] += (int) $row->total;
+                    $candidateId = (int) $row->latest_id;
+                    if ($candidateId > 0) {
+                        $currentId = $latestIds[$levelKey][$jenisKey] ?? 0;
+                        $latestIds[$levelKey][$jenisKey] = max($currentId, $candidateId);
                     }
                 }
             }
@@ -378,6 +334,45 @@ class RekognisiLevelStatisticsService
             'total_percentage' => $total > 0 ? round(array_sum($percentages), 1) : 0.0,
             'rows' => $detailRows,
         ];
+    }
+
+    /**
+     * Mengambil ringkasan statistik level dan tabel detail breakdown sekaligus
+     * dengan satu set query (6 query, bukan 12 query).
+     *
+     * @return array{stats: array<string, mixed>, detail: array<string, mixed>}
+     */
+    public static function getDashboardDataForDosen(?int $dosenId): array
+    {
+        $sources = self::fetchGroupedSourcesForDosen($dosenId);
+
+        return [
+            'stats' => self::buildStatsFromSources($sources),
+            'detail' => self::buildDetailBreakdownFromSources($sources),
+        ];
+    }
+
+    /**
+     * Mengambil statistik persentase level rekognisi berstatus "Disetujui"
+     * untuk dosen tertentu dari 6 modul yang memiliki kolom tingkatan.
+     *
+     * @return array<string, mixed>
+     */
+    public static function getForDosen(?int $dosenId): array
+    {
+        return self::buildStatsFromSources(self::fetchGroupedSourcesForDosen($dosenId));
+    }
+
+    /**
+     * Mengambil rincian jumlah dan persentase per kombinasi (Level x Jenis Rekognisi)
+     * berstatus "Disetujui" untuk dosen tertentu dari 6 modul yang memiliki kolom tingkatan.
+     * Metode terpisah ini tidak mengubah hasil maupun perilaku getForDosen().
+     *
+     * @return array<string, mixed>
+     */
+    public static function getDetailBreakdownForDosen(?int $dosenId): array
+    {
+        return self::buildDetailBreakdownFromSources(self::fetchGroupedSourcesForDosen($dosenId));
     }
 
     /**

@@ -12,6 +12,8 @@ use App\Models\Rekognisi;
 use App\Services\DynamicFormService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use App\Exports\RekognisiLainnyaExport;
@@ -340,27 +342,68 @@ class RekognisiLainnyaController extends Controller
     public function destroy($id)
     {
         $auth = Auth::user();
-        $data = RekognisiLainnya::findOrFail($id);
+        $data = RekognisiLainnya::find($id);
+
+        if (!$data) {
+            return response()->json(['message' => 'Data rekognisi lainnya tidak ditemukan.'], 404);
+        }
 
         if (!in_array($auth->role, ['admin', 'tendik'], true) && (int)$data->dosen_id !== (int)($auth->dosen?->id)) {
             \App\Services\SecurityAuditService::logAccessDenied(request(), $auth, ['owner']);
             return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data rekognisi ini.'], 403);
         }
 
-        if ($data->bukti_rekognisi && Storage::disk('public')->exists($data->bukti_rekognisi)) {
-            Storage::disk('public')->delete($data->bukti_rekognisi);
+        $buktiPath = $data->bukti_rekognisi;
+
+        DB::beginTransaction();
+        try {
+            // Hapus notifikasi terkait
+            Notifikasi::where('url', 'rekognisi-lainnya/' . $id)->delete();
+
+            // Hapus sinkronisasi dari tabel utama rekognisi
+            Rekognisi::where('kategori', 'Rekognisi Lainnya')
+                ->where('dosen_id', $data->dosen_id)
+                ->where('bentuk_rekognisi', $data->judul_rekognisi)
+                ->delete();
+
+            $data->delete();
+
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            Log::error('Gagal menghapus data rekognisi lainnya: ' . $e->getMessage(), [
+                'rekognisi_lainnya_id' => $id,
+                'user_id' => $auth?->id,
+                'exception' => get_class($e),
+            ]);
+
+            return response()->json([
+                'message' => 'Terjadi kesalahan saat menghapus data rekognisi lainnya. Silakan coba lagi.',
+            ], 500);
         }
 
-        // Hapus notifikasi terkait
-        Notifikasi::where('url', 'rekognisi-lainnya/' . $id)->delete();
-
-        // Hapus sinkronisasi dari tabel utama rekognisi
-        Rekognisi::where('kategori', 'Rekognisi Lainnya')
-            ->where('dosen_id', $data->dosen_id)
-            ->where('bentuk_rekognisi', $data->judul_rekognisi)
-            ->delete();
-
-        $data->delete();
+        // Hapus file fisik hanya setelah transaksi database berhasil di-commit
+        if ($buktiPath) {
+            try {
+                if (Storage::disk('public')->exists($buktiPath)) {
+                    $deleted = Storage::disk('public')->delete($buktiPath);
+                    if (!$deleted) {
+                        Log::warning('Gagal membersihkan file bukti rekognisi lainnya setelah commit database.', [
+                            'rekognisi_lainnya_id' => $id,
+                            'file_path' => $buktiPath,
+                            'user_id' => $auth?->id,
+                        ]);
+                    }
+                }
+            } catch (\Throwable $fileException) {
+                Log::warning('Pembersihan file bukti rekognisi lainnya gagal setelah commit database: ' . $fileException->getMessage(), [
+                    'rekognisi_lainnya_id' => $id,
+                    'file_path' => $buktiPath,
+                    'user_id' => $auth?->id,
+                    'exception' => get_class($fileException),
+                ]);
+            }
+        }
 
         return response()->json(['message' => 'Data berhasil dihapus!'], 200);
     }

@@ -264,15 +264,22 @@ class User extends Authenticatable
         $pjIds = $pjQuery->pluck('id');
         $allRecipientIds = $recipientIds->merge($pjIds)->unique()->values();
 
+        $now = now();
+        $rows = [];
         foreach ($allRecipientIds as $uid) {
-            Notifikasi::create([
+            $rows[] = [
                 'nama_pengirim'    => $senderName ?? 'Dosen',
                 'profile_pengirim' => $senderProfile ?? '',
                 'user_id'          => $uid,
                 'komentar'         => $komentar,
-                'created_at'       => now(),
+                'status'           => 'unread',
+                'created_at'       => $now,
                 'url'              => $url,
-            ]);
+            ];
+        }
+
+        if (!empty($rows)) {
+            Notifikasi::insert($rows);
         }
     }
 
@@ -302,7 +309,7 @@ class User extends Authenticatable
 
     public function notifikasi()
     {
-        return $this->hasOne(Notifikasi::class);
+        return $this->hasMany(Notifikasi::class);
     }
 
     public function avatars()

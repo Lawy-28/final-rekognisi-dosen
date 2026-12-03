@@ -10,16 +10,14 @@ trait AppliesExportFilters
      * Terapkan filter keyword, status, tahun, serta urutan (default=tahun terbaru, newest=input terbaru, oldest=input terlama)
      * dari query string request agar isi Excel sesuai dengan tampilan tabel pengguna.
      *
-     * @param Collection $rows
-     * @param string $yearField
-     * @param array<int, string> $searchFields
+     * @param  array<int, string>  $searchFields
      */
     protected function applyExportFilters(Collection $rows, string $yearField, array $searchFields): Collection
     {
         $keyword = trim((string) request()->query('keyword', ''));
-        $status  = trim((string) request()->query('status', ''));
-        $tahun   = trim((string) request()->query('tahun', ''));
-        $sort    = trim((string) request()->query('sort', 'default'));
+        $status = trim((string) request()->query('status', ''));
+        $tahun = trim((string) request()->query('tahun', ''));
+        $sort = trim((string) request()->query('sort', 'default'));
 
         // 1. Filter status (Draft, Diajukan, Ditolak, Disetujui)
         if ($status !== '' && strtolower($status) !== 'semua') {
@@ -39,6 +37,7 @@ trait AppliesExportFilters
                 if (preg_match('/\b(19|20)\d{2}\b/', $val, $m)) {
                     return $m[0] === $tahun;
                 }
+
                 return str_contains($val, $tahun);
             });
         }
@@ -53,6 +52,7 @@ trait AppliesExportFilters
                         return true;
                     }
                 }
+
                 return false;
             });
         }
@@ -63,6 +63,7 @@ trait AppliesExportFilters
             if (preg_match('/\b(19|20)\d{2}\b/', $val, $m)) {
                 return (int) $m[0];
             }
+
             return 0;
         };
 
@@ -77,6 +78,7 @@ trait AppliesExportFilters
                     return $ts;
                 }
             }
+
             return is_numeric($row->id ?? null) ? (int) $row->id : 0;
         };
 
@@ -88,6 +90,7 @@ trait AppliesExportFilters
                 if ($cmp !== 0) {
                     return $cmp;
                 }
+
                 return ((int) ($b->id ?? 0)) <=> ((int) ($a->id ?? 0));
             });
         } elseif ($sort === 'oldest') {
@@ -96,6 +99,7 @@ trait AppliesExportFilters
                 if ($cmp !== 0) {
                     return $cmp;
                 }
+
                 return ((int) ($a->id ?? 0)) <=> ((int) ($b->id ?? 0));
             });
         } else {
@@ -109,6 +113,7 @@ trait AppliesExportFilters
                 if ($tsCmp !== 0) {
                     return $tsCmp;
                 }
+
                 return ((int) ($b->id ?? 0)) <=> ((int) ($a->id ?? 0));
             });
         }
