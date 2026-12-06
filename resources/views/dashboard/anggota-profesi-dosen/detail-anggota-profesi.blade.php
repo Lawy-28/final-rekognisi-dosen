@@ -193,37 +193,41 @@
         let periode_keanggotaan = getPeriodeKeanggotaan();
         let instansi_profesi    = $("#instansi_profesi").val();
 
-        $.ajax({
-            type: "POST",
-            url: "{{ route('update.anggota-profesi') }}",
-            data: {
-                _token: "{{ csrf_token() }}",
-                id: id,
-                nama_organisasi: nama_organisasi,
-                jenis_organisasi: jenis_organisasi,
-                peran_jabatan: peran_jabatan,
-                periode_keanggotaan: periode_keanggotaan,
-                instansi_profesi: instansi_profesi,
-                status: "Ditolak",
-            },
-            success: function(response) {
-                Swal.fire({
-                    title: "Berhasil",
-                    text: "Anggota profesi telah ditolak!",
-                    icon: "success",
-                    confirmButtonText: "Oke",
-                }).then(() => {
-                    window.location.reload();
-                });
-            },
-            error: function(xhr) {
-                Swal.fire({
-                    title: "Gagal",
-                    text: xhr.responseJSON?.message || xhr.responseJSON?.error || "Gagal menolak data.",
-                    icon: "error",
-                    confirmButtonText: "Oke",
-                });
-            }
+        konfirmasiPenolakanRekognisi('Konfirmasi Penolakan Anggota Profesi').then(function (alasanPenolakan) {
+            if (!alasanPenolakan) return;
+            $.ajax({
+                type: "POST",
+                url: "{{ route('update.anggota-profesi') }}",
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    id: id,
+                    nama_organisasi: nama_organisasi,
+                    jenis_organisasi: jenis_organisasi,
+                    peran_jabatan: peran_jabatan,
+                    periode_keanggotaan: periode_keanggotaan,
+                    instansi_profesi: instansi_profesi,
+                    status: "Ditolak",
+                    alasan_penolakan: alasanPenolakan,
+                },
+                success: function(response) {
+                    Swal.fire({
+                        title: "Berhasil",
+                        text: "Anggota profesi telah ditolak!",
+                        icon: "success",
+                        confirmButtonText: "Oke",
+                    }).then(() => {
+                        window.location.reload();
+                    });
+                },
+                error: function(xhr) {
+                    Swal.fire({
+                        title: "Gagal",
+                        text: xhr.responseJSON?.message || xhr.responseJSON?.error || "Gagal menolak data.",
+                        icon: "error",
+                        confirmButtonText: "Oke",
+                    });
+                }
+            });
         });
     }
 
@@ -655,25 +659,23 @@
                                             $tipe = strtoupper($ext ?: 'File');
                                         }
 
-                                        $fileBytes = floatval($file->size ?? 0);
-                                        if ($fileBytes <= 0 && !empty($file->ukuran_file)) {
-                                            $fileBytes = floatval($file->ukuran_file);
-                                        }
-                                        if ($fileBytes <= 0 && !empty($file->file_path) && file_exists(public_path($file->file_path))) {
-                                            $fileBytes = filesize(public_path($file->file_path));
-                                        }
-                                        $sizeKb = number_format($fileBytes / 1024, 2);
+                                        $formattedSize = \App\Services\FileSizeService::formatForRecord($file->file_path, $file->size ?? $file->ukuran_file ?? null);
                                     @endphp
 
-                                    <div class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100 shawdow-lg">
+                                    @php $displayFileName = preg_replace('/-\d{9,11}(\.[^.]+)$/', '$1', $file->nama_file); @endphp
+                                    <div style="min-width: 0; overflow: hidden;" class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100 shawdow-lg min-w-0 overflow-hidden">
                                         <div class="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mb-4 overflow-hidden">
                                             <img src="{{ $icon }}" alt="File Icon" class="w-12 h-12 object-contain"
                                                 onerror="this.src='{{ asset('assets/images/icons/icon-file.svg') }}'">
                                         </div>
-                                        <div class="flex flex-col items-start w-full">
-                                            <h3 class="text-sm text-gray-800 mb-4 text-start truncate w-full" title="{{ $file->nama_file }}">{{ preg_replace('/-\d{9,11}(\.[^.]+)$/', '$1', $file->nama_file) }}</h3>
+                                        <div class="flex flex-col items-start w-full min-w-0" style="min-width: 0;">
+                                            <h3 class="text-sm text-gray-800 mb-4 text-start truncate w-full"
+                                                title="{{ $displayFileName }}"
+                                                style="display: block; width: 100%; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                                {{ $displayFileName }}
+                                            </h3>
                                             <p class="text-sm text-gray-600">Type: {{ $tipe }}</p>
-                                            <p class="text-sm text-gray-600 mb-4">Size: {{ $sizeKb }} KB</p>
+                                            <p class="text-sm text-gray-600 mb-4">Size: {{ $formattedSize }}</p>
                                         </div>
 
                                         <div class="flex gap-4">
@@ -788,13 +790,18 @@
                             </div>
                         @else
                             @foreach ($komentarAnggotaProfesi as $data)
-                                <div class="bg-gray-100 p-4 rounded-lg shadow-md max-w-md w-full">
+                                <div class="bg-gray-100 p-4 rounded-lg shadow-md max-w-md w-full {{ $data->is_alasan_penolakan ? 'border-l-4 border-red-500' : '' }}">
                                     <div class="flex items-center justify-between mb-2">
                                         <div class="flex items-center gap-3">
                                             <x-comment-avatar :foto="$data->foto_profile" :nama="$data->nama_lengkap" />
                                             <div>
-                                                <p class="text-sm font-semibold text-gray-800">{{ $data->nama_lengkap }}</p>
-                                                <p class="text-xs text-gray-500">{{ $data->created_at ? $data->created_at->diffForHumans() : '' }}</p>
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <p class="text-sm font-semibold text-gray-800">{{ $data->nama_lengkap }}</p>
+                                                    @if ($data->is_alasan_penolakan)
+                                                        <x-rejection-badge />
+                                                    @endif
+                                                </div>
+                                                <p class="text-xs text-gray-500">{{ $data->created_at ? $data->created_at->format('d M Y, H:i') : '' }}</p>
                                             </div>
                                         </div>
                                         @if (Auth::user()->isVerifier())
@@ -930,7 +937,7 @@
                             <div id="drop-area-anggota-profesi"
                                 class="flex flex-col items-center justify-center w-full p-6 border-2 border-dashed border-gray-300 rounded-lg bg-gray-100 hover:border-gray-400 cursor-pointer hover:bg-gray-200 transition">
                                 <p class="text-sm text-gray-700 mt-4">Tarik dan letakkan gambar atau file di sini atau klik untuk unggah</p>
-                                <input type="file" id="fileAnggotaProfesi" class="hidden"
+                                <input type="file" id="fileAnggotaProfesi" accept=".pdf,.jpg,.jpeg,.png" class="hidden"
                                     onchange="handleFilesAnggotaProfesi(this.files)">
                                 <button type="button" onclick="document.getElementById('fileAnggotaProfesi').click()"
                                     class="mt-4 mb-6 text-white bg-[#48A6A7] hover:bg-[#006A71] font-medium rounded px-4 py-1 text-sm">
@@ -975,6 +982,16 @@
                             function handleFilesAnggotaProfesi(files) {
                                 previewAP.innerHTML = '';
                                 if (!files || files.length === 0) return;
+
+                                if (window.validasiBerkasBukti) {
+                                    const galat = window.validasiBerkasBukti(files[0]);
+                                    if (galat) {
+                                        fileInputAP.value = '';
+                                        $('#helpFileAnggotaProfesi').text(galat.text).removeClass('is-hidden');
+                                        Swal.fire({ icon: 'error', title: galat.title, text: galat.text, confirmButtonText: 'Oke' });
+                                        return;
+                                    }
+                                }
 
                                 const namaFileInput = document.getElementById('namaFile');
                                 if (namaFileInput && (!namaFileInput.value || namaFileInput.value.trim() === '')) {

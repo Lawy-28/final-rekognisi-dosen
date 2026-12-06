@@ -230,6 +230,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get ('rekognisi-lainnya/{id}',               'show'           )->name('rekognisi-lainnya.show');
         Route::get ('detail-rekognisi-lainnya/{id}',        'show'           )->name('rekognisi-lainnya.detail');
         Route::post('rekognisi-lainnya/{id}/update',        'update'         )->name('rekognisi-lainnya.update');
+        Route::post('rekognisi-lainnya/{id}/bukti',         'uploadBukti'    )->name('rekognisi-lainnya.bukti.upload');
+        Route::delete('rekognisi-lainnya/{id}/bukti',       'deleteBukti'    )->name('rekognisi-lainnya.bukti.delete');
         Route::get ('rekognisi-lainnya/{id}/hapus',         'destroy'        )->name('rekognisi-lainnya.destroy');
         // Komentar
         Route::post('rekognisi-lainnya/{id}/komentar',      'addKomentar'    )->name('rekognisi-lainnya.komentar.add');

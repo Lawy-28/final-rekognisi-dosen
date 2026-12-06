@@ -12,6 +12,8 @@ use App\Models\Rekognisi;
 use App\Services\DynamicFormService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use App\Exports\RekognisiLainnyaExport;
@@ -70,7 +72,9 @@ class RekognisiLainnyaController extends Controller
             ->select('kolaborator_rekognisi_lainnyas.*', 'dosen.nama_lengkap', 'dosen.foto_profile')
             ->get();
 
-        if (!Auth::user()->canAccessSubmission($rekognisiLainnya->dosen_id, $kolaborator->pluck('dosen_id')->all())) {
+        $kolaboratorIds = $kolaborator->pluck('dosen_id')->all();
+
+        if (!Auth::user()->canAccessSubmission($rekognisiLainnya->dosen_id, $kolaboratorIds)) {
             abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
         }
 
@@ -82,6 +86,7 @@ class RekognisiLainnyaController extends Controller
             'komentar'             => $komentar,
             'kolaborator'          => $kolaborator,
             'dosen'                => $dosen,
+            'canDeleteBukti'       => $this->canDeleteBukti(Auth::user(), $rekognisiLainnya, $kolaboratorIds),
             'coreFields'           => DynamicFormService::getCoreFieldsMap('rekognisi_lainnya'),
             'customFields'         => $customFields,
             'customValues'         => DynamicFormService::getValuesForEntity($rekognisiLainnya),
@@ -104,7 +109,7 @@ class RekognisiLainnyaController extends Controller
                 'tahun_rekognisi'         => 'required|integer|min:2000|max:2030',
                 'tingkat_rekognisi'       => 'nullable|string|max:255',
                 'penyelenggara_rekognisi' => 'nullable|string|max:255',
-                'bukti_rekognisi'         => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+                'bukti_rekognisi'         => self::RULE_FILE_BUKTI_OPTIONAL,
             ], $this->pesanValidasiBukti());
             $dosen     = Dosen::findOrFail($request->dosen_id);
             $dosenId   = $dosen->id;
@@ -116,7 +121,7 @@ class RekognisiLainnyaController extends Controller
                 'tahun_rekognisi'         => 'required|integer|min:2000|max:2030',
                 'tingkat_rekognisi'       => 'nullable|string|max:255',
                 'penyelenggara_rekognisi' => 'nullable|string|max:255',
-                'bukti_rekognisi'         => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+                'bukti_rekognisi'         => self::RULE_FILE_BUKTI_OPTIONAL,
             ], $this->pesanValidasiBukti());
             $dosen = $user->dosen;
             if (!$dosen) {
@@ -179,7 +184,7 @@ class RekognisiLainnyaController extends Controller
             'tingkat_rekognisi'       => 'nullable|string|max:255',
             'penyelenggara_rekognisi' => 'nullable|string|max:255',
             'status'                  => 'required|string',
-            'bukti_rekognisi'         => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'bukti_rekognisi'         => self::RULE_FILE_BUKTI_OPTIONAL,
         ], $this->pesanValidasiBukti());
 
         $data   = RekognisiLainnya::findOrFail($id);
@@ -260,6 +265,11 @@ class RekognisiLainnyaController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
         }
 
+        $alasanPenolakan = null;
+        if ($request->status === 'Ditolak') {
+            $alasanPenolakan = $this->validasiAlasanPenolakan($request);
+        }
+
         $oldJudul = $data->judul_rekognisi;
         $fields = [
             'judul_rekognisi'         => $request->judul_rekognisi,
@@ -276,8 +286,14 @@ class RekognisiLainnyaController extends Controller
             $fields['bukti_rekognisi'] = $this->simpanBukti($request->file('bukti_rekognisi'));
         }
 
-        $data->update($fields);
-        DynamicFormService::saveCustomValues($data, $validatedCustom, 'rekognisi_lainnya');
+        \Illuminate\Support\Facades\DB::transaction(function () use ($data, $fields, $validatedCustom, $alasanPenolakan, $auth) {
+            $data->update($fields);
+            DynamicFormService::saveCustomValues($data, $validatedCustom, 'rekognisi_lainnya');
+
+            if ($alasanPenolakan !== null) {
+                $this->simpanKomentarAlasanPenolakan(KomentarRekognisiLainnya::class, 'rekognisi_lainnya_id', $data->id, $alasanPenolakan, $auth);
+            }
+        });
 
         // Sinkronisasi update ke tabel utama rekognisi
         Rekognisi::where('kategori', 'Rekognisi Lainnya')
@@ -332,6 +348,131 @@ class RekognisiLainnyaController extends Controller
         }
 
         return response()->json(['message' => 'Data berhasil diubah!', 'data' => $data], 200);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  UPLOAD BUKTI — Unggah file bukti tanpa mengubah status/data utama
+     ═══════════════════════════════════════════════════════ */
+    public function uploadBukti(Request $request, $id)
+    {
+        $auth = Auth::user();
+        $data = RekognisiLainnya::find($id);
+
+        if (!$data) {
+            return response()->json(['message' => 'Data rekognisi lainnya tidak ditemukan.'], 404);
+        }
+
+        if (!$this->canDeleteBukti($auth, $data)) {
+            \App\Services\SecurityAuditService::logAccessDenied($request, $auth, ['owner', 'collaborator', 'admin', 'tendik', 'penanggung_jawab_prodi']);
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk mengunggah bukti rekognisi ini.'], 403);
+        }
+
+        $request->validate([
+            'bukti_rekognisi' => self::RULE_FILE_BUKTI_REQUIRED,
+        ], $this->pesanValidasiBukti());
+
+        $oldPath = $data->bukti_rekognisi;
+        $newPath = $this->simpanBukti($request->file('bukti_rekognisi'));
+
+        DB::beginTransaction();
+        try {
+            $data->bukti_rekognisi = $newPath;
+            $data->save();
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            if ($newPath && Storage::disk('public')->exists($newPath)) {
+                Storage::disk('public')->delete($newPath);
+            }
+            Log::error('Gagal menyimpan metadata bukti rekognisi lainnya: ' . $e->getMessage(), [
+                'rekognisi_lainnya_id' => $id,
+                'user_id' => $auth?->id,
+            ]);
+
+            return response()->json(['message' => 'Terjadi kesalahan saat mengunggah bukti rekognisi.'], 500);
+        }
+
+        if ($oldPath && $oldPath !== $newPath) {
+            try {
+                if (Storage::disk('public')->exists($oldPath)) {
+                    Storage::disk('public')->delete($oldPath);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Gagal menghapus file bukti lama rekognisi lainnya: ' . $e->getMessage(), [
+                    'rekognisi_lainnya_id' => $id,
+                    'file_path' => $oldPath,
+                    'user_id' => $auth?->id,
+                ]);
+            }
+        }
+
+        return response()->json([
+            'message' => 'Bukti rekognisi berhasil diunggah!',
+            'bukti_rekognisi' => $newPath,
+        ], 200);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+     |  DELETE BUKTI — Hapus file bukti tanpa menghapus data utama
+     ═══════════════════════════════════════════════════════ */
+    private function canDeleteBukti(User $auth, RekognisiLainnya $data, ?array $kolaboratorIds = null): bool
+    {
+        if ($kolaboratorIds === null) {
+            $kolaboratorIds = KolaboratorRekognisiLainnya::where('rekognisi_lainnya_id', $data->id)
+                ->pluck('dosen_id')
+                ->all();
+        }
+
+        return $auth->canAccessSubmission($data->dosen_id, $kolaboratorIds);
+    }
+
+    public function deleteBukti($id)
+    {
+        $auth = Auth::user();
+        $data = RekognisiLainnya::find($id);
+
+        if (!$data) {
+            return response()->json(['message' => 'Data rekognisi lainnya tidak ditemukan.'], 404);
+        }
+
+        if (!$this->canDeleteBukti($auth, $data)) {
+            \App\Services\SecurityAuditService::logAccessDenied(request(), $auth, ['owner', 'collaborator', 'admin', 'tendik', 'penanggung_jawab_prodi']);
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus bukti rekognisi ini.'], 403);
+        }
+
+        $buktiPath = $data->bukti_rekognisi;
+        if (!$buktiPath) {
+            return response()->json(['message' => 'Bukti rekognisi tidak ditemukan.'], 404);
+        }
+
+        DB::beginTransaction();
+        try {
+            $data->bukti_rekognisi = null;
+            $data->save();
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            Log::error('Gagal menghapus metadata bukti rekognisi lainnya: ' . $e->getMessage(), [
+                'rekognisi_lainnya_id' => $id,
+                'user_id' => $auth?->id,
+            ]);
+
+            return response()->json(['message' => 'Terjadi kesalahan saat menghapus bukti rekognisi.'], 500);
+        }
+
+        try {
+            if (Storage::disk('public')->exists($buktiPath)) {
+                Storage::disk('public')->delete($buktiPath);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Gagal menghapus file fisik bukti rekognisi lainnya: ' . $e->getMessage(), [
+                'rekognisi_lainnya_id' => $id,
+                'file_path' => $buktiPath,
+                'user_id' => $auth?->id,
+            ]);
+        }
+
+        return response()->json(['message' => 'Bukti rekognisi berhasil dihapus!'], 200);
     }
 
     /* ═══════════════════════════════════════════════════════
@@ -549,19 +690,6 @@ class RekognisiLainnyaController extends Controller
     public function exportExcel()
     {
         return Excel::download(new RekognisiLainnyaExport, 'data-rekognisi-lainnya.xlsx');
-    }
-
-    /**
-     * Pesan kesalahan validasi berkas bukti (bahasa Indonesia, spesifik per penyebab).
-     */
-    protected function pesanValidasiBukti(): array
-    {
-        return [
-            'bukti_rekognisi.file'     => 'Bukti rekognisi harus berupa berkas yang valid.',
-            'bukti_rekognisi.max'      => 'Ukuran berkas bukti terlalu besar. Maksimal ukuran berkas adalah 5 MB.',
-            'bukti_rekognisi.mimes'    => 'Format berkas bukti tidak didukung. Gunakan format PDF, JPG, JPEG, atau PNG.',
-            'bukti_rekognisi.uploaded' => 'Berkas bukti gagal diunggah. Ukuran berkas melebihi batas yang diizinkan server atau unggahan terputus. Silakan coba lagi dengan berkas yang lebih kecil.',
-        ];
     }
 
     /**

@@ -118,7 +118,8 @@ class VisitingLectureController extends Controller
                 'tingkat_rekognisi' => 'required|string|max:255',
                 'topik'             => 'required|string',
                 'tahun_kegiatan'    => 'required|integer|min:2000|max:2030',
-                'bukti'             => 'nullable|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+                'bukti'             => self::RULE_FILE_BUKTI_OPTIONAL,
+                'bukti_kegiatan'    => self::RULE_FILE_BUKTI_OPTIONAL,
             ], $this->pesanValidasiBukti());
             $dosenId   = $request->id_dosen;
             $namaDosen = $request->nama_dosen;
@@ -129,7 +130,8 @@ class VisitingLectureController extends Controller
                 'tingkat_rekognisi' => 'required|string|max:255',
                 'topik'             => 'required|string',
                 'tahun_kegiatan'    => 'required|integer|min:2000|max:2030',
-                'bukti'             => 'nullable|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+                'bukti'             => self::RULE_FILE_BUKTI_OPTIONAL,
+                'bukti_kegiatan'    => self::RULE_FILE_BUKTI_OPTIONAL,
             ], $this->pesanValidasiBukti());
             $dosen = $user->dosen;
             if (!$dosen) {
@@ -268,17 +270,28 @@ class VisitingLectureController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
         }
 
+        $alasanPenolakan = null;
+        if ($request->status === 'Ditolak') {
+            $alasanPenolakan = $this->validasiAlasanPenolakan($request);
+        }
+
         $oldJudul = $data->judul_kegiatan;
 
-        $data->update([
-            'judul_kegiatan'    => $request->judul_kegiatan,
-            'institusi_tujuan'  => $request->institusi_tujuan,
-            'tingkat_rekognisi' => $request->tingkat_rekognisi,
-            'topik'             => $request->topik,
-            'tahun_kegiatan'    => $request->tahun_kegiatan,
-            'status'            => $request->status,
-        ]);
-        DynamicFormService::saveCustomValues($data, $validatedCustom, 'visiting_lectures');
+        \Illuminate\Support\Facades\DB::transaction(function () use ($data, $request, $validatedCustom, $alasanPenolakan, $auth) {
+            $data->update([
+                'judul_kegiatan'    => $request->judul_kegiatan,
+                'institusi_tujuan'  => $request->institusi_tujuan,
+                'tingkat_rekognisi' => $request->tingkat_rekognisi,
+                'topik'             => $request->topik,
+                'tahun_kegiatan'    => $request->tahun_kegiatan,
+                'status'            => $request->status,
+            ]);
+            DynamicFormService::saveCustomValues($data, $validatedCustom, 'visiting_lectures');
+
+            if ($alasanPenolakan !== null) {
+                $this->simpanKomentarAlasanPenolakan(KomentarVisitingLecture::class, 'visiting_lecture_id', $data->id, $alasanPenolakan, $auth);
+            }
+        });
 
         // Sinkronisasi update ke tabel rekognisi
         Rekognisi::where('kategori', 'Visiting Lecture')
@@ -341,7 +354,7 @@ class VisitingLectureController extends Controller
         $request->validate([
             'namaFile'            => 'required|string|max:255',
             'visiting_lecture_id' => 'required|exists:visiting_lectures,id',
-            'file'                => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+            'file'                => self::RULE_FILE_BUKTI_REQUIRED,
         ], $this->pesanValidasiBukti());
 
         $file      = $request->file('file');
@@ -695,19 +708,5 @@ class VisitingLectureController extends Controller
             'tipe'                => $tipe,
             'size'                => (string)$fileSize,
         ]);
-    }
-
-    protected function pesanValidasiBukti(): array
-    {
-        return [
-            'file.file'      => 'Berkas bukti harus berupa file yang valid.',
-            'file.max'       => 'Ukuran berkas bukti terlalu besar. Maksimal 5 MB.',
-            'file.mimes'     => 'Format berkas bukti tidak didukung. Gunakan PDF, DOCX, PPT, XLSX, XLS, JPG, JPEG, atau PNG.',
-            'bukti.file'     => 'Berkas bukti harus berupa file yang valid.',
-            'bukti.max'      => 'Ukuran berkas bukti terlalu besar. Maksimal 5 MB.',
-            'bukti.mimes'    => 'Format berkas bukti tidak didukung. Gunakan PDF, JPG, JPEG, atau PNG.',
-            'file.uploaded'  => 'Berkas bukti gagal diunggah. Ukuran berkas melebihi batas yang diizinkan server.',
-            'bukti.uploaded' => 'Berkas bukti gagal diunggah. Ukuran berkas melebihi batas yang diizinkan server.',
-        ];
     }
 }

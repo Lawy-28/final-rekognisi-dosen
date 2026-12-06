@@ -459,7 +459,17 @@
                             tipe = 'File';
                         }
 
-                        let sizeKb = (file.ukuran_file / 1024).toFixed(2);
+                        let formattedSize = file.formatted_size;
+                        if (!formattedSize) {
+                            if (file.resolved_size !== undefined && file.resolved_size !== null && !isNaN(file.resolved_size) && Number(file.resolved_size) >= 0) {
+                                let bytes = Number(file.resolved_size);
+                                formattedSize = bytes >= 1048576
+                                    ? (bytes / 1048576).toFixed(2) + ' MB'
+                                    : (bytes / 1024).toFixed(2) + ' KB';
+                            } else {
+                                formattedSize = 'Ukuran tidak tersedia';
+                            }
+                        }
 
                         let $card = $('<div style="width: 300px; min-width: 300px; max-width: 300px; height: 260px; border-radius: 20px;" class="bg-white shadow-md p-5 flex flex-col items-center justify-between text-center border border-gray-100 hover:shadow-xl transition-all duration-300"></div>');
 
@@ -473,7 +483,7 @@
                             .attr('title', file.nama_file)
                             .text(file.nama_file)
                             .appendTo($infoWrap);
-                        $('<p></p>').addClass('text-xs text-gray-500').text(tipe + ' • ' + sizeKb + ' KB').appendTo($infoWrap);
+                        $('<p></p>').addClass('text-xs text-gray-500').text(tipe + ' • ' + formattedSize).appendTo($infoWrap);
                         $card.append($infoWrap);
 
                         let $actionWrap = $('<div class="flex items-center gap-3"></div>');
@@ -534,6 +544,14 @@
         }
 
         if (file) {
+            if (window.validasiBerkasBukti) {
+                const galat = window.validasiBerkasBukti(file);
+                if (galat) {
+                    $("#helpFileSumberDaya").text(galat.text).addClass("is-danger").removeClass("is-hidden");
+                    Swal.fire({ icon: "error", title: galat.title, text: galat.text, confirmButtonText: "Oke" });
+                    return;
+                }
+            }
             $("#helpFileSumberDaya")
                 .text("")
                 .removeClass("is-danger");
@@ -705,7 +723,7 @@
                                 $tipe = 'File';
                             }
 
-                            $sizeKb = number_format($file->ukuran_file / 1024, 2); // ukuran KB
+                            $formattedSize = \App\Services\FileSizeService::formatForRecord($file->file_path, $file->size);
                         @endphp
 
                         <div style="width: 300px; min-width: 300px; max-width: 300px; height: 260px; border-radius: 20px;"
@@ -715,7 +733,7 @@
                             </div>
                             <div class="flex flex-col items-center w-full mb-3">
                                 <h3 class="text-sm font-semibold text-gray-800 text-center truncate w-full mb-1" title="{{ $file->nama_file }}">{{ $file->nama_file }}</h3>
-                                <p class="text-xs text-gray-500">{{ $tipe }} • {{ $sizeKb }} KB</p>
+                                <p class="text-xs text-gray-500">{{ $tipe }} • {{ $formattedSize }}</p>
                             </div>
 
                             <div class="flex items-center gap-3">
@@ -1298,13 +1316,13 @@
                         <!-- Upload Bukti SumberDaya (Drag & Drop) -->
                         <div class="mb-4">
                             <label class="block mb-2 text-sm font-medium text-gray-900">Unggah Sumber Daya
-                                SumberDaya</label>
+                                <span class="text-gray-400 font-normal">(PDF, JPG, JPEG, PNG, maks. 5 MB)</span></label>
 
                             <div id="drop-area"
                                 class="flex flex-col items-center justify-center w-full p-6 border-2 border-dashed border-gray-300 rounded-lg bg-gray-100 hover:border-gray-400 cursor-pointer hover:bg-gray-200 transition">
-                                <p class="text-sm text-gray-700 mt-4">Tarik dan letakkan gambar atau file di sini atau
+                                <p class="text-sm text-gray-700 mt-4">Tarik dan letakkan file PDF, JPG, JPEG, atau PNG di sini atau
                                     klik untuk unggah</p>
-                                <input type="file" id="fileSumberDaya" multiple class="hidden"
+                                <input type="file" id="fileSumberDaya" accept=".pdf,.jpg,.jpeg,.png" class="hidden"
                                     onchange="handleFiles(this.files)">
                                 <button type="button" onclick="document.getElementById('fileSumberDaya').click()"
                                     class="mt-4 mb-6 text-white bg-[#48A6A7] hover:bg-[#006A71] font-medium rounded px-4 py-1 text-sm">
@@ -1359,6 +1377,16 @@
                                 preview.innerHTML = '';
                                 if (!files || files.length === 0) return;
 
+                                if (window.validasiBerkasBukti) {
+                                    const galat = window.validasiBerkasBukti(files[0]);
+                                    if (galat) {
+                                        fileInputEl.value = '';
+                                        $('#helpFileSumberDaya').text(galat.text).addClass('is-danger').removeClass('is-hidden');
+                                        Swal.fire({ icon: 'error', title: galat.title, text: galat.text, confirmButtonText: 'Oke' });
+                                        return;
+                                    }
+                                }
+
                                 const namaFileInput = document.getElementById('namaFile');
                                 if (namaFileInput && (!namaFileInput.value || namaFileInput.value.trim() === '')) {
                                     namaFileInput.value = files[0].name.replace(/\.[^/.]+$/, "");
@@ -1391,7 +1419,7 @@
                                             fileItem.querySelector('.preview-img').src = e.target.result;
                                             fileItem.querySelector('.preview-name').textContent = file.name;
                                             fileItem.querySelector('.preview-type').textContent = `Type: ${file.type || 'Unknown'}`;
-                                            fileItem.querySelector('.preview-size').textContent = `Size: ${(file.size / 1024).toFixed(2)} KB`;
+                                            fileItem.querySelector('.preview-size').textContent = `Size: ${file.size >= 1048576 ? (file.size / 1048576).toFixed(2) + ' MB' : (file.size / 1024).toFixed(2) + ' KB'}`;
                                             fileItem.appendChild(closeBtn);
                                             preview.appendChild(fileItem);
                                         };
@@ -1411,7 +1439,7 @@
                                   `;
                                         fileItem.querySelector('.preview-name').textContent = file.name;
                                         fileItem.querySelector('.preview-type').textContent = `Type: ${file.type || 'Unknown'}`;
-                                        fileItem.querySelector('.preview-size').textContent = `Size: ${(file.size / 1024).toFixed(2)} KB`;
+                                        fileItem.querySelector('.preview-size').textContent = `Size: ${file.size >= 1048576 ? (file.size / 1048576).toFixed(2) + ' MB' : (file.size / 1024).toFixed(2) + ' KB'}`;
                                         fileItem.appendChild(closeBtn);
                                         preview.appendChild(fileItem);
                                     }

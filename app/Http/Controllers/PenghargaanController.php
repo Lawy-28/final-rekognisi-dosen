@@ -118,7 +118,8 @@ class PenghargaanController extends Controller
                 'instansi_pemberi'    => 'required|string|max:255',
                 'tingkat_penghargaan' => 'required|string|max:255',
                 'tahun'               => 'required|integer|min:2000|max:2030',
-                'bukti'               => 'nullable|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+                'bukti'               => self::RULE_FILE_BUKTI_OPTIONAL,
+                'bukti_penghargaan'   => self::RULE_FILE_BUKTI_OPTIONAL,
             ], $this->pesanValidasiBukti());
             $dosenId   = $request->id_dosen;
             $namaDosen = $request->nama_dosen;
@@ -129,7 +130,8 @@ class PenghargaanController extends Controller
                 'instansi_pemberi'    => 'required|string|max:255',
                 'tingkat_penghargaan' => 'required|string|max:255',
                 'tahun'               => 'required|integer|min:2000|max:2030',
-                'bukti'               => 'nullable|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+                'bukti'               => self::RULE_FILE_BUKTI_OPTIONAL,
+                'bukti_penghargaan'   => self::RULE_FILE_BUKTI_OPTIONAL,
             ], $this->pesanValidasiBukti());
             $dosen = $user->dosen;
             if (!$dosen) {
@@ -280,19 +282,30 @@ class PenghargaanController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
         }
 
+        $alasanPenolakan = null;
+        if ($request->status === 'Ditolak') {
+            $alasanPenolakan = $this->validasiAlasanPenolakan($request);
+        }
+
         $oldNamaPenghargaan = $penghargaan->nama_penghargaan;
 
-        $penghargaan->nama_penghargaan    = $request->nama_penghargaan;
-        $penghargaan->jenis_penghargaan   = $request->jenis_penghargaan;
-        $penghargaan->instansi_pemberi    = $request->instansi_pemberi;
-        $penghargaan->tingkat_penghargaan = $request->tingkat_penghargaan;
-        $penghargaan->tahun               = $request->tahun;
+        \Illuminate\Support\Facades\DB::transaction(function () use ($penghargaan, $request, $validatedCustom, $alasanPenolakan, $auth) {
+            $penghargaan->nama_penghargaan    = $request->nama_penghargaan;
+            $penghargaan->jenis_penghargaan   = $request->jenis_penghargaan;
+            $penghargaan->instansi_pemberi    = $request->instansi_pemberi;
+            $penghargaan->tingkat_penghargaan = $request->tingkat_penghargaan;
+            $penghargaan->tahun               = $request->tahun;
 
-        if ($request->filled('status')) {
-            $penghargaan->status = $request->status;
-        }
-        $penghargaan->save();
-        DynamicFormService::saveCustomValues($penghargaan, $validatedCustom, 'penghargaan');
+            if ($request->filled('status')) {
+                $penghargaan->status = $request->status;
+            }
+            $penghargaan->save();
+            DynamicFormService::saveCustomValues($penghargaan, $validatedCustom, 'penghargaan');
+
+            if ($alasanPenolakan !== null) {
+                $this->simpanKomentarAlasanPenolakan(KomentarPenghargaan::class, 'penghargaan_id', $penghargaan->id, $alasanPenolakan, $auth);
+            }
+        });
 
         // Notifikasi ke user terkait
         $dosenUser  = $penghargaan->dosen?->user;
@@ -353,7 +366,7 @@ class PenghargaanController extends Controller
 
         $request->validate([
             'id'   => 'required|exists:penghargaans,id',
-            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+            'file' => self::RULE_FILE_BUKTI_REQUIRED,
             'nama' => 'nullable|string|max:255',
             'namaFile' => 'nullable|string|max:255',
         ], $this->pesanValidasiBukti());
@@ -748,19 +761,5 @@ class PenghargaanController extends Controller
             'tipe'           => $tipe,
             'size'           => (string)$fileSize,
         ]);
-    }
-
-    protected function pesanValidasiBukti(): array
-    {
-        return [
-            'file.file'      => 'Berkas bukti harus berupa file yang valid.',
-            'file.max'       => 'Ukuran berkas bukti terlalu besar. Maksimal 5 MB.',
-            'file.mimes'     => 'Format berkas bukti tidak didukung. Gunakan PDF, DOCX, PPT, XLSX, XLS, JPG, JPEG, atau PNG.',
-            'bukti.file'     => 'Berkas bukti harus berupa file yang valid.',
-            'bukti.max'      => 'Ukuran berkas bukti terlalu besar. Maksimal 5 MB.',
-            'bukti.mimes'    => 'Format berkas bukti tidak didukung. Gunakan PDF, JPG, JPEG, atau PNG.',
-            'file.uploaded'  => 'Berkas bukti gagal diunggah. Ukuran berkas melebihi batas yang diizinkan server.',
-            'bukti.uploaded' => 'Berkas bukti gagal diunggah. Ukuran berkas melebihi batas yang diizinkan server.',
-        ];
     }
 }

@@ -172,14 +172,25 @@ class HkiController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
         }
 
-        $hki->judul = $request->judul;
-        $hki->jenis = $request->jenis;
-        $hki->tahun = $request->tahun;
-        if ($request->status) {
-            $hki->status = $request->status;
+        $alasanPenolakan = null;
+        if ($request->status === 'Ditolak') {
+            $alasanPenolakan = $this->validasiAlasanPenolakan($request);
         }
-        $hki->update();
-        DynamicFormService::saveCustomValues($hki, $validatedCustom, 'hki');
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($hki, $request, $validatedCustom, $alasanPenolakan, $auth) {
+            $hki->judul = $request->judul;
+            $hki->jenis = $request->jenis;
+            $hki->tahun = $request->tahun;
+            if ($request->status) {
+                $hki->status = $request->status;
+            }
+            $hki->update();
+            DynamicFormService::saveCustomValues($hki, $validatedCustom, 'hki');
+
+            if ($alasanPenolakan !== null) {
+                $this->simpanKomentarAlasanPenolakan(KomentarHki::class, 'hki_id', $hki->id, $alasanPenolakan, $auth);
+            }
+        });
 
         $user = $hki->dosen->user;
 
@@ -377,7 +388,7 @@ class HkiController extends Controller
     {
         $request->validate([
             'namaFile' => 'required|string|max:255',
-            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+            'file' => self::RULE_FILE_BUKTI_REQUIRED,
         ], $this->pesanValidasiBukti());
 
         $file = $request->file('file');

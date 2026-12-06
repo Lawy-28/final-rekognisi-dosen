@@ -539,15 +539,26 @@ class RekognisiController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
         }
 
-        $rekognisi->bentuk_rekognisi = $request->bentuk_rekognisi;
-        $rekognisi->tahun = $request->tahun;
-        $rekognisi->penyelenggara = $request->penyelenggara;
-        $rekognisi->tingkat = $request->tingkat;
-        if ($request->status) {
-            $rekognisi->status = $request->status;
+        $alasanPenolakan = null;
+        if ($request->status === 'Ditolak') {
+            $alasanPenolakan = $this->validasiAlasanPenolakan($request);
         }
-        $rekognisi->update();
-        DynamicFormService::saveCustomValues($rekognisi, $validatedCustom, 'rekognisi');
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($rekognisi, $request, $validatedCustom, $alasanPenolakan, $auth) {
+            $rekognisi->bentuk_rekognisi = $request->bentuk_rekognisi;
+            $rekognisi->tahun = $request->tahun;
+            $rekognisi->penyelenggara = $request->penyelenggara;
+            $rekognisi->tingkat = $request->tingkat;
+            if ($request->status) {
+                $rekognisi->status = $request->status;
+            }
+            $rekognisi->update();
+            DynamicFormService::saveCustomValues($rekognisi, $validatedCustom, 'rekognisi');
+
+            if ($alasanPenolakan !== null) {
+                $this->simpanKomentarAlasanPenolakan(KomentarRekognisi::class, 'rekognisi_id', $rekognisi->id, $alasanPenolakan, $auth);
+            }
+        });
 
         $user = $rekognisi->dosen->user;
 
@@ -842,7 +853,7 @@ class RekognisiController extends Controller
     {
         $request->validate([
             'namaFile' => 'required|string|max:255',
-            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+            'file' => self::RULE_FILE_BUKTI_REQUIRED,
         ], $this->pesanValidasiBukti());
 
         $file = $request->file('file');

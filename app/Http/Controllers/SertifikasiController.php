@@ -118,7 +118,8 @@ class SertifikasiController extends Controller
                 'no_sk'                  => 'required|string|max:255',
                 'tingkat_rekognisi'      => 'required|string|max:255',
                 'tahun_sertifikasi'      => 'required|integer|min:2000|max:2030',
-                'bukti'                  => 'nullable|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+                'bukti'                  => self::RULE_FILE_BUKTI_OPTIONAL,
+                'bukti_sertifikasi'      => self::RULE_FILE_BUKTI_OPTIONAL,
             ], $this->pesanValidasiBukti());
             $dosenId   = $request->id_dosen;
             $namaDosen = $request->nama_dosen;
@@ -129,7 +130,8 @@ class SertifikasiController extends Controller
                 'no_sk'                  => 'required|string|max:255',
                 'tingkat_rekognisi'      => 'required|string|max:255',
                 'tahun_sertifikasi'      => 'required|integer|min:2000|max:2030',
-                'bukti'                  => 'nullable|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+                'bukti'                  => self::RULE_FILE_BUKTI_OPTIONAL,
+                'bukti_sertifikasi'      => self::RULE_FILE_BUKTI_OPTIONAL,
             ], $this->pesanValidasiBukti());
             $dosen = $user->dosen;
             if (!$dosen) {
@@ -281,21 +283,32 @@ class SertifikasiController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
         }
 
+        $alasanPenolakan = null;
+        if ($request->status === 'Ditolak') {
+            $alasanPenolakan = $this->validasiAlasanPenolakan($request);
+        }
+
         $oldBentuk = $sertifikasi->jenis_sertifikasi . ' - ' . $sertifikasi->no_sk;
 
-        $sertifikasi->jenis_sertifikasi      = $request->jenis_sertifikasi;
-        $sertifikasi->no_registrasi_pendidik = $request->no_registrasi_pendidik;
-        $sertifikasi->no_sk                  = $request->no_sk;
-        if ($request->filled('tingkat_rekognisi')) {
-            $sertifikasi->tingkat_rekognisi  = $request->tingkat_rekognisi;
-        }
-        $sertifikasi->tahun_sertifikasi      = $request->tahun_sertifikasi;
+        \Illuminate\Support\Facades\DB::transaction(function () use ($sertifikasi, $request, $validatedCustom, $alasanPenolakan, $auth) {
+            $sertifikasi->jenis_sertifikasi      = $request->jenis_sertifikasi;
+            $sertifikasi->no_registrasi_pendidik = $request->no_registrasi_pendidik;
+            $sertifikasi->no_sk                  = $request->no_sk;
+            if ($request->filled('tingkat_rekognisi')) {
+                $sertifikasi->tingkat_rekognisi  = $request->tingkat_rekognisi;
+            }
+            $sertifikasi->tahun_sertifikasi      = $request->tahun_sertifikasi;
 
-        if ($request->filled('status')) {
-            $sertifikasi->status = $request->status;
-        }
-        $sertifikasi->save();
-        DynamicFormService::saveCustomValues($sertifikasi, $validatedCustom, 'sertifikasi');
+            if ($request->filled('status')) {
+                $sertifikasi->status = $request->status;
+            }
+            $sertifikasi->save();
+            DynamicFormService::saveCustomValues($sertifikasi, $validatedCustom, 'sertifikasi');
+
+            if ($alasanPenolakan !== null) {
+                $this->simpanKomentarAlasanPenolakan(KomentarSertifikasi::class, 'sertifikasi_id', $sertifikasi->id, $alasanPenolakan, $auth);
+            }
+        });
 
         // Notifikasi ke user terkait
         $dosenUser  = $sertifikasi->dosen?->user;
@@ -363,7 +376,7 @@ class SertifikasiController extends Controller
 
         $request->validate([
             'id'   => 'required|exists:sertifikasis,id',
-            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+            'file' => self::RULE_FILE_BUKTI_REQUIRED,
             'nama' => 'nullable|string|max:255',
             'namaFile' => 'nullable|string|max:255',
         ], $this->pesanValidasiBukti());
@@ -748,19 +761,5 @@ class SertifikasiController extends Controller
             'tipe'           => $tipe,
             'size'           => (string)$fileSize,
         ]);
-    }
-
-    protected function pesanValidasiBukti(): array
-    {
-        return [
-            'file.file'      => 'Berkas bukti harus berupa file yang valid.',
-            'file.max'       => 'Ukuran berkas bukti terlalu besar. Maksimal 5 MB.',
-            'file.mimes'     => 'Format berkas bukti tidak didukung. Gunakan PDF, DOCX, PPT, XLSX, XLS, JPG, JPEG, atau PNG.',
-            'bukti.file'     => 'Berkas bukti harus berupa file yang valid.',
-            'bukti.max'      => 'Ukuran berkas bukti terlalu besar. Maksimal 5 MB.',
-            'bukti.mimes'    => 'Format berkas bukti tidak didukung. Gunakan PDF, JPG, JPEG, atau PNG.',
-            'file.uploaded'  => 'Berkas bukti gagal diunggah. Ukuran berkas melebihi batas yang diizinkan server.',
-            'bukti.uploaded' => 'Berkas bukti gagal diunggah. Ukuran berkas melebihi batas yang diizinkan server.',
-        ];
     }
 }

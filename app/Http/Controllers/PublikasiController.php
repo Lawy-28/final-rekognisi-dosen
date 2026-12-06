@@ -194,22 +194,33 @@ class PublikasiController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
         }
 
-        $publikasi->kontributor = $request->kontributor;
-        $publikasi->judul = $request->judul;
-        $publikasi->tahun = $request->tahun;
-        $publikasi->jenis = $request->jenis;
-        if ($request->filled('tingkat_rekognisi')) {
-            $publikasi->tingkat_rekognisi = $request->tingkat_rekognisi;
+        $alasanPenolakan = null;
+        if ($request->status === 'Ditolak') {
+            $alasanPenolakan = $this->validasiAlasanPenolakan($request);
         }
-        $publikasi->penerbit = $request->penerbit;
-        if ($request->has('link_publikasi')) {
-            $publikasi->link_publikasi = $request->filled('link_publikasi') ? trim($request->link_publikasi) : null;
-        }
-        if ($request->status) {
-            $publikasi->status = $request->status;
-        }
-        $publikasi->update();
-        DynamicFormService::saveCustomValues($publikasi, $validatedCustom, 'publikasi');
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($publikasi, $request, $validatedCustom, $alasanPenolakan, $auth) {
+            $publikasi->kontributor = $request->kontributor;
+            $publikasi->judul = $request->judul;
+            $publikasi->tahun = $request->tahun;
+            $publikasi->jenis = $request->jenis;
+            if ($request->filled('tingkat_rekognisi')) {
+                $publikasi->tingkat_rekognisi = $request->tingkat_rekognisi;
+            }
+            $publikasi->penerbit = $request->penerbit;
+            if ($request->has('link_publikasi')) {
+                $publikasi->link_publikasi = $request->filled('link_publikasi') ? trim($request->link_publikasi) : null;
+            }
+            if ($request->status) {
+                $publikasi->status = $request->status;
+            }
+            $publikasi->update();
+            DynamicFormService::saveCustomValues($publikasi, $validatedCustom, 'publikasi');
+
+            if ($alasanPenolakan !== null) {
+                $this->simpanKomentarAlasanPenolakan(KomentarPublikasi::class, 'publikasi_id', $publikasi->id, $alasanPenolakan, $auth);
+            }
+        });
 
         $user = $publikasi->dosen->user;
 
@@ -433,7 +444,7 @@ class PublikasiController extends Controller
     {
         $request->validate([
             'namaFile' => 'required|string|max:255',
-            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+            'file' => self::RULE_FILE_BUKTI_REQUIRED,
         ], $this->pesanValidasiBukti());
 
         $file = $request->file('file');

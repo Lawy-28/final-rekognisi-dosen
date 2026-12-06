@@ -167,16 +167,27 @@ class PenelitianController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
         }
 
-        $penelitian->jabatan = $request->jabatan;
-        $penelitian->judul = $request->judul;
-        $penelitian->tahun = $request->tahun;
-        $penelitian->besaran_dana = $request->besaran_dana;
-        $penelitian->sumber_dana = $request->sumber_dana;
-        if ($request->status) {
-            $penelitian->status = $request->status;
+        $alasanPenolakan = null;
+        if ($request->status === 'Ditolak') {
+            $alasanPenolakan = $this->validasiAlasanPenolakan($request);
         }
-        $penelitian->update();
-        DynamicFormService::saveCustomValues($penelitian, $validatedCustom, 'penelitian');
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($penelitian, $request, $validatedCustom, $alasanPenolakan, $auth) {
+            $penelitian->jabatan = $request->jabatan;
+            $penelitian->judul = $request->judul;
+            $penelitian->tahun = $request->tahun;
+            $penelitian->besaran_dana = $request->besaran_dana;
+            $penelitian->sumber_dana = $request->sumber_dana;
+            if ($request->status) {
+                $penelitian->status = $request->status;
+            }
+            $penelitian->update();
+            DynamicFormService::saveCustomValues($penelitian, $validatedCustom, 'penelitian');
+
+            if ($alasanPenolakan !== null) {
+                $this->simpanKomentarAlasanPenolakan(KomentarPenelitian::class, 'penelitian_id', $penelitian->id, $alasanPenolakan, $auth);
+            }
+        });
 
         $user = $penelitian->dosen->user;
 
@@ -379,7 +390,7 @@ class PenelitianController extends Controller
     {
         $request->validate([
             'namaFile' => 'required|string|max:255',
-            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+            'file' => self::RULE_FILE_BUKTI_REQUIRED,
         ], $this->pesanValidasiBukti());
 
         $file = $request->file('file');

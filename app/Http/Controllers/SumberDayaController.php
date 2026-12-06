@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\SumberDaya;
+use App\Services\FileSizeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -20,8 +21,8 @@ class SumberDayaController extends Controller
     {
         $request->validate([
             'namaFile' => 'required|string|max:255',
-            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:2048',
-        ]);
+            'file' => self::RULE_FILE_BUKTI_REQUIRED,
+        ], $this->pesanValidasiBukti());
 
         $file = $request->file('file');
         $fileSize = $file->getSize();
@@ -93,6 +94,13 @@ class SumberDayaController extends Controller
             $query->where('nama_file', 'LIKE', '%' . $keyword . '%');
         }
 
-        return response()->json($query->get());
+        $results = $query->get()->map(function (SumberDaya $file) {
+            $resolvedBytes = FileSizeService::resolveBytes($file->file_path, $file->size);
+            $file->setAttribute('resolved_size', $resolvedBytes);
+            $file->setAttribute('formatted_size', FileSizeService::formatBytes($resolvedBytes));
+            return $file;
+        });
+
+        return response()->json($results);
     }
 }

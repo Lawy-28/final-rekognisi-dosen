@@ -170,15 +170,26 @@ class PengabdianController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
         }
 
-        $pengabdian->jabatan = $request->jabatan;
-        $pengabdian->tahun = $request->tahun;
-        $pengabdian->besaran_dana = $request->besaran_dana;
-        $pengabdian->sumber_dana = $request->sumber_dana;
-        if ($request->status) {
-            $pengabdian->status = $request->status;
+        $alasanPenolakan = null;
+        if ($request->status === 'Ditolak') {
+            $alasanPenolakan = $this->validasiAlasanPenolakan($request);
         }
-        $pengabdian->update();
-        DynamicFormService::saveCustomValues($pengabdian, $validatedCustom, 'pengabdian');
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($pengabdian, $request, $validatedCustom, $alasanPenolakan, $auth) {
+            $pengabdian->jabatan = $request->jabatan;
+            $pengabdian->tahun = $request->tahun;
+            $pengabdian->besaran_dana = $request->besaran_dana;
+            $pengabdian->sumber_dana = $request->sumber_dana;
+            if ($request->status) {
+                $pengabdian->status = $request->status;
+            }
+            $pengabdian->update();
+            DynamicFormService::saveCustomValues($pengabdian, $validatedCustom, 'pengabdian');
+
+            if ($alasanPenolakan !== null) {
+                $this->simpanKomentarAlasanPenolakan(KomentarPengabdian::class, 'pengabdian_id', $pengabdian->id, $alasanPenolakan, $auth);
+            }
+        });
 
         $user = $pengabdian->dosen->user;
 
@@ -377,7 +388,7 @@ class PengabdianController extends Controller
     {
         $request->validate([
             'namaFile' => 'required|string|max:255',
-            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+            'file' => self::RULE_FILE_BUKTI_REQUIRED,
         ], $this->pesanValidasiBukti());
 
         $file = $request->file('file');
