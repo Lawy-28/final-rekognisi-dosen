@@ -153,27 +153,73 @@ class UploadFormatRestrictionTest extends TestCase
         return $this->makeRealTempUpload($name, 'application/pdf', '<?php echo "bukan pdf asli"; ?>');
     }
 
+    private function makeValidWebp(string $name = 'banner.webp'): UploadedFile
+    {
+        // Valid minimal 1x1 VP8L WEBP binary
+        $webpBytes = base64_decode('UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=');
+        return $this->makeRealTempUpload($name, 'image/webp', $webpBytes);
+    }
+
+    private function makeValidDocx(string $name = 'template.docx'): UploadedFile
+    {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Dokumen Uji</w:t></w:r></w:p></w:body></w:document>';
+        $entries = [
+            '[Content_Types].xml' => '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>',
+            'word/document.xml' => $xml,
+        ];
+        $localData = '';
+        $centralDir = '';
+        $count = 0;
+        foreach ($entries as $entryName => $content) {
+            $uncompLen = strlen($content);
+            $crc = crc32($content);
+            $compressed = function_exists('gzdeflate') ? gzdeflate($content) : $content;
+            $method = function_exists('gzdeflate') ? 8 : 0;
+            $compLen = strlen($compressed);
+            $nameLen = strlen($entryName);
+            $offset = strlen($localData);
+            $localData .= "PK\x03\x04" . pack('vvvvvVVVvv', 20, 0, $method, 0, 0, $crc, $compLen, $uncompLen, $nameLen, 0) . $entryName . $compressed;
+            $centralDir .= "PK\x01\x02" . pack('vvvvvvVVVvvvvvVV', 20, 20, 0, $method, 0, 0, $crc, $compLen, $uncompLen, $nameLen, 0, 0, 0, 0, 0, $offset) . $entryName;
+            $count++;
+        }
+        $zipBytes = $localData . $centralDir . "PK\x05\x06" . pack('vvvvVVv', 0, 0, $count, $count, strlen($centralDir), strlen($localData), 0);
+
+        return $this->makeRealTempUpload($name, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', $zipBytes);
+    }
+
+    private function makeValidDoc(string $name = 'template.doc'): UploadedFile
+    {
+        // Minimal valid OLE2 Compound Document signature header
+        $oleBytes = "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1" . str_repeat("\x00", 504);
+        return $this->makeRealTempUpload($name, 'application/msword', $oleBytes);
+    }
+
     /**
-     * Uji Sumber Daya: terima PDF/JPG/JPEG/PNG maks 5 MB; tolak XLS/XLSX/DOC/DOCX/PPT/PPTX/TXT/spoofed/>5MB.
+     * Uji Sumber Daya: terima PDF/DOC/DOCX/JPG/JPEG/PNG/WEBP maks 5 MB; tolak XLS/XLSX/PPT/PPTX/TXT/HTML/SVG/spoofed/>5MB.
      */
     public function test_sumber_daya_hanya_menerima_pdf_jpg_jpeg_png_maks_5mb_dan_menolak_format_lain(): void
     {
-        // Format valid diterima (PDF, JPG, JPEG, PNG) + tepat 5 MB
+        // Format valid diterima (PDF, DOC, DOCX, JPG, JPEG, PNG, WEBP) + tepat 5 MB
         $validFiles = [
             'SD-PDF' => $this->makeValidPdf('valid.pdf', 4096),
+            'SD-DOC' => $this->makeValidDoc('valid.doc'),
+            'SD-DOCX' => $this->makeValidDocx('valid.docx'),
             'SD-JPG' => $this->makeValidJpg('valid.jpg'),
             'SD-JPEG' => $this->makeValidJpg('valid.jpeg'),
             'SD-PNG' => $this->makeValidPng('valid.png'),
+            'SD-WEBP' => $this->makeValidWebp('valid.webp'),
             'SD-5MB' => $this->makeValidPdf('exact5mb.pdf', 5 * 1024 * 1024),
         ];
 
         foreach ($validFiles as $label => $file) {
-            $this->actingAs($this->adminUser)->postJson(route('upload.sumber.daya'), [
+            $res = $this->actingAs($this->adminUser)->postJson(route('upload.sumber.daya'), [
                 'namaFile' => $label,
                 'file' => $file,
             ])->assertStatus(200);
 
             $rec = SumberDaya::where('nama_file', 'like', $label . '%')->firstOrFail();
+            $res->assertJsonPath('nama_file', $rec->nama_file)
+                ->assertJsonPath('success', 'File "' . $rec->nama_file . '" berhasil diunggah!');
             $this->cleanupPaths[] = public_path($rec->file_path);
         }
 
@@ -183,12 +229,13 @@ class UploadFormatRestrictionTest extends TestCase
         $invalidFiles = [
             UploadedFile::fake()->create('data.xls', 10, 'application/vnd.ms-excel'),
             UploadedFile::fake()->create('data.xlsx', 10, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
-            UploadedFile::fake()->create('doc.doc', 10, 'application/msword'),
-            UploadedFile::fake()->create('doc.docx', 10, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
             UploadedFile::fake()->create('slide.ppt', 10, 'application/vnd.ms-powerpoint'),
             UploadedFile::fake()->create('slide.pptx', 10, 'application/vnd.openxmlformats-officedocument.presentationml.presentation'),
             UploadedFile::fake()->createWithContent('catatan.txt', 'hello plain text'),
+            UploadedFile::fake()->createWithContent('halaman.html', '<html><script>alert(1)</script></html>'),
+            UploadedFile::fake()->createWithContent('vektor.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>'),
             $this->makeSpoofedPdf('palsu.pdf'),
+            $this->makeRealTempUpload('palsu.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', '<?php echo "fake docx"; ?>'),
         ];
 
         foreach ($invalidFiles as $badFile) {
@@ -196,8 +243,14 @@ class UploadFormatRestrictionTest extends TestCase
                 'namaFile' => 'Ditolak-' . $badFile->getClientOriginalName(),
                 'file' => $badFile,
             ])->assertStatus(422)
-                ->assertJsonPath('errors.file.0', 'Format file tidak didukung. Gunakan file PDF, JPG, JPEG, atau PNG.');
+                ->assertJsonPath('errors.file.0', 'Format file tidak didukung. Gunakan PDF, DOC, DOCX, JPG, JPEG, PNG, atau WEBP.');
         }
+
+        // Tidak memilih file ditolak 422 dengan pesan tepat
+        $this->actingAs($this->adminUser)->postJson(route('upload.sumber.daya'), [
+            'namaFile' => 'Tanpa-File',
+        ])->assertStatus(422)
+            ->assertJsonPath('errors.file.0', 'Silakan pilih file yang ingin diunggah.');
 
         // Melebihi 5 MB ditolak 422 dengan pesan tepat
         $oversized = $this->makeValidPdf('terlalu_besar.pdf', (5 * 1024 * 1024) + 1024);

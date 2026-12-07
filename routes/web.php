@@ -426,6 +426,8 @@ Route::middleware(['auth'])->group(function () {
     Route::controller(SumberDayaController::class)->group(function () {
         Route::get('sumber-daya', 'viewPageSumberDaya')->name('sumber.daya');
         Route::get('download-sumber-daya/{file_id}', 'downloadSumberDaya')->name('download.sumber.daya');
+        Route::get('preview-sumber-daya/{file_id}', 'previewSumberDaya')->name('preview.sumber.daya');
+        Route::get('preview-sumber-daya/{file_id}/file', 'streamPreviewSumberDaya')->name('preview.sumber.daya.file');
         Route::get('search-sumber-daya', 'searchSumberDaya')->name('search.sumber.daya');
     });
 });

@@ -84,11 +84,22 @@ class PublikasiFormSeeder extends Seeder
             ],
             [
                 'form_section_id' => $sectionUtama->id,
+                'field_key' => 'tingkat_rekognisi',
+                'label' => 'Tingkat Rekognisi',
+                'field_type' => 'select',
+                'placeholder' => 'Pilih Tingkat Rekognisi',
+                'options' => ['Internasional', 'Nasional', 'Regional', 'Lokal'],
+                'sort_order' => 4,
+                'is_required' => true,
+                'is_locked_required' => true,
+            ],
+            [
+                'form_section_id' => $sectionUtama->id,
                 'field_key' => 'penerbit',
                 'label' => 'Penerbit',
                 'field_type' => 'textarea',
                 'placeholder' => 'Masukkan penerbit dari publikasi',
-                'sort_order' => 4,
+                'sort_order' => 5,
                 'is_required' => true,
                 'is_locked_required' => true,
             ],
@@ -98,7 +109,7 @@ class PublikasiFormSeeder extends Seeder
                 'label' => 'Tahun Publikasi',
                 'field_type' => 'number',
                 'placeholder' => 'Masukkan tahun publikasi',
-                'sort_order' => 5,
+                'sort_order' => 6,
                 'is_required' => true,
                 'is_locked_required' => true,
             ],
@@ -108,7 +119,7 @@ class PublikasiFormSeeder extends Seeder
                 'label' => 'Link Publikasi',
                 'field_type' => 'url',
                 'placeholder' => 'https://contoh-jurnal.ac.id/artikel-publikasi',
-                'sort_order' => 6,
+                'sort_order' => 7,
                 'is_required' => false,
                 'is_locked_required' => false,
             ],
@@ -125,6 +136,7 @@ class PublikasiFormSeeder extends Seeder
                 $field->label = $item['label'];
                 $field->field_type = $item['field_type'];
                 $field->placeholder = $item['placeholder'];
+                $field->options = $item['options'] ?? null;
                 $field->sort_order = $item['sort_order'];
                 $field->is_required = $item['is_required'];
                 $field->is_visible = true;

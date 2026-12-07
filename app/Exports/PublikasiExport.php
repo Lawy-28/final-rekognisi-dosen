@@ -31,15 +31,17 @@ class PublikasiExport implements FromCollection, WithHeadings, WithMapping, With
             'kontributor',
             'judul',
             'jenis',
+            'tingkat_rekognisi',
             'penerbit',
             'tahun',
+            'link_publikasi',
             'status',
         ]);
     }
 
     public function headings(): array
     {
-        return ['Nama Lengkap', 'Kontributor', 'Judul', 'Jenis Publikasi', 'Penerbit', 'Tahun', 'Status'];
+        return ['Nama Lengkap', 'Kontributor', 'Judul', 'Jenis Publikasi', 'Tingkat Rekognisi', 'Penerbit', 'Tahun', 'Link Publikasi', 'Status'];
     }
 
     public function map($row): array
@@ -49,8 +51,10 @@ class PublikasiExport implements FromCollection, WithHeadings, WithMapping, With
             $row->kontributor,
             $row->judul,
             $row->jenis,
+            $row->tingkat_rekognisi ?? '-',
             $row->penerbit,
             $row->tahun,
+            $row->link_publikasi ?? '-',
             $row->status,
         ];
     }
@@ -71,12 +75,14 @@ class PublikasiExport implements FromCollection, WithHeadings, WithMapping, With
             AfterSheet::class => function (AfterSheet $event) {
                 $sheet = $event->sheet;
 
-                foreach (range('A', 'G') as $col) {
+                $highestColumn = $sheet->getHighestColumn();
+
+                foreach (range('A', $highestColumn) as $col) {
                     $sheet->getDelegate()->getColumnDimension($col)->setAutoSize(true);
                 }
 
                 // Set background color for header row
-                $sheet->getStyle('A1:G1')->applyFromArray([
+                $sheet->getStyle("A1:{$highestColumn}1")->applyFromArray([
                     'fill' => [
                         'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
                         'color' => ['rgb' => 'DDEEFF'],
@@ -90,7 +96,7 @@ class PublikasiExport implements FromCollection, WithHeadings, WithMapping, With
                 ]);
 
                 $rowCount = $sheet->getHighestRow();
-                $sheet->getStyle("A1:G{$rowCount}")->applyFromArray([
+                $sheet->getStyle("A1:{$highestColumn}{$rowCount}")->applyFromArray([
                     'alignment' => [
                         'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER,
                         'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER,

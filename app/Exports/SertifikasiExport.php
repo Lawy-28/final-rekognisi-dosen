@@ -39,6 +39,7 @@ class SertifikasiExport implements FromCollection, WithHeadings, WithMapping, Wi
             'jenis_sertifikasi',
             'no_registrasi_pendidik',
             'no_sk',
+            'tingkat_rekognisi',
             'tahun_sertifikasi',
             'status',
         ]);
@@ -51,6 +52,7 @@ class SertifikasiExport implements FromCollection, WithHeadings, WithMapping, Wi
             'Jenis Sertifikasi',
             'No. Registrasi Pendidik',
             'No. SK',
+            'Tingkat Rekognisi',
             'Tahun Sertifikasi',
             'Status',
         ];
@@ -63,6 +65,7 @@ class SertifikasiExport implements FromCollection, WithHeadings, WithMapping, Wi
             $row->jenis_sertifikasi,
             $row->no_registrasi_pendidik,
             $row->no_sk,
+            $row->tingkat_rekognisi ?? '-',
             $row->tahun_sertifikasi,
             $row->status,
         ];

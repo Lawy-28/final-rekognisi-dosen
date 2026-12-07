@@ -784,6 +784,7 @@ class TendikRoleTest extends TestCase
         $this->actingAs($this->tendikUser)->postJson('/rekognisi-lainnya/' . $rlAdmin->id . '/update', [
             'judul_rekognisi' => 'Penasihat Ahli IT Admin Gagal',
             'tahun_rekognisi' => 2024,
+            'tingkat_rekognisi' => 'Nasional',
             'status' => 'Draft',
         ])->assertStatus(403);
 
@@ -1238,5 +1239,115 @@ class TendikRoleTest extends TestCase
         $detailRl->assertStatus(200);
         $detailRl->assertSee('Edit Rekognisi');
         $detailRl->assertSee('btnUbah');
+    }
+
+    public function test_tendik_dapat_mengajukan_dan_mengedit_draft_lama_publikasi_dan_sertifikasi_tanpa_tingkat_rekognisi(): void
+    {
+        // 1. Draft lama Publikasi dengan tingkat_rekognisi = null
+        $legacyPublikasi = \App\Models\Publikasi::create([
+            'dosen_id' => $this->dosen->id,
+            'nama_dosen' => $this->dosen->nama_lengkap,
+            'kontributor' => 'Penulis Utama',
+            'judul' => 'Publikasi Legacy Tanpa Tingkat',
+            'jenis' => 'Jurnal Nasional',
+            'penerbit' => 'Universitas YARSI',
+            'tahun' => 2022,
+            'tingkat_rekognisi' => null,
+            'status' => 'Draft',
+            'created_by' => $this->adminUser->id,
+        ]);
+
+        // Tendik dapat mengedit draft lama tanpa dipaksa mengisi tingkat_rekognisi
+        $this->actingAs($this->tendikUser)
+            ->postJson('/update-publikasi', [
+                'id' => $legacyPublikasi->id,
+                'kontributor' => 'Penulis Utama',
+                'judul' => 'Publikasi Legacy Diedit Tendik',
+                'jenis' => 'Jurnal Nasional',
+                'penerbit' => 'Universitas YARSI',
+                'tahun' => 2022,
+                'status' => 'Draft',
+            ])
+            ->assertStatus(200);
+        $this->assertSame('Publikasi Legacy Diedit Tendik', $legacyPublikasi->fresh()->judul);
+
+        // Tendik dapat mengajukan Draft lama -> Diajukan tanpa tingkat_rekognisi
+        $this->actingAs($this->tendikUser)
+            ->postJson('/update-publikasi', [
+                'id' => $legacyPublikasi->id,
+                'kontributor' => 'Penulis Utama',
+                'judul' => 'Publikasi Legacy Diedit Tendik',
+                'jenis' => 'Jurnal Nasional',
+                'penerbit' => 'Universitas YARSI',
+                'tahun' => 2022,
+                'status' => 'Diajukan',
+            ])
+            ->assertStatus(200);
+        $this->assertSame('Diajukan', $legacyPublikasi->fresh()->status);
+
+        // Tendik tetap tidak boleh memverifikasi (Disetujui / Ditolak)
+        $this->actingAs($this->tendikUser)
+            ->postJson('/update-publikasi', [
+                'id' => $legacyPublikasi->id,
+                'kontributor' => 'Penulis Utama',
+                'judul' => 'Publikasi Legacy Diedit Tendik',
+                'jenis' => 'Jurnal Nasional',
+                'penerbit' => 'Universitas YARSI',
+                'tahun' => 2022,
+                'status' => 'Disetujui',
+            ])
+            ->assertStatus(403);
+
+        // 2. Draft lama Sertifikasi dengan tingkat_rekognisi = null
+        $legacySertifikasi = \App\Models\Sertifikasi::create([
+            'dosen_id' => $this->dosen->id,
+            'nama_dosen' => $this->dosen->nama_lengkap,
+            'jenis_sertifikasi' => 'Serdos',
+            'no_registrasi_pendidik' => 'REG-OLD-001',
+            'no_sk' => 'SK-OLD-001',
+            'tingkat_rekognisi' => null,
+            'tahun_sertifikasi' => 2022,
+            'status' => 'Draft',
+            'created_by' => $this->adminUser->id,
+        ]);
+
+        // Tendik dapat mengedit draft lama Sertifikasi tanpa tingkat_rekognisi
+        $this->actingAs($this->tendikUser)
+            ->postJson('/update-sertifikasi', [
+                'id' => $legacySertifikasi->id,
+                'jenis_sertifikasi' => 'Serdos Revisi',
+                'no_registrasi_pendidik' => 'REG-OLD-001',
+                'no_sk' => 'SK-OLD-001',
+                'tahun_sertifikasi' => 2022,
+                'status' => 'Draft',
+            ])
+            ->assertStatus(200);
+        $this->assertSame('Serdos Revisi', $legacySertifikasi->fresh()->jenis_sertifikasi);
+
+        // Tendik dapat mengajukan Draft lama Sertifikasi -> Diajukan tanpa tingkat_rekognisi
+        $this->actingAs($this->tendikUser)
+            ->postJson('/update-sertifikasi', [
+                'id' => $legacySertifikasi->id,
+                'jenis_sertifikasi' => 'Serdos Revisi',
+                'no_registrasi_pendidik' => 'REG-OLD-001',
+                'no_sk' => 'SK-OLD-001',
+                'tahun_sertifikasi' => 2022,
+                'status' => 'Diajukan',
+            ])
+            ->assertStatus(200);
+        $this->assertSame('Diajukan', $legacySertifikasi->fresh()->status);
+
+        // Tendik tetap tidak boleh membuat Sertifikasi baru tanpa tingkat_rekognisi (422)
+        $this->actingAs($this->tendikUser)
+            ->postJson('/add-sertifikasi', [
+                'id_dosen' => $this->dosen->id,
+                'nama_dosen' => $this->dosen->nama_lengkap,
+                'jenis_sertifikasi' => 'Serdos Baru',
+                'no_registrasi_pendidik' => 'REG-NEW-001',
+                'no_sk' => 'SK-NEW-001',
+                'tahun_sertifikasi' => 2025,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('tingkat_rekognisi');
     }
 }

@@ -109,6 +109,12 @@ class PenghargaanController extends Controller
     {
         $user = Auth::user();
 
+        $allowedTingkat = ['Internasional', 'Nasional', 'Wilayah', 'Regional', 'Lokal'];
+        $messages = array_merge($this->pesanValidasiBukti(), [
+            'tingkat_penghargaan.required' => 'Tingkat penghargaan wajib dipilih.',
+            'tingkat_penghargaan.in' => 'Pilihan tingkat penghargaan tidak valid.',
+        ]);
+
         if ($user->role === 'admin' || $user->role === 'tendik') {
             $request->validate([
                 'id_dosen'            => 'required|exists:dosen,id',
@@ -116,11 +122,11 @@ class PenghargaanController extends Controller
                 'nama_penghargaan'    => 'required|string',
                 'jenis_penghargaan'   => 'required|string|max:255',
                 'instansi_pemberi'    => 'required|string|max:255',
-                'tingkat_penghargaan' => 'required|string|max:255',
+                'tingkat_penghargaan' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
                 'tahun'               => 'required|integer|min:2000|max:2030',
                 'bukti'               => self::RULE_FILE_BUKTI_OPTIONAL,
                 'bukti_penghargaan'   => self::RULE_FILE_BUKTI_OPTIONAL,
-            ], $this->pesanValidasiBukti());
+            ], $messages);
             $dosenId   = $request->id_dosen;
             $namaDosen = $request->nama_dosen;
         } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
@@ -128,11 +134,11 @@ class PenghargaanController extends Controller
                 'nama_penghargaan'    => 'required|string',
                 'jenis_penghargaan'   => 'required|string|max:255',
                 'instansi_pemberi'    => 'required|string|max:255',
-                'tingkat_penghargaan' => 'required|string|max:255',
+                'tingkat_penghargaan' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
                 'tahun'               => 'required|integer|min:2000|max:2030',
                 'bukti'               => self::RULE_FILE_BUKTI_OPTIONAL,
                 'bukti_penghargaan'   => self::RULE_FILE_BUKTI_OPTIONAL,
-            ], $this->pesanValidasiBukti());
+            ], $messages);
             $dosen = $user->dosen;
             if (!$dosen) {
                 return response()->json(['error' => 'Profil dosen belum lengkap.'], 400);
@@ -185,14 +191,23 @@ class PenghargaanController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function updateDataPenghargaan(Request $request)
     {
+        $existing = $request->filled('id') ? Penghargaan::find($request->id) : null;
+        $allowedTingkat = ['Internasional', 'Nasional', 'Wilayah', 'Regional', 'Lokal'];
+        if ($existing && !empty($existing->tingkat_penghargaan) && !in_array($existing->tingkat_penghargaan, $allowedTingkat, true)) {
+            $allowedTingkat[] = $existing->tingkat_penghargaan;
+        }
+
         $request->validate([
             'id'                  => 'required|exists:penghargaans,id',
             'nama_penghargaan'    => 'required|string',
             'jenis_penghargaan'   => 'required|string|max:255',
             'instansi_pemberi'    => 'required|string|max:255',
-            'tingkat_penghargaan' => 'required|string|max:255',
+            'tingkat_penghargaan' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
             'tahun'               => 'required|integer|min:2000|max:2030',
             'status'              => 'nullable|string',
+        ], [
+            'tingkat_penghargaan.required' => 'Tingkat penghargaan wajib dipilih.',
+            'tingkat_penghargaan.in' => 'Pilihan tingkat penghargaan tidak valid.',
         ]);
 
         $auth = Auth::user();

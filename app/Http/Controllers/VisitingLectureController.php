@@ -109,30 +109,36 @@ class VisitingLectureController extends Controller
     {
         $user = Auth::user();
 
+        $allowedTingkat = ['Internasional', 'Nasional', 'Regional', 'Lokal'];
+        $messages = array_merge($this->pesanValidasiBukti(), [
+            'tingkat_rekognisi.required' => 'Tingkat rekognisi wajib dipilih.',
+            'tingkat_rekognisi.in' => 'Pilihan tingkat rekognisi tidak valid.',
+        ]);
+
         if ($user->role === 'admin' || $user->role === 'tendik') {
             $request->validate([
                 'id_dosen'          => 'required|exists:dosen,id',
                 'nama_dosen'        => 'required|string',
                 'judul_kegiatan'    => 'required|string',
                 'institusi_tujuan'  => 'required|string|max:255',
-                'tingkat_rekognisi' => 'required|string|max:255',
+                'tingkat_rekognisi' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
                 'topik'             => 'required|string',
                 'tahun_kegiatan'    => 'required|integer|min:2000|max:2030',
                 'bukti'             => self::RULE_FILE_BUKTI_OPTIONAL,
                 'bukti_kegiatan'    => self::RULE_FILE_BUKTI_OPTIONAL,
-            ], $this->pesanValidasiBukti());
+            ], $messages);
             $dosenId   = $request->id_dosen;
             $namaDosen = $request->nama_dosen;
         } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'judul_kegiatan'    => 'required|string',
                 'institusi_tujuan'  => 'required|string|max:255',
-                'tingkat_rekognisi' => 'required|string|max:255',
+                'tingkat_rekognisi' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
                 'topik'             => 'required|string',
                 'tahun_kegiatan'    => 'required|integer|min:2000|max:2030',
                 'bukti'             => self::RULE_FILE_BUKTI_OPTIONAL,
                 'bukti_kegiatan'    => self::RULE_FILE_BUKTI_OPTIONAL,
-            ], $this->pesanValidasiBukti());
+            ], $messages);
             $dosen = $user->dosen;
             if (!$dosen) {
                 return response()->json(['error' => 'Profil dosen belum lengkap.'], 400);
@@ -185,14 +191,23 @@ class VisitingLectureController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function updateDataVisitingLecture(Request $request)
     {
+        $existing = $request->filled('id') ? VisitingLecture::find($request->id) : null;
+        $allowedTingkat = ['Internasional', 'Nasional', 'Regional', 'Lokal', 'Wilayah'];
+        if ($existing && !empty($existing->tingkat_rekognisi) && !in_array($existing->tingkat_rekognisi, $allowedTingkat, true)) {
+            $allowedTingkat[] = $existing->tingkat_rekognisi;
+        }
+
         $request->validate([
             'id'                => 'required|exists:visiting_lectures,id',
             'judul_kegiatan'    => 'required|string',
             'institusi_tujuan'  => 'required|string|max:255',
-            'tingkat_rekognisi' => 'required|string|max:255',
+            'tingkat_rekognisi' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
             'topik'             => 'required|string',
             'tahun_kegiatan'    => 'required|integer|min:2000|max:2030',
             'status'            => 'required|string',
+        ], [
+            'tingkat_rekognisi.required' => 'Tingkat rekognisi wajib dipilih.',
+            'tingkat_rekognisi.in' => 'Pilihan tingkat rekognisi tidak valid.',
         ]);
 
         $id   = $request->id;

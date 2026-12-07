@@ -84,8 +84,10 @@ class DynamicFormBuilderPublikasiTest extends TestCase
         $this->seed(PublikasiFormSeeder::class);
 
         $pubDef = \App\Models\FormDefinition::where('slug', 'publikasi')->firstOrFail();
-        $this->assertSame(6, FormField::where('form_definition_id', $pubDef->id)->count());
-        $this->assertSame(6, FormField::where('form_definition_id', $pubDef->id)->where('is_core', true)->count());
+        $this->assertSame(7, FormField::where('form_definition_id', $pubDef->id)->count());
+        $this->assertSame(7, FormField::where('form_definition_id', $pubDef->id)->where('is_core', true)->count());
+        $this->assertTrue(FormField::where('form_definition_id', $pubDef->id)->where('field_key', 'tingkat_rekognisi')->where('is_core', true)->exists());
+        $this->assertTrue(FormField::where('form_definition_id', $pubDef->id)->where('field_key', 'link_publikasi')->where('is_core', true)->exists());
     }
 
     public function test_super_admin_can_open_form_builder_while_admin_and_dosen_are_blocked(): void
@@ -250,6 +252,7 @@ class DynamicFormBuilderPublikasiTest extends TestCase
                 'kontributor' => 'Penulis Utama',
                 'judul' => 'Riset AI Medis',
                 'jenis' => 'Jurnal Internasional',
+                'tingkat_rekognisi' => 'Internasional',
                 'penerbit' => 'IEEE',
                 'tahun' => 2025,
             ])
@@ -263,6 +266,7 @@ class DynamicFormBuilderPublikasiTest extends TestCase
                 'kontributor' => 'Penulis Utama',
                 'judul' => 'Riset AI Medis',
                 'jenis' => 'Jurnal Internasional',
+                'tingkat_rekognisi' => 'Internasional',
                 'penerbit' => 'IEEE',
                 'tahun' => 2025,
                 'custom_fields_present' => '1',
@@ -297,6 +301,7 @@ class DynamicFormBuilderPublikasiTest extends TestCase
                 'kontributor' => 'Penulis Utama',
                 'judul' => 'Riset AI Medis Revisi',
                 'jenis' => 'Jurnal Internasional',
+                'tingkat_rekognisi' => 'Internasional',
                 'penerbit' => 'IEEE',
                 'tahun' => 2025,
                 'status' => 'Draft',
@@ -396,6 +401,7 @@ class DynamicFormBuilderPublikasiTest extends TestCase
                 'kontributor' => 'Penulis Pertama',
                 'judul' => 'Publikasi Standar Tanpa Custom Field',
                 'jenis' => 'Konferensi Nasional',
+                'tingkat_rekognisi' => 'Nasional',
                 'penerbit' => 'APTIKOM',
                 'tahun' => 2024,
             ])
@@ -428,5 +434,280 @@ class DynamicFormBuilderPublikasiTest extends TestCase
                 'field_type' => 'raw_html',
             ])
             ->assertSessionHasErrors('field_type');
+    }
+
+    public function test_tingkat_rekognisi_required_on_create_and_non_legacy_update_while_preserving_legacy_and_verification(): void
+    {
+        $admin = $this->createPrimarySuperAdmin();
+        [$dosenUser, $dosen] = $this->createUserWithRole('dosen.tingkat@yarsi.ac.id', 'dosen');
+
+        // 1. Data baru tanpa tingkat_rekognisi tetap ditolak 422
+        $this->actingAs($dosenUser)
+            ->postJson(route('add.publikasi'), [
+                'kontributor' => 'Penulis Pertama',
+                'judul' => 'Publikasi Baru Tanpa Tingkat',
+                'jenis' => 'Jurnal Nasional',
+                'penerbit' => 'YARSI',
+                'tahun' => 2025,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('tingkat_rekognisi');
+
+        // 2. Data baru dengan tingkat_rekognisi terisi berhasil 200
+        $this->actingAs($dosenUser)
+            ->postJson(route('add.publikasi'), [
+                'kontributor' => 'Penulis Pertama',
+                'judul' => 'Publikasi Baru Lengkap',
+                'jenis' => 'Jurnal Nasional',
+                'tingkat_rekognisi' => 'Nasional',
+                'penerbit' => 'YARSI',
+                'tahun' => 2025,
+            ])
+            ->assertStatus(200);
+
+        $filledPub = Publikasi::where('judul', 'Publikasi Baru Lengkap')->firstOrFail();
+
+        // 3. Record yang sudah punya tingkat_rekognisi tetap wajib mengirim tingkat_rekognisi saat update biasa
+        $this->actingAs($dosenUser)
+            ->postJson(route('update.publikasi'), [
+                'id' => $filledPub->id,
+                'kontributor' => 'Penulis Pertama',
+                'judul' => 'Publikasi Baru Lengkap Edit',
+                'jenis' => 'Jurnal Nasional',
+                'penerbit' => 'YARSI',
+                'tahun' => 2025,
+                'status' => 'Draft',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('tingkat_rekognisi');
+
+        // 4. Data lama (tingkat_rekognisi = null) bisa diverifikasi Disetujui / Ditolak tanpa mengubah field lain
+        $legacyApprove = Publikasi::create([
+            'dosen_id' => $dosen->id,
+            'nama_dosen' => $dosen->nama_lengkap,
+            'kontributor' => 'Penulis Tunggal',
+            'judul' => 'Legacy Untuk Disetujui',
+            'jenis' => 'Jurnal Nasional',
+            'penerbit' => 'YARSI',
+            'tahun' => 2022,
+            'status' => 'Diajukan',
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson(route('update.publikasi'), [
+                'id' => $legacyApprove->id,
+                'kontributor' => $legacyApprove->kontributor,
+                'judul' => $legacyApprove->judul,
+                'jenis' => $legacyApprove->jenis,
+                'penerbit' => $legacyApprove->penerbit,
+                'tahun' => $legacyApprove->tahun,
+                'status' => 'Disetujui',
+            ])
+            ->assertStatus(200);
+        $this->assertSame('Disetujui', $legacyApprove->fresh()->status);
+
+        $legacyReject = Publikasi::create([
+            'dosen_id' => $dosen->id,
+            'nama_dosen' => $dosen->nama_lengkap,
+            'kontributor' => 'Penulis Tunggal',
+            'judul' => 'Legacy Untuk Ditolak',
+            'jenis' => 'Jurnal Nasional',
+            'penerbit' => 'YARSI',
+            'tahun' => 2022,
+            'status' => 'Diajukan',
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson(route('update.publikasi'), [
+                'id' => $legacyReject->id,
+                'kontributor' => $legacyReject->kontributor,
+                'judul' => $legacyReject->judul,
+                'jenis' => $legacyReject->jenis,
+                'penerbit' => $legacyReject->penerbit,
+                'tahun' => $legacyReject->tahun,
+                'status' => 'Ditolak',
+                'alasan_penolakan' => 'Bukti dokumen belum lengkap.',
+            ])
+            ->assertStatus(200);
+        $this->assertSame('Ditolak', $legacyReject->fresh()->status);
+
+        // 5. ensureSyncedCoreFields() berulang kali tetap idempoten & tidak membuat duplikasi
+        DynamicFormService::ensureSyncedCoreFields('publikasi');
+        DynamicFormService::ensureSyncedCoreFields('publikasi');
+        $pubDef = \App\Models\FormDefinition::where('slug', 'publikasi')->firstOrFail();
+        $this->assertSame(1, FormField::where('form_definition_id', $pubDef->id)->where('field_key', 'tingkat_rekognisi')->count());
+        $this->assertSame(1, FormField::where('form_definition_id', $pubDef->id)->where('field_key', 'link_publikasi')->count());
+    }
+
+    public function test_super_admin_can_update_core_select_tingkat_rekognisi_options_for_publikasi_and_sertifikasi(): void
+    {
+        $this->seed(PublikasiFormSeeder::class);
+        $superAdmin = $this->createPrimarySuperAdmin();
+        [$dosenUser, $dosen] = $this->createUserWithRole('dosen.dynopt@yarsi.ac.id', 'dosen');
+
+        // 1. Publikasi: ambil core field tingkat_rekognisi & ubah opsi lewat Form Builder
+        $pubDef = \App\Models\FormDefinition::where('slug', 'publikasi')->firstOrFail();
+        $pubTingkat = FormField::where('form_definition_id', $pubDef->id)
+            ->where('field_key', 'tingkat_rekognisi')
+            ->firstOrFail();
+
+        // Opsi kosong ditolak (validation error, bukan sukses palsu)
+        $this->actingAs($superAdmin)
+            ->withSession(['active_mode' => 'super_admin'])
+            ->put(route('super-admin.form-builder.fields.update', ['category' => 'publikasi', 'formField' => $pubTingkat]), [
+                'label' => 'Tingkat Rekognisi',
+                'field_type' => 'select',
+                'form_section_id' => $pubTingkat->form_section_id,
+                'options_text' => "   \n  ",
+                'sort_order' => $pubTingkat->sort_order,
+                'is_required' => 0,
+                'is_visible' => 0,
+                'is_active' => 0,
+            ])
+            ->assertSessionHasErrors('options_text');
+
+        // Opsi berbahaya (HTML/JS) ditolak
+        $this->actingAs($superAdmin)
+            ->withSession(['active_mode' => 'super_admin'])
+            ->put(route('super-admin.form-builder.fields.update', ['category' => 'publikasi', 'formField' => $pubTingkat]), [
+                'label' => 'Tingkat Rekognisi',
+                'field_type' => 'select',
+                'form_section_id' => $pubTingkat->form_section_id,
+                'options_text' => "<script>alert(1)</script>\nNasional",
+                'sort_order' => $pubTingkat->sort_order,
+            ])
+            ->assertSessionHasErrors('options_text');
+
+        // Opsi valid tersimpan, tetapi is_locked_required tetap terkunci (required/visible/active = true)
+        $this->actingAs($superAdmin)
+            ->withSession(['active_mode' => 'super_admin'])
+            ->put(route('super-admin.form-builder.fields.update', ['category' => 'publikasi', 'formField' => $pubTingkat]), [
+                'label' => 'Tingkat Rekognisi Publikasi',
+                'field_type' => 'select',
+                'form_section_id' => $pubTingkat->form_section_id,
+                'options_text' => "Internasional\nASEAN\nNasional",
+                'sort_order' => $pubTingkat->sort_order,
+                'is_required' => 0,
+                'is_visible' => 0,
+                'is_active' => 0,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $pubTingkat->refresh();
+        $this->assertSame(['Internasional', 'ASEAN', 'Nasional'], $pubTingkat->options);
+        $this->assertTrue($pubTingkat->is_core);
+        $this->assertTrue($pubTingkat->is_required);
+        $this->assertTrue($pubTingkat->is_visible);
+        $this->assertTrue($pubTingkat->is_active);
+
+        // Opsi baru muncul di Form Builder & form Publikasi, dan diterima backend
+        $this->actingAs($superAdmin)
+            ->withSession(['active_mode' => 'super_admin'])
+            ->get(route('super-admin.form-builder.publikasi'))
+            ->assertStatus(200)
+            ->assertSee('ASEAN');
+
+        $this->actingAs($dosenUser)
+            ->get('/publikasi-dosen')
+            ->assertStatus(200)
+            ->assertSee('ASEAN');
+
+        $this->actingAs($dosenUser)
+            ->postJson(route('add.publikasi'), [
+                'kontributor' => 'Penulis 1',
+                'judul' => 'Artikel Opsi Dinamis ASEAN',
+                'jenis' => 'Jurnal Internasional',
+                'tingkat_rekognisi' => 'ASEAN',
+                'penerbit' => 'YARSI',
+                'tahun' => 2025,
+            ])
+            ->assertStatus(200);
+
+        // Opsi lama yang sudah dihapus ('Lokal') ditolak untuk data baru, tetapi data legacy 'Lokal' tetap dapat diedit
+        $this->actingAs($dosenUser)
+            ->postJson(route('add.publikasi'), [
+                'kontributor' => 'Penulis 1',
+                'judul' => 'Artikel Opsi Dihapus',
+                'jenis' => 'Jurnal Nasional',
+                'tingkat_rekognisi' => 'Lokal',
+                'penerbit' => 'YARSI',
+                'tahun' => 2025,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('tingkat_rekognisi');
+
+        $legacyOldOption = Publikasi::create([
+            'dosen_id' => $dosen->id,
+            'nama_dosen' => $dosen->nama_lengkap,
+            'kontributor' => 'Penulis 1',
+            'judul' => 'Legacy Opsi Lokal',
+            'jenis' => 'Jurnal Nasional',
+            'tingkat_rekognisi' => 'Lokal',
+            'penerbit' => 'YARSI',
+            'tahun' => 2022,
+            'status' => 'Draft',
+        ]);
+
+        $this->actingAs($dosenUser)
+            ->postJson(route('update.publikasi'), [
+                'id' => $legacyOldOption->id,
+                'kontributor' => 'Penulis 1',
+                'judul' => 'Legacy Opsi Lokal Revisi',
+                'jenis' => 'Jurnal Nasional',
+                'tingkat_rekognisi' => 'Lokal',
+                'penerbit' => 'YARSI',
+                'tahun' => 2022,
+                'status' => 'Draft',
+            ])
+            ->assertStatus(200);
+
+        // 2. Core field non-select ('judul') tidak terdampak (options tetap null)
+        $judulField = FormField::where('form_definition_id', $pubDef->id)
+            ->where('field_key', 'judul')
+            ->firstOrFail();
+        $this->actingAs($superAdmin)
+            ->withSession(['active_mode' => 'super_admin'])
+            ->put(route('super-admin.form-builder.fields.update', ['category' => 'publikasi', 'formField' => $judulField]), [
+                'label' => 'Judul Artikel Publikasi',
+                'field_type' => 'textarea',
+                'form_section_id' => $judulField->form_section_id,
+                'options_text' => "Abaian\nSaja",
+                'sort_order' => $judulField->sort_order,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+        $this->assertNull($judulField->fresh()->options);
+
+        // 3. Sertifikasi: Super Admin mengubah opsi tingkat_rekognisi -> langsung digunakan oleh form & backend Sertifikasi
+        $this->seed(\Database\Seeders\AllRekognisiFormsSeeder::class);
+        $sertDef = \App\Models\FormDefinition::where('slug', 'sertifikasi')->firstOrFail();
+        $sertTingkat = FormField::where('form_definition_id', $sertDef->id)
+            ->where('field_key', 'tingkat_rekognisi')
+            ->firstOrFail();
+
+        $this->actingAs($superAdmin)
+            ->withSession(['active_mode' => 'super_admin'])
+            ->put(route('super-admin.form-builder.fields.update', ['category' => 'sertifikasi', 'formField' => $sertTingkat]), [
+                'label' => 'Tingkat Sertifikasi',
+                'field_type' => 'select',
+                'form_section_id' => $sertTingkat->form_section_id,
+                'options_text' => "Global\nNasional",
+                'sort_order' => $sertTingkat->sort_order,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame(['Global', 'Nasional'], $sertTingkat->fresh()->options);
+
+        $this->actingAs($dosenUser)
+            ->postJson(route('add.sertifikasi'), [
+                'jenis_sertifikasi' => 'AWS Solutions Architect',
+                'no_registrasi_pendidik' => 'REG-GLOB-01',
+                'no_sk' => 'SK-GLOB-01',
+                'tingkat_rekognisi' => 'Global',
+                'tahun_sertifikasi' => 2025,
+            ])
+            ->assertStatus(200);
     }
 }

@@ -413,9 +413,11 @@
 
                             <!-- Preview Banner Pengumuman -->
                             <div x-show="showAnnouncement && previewAnnouncement.trim().length > 0"
-                                style="margin-bottom: 12px; padding: 10px 14px; border-radius: 9px; background-color: #D8EAE5; border: 1px solid #B8D8CF; color: #164E4A; font-size: 12px;">
-                                <strong style="margin-right: 4px;">Pengumuman:</strong>
-                                <span x-text="previewAnnouncement"></span>
+                                style="margin-bottom: 12px; padding: 10px 14px; border-radius: 9px; background-color: #D8EAE5; border: 1px solid #B8D8CF; color: #164E4A; font-size: 12px; display: flex; align-items: flex-start; gap: 8px;">
+                                <svg style="width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
+                                </svg>
+                                <span><strong style="margin-right: 4px;">Pengumuman:</strong><span x-text="previewAnnouncement"></span></span>
                             </div>
 
                             <!-- Preview Stat Cards -->
@@ -700,9 +702,6 @@
                         Total <strong style="color: #0F172A;">{{ $totalSettings }}</strong> konfigurasi terkelola secara terpusat di database (<code style="color: #26736B;">ui_settings</code>).
                     </p>
                     <button type="submit" class="sa-btn-primary">
-                        <svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
                         <span>Simpan Konfigurasi</span>
                     </button>
                 </div>

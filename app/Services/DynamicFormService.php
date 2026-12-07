@@ -6,6 +6,8 @@ use App\Models\DynamicFieldValue;
 use App\Models\FormDefinition;
 use App\Models\FormField;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -38,7 +40,7 @@ class DynamicFormService
                 'name' => 'Formulir Publikasi Dosen',
                 'description' => 'Konfigurasi struktur dan field dinamis untuk formulir pengisian Publikasi Dosen.',
                 'model' => \App\Models\Publikasi::class,
-                'core_keys' => ['kontributor', 'judul', 'jenis', 'penerbit', 'tahun', 'link_publikasi'],
+                'core_keys' => ['kontributor', 'judul', 'jenis', 'tingkat_rekognisi', 'penerbit', 'tahun', 'link_publikasi'],
             ],
             'hki' => [
                 'label' => 'HKI',
@@ -87,7 +89,7 @@ class DynamicFormService
                 'name' => 'Formulir Sertifikasi Dosen',
                 'description' => 'Konfigurasi struktur dan field dinamis untuk formulir Sertifikasi Dosen.',
                 'model' => \App\Models\Sertifikasi::class,
-                'core_keys' => ['jenis_sertifikasi', 'no_registrasi_pendidik', 'no_sk', 'tahun_sertifikasi', 'bukti_sertifikasi'],
+                'core_keys' => ['jenis_sertifikasi', 'no_registrasi_pendidik', 'no_sk', 'tingkat_rekognisi', 'tahun_sertifikasi', 'bukti_sertifikasi'],
             ],
             'anggota_profesi' => [
                 'label' => 'Anggota Profesi',
@@ -199,12 +201,178 @@ class DynamicFormService
     }
 
     /**
+     * Sinkronisasi idempoten core field baru (non-destruktif, tanpa migration)
+     * agar Super Admin Form Builder dan formulir kategori selalu mengenali
+     * dropdown tingkat_rekognisi pada Publikasi dan Sertifikasi serta link_publikasi pada Publikasi.
+     *
+     * Strategi optimasi & keamanan:
+     * - Deduplikasi per-request via Request attributes (aman untuk PHP-FPM, PHPUnit, dan Octane;
+     *   tidak memakai static state lintas request maupun cache panjang yang bisa menyembunyikan field hilang).
+     * - Satu query ringan `whereIn('field_key', ...)` pada kondisi steady-state (0 query FormSection & 0 write).
+     * - Penanganan race condition per item menggunakan unique constraint DB tanpa warning palsu.
+     */
+    public static function ensureSyncedCoreFields(string $slug, ?FormDefinition $definition = null): void
+    {
+        if (!in_array($slug, ['publikasi', 'sertifikasi'], true)) {
+            return;
+        }
+
+        $request = null;
+        $requestAttrKey = 'dynamic_form_core_synced_' . $slug;
+        if (app()->bound('request')) {
+            $boundRequest = request();
+            if ($boundRequest instanceof Request) {
+                if ($boundRequest->attributes->get($requestAttrKey, false) === true) {
+                    return;
+                }
+                $request = $boundRequest;
+            }
+        }
+
+        try {
+            $definition = $definition ?? FormDefinition::where('slug', $slug)->first();
+            if (!$definition) {
+                return;
+            }
+
+            $targetKeys = $slug === 'publikasi'
+                ? ['tingkat_rekognisi', 'link_publikasi']
+                : ['tingkat_rekognisi'];
+
+            $existingKeys = FormField::withTrashed()
+                ->where('form_definition_id', $definition->id)
+                ->whereIn('field_key', $targetKeys)
+                ->pluck('field_key')
+                ->all();
+
+            $missingKeys = array_values(array_diff($targetKeys, $existingKeys));
+            if (empty($missingKeys)) {
+                if ($request !== null) {
+                    $request->attributes->set($requestAttrKey, true);
+                }
+
+                return;
+            }
+
+            $defaultSection = \App\Models\FormSection::where('form_definition_id', $definition->id)
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->first();
+
+            $requiredSync = [];
+            if (in_array('tingkat_rekognisi', $missingKeys, true)) {
+                $requiredSync[] = [
+                    'field_key' => 'tingkat_rekognisi',
+                    'label' => 'Tingkat Rekognisi',
+                    'field_type' => 'select',
+                    'placeholder' => 'Pilih Tingkat Rekognisi',
+                    'options' => ['Internasional', 'Nasional', 'Regional', 'Lokal'],
+                    'sort_order' => 4,
+                    'is_required' => true,
+                    'is_locked_required' => true,
+                    'section_id' => $defaultSection?->id,
+                ];
+            }
+
+            if ($slug === 'publikasi' && in_array('link_publikasi', $missingKeys, true)) {
+                $sectionTambahan = \App\Models\FormSection::where('form_definition_id', $definition->id)
+                    ->where('slug', 'informasi-tambahan')
+                    ->first();
+
+                $requiredSync[] = [
+                    'field_key' => 'link_publikasi',
+                    'label' => 'Link Publikasi',
+                    'field_type' => 'url',
+                    'placeholder' => 'https://contoh-jurnal.ac.id/artikel-publikasi',
+                    'options' => null,
+                    'sort_order' => 7,
+                    'is_required' => false,
+                    'is_locked_required' => false,
+                    'section_id' => $sectionTambahan?->id ?? $defaultSection?->id,
+                ];
+            }
+
+            $createdAny = false;
+            foreach ($requiredSync as $item) {
+                try {
+                    $field = new FormField();
+                    $field->form_definition_id = $definition->id;
+                    $field->form_section_id = $item['section_id'];
+                    $field->field_key = $item['field_key'];
+                    $field->label = $item['label'];
+                    $field->field_type = $item['field_type'];
+                    $field->placeholder = $item['placeholder'];
+                    $field->options = $item['options'];
+                    $field->sort_order = $item['sort_order'];
+                    $field->is_required = $item['is_required'];
+                    $field->is_visible = true;
+                    $field->is_active = true;
+                    $field->is_core = true;
+                    $field->core_column = $item['field_key'];
+                    $field->is_locked_required = $item['is_locked_required'];
+                    $field->save();
+                    $createdAny = true;
+                } catch (\Throwable $itemError) {
+                    if (self::isConcurrentDuplicateFieldError($itemError, $definition->id, $item['field_key'])) {
+                        continue;
+                    }
+
+                    Log::warning('Gagal menyinkronkan core field tambahan secara idempoten.', [
+                        'slug' => $slug,
+                        'field_key' => $item['field_key'],
+                        'error' => $itemError->getMessage(),
+                    ]);
+                }
+            }
+
+            if ($createdAny) {
+                self::clearCache($slug);
+            }
+
+            if ($request !== null) {
+                $request->attributes->set($requestAttrKey, true);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Gagal menyinkronkan core field tambahan secara idempoten.', [
+                'slug' => $slug,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Deteksi apakah kegagalan insert berasal dari race condition unique constraint
+     * (field sudah dibuat secara bersamaan oleh request lain).
+     */
+    private static function isConcurrentDuplicateFieldError(\Throwable $e, int $definitionId, string $fieldKey): bool
+    {
+        if ($e instanceof UniqueConstraintViolationException) {
+            return true;
+        }
+
+        if ($e instanceof QueryException) {
+            $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
+            $driverCode = (int) ($e->errorInfo[1] ?? 0);
+            if ($sqlState === '23000' || in_array($driverCode, [1062, 19], true)) {
+                return true;
+            }
+        }
+
+        return FormField::withTrashed()
+            ->where('form_definition_id', $definitionId)
+            ->where('field_key', $fieldKey)
+            ->exists();
+    }
+
+    /**
      * Ambil definisi form beserta section & field aktifnya (dengan cache).
      */
     public static function getFormDefinition(string $slug = 'publikasi'): ?FormDefinition
     {
         try {
             return Cache::remember(self::CACHE_KEY_PREFIX . $slug, now()->addMinutes(10), function () use ($slug) {
+                self::ensureSyncedCoreFields($slug);
+
                 return FormDefinition::query()
                     ->where('slug', $slug)
                     ->where('is_active', true)

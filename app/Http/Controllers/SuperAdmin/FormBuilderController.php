@@ -44,6 +44,7 @@ class FormBuilderController extends Controller
     {
         $activeSlug = $this->resolveCategory($category);
         $definition = $this->getDefinition($activeSlug);
+        DynamicFormService::ensureSyncedCoreFields($activeSlug, $definition);
         $categories = DynamicFormService::categories();
 
         // Hitung jumlah field aktif per kategori untuk badge navigasi
@@ -314,6 +315,9 @@ class FormBuilderController extends Controller
         $formField->sort_order = (int) $validated['sort_order'];
 
         if ($formField->is_core) {
+            if (in_array($formField->field_type, DynamicFormService::optionBasedTypes(), true)) {
+                $formField->options = $this->parseAndValidateOptions($formField->field_type, $validated['options_text'] ?? null);
+            }
             if ($formField->is_locked_required) {
                 $formField->is_required = true;
                 $formField->is_visible = true;

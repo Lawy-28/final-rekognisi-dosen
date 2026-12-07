@@ -165,12 +165,12 @@
             $("#helpTahun").text("");
         }
 
-        if (tingkat === "") {
-            $("#helpTingkat").text("Silahkan masukan tingkat rekognisi!").removeClass("is-safe").addClass("is-danger");
+        if (!tingkat) {
+            $("#helpTingkat").text("Silahkan pilih tingkat rekognisi!").removeClass("is-hidden is-safe").addClass("is-danger");
             $("#tingkat").focus();
             return;
         } else {
-            $("#helpTingkat").text("");
+            $("#helpTingkat").text("").addClass("is-hidden").removeClass("is-danger");
         }
 
         if (penyelenggara === "") {

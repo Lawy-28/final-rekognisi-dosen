@@ -156,6 +156,10 @@
             Swal.fire({ icon: 'warning', title: 'Peringatan', text: 'Tahun rekognisi wajib diisi.' });
             return;
         }
+        if (!tingkat) {
+            Swal.fire({ icon: 'warning', title: 'Peringatan', text: 'Tingkat rekognisi wajib dipilih.' });
+            return;
+        }
 
         formData.append('judul_rekognisi', judul);
         formData.append('tahun_rekognisi', tahun);
@@ -614,7 +618,8 @@
                             <div style="position:relative;">
                                 <select id="tingkat_rekognisi" name="tingkat_rekognisi"
                                     style="-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:none;"
-                                    class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 pr-10 cursor-pointer">
+                                    class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 pr-10 cursor-pointer"
+                                    required>
                                     <option value="" disabled selected>Pilih Tingkat Rekognisi</option>
                                     <option value="Internasional">Internasional</option>
                                     <option value="Nasional">Nasional</option>

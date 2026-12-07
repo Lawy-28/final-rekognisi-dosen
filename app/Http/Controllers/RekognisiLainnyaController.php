@@ -101,16 +101,22 @@ class RekognisiLainnyaController extends Controller
     {
         $user = Auth::user();
 
+        $allowedTingkatCreate = ['Internasional', 'Nasional', 'Regional', 'Lokal'];
+        $messages = array_merge($this->pesanValidasiBukti(), [
+            'tingkat_rekognisi.required' => 'Tingkat rekognisi wajib dipilih.',
+            'tingkat_rekognisi.in' => 'Pilihan tingkat rekognisi tidak valid.',
+        ]);
+
         if ($user->role === 'admin' || $user->role === 'tendik') {
             $request->validate([
                 'dosen_id'                => 'required|exists:dosen,id',
                 'nama_dosen'              => 'nullable|string',
                 'judul_rekognisi'         => 'required|string',
                 'tahun_rekognisi'         => 'required|integer|min:2000|max:2030',
-                'tingkat_rekognisi'       => 'nullable|string|max:255',
+                'tingkat_rekognisi'       => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkatCreate)],
                 'penyelenggara_rekognisi' => 'nullable|string|max:255',
                 'bukti_rekognisi'         => self::RULE_FILE_BUKTI_OPTIONAL,
-            ], $this->pesanValidasiBukti());
+            ], $messages);
             $dosen     = Dosen::findOrFail($request->dosen_id);
             $dosenId   = $dosen->id;
             $namaDosen = $dosen->nama_lengkap;
@@ -119,10 +125,10 @@ class RekognisiLainnyaController extends Controller
             $request->validate([
                 'judul_rekognisi'         => 'required|string',
                 'tahun_rekognisi'         => 'required|integer|min:2000|max:2030',
-                'tingkat_rekognisi'       => 'nullable|string|max:255',
+                'tingkat_rekognisi'       => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkatCreate)],
                 'penyelenggara_rekognisi' => 'nullable|string|max:255',
                 'bukti_rekognisi'         => self::RULE_FILE_BUKTI_OPTIONAL,
-            ], $this->pesanValidasiBukti());
+            ], $messages);
             $dosen = $user->dosen;
             if (!$dosen) {
                 return response()->json(['error' => 'Profil dosen belum lengkap.'], 400);
@@ -178,20 +184,35 @@ class RekognisiLainnyaController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function update(Request $request, $id)
     {
-        $request->validate([
-            'judul_rekognisi'         => 'required|string',
-            'tahun_rekognisi'         => 'required|integer|min:2000|max:2030',
-            'tingkat_rekognisi'       => 'nullable|string|max:255',
-            'penyelenggara_rekognisi' => 'nullable|string|max:255',
-            'status'                  => 'required|string',
-            'bukti_rekognisi'         => self::RULE_FILE_BUKTI_OPTIONAL,
-        ], $this->pesanValidasiBukti());
-
         $data   = RekognisiLainnya::findOrFail($id);
         $auth   = Auth::user();
 
         $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
             || ($auth->role === 'tendik' && $request->status === 'Diajukan');
+        $isLegacyWithoutTingkat = $data->tingkat_rekognisi === null || trim((string) $data->tingkat_rekognisi) === '';
+
+        $allowedTingkat = ['Internasional', 'Nasional', 'Regional', 'Lokal', 'Wilayah'];
+        if (!empty($data->tingkat_rekognisi) && !in_array($data->tingkat_rekognisi, $allowedTingkat, true)) {
+            $allowedTingkat[] = $data->tingkat_rekognisi;
+        }
+
+        $request->validate([
+            'judul_rekognisi'         => 'required|string',
+            'tahun_rekognisi'         => 'required|integer|min:2000|max:2030',
+            'tingkat_rekognisi'       => [
+                ($isStatusVerificationOnly || $isLegacyWithoutTingkat) ? 'nullable' : 'required',
+                'string',
+                'max:255',
+                \Illuminate\Validation\Rule::in($allowedTingkat),
+            ],
+            'penyelenggara_rekognisi' => 'nullable|string|max:255',
+            'status'                  => 'required|string',
+            'bukti_rekognisi'         => self::RULE_FILE_BUKTI_OPTIONAL,
+        ], array_merge($this->pesanValidasiBukti(), [
+            'tingkat_rekognisi.required' => 'Tingkat rekognisi wajib dipilih.',
+            'tingkat_rekognisi.in' => 'Pilihan tingkat rekognisi tidak valid.',
+        ]));
+
         $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'rekognisi_lainnya', $data, $isStatusVerificationOnly);
 
         if ($auth->role === 'tendik') {

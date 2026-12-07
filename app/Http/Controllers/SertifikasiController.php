@@ -109,6 +109,16 @@ class SertifikasiController extends Controller
     {
         $user = Auth::user();
 
+        $coreFields = DynamicFormService::getCoreFieldsMap('sertifikasi');
+        $cfTingkat = $coreFields['tingkat_rekognisi'] ?? null;
+        $allowedTingkat = (is_array($cfTingkat?->options) && count($cfTingkat->options) > 0)
+            ? $cfTingkat->options
+            : ['Internasional', 'Nasional', 'Regional', 'Lokal'];
+        $messages = array_merge($this->pesanValidasiBukti(), [
+            'tingkat_rekognisi.required' => 'Tingkat rekognisi wajib dipilih.',
+            'tingkat_rekognisi.in' => 'Pilihan tingkat rekognisi tidak valid.',
+        ]);
+
         if ($user->role === 'admin' || $user->role === 'tendik') {
             $request->validate([
                 'id_dosen'               => 'required|exists:dosen,id',
@@ -116,11 +126,11 @@ class SertifikasiController extends Controller
                 'jenis_sertifikasi'      => 'required|string|max:255',
                 'no_registrasi_pendidik' => 'required|string|max:255',
                 'no_sk'                  => 'required|string|max:255',
-                'tingkat_rekognisi'      => 'required|string|max:255',
+                'tingkat_rekognisi'      => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
                 'tahun_sertifikasi'      => 'required|integer|min:2000|max:2030',
                 'bukti'                  => self::RULE_FILE_BUKTI_OPTIONAL,
                 'bukti_sertifikasi'      => self::RULE_FILE_BUKTI_OPTIONAL,
-            ], $this->pesanValidasiBukti());
+            ], $messages);
             $dosenId   = $request->id_dosen;
             $namaDosen = $request->nama_dosen;
         } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
@@ -128,11 +138,11 @@ class SertifikasiController extends Controller
                 'jenis_sertifikasi'      => 'required|string|max:255',
                 'no_registrasi_pendidik' => 'required|string|max:255',
                 'no_sk'                  => 'required|string|max:255',
-                'tingkat_rekognisi'      => 'required|string|max:255',
+                'tingkat_rekognisi'      => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
                 'tahun_sertifikasi'      => 'required|integer|min:2000|max:2030',
                 'bukti'                  => self::RULE_FILE_BUKTI_OPTIONAL,
                 'bukti_sertifikasi'      => self::RULE_FILE_BUKTI_OPTIONAL,
-            ], $this->pesanValidasiBukti());
+            ], $messages);
             $dosen = $user->dosen;
             if (!$dosen) {
                 return response()->json(['error' => 'Profil dosen belum lengkap.'], 400);
@@ -185,19 +195,40 @@ class SertifikasiController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function updateDataSertifikasi(Request $request)
     {
+        $auth = Auth::user();
+        $sertifikasi = $request->filled('id') ? Sertifikasi::find($request->id) : null;
+
+        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
+            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
+        $isLegacyWithoutTingkat = $sertifikasi !== null
+            && ($sertifikasi->tingkat_rekognisi === null || trim((string) $sertifikasi->tingkat_rekognisi) === '');
+
+        $coreFields = DynamicFormService::getCoreFieldsMap('sertifikasi');
+        $cfTingkat = $coreFields['tingkat_rekognisi'] ?? null;
+        $allowedTingkat = (is_array($cfTingkat?->options) && count($cfTingkat->options) > 0)
+            ? $cfTingkat->options
+            : ['Internasional', 'Nasional', 'Regional', 'Lokal'];
+        if ($sertifikasi && !empty($sertifikasi->tingkat_rekognisi) && !in_array($sertifikasi->tingkat_rekognisi, $allowedTingkat, true)) {
+            $allowedTingkat[] = $sertifikasi->tingkat_rekognisi;
+        }
+
         $request->validate([
             'id'                     => 'required|exists:sertifikasis,id',
             'jenis_sertifikasi'      => 'required|string|max:255',
             'no_registrasi_pendidik' => 'required|string|max:255',
             'no_sk'                  => 'required|string|max:255',
-            'tingkat_rekognisi'      => in_array($request->status, ['Disetujui', 'Ditolak'], true)
-                ? 'nullable|string|max:255'
-                : 'required|string|max:255',
+            'tingkat_rekognisi'      => [
+                ($isStatusVerificationOnly || $isLegacyWithoutTingkat) ? 'nullable' : 'required',
+                'string',
+                'max:255',
+                \Illuminate\Validation\Rule::in($allowedTingkat),
+            ],
             'tahun_sertifikasi'      => 'required|integer|min:2000|max:2030',
             'status'                 => 'nullable|string',
+        ], [
+            'tingkat_rekognisi.required' => 'Tingkat rekognisi wajib dipilih.',
+            'tingkat_rekognisi.in' => 'Pilihan tingkat rekognisi tidak valid.',
         ]);
-
-        $auth = Auth::user();
 
         if ($auth->role === 'dosen') {
             $dosen = $auth->dosen;
@@ -211,13 +242,10 @@ class SertifikasiController extends Controller
             $userSend = $auth->dosen;
         }
 
-        $sertifikasi = Sertifikasi::find($request->id);
         if (!$sertifikasi) {
             return response()->json(['error' => 'Data sertifikasi tidak ditemukan'], 404);
         }
 
-        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
-            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
         $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'sertifikasi', $sertifikasi, $isStatusVerificationOnly);
 
         if ($auth->role === 'tendik') {
@@ -254,23 +282,28 @@ class SertifikasiController extends Controller
             $sertifikasi->jenis_sertifikasi      = $request->jenis_sertifikasi;
             $sertifikasi->no_registrasi_pendidik = $request->no_registrasi_pendidik;
             $sertifikasi->no_sk                  = $request->no_sk;
-            $sertifikasi->tingkat_rekognisi      = $request->tingkat_rekognisi;
+            if ($request->filled('tingkat_rekognisi')) {
+                $sertifikasi->tingkat_rekognisi  = $request->tingkat_rekognisi;
+            }
             $sertifikasi->tahun_sertifikasi      = $request->tahun_sertifikasi;
             $sertifikasi->save();
             DynamicFormService::saveCustomValues($sertifikasi, $validatedCustom, 'sertifikasi');
 
             $newBentuk = $request->jenis_sertifikasi . ' - ' . $request->no_sk;
+            $rekognisiUpdateData = [
+                'bentuk_rekognisi' => $newBentuk,
+                'tahun'            => $request->tahun_sertifikasi,
+            ];
+            if (!empty($sertifikasi->tingkat_rekognisi)) {
+                $rekognisiUpdateData['tingkat'] = $sertifikasi->tingkat_rekognisi;
+            }
             Rekognisi::where('kategori', 'Sertifikasi')
                 ->where('dosen_id', $sertifikasi->dosen_id)
                 ->where(function ($q) use ($oldBentuk, $newBentuk) {
                     $q->where('bentuk_rekognisi', $oldBentuk)
                       ->orWhere('bentuk_rekognisi', $newBentuk);
                 })
-                ->update([
-                    'bentuk_rekognisi' => $newBentuk,
-                    'tahun'            => $request->tahun_sertifikasi,
-                    'tingkat'          => $request->tingkat_rekognisi,
-                ]);
+                ->update($rekognisiUpdateData);
 
             return response()->json(['message' => 'Data Sertifikasi berhasil diperbarui!'], 200);
         }

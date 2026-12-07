@@ -626,9 +626,13 @@
                             $cfKontributor = $coreFields['kontributor'] ?? null;
                             $cfJudul = $coreFields['judul'] ?? null;
                             $cfJenis = $coreFields['jenis'] ?? null;
+                            $cfTingkat = $coreFields['tingkat_rekognisi'] ?? null;
                             $cfPenerbit = $coreFields['penerbit'] ?? null;
                             $cfTahun = $coreFields['tahun'] ?? null;
                             $cfLink = $coreFields['link_publikasi'] ?? null;
+                            $tingkatOptions = (is_array($cfTingkat?->options) && count($cfTingkat->options) > 0)
+                                ? $cfTingkat->options
+                                : ['Internasional', 'Nasional', 'Regional', 'Lokal'];
                             $showLinkField = !$cfLink || ($cfLink->is_active && $cfLink->is_visible);
                         @endphp
                         <div>
@@ -653,17 +657,16 @@
                             <p id="helpJenis" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
                         <div>
-                            <label for="tingkat_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">Tingkat Rekognisi</label>
+                            <label for="tingkat_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">{{ $cfTingkat?->label ?? 'Tingkat Rekognisi' }}</label>
                             <div style="position:relative;">
                                 <select name="tingkat_rekognisi" id="tingkat_rekognisi"
                                     style="-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:none;"
                                     class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 pr-10 cursor-pointer"
                                     required>
-                                    <option value="" disabled selected>Pilih Tingkat Rekognisi</option>
-                                    <option value="Internasional">Internasional</option>
-                                    <option value="Nasional">Nasional</option>
-                                    <option value="Regional">Regional</option>
-                                    <option value="Lokal">Lokal</option>
+                                    <option value="" disabled selected>{{ $cfTingkat?->placeholder ?? 'Pilih Tingkat Rekognisi' }}</option>
+                                    @foreach ($tingkatOptions as $optTingkat)
+                                        <option value="{{ $optTingkat }}">{{ $optTingkat }}</option>
+                                    @endforeach
                                 </select>
                                 <svg id="tingkat_rekognisi_chevron" style="position:absolute;right:0.75rem;top:50%;margin-top:-0.5rem;width:1rem;height:1rem;color:#6b7280;pointer-events:none;transition:transform 0.3s ease-in-out;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>

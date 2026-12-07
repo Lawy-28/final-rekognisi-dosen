@@ -564,10 +564,10 @@
         @if (!empty($uiConfig['show_announcement']) && trim((string) ($uiConfig['announcement_text'] ?? '')) !== '')
             <div id="dashboardAnnouncementBanner"
                 style="margin-top: 12px; margin-bottom: 16px; padding: 14px 18px; border-radius: 14px; background-color: #E6F4F4; border: 1px solid #48A6A7; color: #005359; font-size: 13px; display: flex; align-items: flex-start; gap: 10px;">
-                <svg style="width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                <svg style="width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
                 </svg>
-                <span>{{ $uiConfig['announcement_text'] }}</span>
+                <span><strong>Pengumuman:</strong> {{ $uiConfig['announcement_text'] }}</span>
             </div>
         @endif
 

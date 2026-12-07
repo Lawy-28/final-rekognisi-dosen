@@ -206,7 +206,7 @@ class DynamicFormBuilderAllCategoriesTest extends TestCase
                 'add_route' => 'add.sertifikasi',
                 'update_route' => 'update.sertifikasi',
                 'detail_route' => 'detail.sertifikasi',
-                'payload' => ['jenis_sertifikasi' => 'Serdos', 'no_registrasi_pendidik' => 'REG-9988', 'no_sk' => 'SK-2025-01', 'tahun_sertifikasi' => 2025],
+                'payload' => ['jenis_sertifikasi' => 'Serdos', 'no_registrasi_pendidik' => 'REG-9988', 'no_sk' => 'SK-2025-01', 'tingkat_rekognisi' => 'Nasional', 'tahun_sertifikasi' => 2025],
             ],
             'anggota_profesi' => [
                 'model' => AnggotaProfesi::class,

@@ -11,8 +11,9 @@
         let no_sk                  = $("#no_sk").val();
         let tingkat_rekognisi      = $("#tingkat_rekognisi").val();
         let tahun_sertifikasi      = $("#tahun_sertifikasi").val();
+        let tingkatWajib           = {{ !empty($sertifikasi->tingkat_rekognisi) ? 'true' : 'false' }};
 
-        if (jenis_sertifikasi == "" || no_registrasi_pendidik == "" || no_sk == "" || !tingkat_rekognisi || tahun_sertifikasi == "") {
+        if (jenis_sertifikasi == "" || no_registrasi_pendidik == "" || no_sk == "" || (tingkatWajib && !tingkat_rekognisi) || tahun_sertifikasi == "") {
             Swal.fire({
                 title: "Info",
                 text: "Semua field wajib diisi!",
@@ -66,8 +67,9 @@
         let no_sk                  = $("#no_sk").val();
         let tingkat_rekognisi      = $("#tingkat_rekognisi").val();
         let tahun_sertifikasi      = $("#tahun_sertifikasi").val();
+        let tingkatWajib           = {{ !empty($sertifikasi->tingkat_rekognisi) ? 'true' : 'false' }};
 
-        if (jenis_sertifikasi == "" || no_registrasi_pendidik == "" || no_sk == "" || !tingkat_rekognisi || tahun_sertifikasi == "") {
+        if (jenis_sertifikasi == "" || no_registrasi_pendidik == "" || no_sk == "" || (tingkatWajib && !tingkat_rekognisi) || tahun_sertifikasi == "") {
             Swal.fire({
                 title: "Info",
                 text: "Semua field wajib diisi!",
@@ -552,18 +554,26 @@
                                 </div>
 
                                 <!-- 3. Tingkat Rekognisi -->
+                                @php
+                                    $cfTingkat = $coreFields['tingkat_rekognisi'] ?? null;
+                                    $tingkatOptions = (is_array($cfTingkat?->options) && count($cfTingkat->options) > 0)
+                                        ? $cfTingkat->options
+                                        : ['Internasional', 'Nasional', 'Regional', 'Lokal'];
+                                    if (!empty($sertifikasi->tingkat_rekognisi) && !in_array($sertifikasi->tingkat_rekognisi, $tingkatOptions, true)) {
+                                        $tingkatOptions[] = $sertifikasi->tingkat_rekognisi;
+                                    }
+                                @endphp
                                 <div>
-                                    <label for="tingkat_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">Tingkat Rekognisi</label>
+                                    <label for="tingkat_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">{{ $cfTingkat?->label ?? 'Tingkat Rekognisi' }}</label>
                                     <div style="position:relative;">
                                         <select id="tingkat_rekognisi" name="tingkat_rekognisi"
                                             style="-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:none;"
                                             class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 pr-10 cursor-pointer"
-                                            required disabled>
-                                            <option value="" disabled {{ empty($sertifikasi->tingkat_rekognisi) ? 'selected' : '' }}>Pilih Tingkat Rekognisi</option>
-                                            <option value="Internasional" {{ $sertifikasi->tingkat_rekognisi == 'Internasional' ? 'selected' : '' }}>Internasional</option>
-                                            <option value="Nasional" {{ $sertifikasi->tingkat_rekognisi == 'Nasional' ? 'selected' : '' }}>Nasional</option>
-                                            <option value="Regional" {{ $sertifikasi->tingkat_rekognisi == 'Regional' ? 'selected' : '' }}>Regional</option>
-                                            <option value="Lokal" {{ $sertifikasi->tingkat_rekognisi == 'Lokal' ? 'selected' : '' }}>Lokal</option>
+                                            @if (!empty($sertifikasi->tingkat_rekognisi)) required @endif disabled>
+                                            <option value="" disabled {{ empty($sertifikasi->tingkat_rekognisi) ? 'selected' : '' }}>{{ $cfTingkat?->placeholder ?? 'Pilih Tingkat Rekognisi' }}</option>
+                                            @foreach ($tingkatOptions as $optTingkat)
+                                                <option value="{{ $optTingkat }}" {{ $sertifikasi->tingkat_rekognisi == $optTingkat ? 'selected' : '' }}>{{ $optTingkat }}</option>
+                                            @endforeach
                                         </select>
                                         <svg id="tingkat_rekognisi_chevron" style="position:absolute;right:0.75rem;top:50%;margin-top:-0.5rem;width:1rem;height:1rem;color:#6b7280;pointer-events:none;transition:transform 0.3s ease-in-out;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>

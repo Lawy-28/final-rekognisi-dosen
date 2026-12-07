@@ -187,6 +187,7 @@ class AllRekognisiFormsSeeder extends Seeder
                     ['field_key' => 'jenis_sertifikasi', 'label' => 'Jenis Sertifikasi', 'field_type' => 'text', 'placeholder' => 'Masukkan jenis sertifikasi', 'is_required' => true, 'is_locked_required' => true],
                     ['field_key' => 'no_registrasi_pendidik', 'label' => 'No. Registrasi Pendidik', 'field_type' => 'text', 'placeholder' => 'Masukkan nomor registrasi pendidik', 'is_required' => true, 'is_locked_required' => true],
                     ['field_key' => 'no_sk', 'label' => 'Nomor SK', 'field_type' => 'text', 'placeholder' => 'Masukkan nomor SK', 'is_required' => true, 'is_locked_required' => true],
+                    ['field_key' => 'tingkat_rekognisi', 'label' => 'Tingkat Rekognisi', 'field_type' => 'select', 'placeholder' => 'Pilih Tingkat Rekognisi', 'options' => ['Internasional', 'Nasional', 'Regional', 'Lokal'], 'is_required' => true, 'is_locked_required' => true],
                     ['field_key' => 'tahun_sertifikasi', 'label' => 'Tahun Sertifikasi', 'field_type' => 'number', 'placeholder' => 'Masukkan tahun sertifikasi', 'is_required' => true, 'is_locked_required' => true],
                 ],
             ],

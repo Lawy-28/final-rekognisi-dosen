@@ -150,6 +150,7 @@ class RekognisiLainnyaEditDiajukanTest extends TestCase
         $unauthRes = $this->actingAs($this->otherDosenUser)->postJson(route('rekognisi-lainnya.update', $rl->id), [
             'judul_rekognisi' => 'Diubah Orang Lain',
             'tahun_rekognisi' => 2025,
+            'tingkat_rekognisi' => 'Nasional',
             'status' => 'Draft',
         ]);
         $unauthRes->assertStatus(403);

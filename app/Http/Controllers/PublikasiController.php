@@ -100,22 +100,42 @@ class PublikasiController extends Controller
 
     public function updateDataPublikasi(Request $request)
     {
+        $auth = Auth::user();
+        $publikasi = $request->filled('id') ? Publikasi::find($request->id) : null;
+
+        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
+            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
+        $isLegacyWithoutTingkat = $publikasi !== null
+            && ($publikasi->tingkat_rekognisi === null || trim((string) $publikasi->tingkat_rekognisi) === '');
+
+        $coreFields = DynamicFormService::getCoreFieldsMap('publikasi');
+        $cfTingkat = $coreFields['tingkat_rekognisi'] ?? null;
+        $allowedTingkat = (is_array($cfTingkat?->options) && count($cfTingkat->options) > 0)
+            ? $cfTingkat->options
+            : ['Internasional', 'Nasional', 'Regional', 'Lokal'];
+        if ($publikasi && !empty($publikasi->tingkat_rekognisi) && !in_array($publikasi->tingkat_rekognisi, $allowedTingkat, true)) {
+            $allowedTingkat[] = $publikasi->tingkat_rekognisi;
+        }
+
         $request->validate([
             'kontributor' => 'required|string',
             'judul' => 'required|string',
             'jenis' => 'required|string',
-            'tingkat_rekognisi' => in_array($request->status, ['Disetujui', 'Ditolak'], true)
-                ? 'nullable|string|max:255'
-                : 'required|string|max:255',
+            'tingkat_rekognisi' => [
+                ($isStatusVerificationOnly || $isLegacyWithoutTingkat) ? 'nullable' : 'required',
+                'string',
+                'max:255',
+                \Illuminate\Validation\Rule::in($allowedTingkat),
+            ],
             'penerbit' => 'required|string',
             'tahun' => 'required|integer',
             'link_publikasi' => 'nullable|url|max:500',
             'status' => 'nullable|string',
         ], [
+            'tingkat_rekognisi.required' => 'Tingkat rekognisi wajib dipilih.',
+            'tingkat_rekognisi.in' => 'Pilihan tingkat rekognisi tidak valid.',
             'link_publikasi.url' => 'Format Link Publikasi tidak valid. Gunakan URL lengkap (contoh: https://...).',
         ]);
-
-        $auth = Auth::user();
 
         if ($auth->role === 'dosen') {
             $dosen = $auth->dosen;
@@ -129,13 +149,10 @@ class PublikasiController extends Controller
             $userSend = $auth->dosen;
         }
 
-        $publikasi = Publikasi::find($request->id);
         if (!$publikasi) {
             return response()->json(['error' => 'Data publikasi tidak ditemukan'], 404);
         }
 
-        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
-            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
         $validatedCustom = DynamicFormService::validateCustomSubmission(
             $request,
             'publikasi',
@@ -173,7 +190,9 @@ class PublikasiController extends Controller
             $publikasi->judul             = $request->judul;
             $publikasi->tahun             = $request->tahun;
             $publikasi->jenis             = $request->jenis;
-            $publikasi->tingkat_rekognisi = $request->tingkat_rekognisi;
+            if ($request->filled('tingkat_rekognisi')) {
+                $publikasi->tingkat_rekognisi = $request->tingkat_rekognisi;
+            }
             if ($request->filled('penerbit')) {
                 $publikasi->penerbit = $request->penerbit;
             }
@@ -263,10 +282,19 @@ class PublikasiController extends Controller
         $user = Auth::user();
 
         $coreFields = DynamicFormService::getCoreFieldsMap('publikasi');
+        $cfTingkat = $coreFields['tingkat_rekognisi'] ?? null;
+        $allowedTingkat = (is_array($cfTingkat?->options) && count($cfTingkat->options) > 0)
+            ? $cfTingkat->options
+            : ['Internasional', 'Nasional', 'Regional', 'Lokal'];
         $linkField = $coreFields['link_publikasi'] ?? null;
         $linkRule = ($linkField && $linkField->is_active && $linkField->is_visible && $linkField->is_required)
             ? 'required|url|max:500'
             : 'nullable|url|max:500';
+        $validationMessages = [
+            'tingkat_rekognisi.required' => 'Tingkat rekognisi wajib dipilih.',
+            'tingkat_rekognisi.in' => 'Pilihan tingkat rekognisi tidak valid.',
+            'link_publikasi.url' => 'Format Link Publikasi tidak valid. Gunakan URL lengkap (contoh: https://...).',
+        ];
 
         if ($user->role === 'admin' || $user->role === 'tendik') {
             $request->validate([
@@ -275,14 +303,12 @@ class PublikasiController extends Controller
                 'kontributor' => 'required|string',
                 'judul' => 'required|string',
                 'jenis' => 'required|string',
-                'tingkat_rekognisi' => 'required|string|max:255',
+                'tingkat_rekognisi' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
                 'penerbit' => 'required|string',
                 'tahun' => 'required|integer',
                 'link_publikasi' => $linkRule,
                 'status' => 'nullable|string',
-            ], [
-                'link_publikasi.url' => 'Format Link Publikasi tidak valid. Gunakan URL lengkap (contoh: https://...).',
-            ]);
+            ], $validationMessages);
 
             $dosenId = $request->dosen_id;
             $namaDosen = $request->nama_dosen;
@@ -291,14 +317,12 @@ class PublikasiController extends Controller
                 'kontributor' => 'required|string',
                 'judul' => 'required|string',
                 'jenis' => 'required|string',
-                'tingkat_rekognisi' => 'required|string|max:255',
+                'tingkat_rekognisi' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
                 'penerbit' => 'required|string',
                 'tahun' => 'required|integer',
                 'link_publikasi' => $linkRule,
                 'status' => 'nullable|string',
-            ], [
-                'link_publikasi.url' => 'Format Link Publikasi tidak valid. Gunakan URL lengkap (contoh: https://...).',
-            ]);
+            ], $validationMessages);
 
             $dosen = $user->dosen;
 

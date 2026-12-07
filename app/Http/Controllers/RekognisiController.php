@@ -463,15 +463,34 @@ class RekognisiController extends Controller
 
     public function updateDataRekognisi(Request $request)
     {
+        $auth = Auth::user();
+        $rekognisi = $request->filled('id') ? Rekognisi::find($request->id) : null;
+
+        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
+            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
+        $isLegacyWithoutTingkat = $rekognisi !== null
+            && ($rekognisi->tingkat === null || trim((string) $rekognisi->tingkat) === '');
+
+        $allowedTingkat = ['Internasional', 'Nasional', 'Regional', 'Lokal', 'Wilayah'];
+        if ($rekognisi && !empty($rekognisi->tingkat) && !in_array($rekognisi->tingkat, $allowedTingkat, true)) {
+            $allowedTingkat[] = $rekognisi->tingkat;
+        }
+
         $request->validate([
             'bentuk_rekognisi' => 'required|string',
             'tahun' => 'required|integer',
             'penyelenggara' => 'nullable|string',
-            'tingkat' => 'nullable|string',
+            'tingkat' => [
+                ($isStatusVerificationOnly || $isLegacyWithoutTingkat) ? 'nullable' : 'required',
+                'string',
+                'max:255',
+                \Illuminate\Validation\Rule::in($allowedTingkat),
+            ],
             'status' => 'nullable|string',
+        ], [
+            'tingkat.required' => 'Tingkat rekognisi wajib dipilih.',
+            'tingkat.in' => 'Pilihan tingkat rekognisi tidak valid.',
         ]);
-
-        $auth = Auth::user();
 
         if ($auth->role === 'dosen') {
             $dosen = $auth->dosen;
@@ -485,13 +504,10 @@ class RekognisiController extends Controller
             $userSend = $auth->dosen;
         }
 
-        $rekognisi = Rekognisi::find($request->id);
         if (!$rekognisi) {
             return response()->json(['error' => 'Data rekognisi tidak ditemukan'], 404);
         }
 
-        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
-            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
         $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'rekognisi', $rekognisi, $isStatusVerificationOnly);
 
         // Pembatasan hak akses role Tendik: Tendik hanya boleh mengajukan (status Draft -> Diajukan), tidak boleh mengedit data atau verifikasi
@@ -524,7 +540,9 @@ class RekognisiController extends Controller
             $rekognisi->bentuk_rekognisi = $request->bentuk_rekognisi;
             $rekognisi->tahun            = $request->tahun;
             $rekognisi->penyelenggara    = $request->penyelenggara;
-            $rekognisi->tingkat          = $request->tingkat;
+            if ($request->filled('tingkat')) {
+                $rekognisi->tingkat      = $request->tingkat;
+            }
             $rekognisi->update();
             DynamicFormService::saveCustomValues($rekognisi, $validatedCustom, 'rekognisi');
 
@@ -548,7 +566,9 @@ class RekognisiController extends Controller
             $rekognisi->bentuk_rekognisi = $request->bentuk_rekognisi;
             $rekognisi->tahun = $request->tahun;
             $rekognisi->penyelenggara = $request->penyelenggara;
-            $rekognisi->tingkat = $request->tingkat;
+            if ($request->filled('tingkat')) {
+                $rekognisi->tingkat = $request->tingkat;
+            }
             if ($request->status) {
                 $rekognisi->status = $request->status;
             }
@@ -632,6 +652,12 @@ class RekognisiController extends Controller
         $this->validasiBukti($request);
         $user = Auth::user();
 
+        $allowedTingkatCreate = ['Internasional', 'Nasional', 'Regional', 'Lokal'];
+        $tingkatMessages = [
+            'tingkat.required' => 'Tingkat rekognisi wajib dipilih.',
+            'tingkat.in' => 'Pilihan tingkat rekognisi tidak valid.',
+        ];
+
         if ($user->role === 'admin' || $user->role === 'tendik') {
             $request->validate([
                 'dosen_id' => 'required|exists:dosen,id',
@@ -639,8 +665,8 @@ class RekognisiController extends Controller
                 'bentuk_rekognisi' => 'required|string',
                 'tahun' => 'required|integer',
                 'penyelenggara' => 'nullable|string',
-                'tingkat' => 'nullable|string',
-            ]);
+                'tingkat' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkatCreate)],
+            ], $tingkatMessages);
 
             $dosen = Dosen::findOrFail($request->dosen_id);
             $dosenId = $dosen->id;
@@ -650,8 +676,8 @@ class RekognisiController extends Controller
                 'bentuk_rekognisi' => 'required|string',
                 'tahun' => 'required|integer',
                 'penyelenggara' => 'nullable|string',
-                'tingkat' => 'nullable|string',
-            ]);
+                'tingkat' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkatCreate)],
+            ], $tingkatMessages);
 
             $dosen = $user->dosen;
 
