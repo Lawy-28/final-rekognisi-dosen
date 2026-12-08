@@ -113,6 +113,18 @@ class SidebarMenuService
                 'is_active' => true,
                 'is_system' => true,
             ],
+            [
+                'slug' => 'data-kepegawaian',
+                'label' => 'Data Kepegawaian',
+                'icon' => 'briefcase',
+                'route_name' => 'kepegawaian.index',
+                'url' => '/kepegawaian',
+                'active_patterns' => ['kepegawaian.*', 'kepegawaian*'],
+                'roles' => null,
+                'sort_order' => 7,
+                'is_active' => true,
+                'is_system' => true,
+            ],
         ];
     }
 
@@ -245,6 +257,11 @@ class SidebarMenuService
                 'label' => 'Visi Misi (/visi-misi)',
                 'url' => '/visi-misi',
                 'patterns' => ['visi.misi', 'visi-misi*'],
+            ],
+            'kepegawaian.index' => [
+                'label' => 'Data Kepegawaian (/kepegawaian)',
+                'url' => '/kepegawaian',
+                'patterns' => ['kepegawaian.*', 'kepegawaian*'],
             ],
             'profile' => [
                 'label' => 'Profil Pengguna (/profile)',

@@ -76,12 +76,12 @@ class DynamicSidebarManagementTest extends TestCase
      */
     public function test_1_default_system_menus_are_loaded(): void
     {
-        $this->assertSame(6, SidebarMenu::count());
+        $this->assertSame(7, SidebarMenu::count());
         $this->assertSame(
-            ['Dashboard', 'Dosen', 'Rekognisi Dosen', 'Rekognisi Lainnya', 'Sumber Daya', 'Visi Misi'],
+            ['Dashboard', 'Dosen', 'Rekognisi Dosen', 'Rekognisi Lainnya', 'Sumber Daya', 'Visi Misi', 'Data Kepegawaian'],
             SidebarMenu::orderBy('sort_order')->pluck('label')->toArray()
         );
-        $this->assertSame(6, SidebarMenu::where('is_system', true)->count());
+        $this->assertSame(7, SidebarMenu::where('is_system', true)->count());
     }
 
     /**
@@ -93,8 +93,8 @@ class DynamicSidebarManagementTest extends TestCase
         $this->seed(SidebarMenuSeeder::class);
         $this->seed(SidebarMenuSeeder::class);
 
-        $this->assertSame(6, SidebarMenu::count());
-        $this->assertSame(6, SidebarMenu::where('is_system', true)->count());
+        $this->assertSame(7, SidebarMenu::count());
+        $this->assertSame(7, SidebarMenu::where('is_system', true)->count());
     }
 
     /**
@@ -438,7 +438,7 @@ class DynamicSidebarManagementTest extends TestCase
             ])
             ->assertSessionHasErrors('icon');
 
-        $this->assertSame(6, SidebarMenu::count());
+        $this->assertSame(7, SidebarMenu::count());
     }
 
     /**

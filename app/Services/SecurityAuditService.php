@@ -175,4 +175,22 @@ class SecurityAuditService
             'status'         => 'SUCCESS',
         ]);
     }
+
+    /**
+     * Catat log event keamanan: akses_data_kepegawaian (tanpa mencatat nilai NIK/PII sensitif)
+     */
+    public static function logKepegawaianAccess(Request $request, User $user, string $action, ?int $targetDosenId = null): void
+    {
+        Log::info('SECURITY_AUDIT: akses_data_kepegawaian', [
+            'timestamp'       => now()->toIso8601String(),
+            'event'           => 'akses_data_kepegawaian',
+            'ip'              => $request->ip(),
+            'user_id'         => $user->id,
+            'identifier'      => self::maskIdentifier($user->email),
+            'role'            => $user->role,
+            'target_dosen_id' => $targetDosenId,
+            'action'          => $action,
+            'status'          => 'SUCCESS',
+        ]);
+    }
 }

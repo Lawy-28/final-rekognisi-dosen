@@ -10,6 +10,7 @@ use App\Http\Controllers\SuperAdmin\UiSettingController as SuperAdminUiSettingCo
 use App\Http\Controllers\SuperAdmin\FormBuilderController as SuperAdminFormBuilderController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\DosenController;
+use App\Http\Controllers\DataKepegawaianController;
 use App\Http\Controllers\ProfileAvatarController;
 use App\Http\Controllers\VisiMisiController;
 use App\Http\Controllers\PublikasiController;
@@ -192,6 +193,24 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::controller(DosenController::class)->group(function () {
         Route::post('add-dosen', 'addDataDosen')->name('add.dosen');
         Route::get('delete-dosen/{dosen_id}', 'deleteDataDosen')->name('delete.dosen');
+    });
+});
+
+// Modul Data Kepegawaian Dosen (Self untuk Dosen/PJ/Tendik, Full View & Edit khusus Admin)
+Route::middleware(['auth'])->group(function () {
+    Route::controller(DataKepegawaianController::class)->group(function () {
+        Route::get('kepegawaian', 'index')->name('kepegawaian.index');
+        Route::post('kepegawaian/saya', 'updateSelf')->name('kepegawaian.self.update');
+        Route::get('kepegawaian/bukti/{dosen}', 'downloadBukti')->name('kepegawaian.bukti.download');
+    });
+});
+
+Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::controller(DataKepegawaianController::class)->group(function () {
+        Route::get('kepegawaian/admin/search', 'searchAdmin')->name('kepegawaian.admin.search');
+        Route::get('kepegawaian/admin/dosen/{dosen}', 'showAdmin')->name('kepegawaian.admin.show');
+        Route::post('kepegawaian/admin/dosen/{dosen}', 'updateAdmin')->name('kepegawaian.admin.update');
+        Route::get('kepegawaian/admin/export', 'exportExcel')->name('kepegawaian.admin.export');
     });
 });
 
