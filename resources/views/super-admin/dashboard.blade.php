@@ -561,7 +561,7 @@
 
     .sa-formula-dialog {
         width: 100%;
-        max-width: 840px;
+        max-width: 720px;
         max-height: 88vh;
         background-color: #ffffff;
         border-radius: 16px;
@@ -668,6 +668,191 @@
         flex-shrink: 0;
     }
 
+    /* Navigation Cards on Main Formula Popup (1 Vertical Column) */
+    .sa-formula-nav-list {
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+    }
+
+    .sa-formula-nav-card {
+        width: 100%;
+        text-align: left;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 13px;
+        padding: 14px 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        cursor: pointer;
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .sa-formula-nav-card:hover,
+    .sa-formula-nav-card:focus-visible {
+        transform: translateY(-2px);
+        border-color: #1F655E;
+        background-color: #F7FBFA;
+        box-shadow: 0 10px 22px -8px rgba(22, 78, 74, 0.22);
+        outline: none;
+    }
+
+    .sa-formula-nav-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .sa-formula-nav-title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+        color: #0F172A;
+        line-height: 1.35;
+    }
+
+    .sa-formula-nav-card:hover .sa-formula-nav-title {
+        color: #164E4A;
+    }
+
+    .sa-formula-nav-summary {
+        margin: 3px 0 0 0;
+        font-size: 12.5px;
+        color: #475569;
+        line-height: 1.48;
+    }
+
+    .sa-formula-nav-cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #164E4A;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    /* Large Landscape Detail Popup */
+    .sa-formula-detail-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 70;
+        background-color: rgba(15, 23, 42, 0.66);
+        backdrop-filter: blur(3px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+
+    .sa-formula-detail-dialog {
+        width: 88vw;
+        max-width: 1280px;
+        height: 84vh;
+        max-height: 86vh;
+        background-color: #ffffff;
+        border-radius: 18px;
+        border: 1px solid #cbd5e1;
+        box-shadow: 0 28px 60px -12px rgba(15, 23, 42, 0.36);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .sa-formula-detail-body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 32px 40px 36px;
+        font-size: 14px;
+        color: #334155;
+        line-height: 1.75;
+    }
+
+    .sa-formula-detail-section {
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+    }
+
+    .sa-formula-detail-body .sa-formula-box {
+        padding: 18px 22px;
+        border-radius: 12px;
+    }
+
+    .sa-formula-detail-body .sa-formula-grid-2 {
+        gap: 18px;
+    }
+
+    .sa-formula-detail-table-wrap {
+        overflow-x: auto;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        background-color: #ffffff;
+    }
+
+    .sa-formula-detail-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13.5px;
+        text-align: left;
+        min-width: 620px;
+    }
+
+    .sa-formula-detail-table th,
+    .sa-formula-detail-table td {
+        padding: 12px 16px;
+        vertical-align: middle;
+    }
+
+    .sa-formula-custom-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+        margin-top: 4px;
+        padding: 14px 16px;
+        border-radius: 12px;
+        background-color: #F3FAF8;
+        border: 1px solid #C5DDD6;
+        color: #1E4D49;
+        font-size: 12.5px;
+        line-height: 1.6;
+    }
+
+    @media (max-width: 768px) {
+        .sa-formula-nav-card {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .sa-formula-detail-dialog {
+            width: 95vw;
+            height: 88vh;
+            max-height: 90vh;
+            border-radius: 14px;
+        }
+
+        .sa-formula-detail-body {
+            padding: 20px 20px 24px;
+            font-size: 13px;
+        }
+
+        .sa-formula-detail-body .sa-formula-box {
+            padding: 14px 16px;
+        }
+
+        .sa-formula-detail-table th,
+        .sa-formula-detail-table td {
+            padding: 10px 12px;
+        }
+    }
+
     @media (max-width: 639.98px) {
         .sa-module-desc,
         .sa-module-metrics {
@@ -677,8 +862,24 @@
 </style>
 
 <body class="bg-gray-100"
-      x-data="{ sidebarOpen: localStorage.getItem('sidebarOpen') !== 'false', formulaModalOpen: false }"
-      @keydown.escape.window="formulaModalOpen = false">
+      x-data="{
+          sidebarOpen: localStorage.getItem('sidebarOpen') !== 'false',
+          formulaModalOpen: false,
+          activeFormulaSection: null,
+          closeFormulaAll() {
+              this.activeFormulaSection = null;
+              this.formulaModalOpen = false;
+          },
+          handleFormulaEscape() {
+              if (this.activeFormulaSection !== null) {
+                  this.activeFormulaSection = null;
+              } else if (this.formulaModalOpen) {
+                  this.formulaModalOpen = false;
+              }
+          }
+      }"
+      x-effect="document.body.style.overflow = (formulaModalOpen || activeFormulaSection !== null) ? 'hidden' : ''"
+      @keydown.escape.window="handleFormulaEscape()">
 
     <x-sidebar></x-sidebar>
 
@@ -997,14 +1198,14 @@
                         <div class="sa-panel-header">
                             <div>
                                 <h2 class="sa-panel-title">Panduan Perhitungan Persentase</h2>
-                                <p class="sa-panel-desc">Acuan rumus grafik dan tabel level rekognisi pada Dashboard Dosen.</p>
+                                <p class="sa-panel-desc">Acuan rumus grafik dan tabel tingkat rekognisi pada Dashboard Dosen.</p>
                             </div>
-                            <span class="sa-header-pill">4 Kategori</span>
+                            <span class="sa-header-pill">6 Jenis &bull; 4 Level</span>
                         </div>
 
                         <div class="sa-formula-body">
                             <p class="sa-formula-summary">
-                                Persentase level pada Dashboard Dosen dihitung otomatis hanya dari data berstatus <strong>Disetujui</strong> pada 4 jenis rekognisi yang memiliki tingkatan, menggunakan pembulatan <strong>Largest Remainder Method</strong> agar total selalu tepat <strong>100%</strong>.
+                                Persentase tingkat rekognisi pada Dashboard Dosen dihitung otomatis hanya dari data berstatus <strong>Disetujui</strong> pada <strong>6 jenis rekognisi yang memiliki field level</strong>, menggunakan pembulatan <strong>Largest Remainder Method</strong> agar total distribusi selalu tepat <strong>100%</strong>.
                             </p>
                             <button type="button"
                                     id="btnOpenFormulaModal"
@@ -1029,228 +1230,451 @@
 
     </main>
 
-    <!-- Modal Pop-up Penjelasan Lengkap Rumus Persentase -->
+    <!-- Modal Pop-up Utama: Navigasi 5 Card Vertikal + Catatan Level Custom -->
     <div id="modalRumusPersentase"
          x-show="formulaModalOpen"
          x-cloak
          x-transition.opacity.duration.150ms
-         @click.self="formulaModalOpen = false"
          role="dialog"
          aria-modal="true"
          aria-labelledby="modalRumusPersentaseTitle"
          class="sa-formula-backdrop">
         <div class="sa-formula-dialog">
-            <!-- Modal Header -->
+            <!-- Modal Header (tanpa tombol X ganda di pojok kanan atas) -->
             <div class="sa-formula-dialog-head">
                 <div>
                     <p style="margin: 0 0 4px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #B8D8CF;">
                         Dokumentasi Statistik Dashboard Dosen
                     </p>
                     <h3 id="modalRumusPersentaseTitle" style="margin: 0; font-size: 18px; font-weight: 700; color: #ffffff;">
-                        Rumus Perhitungan Grafik &amp; Tabel Persentase Level Rekognisi
+                        Rumus Perhitungan Grafik &amp; Tabel Persentase Tingkat Rekognisi
                     </h3>
                     <p style="margin: 4px 0 0 0; font-size: 12.5px; color: #D8EAE5;">
-                        Sumber logika: <code style="background: rgba(255,255,255,0.14); padding: 1px 6px; border-radius: 5px; font-size: 12px;">RekognisiLevelStatisticsService</code>
+                        Pilih salah satu bagian di bawah untuk membaca penjelasan lengkapnya. Sumber logika: <code style="background: rgba(255,255,255,0.14); padding: 1px 6px; border-radius: 5px; font-size: 12px;">RekognisiLevelStatisticsService</code>
                     </p>
                 </div>
-                <button type="button"
-                        @click="formulaModalOpen = false"
-                        aria-label="Tutup dialog"
-                        style="width: 34px; height: 34px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.1); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;">
-                    <svg style="width: 18px; height: 18px;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
             </div>
 
-            <!-- Modal Body -->
-            <div class="sa-formula-dialog-body">
-                <!-- 1. Cakupan & Filter Data -->
-                <div class="sa-formula-section">
-                    <h4 class="sa-formula-section-title">
-                        <span class="sa-formula-step-badge">1</span>
-                        <span>Cakupan &amp; Filter Data</span>
-                    </h4>
-                    <p style="margin: 0 0 10px 0;">
-                        Statistik level pada Dashboard Dosen hanya menghitung data milik <strong>dosen yang sedang login</strong> (berdasarkan <code>dosen_id</code>) yang berstatus <strong>Disetujui</strong>, khusus dari 4 jenis rekognisi yang memiliki kolom tingkatan (level):
-                    </p>
-                    <div class="sa-formula-grid-2">
-                        <div class="sa-formula-box" style="background-color: #EDF5F3; border-color: #B8D8CF;">
-                            <div style="font-weight: 700; color: #164E4A; margin-bottom: 6px;">Masuk Perhitungan (4 Jenis Berlevel)</div>
-                            <ul style="margin: 0; padding-left: 18px; color: #1e293b;">
-                                <li><strong>Rekognisi</strong> (kolom <code>tingkat</code>, khusus baris dengan <code>kategori = 'Rekognisi'</code> atau kosong)</li>
-                                <li><strong>Rekognisi Lainnya</strong> (kolom <code>tingkat_rekognisi</code>)</li>
-                                <li><strong>Visiting Lecture</strong> (kolom <code>tingkat_rekognisi</code>)</li>
-                                <li><strong>Penghargaan</strong> (kolom <code>tingkat_penghargaan</code>)</li>
-                            </ul>
+            <!-- Modal Body: 5 Vertical Navigation Cards + Separate Catatan Level Custom -->
+            <div class="sa-formula-dialog-body" style="gap: 14px;">
+                <div class="sa-formula-nav-list">
+                    <!-- Card 1 -->
+                    <button type="button" id="btnFormulaCard1" class="sa-formula-nav-card" @click="activeFormulaSection = 1">
+                        <div class="sa-formula-nav-head">
+                            <span class="sa-formula-step-badge" style="flex-shrink: 0;">1</span>
+                            <div>
+                                <h4 class="sa-formula-nav-title">Cakupan Data &amp; Kriteria Perhitungan</h4>
+                                <p class="sa-formula-nav-summary">Pemetaan 10 jenis rekognisi (6 berlevel vs 4 tanpa level) serta syarat status Disetujui dan level valid.</p>
+                            </div>
                         </div>
-                        <div class="sa-formula-box" style="background-color: #FFFBEB; border-color: #FDE68A;">
-                            <div style="font-weight: 700; color: #92400E; margin-bottom: 6px;">Dikecualikan dari Perhitungan</div>
-                            <ul style="margin: 0; padding-left: 18px; color: #475569;">
-                                <li>6 jenis tanpa field level: <strong>Publikasi, HKI, Penelitian, Pengabdian, Sertifikasi, dan Anggota Profesi</strong>.</li>
-                                <li>Data selain status <strong>Disetujui</strong> (Draft, Diajukan, atau Ditolak).</li>
-                                <li>Data dengan nilai level kosong (<code>null</code>/spasi) atau di luar 4 level valid.</li>
-                            </ul>
+                        <span class="sa-formula-nav-cta">
+                            <span>Detail</span>
+                            <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </span>
+                    </button>
+
+                    <!-- Card 2 -->
+                    <button type="button" id="btnFormulaCard2" class="sa-formula-nav-card" @click="activeFormulaSection = 2">
+                        <div class="sa-formula-nav-head">
+                            <span class="sa-formula-step-badge" style="flex-shrink: 0;">2</span>
+                            <div>
+                                <h4 class="sa-formula-nav-title">Rumus &amp; Pengelompokan Level</h4>
+                                <p class="sa-formula-nav-summary">Rumus persentase distribusi, normalisasi Regional/Wilayah, urutan 4 level standar, makna 100%, dan contoh 10 data.</p>
+                            </div>
                         </div>
-                    </div>
-                    <p style="margin: 10px 0 0 0; font-size: 12.5px; color: #475569;">
-                        <strong>Normalisasi &amp; Urutan Level:</strong> Nilai <code>Regional</code> (Rekognisi, Rekognisi Lainnya, Visiting Lecture) dan <code>Wilayah</code> (Penghargaan) digabungkan menjadi satu kategori <strong>Regional / Wilayah</strong> (tidak peka huruf besar/kecil). Urutan standar level adalah: <strong>Internasional &rarr; Nasional &rarr; Regional / Wilayah &rarr; Lokal</strong>.
-                    </p>
+                        <span class="sa-formula-nav-cta">
+                            <span>Detail</span>
+                            <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </span>
+                    </button>
+
+                    <!-- Card 3 -->
+                    <button type="button" id="btnFormulaCard3" class="sa-formula-nav-card" @click="activeFormulaSection = 3">
+                        <div class="sa-formula-nav-head">
+                            <span class="sa-formula-step-badge" style="flex-shrink: 0;">3</span>
+                            <div>
+                                <h4 class="sa-formula-nav-title">Metode Pembulatan &amp; Aturan Tie-Break</h4>
+                                <p class="sa-formula-nav-summary">Langkah pembulatan Largest Remainder Method (satuan 0,1%) dan 3 urutan prioritas tie-break aktual.</p>
+                            </div>
+                        </div>
+                        <span class="sa-formula-nav-cta">
+                            <span>Detail</span>
+                            <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </span>
+                    </button>
+
+                    <!-- Card 4 -->
+                    <button type="button" id="btnFormulaCard4" class="sa-formula-nav-card" @click="activeFormulaSection = 4">
+                        <div class="sa-formula-nav-head">
+                            <span class="sa-formula-step-badge" style="flex-shrink: 0;">4</span>
+                            <div>
+                                <h4 class="sa-formula-nav-title">Grafik, Tabel Detail, Pencarian, Pengurutan, &amp; Ekspor Excel</h4>
+                                <p class="sa-formula-nav-summary">Agregasi grafik 4 level, rincian Level &times; 6 Jenis, filter pencarian tanpa hitung ulang, dan sinkronisasi Excel.</p>
+                            </div>
+                        </div>
+                        <span class="sa-formula-nav-cta">
+                            <span>Detail</span>
+                            <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </span>
+                    </button>
+
+                    <!-- Card 5 -->
+                    <button type="button" id="btnFormulaCard5" class="sa-formula-nav-card" @click="activeFormulaSection = 5">
+                        <div class="sa-formula-nav-head">
+                            <span class="sa-formula-step-badge" style="flex-shrink: 0;">5</span>
+                            <div>
+                                <h4 class="sa-formula-nav-title">Contoh Simulasi Pembulatan</h4>
+                                <p class="sa-formula-nav-summary">Simulasi lengkap 17 data valid pada 16 kombinasi baris: unit eksak, floor, remainder, dan total tepat 100%.</p>
+                            </div>
+                        </div>
+                        <span class="sa-formula-nav-cta">
+                            <span>Detail</span>
+                            <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </span>
+                    </button>
                 </div>
 
-                <!-- 2. Rumus Persentase -->
-                <div class="sa-formula-section">
-                    <h4 class="sa-formula-section-title">
-                        <span class="sa-formula-step-badge">2</span>
-                        <span>Rumus Persentase &amp; Makna Angka 100%</span>
-                    </h4>
-                    <div class="sa-formula-equation">
-                        Persentase = ( Jumlah Data pada Kategori &divide; Total Seluruh Data Berlevel yang Disetujui ) &times; 100%
+                <!-- Kotak Informasi Terpisah: Catatan Level Custom (di bawah card 5, bukan card navigasi) -->
+                <div id="catatanLevelCustom" class="sa-formula-custom-note">
+                    <svg style="width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <div>
+                        <strong style="display: block; margin-bottom: 3px; color: #164E4A;">Catatan Level Custom:</strong>
+                        <span>Statistik tingkat rekognisi saat ini hanya menghitung empat tingkatan standar, yaitu Internasional, Nasional, Regional/Wilayah, dan Lokal. Penambahan opsi level melalui Dynamic Form Builder tidak otomatis menambahkan kategori perhitungan statistik. Opsi di luar tingkatan standar tersebut saat ini tidak dimasukkan dalam perhitungan statistik.</span>
                     </div>
-                    <div class="sa-formula-box" style="background-color: #F0FDF9; border-color: #B8D8CF; margin-bottom: 10px;">
-                        <div style="font-weight: 700; color: #164E4A; margin-bottom: 4px;">Dari Mana Angka 100% Berasal?</div>
-                        <p style="margin: 0; color: #334155;">
-                            Angka <strong>100%</strong> menunjukkan <strong>distribusi utuh seluruh data valid milik dosen</strong>, bukan nilai, skor, ataupun target pencapaian. Setiap 1 data memiliki bobot hitungan yang sama (tanpa bobot khusus). Karena seluruh bagian dibagi dengan penyebut total yang sama, jumlah seluruh bagian saat ada data valid selalu bernilai <code>Total &divide; Total &times; 100% = 100%</code>:
-                        </p>
-                        <ul style="margin: 6px 0 0 0; padding-left: 18px; color: #475569;">
-                            <li>Ada <strong>1 data valid</strong> &rarr; <code>1 &divide; 1 &times; 100% = 100%</code>.</li>
-                            <li>Ada <strong>17 data valid</strong> &rarr; <code>17 &divide; 17 &times; 100% = 100%</code> (terbagi ke tiap level/jenis).</li>
-                            <li>Ada <strong>0 data valid</strong> &rarr; seluruh persentase bernilai <strong>0%</strong> dan halaman menampilkan kondisi kosong (<em>empty state</em>).</li>
-                        </ul>
-                    </div>
-                    <p style="margin: 0; font-size: 12.5px; color: #475569;">
-                        Hasil ditampilkan hingga <strong>1 angka di belakang koma</strong> (contoh: <code>23.5%</code>), sedangkan angka bulat otomatis dirapikan tanpa <code>.0</code> (contoh: <code>25%</code>, <code>100%</code>).
-                    </p>
-                </div>
-
-                <!-- 3. Largest Remainder Method -->
-                <div class="sa-formula-section">
-                    <h4 class="sa-formula-section-title">
-                        <span class="sa-formula-step-badge">3</span>
-                        <span>Metode Pembulatan: Largest Remainder Method</span>
-                    </h4>
-                    <p style="margin: 0 0 8px 0;">
-                        Pembulatan biasa pada angka desimal bisa membuat jumlah total meleset menjadi <code>99,9%</code> atau <code>100,1%</code>. Untuk menjaganya tetap tepat <strong>100%</strong> saat ada data valid, fungsi <code>calculatePercentages()</code> memakai <strong>Largest Remainder Method</strong> (metode sisa terbesar):
-                    </p>
-                    <ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px;">
-                        <li>Hitung persentase eksak tiap item: <code>Jumlah Data &divide; Total</code>.</li>
-                        <li>Konversi ke satuan <strong>0,1%</strong> dengan mengalikan <code>1.000</code> (sehingga target total tepat <strong>1.000 unit = 100,0%</strong>).</li>
-                        <li>Ambil nilai pembulatan ke bawah (<code>floor</code>, yaitu bilangan bulat bawah) lalu catat <strong>sisa pecahannya</strong> (<em>remainder</em> = nilai eksak &minus; nilai <code>floor</code>).</li>
-                        <li>Hitung sisa unit yang masih kurang (<code>1.000 &minus; total floor</code>), lalu bagikan tambahan <code>+0,1%</code> (+1 unit) satu per satu kepada item berjumlah &gt; 0 dengan <strong>remainder terbesar</strong>.</li>
-                        <li>Jika terdapat <strong>remainder yang sama</strong> (seri), penentuan penerima tambahan mengikuti aturan prioritas (<em>tie-break</em>) pada kode secara berurutan:
-                            <ul style="margin: 4px 0 0 0; padding-left: 18px; color: #475569;">
-                                <li><strong>Prioritas 1:</strong> Item dengan <strong>jumlah data lebih besar</strong>.</li>
-                                <li><strong>Prioritas 2:</strong> Jika jumlah data juga sama, mengikuti <strong>urutan kemunculan standar</strong> (level <em>Internasional &rarr; Nasional &rarr; Regional / Wilayah &rarr; Lokal</em>; dan pada tabel detail diikuti urutan jenis <em>Rekognisi &rarr; Rekognisi Lainnya &rarr; Visiting Lecture &rarr; Penghargaan</em>).</li>
-                            </ul>
-                        </li>
-                    </ol>
-                </div>
-
-                <!-- 4. Grafik 4 Level vs Tabel Detail -->
-                <div class="sa-formula-section">
-                    <h4 class="sa-formula-section-title">
-                        <span class="sa-formula-step-badge">4</span>
-                        <span>Perbedaan Grafik 4 Level, Tabel Detail, Pencarian, &amp; Ekspor Excel</span>
-                    </h4>
-                    <div class="sa-formula-grid-2">
-                        <div class="sa-formula-box">
-                            <div style="font-weight: 700; color: #164E4A; margin-bottom: 4px;">Grafik &amp; Ringkasan 4 Level</div>
-                            <ul style="margin: 0; padding-left: 18px; color: #475569;">
-                                <li>Mengelompokkan seluruh data valid ke <strong>4 level</strong> menggunakan <code>getForDosen()</code>.</li>
-                                <li>Persentase tiap level dihitung dari total keseluruhan data valid milik dosen.</li>
-                            </ul>
-                        </div>
-                        <div class="sa-formula-box">
-                            <div style="font-weight: 700; color: #164E4A; margin-bottom: 4px;">Tabel Detail (Level &times; Jenis)</div>
-                            <ul style="margin: 0; padding-left: 18px; color: #475569;">
-                                <li>Memecah data per kombinasi <strong>Level &times; Jenis Rekognisi</strong> menggunakan <code>getDetailBreakdownForDosen()</code>.</li>
-                                <li>Memakai <strong>penyebut total yang sama</strong> dengan ringkasan 4 level dan hanya menampilkan kombinasi dengan jumlah data <strong>&gt; 0</strong>.</li>
-                            </ul>
-                        </div>
-                    </div>
-                    <div class="sa-formula-box" style="margin-top: 10px;">
-                        <div style="font-weight: 700; color: #164E4A; margin-bottom: 4px;">Perilaku Saat Pencarian Aktif &amp; Ekspor Excel</div>
-                        <ul style="margin: 0; padding-left: 18px; color: #475569;">
-                            <li><strong>Pencarian Tabel:</strong> Persentase tiap baris tidak dihitung ulang (penyebut tetap total keseluruhan data valid milik dosen, bukan total hasil pencarian). Baris <strong>Total</strong> hanya menjumlahkan jumlah data dan persentase dari baris yang cocok.</li>
-                            <li><strong>Ekspor Excel:</strong> Mengambil sumber data dari <code>getDetailBreakdownForDosen()</code> melalui <code>HomeController::exportDetailLevelRekognisi()</code>, mengikuti kata kunci pencarian serta urutan (<em>Urutkan</em>) yang sedang dipilih, dengan persentase baris yang identik dengan tabel.</li>
-                        </ul>
-                    </div>
-                </div>
-
-                <!-- 5. Contoh Simulasi Perhitungan -->
-                <div class="sa-formula-section">
-                    <h4 class="sa-formula-section-title">
-                        <span class="sa-formula-step-badge">5</span>
-                        <span>Contoh Simulasi Perhitungan (Total = 17 Data Valid, 16 Kombinasi Baris)</span>
-                    </h4>
-                    <p style="margin: 0 0 8px 0; font-size: 12.5px; color: #475569;">
-                        Misalkan seorang dosen memiliki <strong>17 data Disetujui</strong> yang tersebar di <strong>16 kombinasi baris</strong>: 15 baris masing-masing berjumlah <strong>1 data</strong> dan 1 baris berjumlah <strong>2 data</strong>.
-                    </p>
-                    <div style="overflow-x: auto;">
-                        <table style="width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; min-width: 540px;">
-                            <thead>
-                                <tr style="background-color: #EDF5F3; border-bottom: 1px solid #B8D8CF; color: #164E4A;">
-                                    <th style="padding: 8px 10px;">Kelompok Baris</th>
-                                    <th style="padding: 8px 10px; text-align: right;">Jumlah</th>
-                                    <th style="padding: 8px 10px; text-align: right;">Unit Eksak (0,1%)</th>
-                                    <th style="padding: 8px 10px; text-align: right;">Floor</th>
-                                    <th style="padding: 8px 10px; text-align: right;">Remainder</th>
-                                    <th style="padding: 8px 10px; text-align: right;">Hasil Akhir</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr style="border-bottom: 1px solid #f1f5f9;">
-                                    <td style="padding: 8px 10px;">13 baris berjumlah 1 (urutan awal sesuai tie-break)</td>
-                                    <td style="padding: 8px 10px; text-align: right;">1</td>
-                                    <td style="padding: 8px 10px; text-align: right;">58,824</td>
-                                    <td style="padding: 8px 10px; text-align: right;">58 (5,8%)</td>
-                                    <td style="padding: 8px 10px; text-align: right;">0,824</td>
-                                    <td style="padding: 8px 10px; text-align: right; font-weight: 700; color: #164E4A;">5,9% (+0,1%)</td>
-                                </tr>
-                                <tr style="border-bottom: 1px solid #f1f5f9;">
-                                    <td style="padding: 8px 10px;">2 baris berjumlah 1 (urutan akhir setelah 13 unit habis)</td>
-                                    <td style="padding: 8px 10px; text-align: right;">1</td>
-                                    <td style="padding: 8px 10px; text-align: right;">58,824</td>
-                                    <td style="padding: 8px 10px; text-align: right;">58 (5,8%)</td>
-                                    <td style="padding: 8px 10px; text-align: right;">0,824</td>
-                                    <td style="padding: 8px 10px; text-align: right; font-weight: 700; color: #164E4A;">5,8%</td>
-                                </tr>
-                                <tr style="border-bottom: 1px solid #f1f5f9;">
-                                    <td style="padding: 8px 10px;">1 baris berjumlah 2 (remainder lebih kecil)</td>
-                                    <td style="padding: 8px 10px; text-align: right;">2</td>
-                                    <td style="padding: 8px 10px; text-align: right;">117,647</td>
-                                    <td style="padding: 8px 10px; text-align: right;">117 (11,7%)</td>
-                                    <td style="padding: 8px 10px; text-align: right;">0,647</td>
-                                    <td style="padding: 8px 10px; text-align: right; font-weight: 700; color: #164E4A;">11,7%</td>
-                                </tr>
-                            </tbody>
-                            <tfoot>
-                                <tr style="background-color: #f8fafc; border-top: 1px solid #cbd5e1; font-weight: 700;">
-                                    <td style="padding: 8px 10px;">Total (16 kombinasi baris)</td>
-                                    <td style="padding: 8px 10px; text-align: right;">17</td>
-                                    <td style="padding: 8px 10px; text-align: right;">1.000</td>
-                                    <td style="padding: 8px 10px; text-align: right;">987 (98,7%)</td>
-                                    <td style="padding: 8px 10px; text-align: right;">+13 unit (+1,3%)</td>
-                                    <td style="padding: 8px 10px; text-align: right; color: #164E4A;">100%</td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
-                    <p style="margin: 8px 0 0 0; font-size: 12px; color: #475569;">
-                        <strong>Alasan pembagian +0,1%:</strong> Total <code>floor</code> adalah 987 unit (kurang 13 unit dari 1.000). Ke-15 baris berjumlah 1 memiliki <em>remainder</em> lebih besar (<code>0,824</code> &gt; <code>0,647</code>). Karena <em>remainder</em> dan jumlah datanya sama (sama-sama 1), aturan <em>tie-break</em> kode memberikan tambahan <code>+0,1%</code> kepada 13 baris yang muncul paling awal sesuai urutan standar (Level &times; Jenis), sehingga total akhir tepat <code>(13 &times; 5,9%) + (2 &times; 5,8%) + 11,7% = 100%</code>.
-                    </p>
                 </div>
             </div>
 
             <!-- Modal Footer -->
             <div class="sa-formula-dialog-foot">
                 <span style="font-size: 12px; color: #64748b;">
-                    Tekan <strong>Esc</strong> atau klik di luar kotak untuk menutup.
+                    Tekan <strong>Esc</strong> atau klik <strong>Tutup</strong> untuk menutup.
                 </span>
                 <button type="button"
-                        @click="formulaModalOpen = false"
+                        id="btnCloseFormulaMain"
+                        @click="closeFormulaAll()"
                         style="padding: 8px 20px; font-size: 13px; font-weight: 600; color: #ffffff; background-color: #164E4A; border: 1px solid #164E4A; border-radius: 9px; cursor: pointer;">
                     Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pop-up Detail Landscape (Menampilkan Hanya Bagian yang Dipilih, tanpa tutup klik overlay) -->
+    <div id="modalRumusDetail"
+         x-show="formulaModalOpen && activeFormulaSection !== null"
+         x-cloak
+         x-transition.opacity.duration.150ms
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="modalRumusDetailTitle"
+         class="sa-formula-detail-backdrop">
+        <div class="sa-formula-detail-dialog">
+            <!-- Detail Header (tanpa tombol Kembali / X di header) -->
+            <div class="sa-formula-dialog-head">
+                <div style="display: flex; align-items: flex-start; gap: 14px; min-width: 0;">
+                    <span class="sa-formula-step-badge"
+                          style="background-color: rgba(255,255,255,0.2); color: #ffffff; border: 1px solid rgba(255,255,255,0.35); width: 34px; height: 34px; font-size: 14px; flex-shrink: 0; margin-top: 2px;"
+                          x-text="activeFormulaSection"></span>
+                    <div style="min-width: 0;">
+                        <p style="margin: 0 0 3px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #B8D8CF;">
+                            Detail Dokumentasi Rumus &bull; Bagian <span x-text="activeFormulaSection"></span> dari 5
+                        </p>
+                        <h3 id="modalRumusDetailTitle" style="margin: 0; font-size: 19px; font-weight: 700; color: #ffffff; line-height: 1.3;">
+                            <span x-show="activeFormulaSection === 1">Cakupan Data &amp; Kriteria Perhitungan</span>
+                            <span x-show="activeFormulaSection === 2">Rumus &amp; Pengelompokan Level</span>
+                            <span x-show="activeFormulaSection === 3">Metode Pembulatan &amp; Aturan Tie-Break</span>
+                            <span x-show="activeFormulaSection === 4">Grafik, Tabel Detail, Pencarian, Pengurutan, &amp; Ekspor Excel</span>
+                            <span x-show="activeFormulaSection === 5">Contoh Simulasi Pembulatan (17 Data Valid, 16 Kombinasi Baris)</span>
+                        </h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detail Body -->
+            <div class="sa-formula-detail-body">
+                <!-- BAGIAN 1: Cakupan Data & Kriteria Perhitungan -->
+                <div x-show="activeFormulaSection === 1" class="sa-formula-detail-section">
+                    <p style="margin: 0;">
+                        Statistik tingkat rekognisi bertujuan menampilkan <strong>distribusi proporsi capaian rekognisi dosen berdasarkan tingkat (level)</strong>. Yang dihitung <strong>bukan semua jenis rekognisi</strong>, melainkan hanya data dari <strong>6 jenis rekognisi yang memiliki field level valid</strong> dan berstatus <strong>Disetujui</strong> milik dosen yang sedang login.
+                    </p>
+
+                    <div class="sa-formula-detail-table-wrap">
+                        <table class="sa-formula-detail-table">
+                            <thead>
+                                <tr style="background-color: #EDF5F3; border-bottom: 1px solid #B8D8CF; color: #164E4A;">
+                                    <th>Jenis Rekognisi</th>
+                                    <th>Field Level (Kolom DB)</th>
+                                    <th style="text-align: center;">Memiliki Level?</th>
+                                    <th style="text-align: center;">Masuk Statistik?</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr style="border-bottom: 1px solid #f1f5f9;">
+                                    <td style="font-weight: 600; color: #0F172A;">Rekognisi</td>
+                                    <td><code>tingkat</code> <span style="color: #64748B;">(khusus <code>kategori = 'Rekognisi'</code> / <code>null</code>)</span></td>
+                                    <td style="text-align: center; color: #164E4A; font-weight: 600;">Ya</td>
+                                    <td style="text-align: center; color: #164E4A; font-weight: 700;">Ya</td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid #f1f5f9;">
+                                    <td style="font-weight: 600; color: #0F172A;">Rekognisi Lainnya</td>
+                                    <td><code>tingkat_rekognisi</code></td>
+                                    <td style="text-align: center; color: #164E4A; font-weight: 600;">Ya</td>
+                                    <td style="text-align: center; color: #164E4A; font-weight: 700;">Ya</td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid #f1f5f9;">
+                                    <td style="font-weight: 600; color: #0F172A;">Visiting Lecture</td>
+                                    <td><code>tingkat_rekognisi</code></td>
+                                    <td style="text-align: center; color: #164E4A; font-weight: 600;">Ya</td>
+                                    <td style="text-align: center; color: #164E4A; font-weight: 700;">Ya</td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid #f1f5f9;">
+                                    <td style="font-weight: 600; color: #0F172A;">Penghargaan</td>
+                                    <td><code>tingkat_penghargaan</code></td>
+                                    <td style="text-align: center; color: #164E4A; font-weight: 600;">Ya</td>
+                                    <td style="text-align: center; color: #164E4A; font-weight: 700;">Ya</td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid #f1f5f9;">
+                                    <td style="font-weight: 600; color: #0F172A;">Sertifikasi</td>
+                                    <td><code>tingkat_rekognisi</code></td>
+                                    <td style="text-align: center; color: #164E4A; font-weight: 600;">Ya</td>
+                                    <td style="text-align: center; color: #164E4A; font-weight: 700;">Ya</td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid #e2e8f0;">
+                                    <td style="font-weight: 600; color: #0F172A;">Publikasi</td>
+                                    <td><code>tingkat_rekognisi</code></td>
+                                    <td style="text-align: center; color: #164E4A; font-weight: 600;">Ya</td>
+                                    <td style="text-align: center; color: #164E4A; font-weight: 700;">Ya</td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid #f1f5f9; background-color: #F8FAFC;">
+                                    <td style="color: #475569;">Hak Kekayaan Intelektual (HKI)</td>
+                                    <td style="color: #94A3B8;">&mdash;</td>
+                                    <td style="text-align: center; color: #64748B;">Tidak</td>
+                                    <td style="text-align: center; color: #92400E;">Tidak</td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid #f1f5f9; background-color: #F8FAFC;">
+                                    <td style="color: #475569;">Penelitian</td>
+                                    <td style="color: #94A3B8;">&mdash;</td>
+                                    <td style="text-align: center; color: #64748B;">Tidak</td>
+                                    <td style="text-align: center; color: #92400E;">Tidak</td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid #f1f5f9; background-color: #F8FAFC;">
+                                    <td style="color: #475569;">Pengabdian kepada Masyarakat</td>
+                                    <td style="color: #94A3B8;">&mdash;</td>
+                                    <td style="text-align: center; color: #64748B;">Tidak</td>
+                                    <td style="text-align: center; color: #92400E;">Tidak</td>
+                                </tr>
+                                <tr style="background-color: #F8FAFC;">
+                                    <td style="color: #475569;">Anggota Profesi</td>
+                                    <td style="color: #94A3B8;">&mdash; <span style="font-size: 12px;">(tidak memakai level di statistik)</span></td>
+                                    <td style="text-align: center; color: #64748B;">Tidak</td>
+                                    <td style="text-align: center; color: #92400E;">Tidak</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="sa-formula-grid-2">
+                        <div class="sa-formula-box" style="background-color: #EDF5F3; border-color: #B8D8CF;">
+                            <div style="font-weight: 700; color: #164E4A; margin-bottom: 10px;">Syarat Data Masuk Perhitungan</div>
+                            <ul style="margin: 0; padding-left: 20px; color: #1e293b; display: flex; flex-direction: column; gap: 6px;">
+                                <li>Milik dosen yang sedang login (<code>dosen_id</code>).</li>
+                                <li>Berstatus <strong>Disetujui</strong>.</li>
+                                <li>Berasal dari salah satu <strong>6 jenis berlevel</strong> di atas.</li>
+                                <li>Nilai level tidak kosong/<code>null</code> dan termasuk 4 level valid.</li>
+                            </ul>
+                        </div>
+                        <div class="sa-formula-box" style="background-color: #FFFBEB; border-color: #FDE68A;">
+                            <div style="font-weight: 700; color: #92400E; margin-bottom: 10px;">Dikecualikan (Tidak Masuk Pembilang/Penyebut)</div>
+                            <ul style="margin: 0; padding-left: 20px; color: #475569; display: flex; flex-direction: column; gap: 6px;">
+                                <li>Status <strong>Draft</strong>, <strong>Diajukan</strong>, atau <strong>Ditolak</strong>.</li>
+                                <li>4 jenis tanpa field level: <strong>HKI, Penelitian, Pengabdian, Anggota Profesi</strong>.</li>
+                                <li>Data dengan level kosong (<code>null</code>/spasi) atau nilai level tidak dikenali sistem.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BAGIAN 2: Rumus & Pengelompokan Level -->
+                <div x-show="activeFormulaSection === 2" class="sa-formula-detail-section">
+                    <div class="sa-formula-equation" style="font-size: 14.5px; padding: 16px 22px; margin: 0;">
+                        Persentase Level = ( Jumlah Data Valid pada Level Tersebut &divide; Total Seluruh Data Valid Berlevel ) &times; 100%
+                    </div>
+
+                    <div class="sa-formula-box" style="background-color: #EDF5F3; border-color: #B8D8CF;">
+                        <div style="font-weight: 700; color: #164E4A; margin-bottom: 10px;">Normalisasi &amp; Urutan 4 Level Standar</div>
+                        <p style="margin: 0; color: #1e293b;">
+                            Pencocokan nilai level bersifat tidak membedakan huruf besar/kecil (<em>case-insensitive</em>) dan spasi pinggir dibersihkan (<code>trim</code>). Nilai <code>Regional</code> (Rekognisi, Rekognisi Lainnya, Visiting Lecture, Sertifikasi, Publikasi) dan <code>Wilayah</code> (Penghargaan) dinormalisasi menjadi satu kelompok <strong>Regional / Wilayah</strong>. Nilai di luar 4 level valid tidak dihitung.
+                        </p>
+                        <p style="margin: 12px 0 0 0; color: #164E4A; font-weight: 600;">
+                            Urutan standar: 1. Internasional &rarr; 2. Nasional &rarr; 3. Regional / Wilayah &rarr; 4. Lokal
+                        </p>
+                    </div>
+
+                    <div class="sa-formula-box" style="background-color: #F0FDF9; border-color: #B8D8CF;">
+                        <div style="font-weight: 700; color: #164E4A; margin-bottom: 10px;">Makna Angka Persentase &amp; Total 100%</div>
+                        <p style="margin: 0; color: #334155;">
+                            Total <strong>100%</strong> menyatakan <strong>distribusi proporsi seluruh data rekognisi valid milik dosen</strong> (setiap 1 data berbobot sama). Angka ini <strong>bukan</strong> nilai pencapaian target IKU, <strong>bukan</strong> skor kualitas atau bobot rekognisi, dan <strong>bukan</strong> persentase terhadap seluruh jenis rekognisi yang tersimpan di database.
+                        </p>
+                        <ul style="margin: 12px 0 0 0; padding-left: 20px; color: #475569; display: flex; flex-direction: column; gap: 8px;">
+                            <li><strong>Contoh 10 data valid:</strong> Internasional 2 data (<strong>20%</strong>), Nasional 3 data (<strong>30%</strong>), Regional / Wilayah 4 data (<strong>40%</strong>), Lokal 1 data (<strong>10%</strong>) &rarr; Total <strong>100%</strong>.</li>
+                            <li><strong>Kondisi 0 data valid:</strong> Seluruh persentase bernilai <strong>0%</strong> dan Dashboard menampilkan kondisi kosong (<em>empty state</em>).</li>
+                            <li><strong>Format tampilan:</strong> Hingga <strong>1 angka di belakang koma</strong> (contoh: <code>23.5%</code>), sedangkan angka bulat otomatis dirapikan tanpa <code>.0</code> (contoh: <code>20%</code>, <code>100%</code>).</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- BAGIAN 3: Metode Pembulatan & Aturan Tie-Break -->
+                <div x-show="activeFormulaSection === 3" class="sa-formula-detail-section">
+                    <p style="margin: 0;">
+                        Pembulatan desimal biasa berisiko menghasilkan total <code>99,9%</code> atau <code>100,1%</code>. Untuk menjamin total selalu tepat <strong>100,0%</strong> saat ada data valid, fungsi <code>calculatePercentages()</code> menggunakan <strong>Largest Remainder Method</strong> (metode sisa terbesar):
+                    </p>
+
+                    <div class="sa-formula-box">
+                        <div style="font-weight: 700; color: #164E4A; margin-bottom: 12px;">Tahapan Perhitungan Largest Remainder Method</div>
+                        <ol style="margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px;">
+                            <li>Hitung proporsi asli setiap kelompok: <code>Jumlah Data &divide; Total</code>.</li>
+                            <li>Konversi ke satuan <strong>0,1%</strong> dengan mengalikan <code>1.000</code> (sehingga target total tepat <strong>1.000 unit = 100,0%</strong>).</li>
+                            <li>Bulatkan ke bawah menggunakan <code>floor</code> untuk memperoleh nilai dasar dalam satuan 0,1%.</li>
+                            <li>Hitung sisa pecahan (<em>remainder</em> = nilai eksak &minus; nilai <code>floor</code>) untuk setiap kelompok.</li>
+                            <li>Hitung sisa unit yang diperlukan agar mencapai 1.000 unit (<code>1.000 &minus; total floor</code>).</li>
+                            <li>Bagikan tambahan <code>+0,1%</code> (+1 unit) satu per satu kepada kelompok berjumlah <strong>&gt; 0</strong> dengan nilai <strong>remainder terbesar</strong>.</li>
+                        </ol>
+                    </div>
+
+                    <div class="sa-formula-box" style="background-color: #EDF5F3; border-color: #B8D8CF;">
+                        <div style="font-weight: 700; color: #164E4A; margin-bottom: 12px;">Aturan Prioritas Saat Remainder Sama (Tie-Break)</div>
+                        <ol style="margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; color: #1e293b;">
+                            <li><strong>Prioritas 1:</strong> Kelompok dengan <strong>jumlah data lebih besar</strong> mendapatkan prioritas tambahan <code>+0,1%</code>.</li>
+                            <li><strong>Prioritas 2:</strong> Jika jumlah data juga sama, mengikuti <strong>urutan standar level</strong>: <em>Internasional &rarr; Nasional &rarr; Regional / Wilayah &rarr; Lokal</em>.</li>
+                            <li><strong>Prioritas 3 (khusus Tabel Detail):</strong> Mengikuti <strong>urutan 6 jenis rekognisi</strong> pada sistem: <em>Rekognisi &rarr; Rekognisi Lainnya &rarr; Visiting Lecture &rarr; Penghargaan &rarr; Sertifikasi &rarr; Publikasi</em>.</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <!-- BAGIAN 4: Grafik, Tabel Detail, Pencarian, Pengurutan, & Ekspor Excel -->
+                <div x-show="activeFormulaSection === 4" class="sa-formula-detail-section">
+                    <div class="sa-formula-grid-2">
+                        <div class="sa-formula-box">
+                            <div style="font-weight: 700; color: #164E4A; margin-bottom: 10px;">Grafik &amp; Ringkasan 4 Level</div>
+                            <ul style="margin: 0; padding-left: 20px; color: #475569; display: flex; flex-direction: column; gap: 8px;">
+                                <li>Mengambil data dari <code>RekognisiLevelStatisticsService::getForDosen()</code>.</li>
+                                <li>Mengagregasi seluruh data valid dari 6 jenis berlevel ke <strong>4 level standar</strong>.</li>
+                                <li>Jumlah jenis rekognisi bisa lebih dari 4, tetapi pengelompokan grafik tetap mengikuti 4 level valid.</li>
+                                <li>Data tanpa level atau selain status Disetujui tidak muncul pada grafik maupun ringkasan.</li>
+                            </ul>
+                        </div>
+                        <div class="sa-formula-box">
+                            <div style="font-weight: 700; color: #164E4A; margin-bottom: 10px;">Tabel Detail (Level &times; Jenis)</div>
+                            <ul style="margin: 0; padding-left: 20px; color: #475569; display: flex; flex-direction: column; gap: 8px;">
+                                <li>Mengambil data dari <code>RekognisiLevelStatisticsService::getDetailBreakdownForDosen()</code>.</li>
+                                <li>Memecah data per kombinasi <strong>Level &times; 6 Jenis Berlevel</strong>.</li>
+                                <li>Menggunakan <strong>penyebut total data valid yang sama</strong> dengan grafik 4 level.</li>
+                                <li>Hanya menampilkan kombinasi yang memiliki jumlah data <strong>&gt; 0</strong>; 4 jenis tanpa level tidak masuk ke tabel ini.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="sa-formula-box" style="background-color: #F8FAFC;">
+                        <div style="font-weight: 700; color: #164E4A; margin-bottom: 10px;">Pencarian, Pengurutan, &amp; Ekspor Excel</div>
+                        <ul style="margin: 0; padding-left: 20px; color: #334155; display: flex; flex-direction: column; gap: 10px;">
+                            <li><strong>Pencarian Tabel:</strong> Hanya memfilter baris yang cocok tanpa menghitung ulang persentase (penyebut tetap total seluruh data valid milik dosen, bukan total hasil pencarian). <em>Contoh:</em> jika hasil pencarian hanya menampilkan 2 baris (20% dan 10%), baris Total hasil pencarian menunjukkan <strong>30%</strong>, bukan 100%.</li>
+                            <li><strong>Pengurutan Tabel:</strong> Mengubah urutan tampilan baris (<em>Default</em>, <em>Terbanyak</em>, atau <em>Terkecil</em>) tanpa memengaruhi agregasi grafik 4 level maupun persentase tiap baris.</li>
+                            <li><strong>Ekspor Excel:</strong> Diproses oleh <code>HomeController::exportDetailLevelRekognisi()</code> dari sumber <code>getDetailBreakdownForDosen()</code>, mengikuti filter <code>keyword</code> dan urutan <code>sort</code> aktif, dengan jumlah serta persentase identik dengan tabel (hanya status Disetujui dan level valid).</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- BAGIAN 5: Contoh Simulasi Pembulatan -->
+                <div x-show="activeFormulaSection === 5" class="sa-formula-detail-section">
+                    <p style="margin: 0;">
+                        Misalkan seorang dosen memiliki <strong>17 data Disetujui</strong> yang tersebar pada <strong>16 kombinasi (Level &times; Jenis)</strong>: 15 baris masing-masing berjumlah <strong>1 data</strong> (persentase eksak <code>5,8824%</code>) dan 1 baris berjumlah <strong>2 data</strong> (persentase eksak <code>11,7647%</code>).
+                    </p>
+
+                    <div class="sa-formula-detail-table-wrap">
+                        <table class="sa-formula-detail-table">
+                            <thead>
+                                <tr style="background-color: #EDF5F3; border-bottom: 1px solid #B8D8CF; color: #164E4A;">
+                                    <th>Kelompok Baris</th>
+                                    <th style="text-align: right;">Jumlah</th>
+                                    <th style="text-align: right;">Unit Eksak (0,1%)</th>
+                                    <th style="text-align: right;">Floor</th>
+                                    <th style="text-align: right;">Remainder</th>
+                                    <th style="text-align: right;">Hasil Akhir</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr style="border-bottom: 1px solid #f1f5f9;">
+                                    <td>13 baris berjumlah 1 (urutan awal sesuai tie-break)</td>
+                                    <td style="text-align: right;">1</td>
+                                    <td style="text-align: right;">58,824</td>
+                                    <td style="text-align: right;">58 (5,8%)</td>
+                                    <td style="text-align: right;">0,824</td>
+                                    <td style="text-align: right; font-weight: 700; color: #164E4A;">5,9% (+0,1%)</td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid #f1f5f9;">
+                                    <td>2 baris berjumlah 1 (urutan akhir setelah 13 unit habis)</td>
+                                    <td style="text-align: right;">1</td>
+                                    <td style="text-align: right;">58,824</td>
+                                    <td style="text-align: right;">58 (5,8%)</td>
+                                    <td style="text-align: right;">0,824</td>
+                                    <td style="text-align: right; font-weight: 700; color: #164E4A;">5,8%</td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid #f1f5f9;">
+                                    <td>1 baris berjumlah 2 (remainder lebih kecil)</td>
+                                    <td style="text-align: right;">2</td>
+                                    <td style="text-align: right;">117,647</td>
+                                    <td style="text-align: right;">117 (11,7%)</td>
+                                    <td style="text-align: right;">0,647</td>
+                                    <td style="text-align: right; font-weight: 700; color: #164E4A;">11,7%</td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr style="background-color: #f8fafc; border-top: 1px solid #cbd5e1; font-weight: 700;">
+                                    <td>Total (16 kombinasi baris)</td>
+                                    <td style="text-align: right;">17</td>
+                                    <td style="text-align: right;">1.000</td>
+                                    <td style="text-align: right;">987 (98,7%)</td>
+                                    <td style="text-align: right;">+13 unit (+1,3%)</td>
+                                    <td style="text-align: right; color: #164E4A;">100%</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <div class="sa-formula-box" style="background-color: #EDF5F3; border-color: #B8D8CF;">
+                        <div style="font-weight: 700; color: #164E4A; margin-bottom: 6px;">Alasan Pembagian +0,1%</div>
+                        <p style="margin: 0; color: #1e293b;">
+                            Total <code>floor</code> adalah 987 unit (kurang 13 unit dari 1.000). Ke-15 baris berjumlah 1 memiliki <em>remainder</em> lebih besar (<code>0,824</code> &gt; <code>0,647</code>). Karena <em>remainder</em> dan jumlah datanya sama, aturan <em>tie-break</em> memberikan tambahan <code>+0,1%</code> kepada 13 baris paling awal sesuai urutan standar (Level &times; 6 Jenis), sehingga total akhir tepat <code>(13 &times; 5,9%) + (2 &times; 5,8%) + 11,7% = 100%</code>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detail Footer (hanya 1 tombol Kembali ke Daftar) -->
+            <div class="sa-formula-dialog-foot">
+                <span style="font-size: 12.5px; color: #64748b;">
+                    Tekan <strong>Esc</strong> atau klik <strong>Kembali ke Daftar</strong> untuk kembali ke daftar bagian.
+                </span>
+                <button type="button"
+                        id="btnBackFormulaDetailBottom"
+                        @click="activeFormulaSection = null"
+                        style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; font-size: 13px; font-weight: 600; color: #ffffff; background-color: #164E4A; border: 1px solid #164E4A; border-radius: 9px; cursor: pointer;">
+                    <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                    <span>Kembali ke Daftar</span>
                 </button>
             </div>
         </div>
