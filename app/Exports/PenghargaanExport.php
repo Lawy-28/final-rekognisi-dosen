@@ -2,6 +2,8 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\AppliesDashboardExcelTheme;
+use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Penghargaan;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -14,13 +16,15 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 class PenghargaanExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents
 {
+    use AppliesExportFilters, AppliesDashboardExcelTheme;
+
     public function collection()
     {
         if (Auth::user()->role === 'admin') {
-            return Penghargaan::all();
+            $rows = Penghargaan::all();
         } else {
             $dosenId = Auth::user()->dosen?->id;
-            return $dosenId
+            $rows = $dosenId
                 ? Penghargaan::where('dosen_id', $dosenId)
                     ->orWhereIn('id', function ($query) use ($dosenId) {
                         $query->select('penghargaan_id')
@@ -30,6 +34,16 @@ class PenghargaanExport implements FromCollection, WithHeadings, WithMapping, Wi
                     ->get()
                 : collect();
         }
+
+        return $this->applyExportFilters($rows, 'tahun', [
+            'nama_dosen',
+            'nama_penghargaan',
+            'jenis_penghargaan',
+            'instansi_pemberi',
+            'tingkat_penghargaan',
+            'tahun',
+            'status',
+        ]);
     }
 
     public function headings(): array
@@ -72,34 +86,12 @@ class PenghargaanExport implements FromCollection, WithHeadings, WithMapping, Wi
     {
         return [
             AfterSheet::class => function (AfterSheet $event) {
-                $sheet = $event->sheet;
-
-                // Terapkan border ke seluruh data yang ada
-                $highestRow    = $sheet->getHighestRow();
-                $highestColumn = $sheet->getHighestColumn();
-                $cellRange     = 'A1:' . $highestColumn . $highestRow;
-
-                $sheet->getStyle($cellRange)->applyFromArray([
-                    'borders' => [
-                        'allBorders' => [
-                            'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
-                            'color'       => ['argb' => '000000'],
-                        ],
-                    ],
-                ]);
-
-                // Warna background header
-                $sheet->getStyle('A1:' . $highestColumn . '1')->applyFromArray([
-                    'fill' => [
-                        'fillType'   => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
-                        'startColor' => ['argb' => '9ACBD0'],
-                    ],
-                ]);
-
-                // Auto size semua kolom
-                foreach (range('A', $highestColumn) as $col) {
-                    $sheet->getColumnDimension($col)->setAutoSize(true);
-                }
+                $this->applyDashboardExcelTheme(
+                    $event->sheet->getDelegate(),
+                    'DATA PENGHARGAAN DOSEN',
+                    'Rekapitulasi Penghargaan',
+                    ['center_columns' => ['E', 'F', 'G']]
+                );
             },
         ];
     }

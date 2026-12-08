@@ -4,7 +4,7 @@
 <script>
     /* ── Edit mode ── */
     window.addEdit = function () {
-        $('input:disabled, textarea:disabled, select:disabled').each(function () { $(this).removeAttr('disabled'); });
+        $('input:disabled, textarea:disabled, select:disabled, button:disabled').each(function () { $(this).removeAttr('disabled'); });
         $('input, textarea, select, button').removeClass('cursor-not-allowed opacity-50');
     };
 
@@ -24,31 +24,50 @@
             return;
         }
 
-        $.ajax({
-            type: 'POST',
-            url:  `/rekognisi-lainnya/${id}/update`,
-            data: {
+        const kirimRequest = function (alasanPenolakan) {
+            const payload = {
                 _token:                   '{{ csrf_token() }}',
                 judul_rekognisi:          judul,
                 tahun_rekognisi:          tahun,
                 tingkat_rekognisi:        tingkat,
                 penyelenggara_rekognisi:  penyelenggara,
                 status:                   statusBaru,
-            },
-            success: function () {
-                const pesanMap = {
-                    Draft:     'Data rekognisi lainnya berhasil diubah!',
-                    Diajukan:  'Rekognisi lainnya telah diajukan. Mohon tunggu notifikasi dari admin!',
-                    Disetujui: 'Rekognisi lainnya telah disetujui!',
-                    Ditolak:   'Rekognisi lainnya telah ditolak!',
-                };
-                Swal.fire({ icon: 'success', title: 'Berhasil', text: pesanMap[statusBaru] || 'Berhasil.' })
-                    .then(() => window.location.reload());
-            },
-            error: function (xhr) {
-                Swal.fire({ icon: 'error', title: 'Gagal', text: xhr.responseJSON?.message || 'Terjadi kesalahan.' });
+                custom_fields:            window.collectDynamicCustomFieldsObject ? window.collectDynamicCustomFieldsObject() : {},
+                custom_fields_present:    1,
+            };
+            if (statusBaru === 'Ditolak') {
+                payload.alasan_penolakan = alasanPenolakan;
             }
-        });
+
+            $.ajax({
+                type: 'POST',
+                url:  `/rekognisi-lainnya/${id}/update`,
+                data: payload,
+                success: function () {
+                    const pesanMap = {
+                        Draft:     'Data rekognisi berhasil diubah!',
+                        Diajukan:  'Rekognisi lainnya telah diajukan. Mohon tunggu notifikasi dari admin!',
+                        Disetujui: 'Rekognisi lainnya telah disetujui!',
+                        Ditolak:   'Rekognisi lainnya telah ditolak!',
+                    };
+                    Swal.fire({ icon: 'success', title: 'Berhasil', text: pesanMap[statusBaru] || 'Berhasil.' })
+                        .then(() => window.location.reload());
+                },
+                error: function (xhr) {
+                    Swal.fire({ icon: 'error', title: 'Gagal', text: xhr.responseJSON?.message || 'Terjadi kesalahan.' });
+                }
+            });
+        };
+
+        if (statusBaru === 'Ditolak') {
+            konfirmasiPenolakanRekognisi('Konfirmasi Penolakan Rekognisi Lainnya').then(function (alasanPenolakan) {
+                if (!alasanPenolakan) return;
+                kirimRequest(alasanPenolakan);
+            });
+            return;
+        }
+
+        kirimRequest(null);
     }
 
     /* ── Komentar ── */
@@ -160,26 +179,52 @@
         }
 
         let fd = new FormData();
-        fd.append('_token',                   '{{ csrf_token() }}');
-        fd.append('judul_rekognisi',           $('#judul_rekognisi').val());
-        fd.append('tahun_rekognisi',           $('#tahun_rekognisi').val());
-        fd.append('tingkat_rekognisi',         $('#tingkat_rekognisi').val());
-        fd.append('penyelenggara_rekognisi',   $('#penyelenggara_rekognisi').val());
-        fd.append('status',                    '{{ $rekognisiLainnya->status }}');
-        fd.append('bukti_rekognisi',           fileInput.files[0]);
+        fd.append('_token',          '{{ csrf_token() }}');
+        fd.append('bukti_rekognisi', fileInput.files[0]);
 
         $.ajax({
             type:        'POST',
-            url:         `/rekognisi-lainnya/${id}/update`,
+            url:         `/rekognisi-lainnya/${id}/bukti`,
             data:        fd,
             processData: false,
             contentType: false,
             success: function () {
-                Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Bukti rekognisi berhasil diperbarui!' })
+                Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Bukti rekognisi berhasil diunggah!', confirmButtonText: 'Oke' })
                     .then(() => window.location.reload());
             },
             error: function (xhr) {
                 tampilkanGagalUnggah(xhr, function () { uploadBuktiRekognisiLainnya(id); });
+            }
+        });
+    }
+
+    /* ── Hapus Bukti ── */
+    function hapusBuktiRekognisiLainnya(id) {
+        konfirmasiHapus('Apakah Anda yakin ingin menghapus file bukti ini?').then(function (ok) {
+            if (ok) hapusBuktiRekognisiLainnyaProses(id);
+        });
+    }
+
+    function hapusBuktiRekognisiLainnyaProses(id) {
+        $.ajax({
+            type: 'DELETE',
+            url: `/rekognisi-lainnya/${id}/bukti`,
+            data: { _token: '{{ csrf_token() }}' },
+            success: function () {
+                Swal.fire({
+                    title: 'Berhasil',
+                    text: 'Bukti rekognisi berhasil dihapus!',
+                    icon: 'success',
+                    confirmButtonText: 'Oke',
+                }).then(() => window.location.reload());
+            },
+            error: function (xhr) {
+                Swal.fire({
+                    title: 'Gagal',
+                    text: xhr.responseJSON?.message || 'Gagal menghapus file bukti.',
+                    icon: 'error',
+                    confirmButtonText: 'Oke',
+                });
             }
         });
     }
@@ -214,13 +259,18 @@
                   description="Pantau dan kelola rekognisi lainnya dari {{ $rekognisiLainnya->nama_dosen }}" />
 
         {{-- Tombol Kembali ke Halaman Sebelumnya --}}
+        @php
+            $isFromDashboard = request()->query('from') === 'dashboard';
+            $backUrl = $isFromDashboard ? route('home') : route('rekognisi-lainnya.index');
+            $backLabel = $isFromDashboard ? 'Kembali ke Dashboard' : 'Kembali ke Daftar Rekognisi Lainnya';
+        @endphp
         <div class="mb-4">
-            <a href="{{ route('rekognisi-lainnya.index') }}"
+            <a href="{{ $backUrl }}"
                 class="inline-flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-[#006A71] bg-white px-4 py-2 rounded-lg border border-gray-300 shadow-sm hover:bg-gray-50 transition duration-200">
                 <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                 </svg>
-                <span>Kembali ke Daftar Rekognisi Lainnya</span>
+                <span>{{ $backLabel }}</span>
             </a>
         </div>
 
@@ -314,6 +364,13 @@
                                 </div>
                             </div>
                         </div>
+                        @if (isset($customFields) && $customFields->isNotEmpty())
+                            <div class="pt-4 border-t border-gray-200">
+                                <h2 class="text-sm font-semibold text-[#006A71] mb-3">Informasi Tambahan Rekognisi Lainnya</h2>
+                                <x-dynamic-custom-fields :fields="$customFields" :values="$customValues ?? collect()" mode="edit" :disabled="true" />
+                            </div>
+                        @endif
+                        <x-dynamic-archived-values :archivedValues="$archivedCustomValues ?? collect()" />
                     </form>
                 </div>
 
@@ -347,21 +404,38 @@
                                     default            => asset('assets/images/icons/icon-file.svg'),
                                 };
                                 $fileName = basename($rekognisiLainnya->bukti_rekognisi);
-                                $sizeKb   = is_file(storage_path('app/public/' . $rekognisiLainnya->bukti_rekognisi))
-                                    ? number_format(filesize(storage_path('app/public/' . $rekognisiLainnya->bukti_rekognisi)) / 1024, 2)
-                                    : '-';
+                                $formattedSize = \App\Services\FileSizeService::formatForRecord($rekognisiLainnya->bukti_rekognisi, null, 'public');
                             @endphp
                             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                                <div class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100">
+                                <div style="min-width: 0; overflow: hidden;" class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100 min-w-0 overflow-hidden">
                                     <div class="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mb-4 overflow-hidden">
                                         <img src="{{ $iconUrl }}" alt="File Icon" class="w-12 h-12 object-contain">
                                     </div>
-                                    <div class="flex flex-col items-start w-full">
-                                        <h3 class="text-sm text-gray-800 mb-2 text-start break-all">{{ $fileName }}</h3>
+                                    <div class="flex flex-col items-start w-full min-w-0" style="min-width: 0;">
+                                        <h3 class="text-sm text-gray-800 mb-2 text-start truncate w-full"
+                                            title="{{ $fileName }}"
+                                            style="display: block; width: 100%; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                            {{ $fileName }}
+                                        </h3>
                                         <p class="text-sm text-gray-600">Type: {{ strtoupper($ext) }}</p>
-                                        <p class="text-sm text-gray-600 mb-4">Size: {{ $sizeKb }} KB</p>
+                                        <p class="text-sm text-gray-600 mb-4">Size: {{ $formattedSize }}</p>
                                     </div>
                                     <div class="flex gap-4">
+                                        @if ($canDeleteBukti ?? false)
+                                            <button type="button" onclick="hapusBuktiRekognisiLainnya('{{ $rekognisiLainnya->id }}')"
+                                                class="relative group flex items-center justify-center w-10 h-10">
+                                                <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
+                                                    fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd"
+                                                        d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z"
+                                                        clip-rule="evenodd" />
+                                                </svg>
+                                                <span
+                                                    class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
+                                                    Hapus
+                                                </span>
+                                            </button>
+                                        @endif
                                         <a href="{{ asset('storage/' . $rekognisiLainnya->bukti_rekognisi) }}"
                                            target="_blank"
                                            class="relative group flex items-center justify-center w-10 h-10">
@@ -466,33 +540,22 @@
                             </div>
                         @else
                             @foreach ($komentar as $km)
-                                <div class="bg-gray-100 p-4 rounded-lg shadow-md max-w-md w-full">
+                                <div class="bg-gray-100 p-4 rounded-lg shadow-md max-w-md w-full {{ $km->is_alasan_penolakan ? 'border-l-4 border-red-500' : '' }}">
                                     <div class="flex items-center justify-between mb-2">
                                         <div class="flex items-center gap-3">
-                                            @if ($km->foto_profile)
-                                                <img src="{{ asset($km->foto_profile) }}" alt="User"
-                                                     class="w-10 h-10 rounded-full object-cover">
-                                            @else
-                                                <div class="w-10 h-10 rounded-full bg-[#9ACBD0] flex items-center justify-center text-white font-bold">
-                                                    {{ strtoupper(substr($km->nama_lengkap, 0, 1)) }}
-                                                </div>
-                                            @endif
+                                            <x-comment-avatar :foto="$km->foto_profile" :nama="$km->nama_lengkap" />
                                             <div>
-                                                <p class="text-sm font-semibold text-gray-800">{{ $km->nama_lengkap }}</p>
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <p class="text-sm font-semibold text-gray-800">{{ $km->nama_lengkap }}</p>
+                                                    @if ($km->is_alasan_penolakan)
+                                                        <x-rejection-badge />
+                                                    @endif
+                                                </div>
                                                 <p class="text-xs text-gray-500">{{ $km->created_at?->format('d M Y, H:i') }}</p>
                                             </div>
                                         </div>
                                         @if (Auth::user()->isVerifier())
-                                            <button type="button"
-                                                    onclick="hapusKomentarRekognisiLainnya('{{ $km->id }}')"
-                                                    class="relative group w-6 h-6 flex items-center justify-center bg-green-100 hover:bg-green-200 rounded-full transition">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-green-600" viewBox="0 0 20 20" fill="currentColor">
-                                                    <path fill-rule="evenodd"
-                                                          d="M16.707 5.293a1 1 0 00-1.414 0L8 12.586 4.707 9.293a1 1 0 00-1.414 1.414l4 4a1 1 0 001.414 0l8-8a1 1 0 000-1.414z"
-                                                          clip-rule="evenodd"/>
-                                                </svg>
-                                                <span class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">Telah Selesai</span>
-                                            </button>
+                                            <x-comment-actions onclick="hapusKomentarRekognisiLainnya('{{ $km->id }}')" />
                                         @endif
                                     </div>
                                     <p class="text-sm text-gray-800">{{ $km->komentar }}</p>
@@ -508,7 +571,7 @@
                     <div class="flex items-center justify-between mb-4">
                         <p class="text-gray-900 font-semibold">Kolaborasi</p>
 
-                        @if (!in_array(Auth::user()->role, ['penanggung_jawab', 'tendik'], true))
+                        @if (Auth::user()->role === 'admin' || (int) $rekognisiLainnya->dosen_id === (int) Auth::user()->dosen?->id)
                         <div class="relative group">
                             <button id="dropdownKolaborasiButton"
                                     data-dropdown-toggle="dropdownKolaborasi"
@@ -560,17 +623,10 @@
                         @else
                             @foreach ($kolaborator as $kol)
                                 <div class="flex items-center gap-4 w-full p-4 bg-gray-100 rounded-lg shadow-lg">
-                                    @if ($kol->foto_profile)
-                                        <img src="{{ asset($kol->foto_profile) }}" alt="User"
-                                             class="w-10 h-10 rounded-full object-cover">
-                                    @else
-                                        <div class="w-10 h-10 rounded-full bg-[#9ACBD0] flex items-center justify-center text-white font-bold text-sm">
-                                            {{ strtoupper(substr($kol->nama_lengkap, 0, 1)) }}
-                                        </div>
-                                    @endif
+                                    <x-comment-avatar :foto="$kol->foto_profile" :nama="$kol->nama_lengkap ?? 'Pengguna'" />
                                     <div class="flex justify-between w-full items-center">
                                         <p class="text-gray-900 font-medium text-sm">{{ $kol->nama_lengkap }}</p>
-                                        @if (!in_array(Auth::user()->role, ['penanggung_jawab', 'tendik'], true))
+                                        @if (Auth::user()->role === 'admin' || (int) $rekognisiLainnya->dosen_id === (int) Auth::user()->dosen?->id)
                                         <button type="button"
                                                 onclick="hapusKolaborasiRekognisiLainnya('{{ $kol->id }}')"
                                                 class="flex items-center justify-center w-10 h-10">

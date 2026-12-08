@@ -43,13 +43,26 @@
 
                         let $actionDiv = $('<div class="flex items-center justify-start gap-3"></div>');
 
-                        // Button View
-                        let $viewLink = $('<a class="relative group flex items-center justify-center w-10 h-10"></a>')
-                            .attr('href', '/detail-dosen/' + encodeURIComponent(item.id))
+                        // Button View (buka popup Detail Dosen)
+                        let roleVal = (item.user && item.user.role) ? item.user.role : 'dosen';
+                        let $viewBtn = $('<button type="button" class="relative group flex items-center justify-center w-10 h-10 cursor-pointer"></button>')
                             .append('<svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3C5 3 1 8 1 8s4 5 9 5 9-5 9-5-4-5-9-5zm0 8a3 3 0 110-6 3 3 0 010 6z" /></svg>')
-                            .append($('<span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Lihat'));
+                            .append($('<span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Lihat'))
+                            .on('click', function() {
+                                openDetailDosenModal({
+                                    id: item.id,
+                                    nama_lengkap: item.nama_lengkap || '',
+                                    nip: item.nip || '',
+                                    fakultas: item.fakultas || '',
+                                    prodi: item.prodi || '',
+                                    no_telepon: item.no_telepon || '',
+                                    role: roleVal,
+                                    foto_url: item.foto_profile ? ('/' + String(item.foto_profile).replace(/^\/+/, '')) : '',
+                                    has_foto: Boolean(item.foto_profile),
+                                });
+                            });
 
-                        $actionDiv.append($viewLink);
+                        $actionDiv.append($viewBtn);
 
                         // Button Delete (khusus admin)
                         if (isAdmin) {
@@ -302,8 +315,11 @@
                 });
 
                 $.ajax({
-                    type: "GET",
+                    type: "DELETE",
                     url: `/delete-dosen/${user_id}`,
+                    headers: {
+                        'X-CSRF-TOKEN': "{{ csrf_token() }}"
+                    },
                     data: {
                         _token: "{{ csrf_token() }}"
                     },
@@ -381,14 +397,15 @@
                         </div>
                     </div>
 
-                    <!-- Tombol Ekspor CSV -->
-                    <a href="{{ route('download.dosen') }}"
+                    <!-- Tombol Ekspor Excel -->
+                    <a href="{{ route('download.dosen', ['sort' => 'az']) }}"
+                        data-sort-sync="tabelDosen"
                         class="flex items-center gap-2 bg-[#5F9AB8] text-white px-4 py-2 rounded-lg hover:bg-[#457B9D] transition duration-300 w-full sm:w-auto">
                         <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M12 13V4M7 14H5a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1h-2m-1-5-4 5-4-5m9 8h.01" />
                         </svg>
-                        CSV
+                        Excel
                     </a>
                 </div>
             </div>
@@ -417,6 +434,10 @@
                                         <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#E6F4F4] text-[#006A71] border border-[#48A6A7]">
                                             Penanggung Jawab
                                         </span>
+                                    @elseif ($data->user?->role === 'tendik')
+                                        <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]">
+                                            Tendik
+                                        </span>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3">{{ $data->nip }}</td>
@@ -425,9 +446,25 @@
                                 <td class="px-4 py-3">{{ $data->no_telepon }}</td>
                                 <td class="px-4 py-3">
                                     <div class="flex items-center justify-start gap-3">
-                                        <!-- Button View -->
-                                        <a href="{{ url('/detail-dosen/' . $data->id) }}"
-                                            class="relative group flex items-center justify-center w-10 h-10">
+                                        <!-- Button View (buka popup Detail Dosen) -->
+                                        @php
+                                            $rowFoto = $data->foto_profile;
+                                            $rowHasFoto = !empty($rowFoto) && file_exists(public_path($rowFoto));
+                                            $rowPayload = [
+                                                'id' => $data->id,
+                                                'nama_lengkap' => $data->nama_lengkap ?? '',
+                                                'nip' => $data->nip ?? '',
+                                                'fakultas' => $data->fakultas ?? '',
+                                                'prodi' => $data->prodi ?? '',
+                                                'no_telepon' => $data->no_telepon ?? '',
+                                                'role' => $data->user?->role ?? 'dosen',
+                                                'foto_url' => $rowHasFoto ? asset($rowFoto) : '',
+                                                'has_foto' => $rowHasFoto,
+                                            ];
+                                        @endphp
+                                        <button type="button"
+                                            onclick='openDetailDosenModal(@json($rowPayload))'
+                                            class="relative group flex items-center justify-center w-10 h-10 cursor-pointer">
                                             <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition"
                                                 fill="currentColor" viewBox="0 0 20 20">
                                                 <path d="M10 3C5 3 1 8 1 8s4 5 9 5 9-5 9-5-4-5-9-5zm0 8a3 3 0 110-6 3 3 0 010 6z" />
@@ -436,7 +473,7 @@
                                                 class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
                                                 Lihat
                                             </span>
-                                        </a>                                        
+                                        </button>
 
                                         <!-- Button Delete -->
                                         @if (Auth::user()->role == 'admin')
@@ -460,6 +497,8 @@
                     </tbody>
                 </table>
             </div>
+
+            <x-table-pagination tbody-id="tabelDosen" :per-page="10" default-order="asc" sort-type="alpha" />
 
         </div>
 
@@ -594,6 +633,338 @@
         </div>
     </div>
     @endif
+
+    <!-- Modal Popup Detail Dosen (Ringkas & Proporsional) -->
+    <div id="modalDetailDosen" role="dialog" aria-modal="true" aria-labelledby="modalDetailDosenTitle"
+        style="display: none; position: fixed; inset: 0; z-index: 60; background-color: rgba(15, 23, 42, 0.55); align-items: center; justify-content: center; padding: 16px; overflow-y: auto;">
+        <div style="background-color: #ffffff; border-radius: 16px; width: 100%; max-width: 720px; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);">
+            <!-- Header Modal -->
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 22px; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; background-color: #ffffff; z-index: 5;">
+                <div>
+                    <h3 id="modalDetailDosenTitle" style="font-size: 17px; font-weight: 700; color: #006A71; margin: 0;">Detail Dosen</h3>
+                    <p id="modalDetailDosenSubtitle" style="font-size: 12.5px; color: #64748b; margin: 2px 0 0 0;"></p>
+                </div>
+                @if (Auth::user()->role === 'admin')
+                    <button type="button" id="btnEnableEditDetailDosen"
+                        style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; background-color: #48A6A7; color: #ffffff; font-size: 13px; font-weight: 600; border: none; cursor: pointer;">
+                        <svg style="width: 15px; height: 15px;" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M17.414 2.586a2 2 0 0 0-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 0 0 0-2.828zM4 15h12v2H4v-2z" />
+                        </svg>
+                        <span>Edit Dosen</span>
+                    </button>
+                @endif
+            </div>
+
+            <!-- Body Modal -->
+            <div style="padding: 20px 22px;">
+                <input type="hidden" id="detail_dosen_id" value="">
+
+                <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+                    <!-- Avatar & Badge Peran -->
+                    <div style="flex: 0 0 132px; display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 0 auto;">
+                        <img id="detail_avatar_img" src="" alt="Foto Profil"
+                            style="display: none; width: 116px; height: 116px; border-radius: 9999px; object-fit: cover; border: 3px solid #48A6A7; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);" />
+                        <div id="detail_avatar_fallback"
+                            style="display: flex; width: 116px; height: 116px; border-radius: 9999px; background-color: #CBD5E1; border: 3px solid #48A6A7; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);">
+                            <span id="detail_avatar_initials" style="font-size: 38px; font-weight: 700; color: #475569; user-select: none;">DS</span>
+                        </div>
+                        <span id="detail_role_badge"
+                            style="display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 9999px; font-size: 11.5px; font-weight: 700; background-color: #E6F4F4; color: #006A71; border: 1px solid #9ACBD0;">
+                            Dosen
+                        </span>
+                    </div>
+
+                    <!-- Detail Field Grid -->
+                    <div style="flex: 1 1 380px; min-width: 0;">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;">
+                            <div>
+                                <label for="detail_namaLengkap" style="display: block; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 5px;">Nama Lengkap</label>
+                                <input type="text" id="detail_namaLengkap" disabled
+                                    class="detail-dosen-field bg-gray-100 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5" />
+                            </div>
+                            <div>
+                                <label for="detail_nip" style="display: block; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 5px;">NIP</label>
+                                <input type="text" id="detail_nip" disabled placeholder="-"
+                                    class="detail-dosen-field bg-gray-100 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5" />
+                            </div>
+                            <div>
+                                <label for="detail_fakultas" style="display: block; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 5px;">Fakultas</label>
+                                <select id="detail_fakultas" disabled
+                                    class="detail-dosen-field bg-gray-100 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5">
+                                    <option value="">Pilih Fakultas</option>
+                                    <option value="Fakultas Kedokteran">Fakultas Kedokteran</option>
+                                    <option value="Fakultas Kedokteran Gigi">Fakultas Kedokteran Gigi</option>
+                                    <option value="Fakultas Psikologi">Fakultas Psikologi</option>
+                                    <option value="Fakultas Ekonomi dan Bisnis">Fakultas Ekonomi dan Bisnis</option>
+                                    <option value="Fakultas Teknologi Informasi">Fakultas Teknologi Informasi</option>
+                                    <option value="Fakultas Hukum">Fakultas Hukum</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="detail_prodi" style="display: block; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 5px;">Program Studi</label>
+                                <select id="detail_prodi" disabled
+                                    class="detail-dosen-field bg-gray-100 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5">
+                                    <option value="">Pilih Program Studi</option>
+                                    <option value="Prodi Teknik Informatika">Prodi Teknik Informatika</option>
+                                    <option value="Prodi Perpustakaan Sains Informasi">Prodi Perpustakaan Sains Informasi</option>
+                                    <option value="Prodi Kedokteran">Prodi Kedokteran</option>
+                                    <option value="Prodi Kedokteran Gigi">Prodi Kedokteran Gigi</option>
+                                    <option value="Prodi Psikologi">Prodi Psikologi</option>
+                                    <option value="Prodi Manajemen">Prodi Manajemen</option>
+                                    <option value="Prodi Akuntansi">Prodi Akuntansi</option>
+                                    <option value="Prodi Ilmu Hukum">Prodi Ilmu Hukum</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="detail_nomerTelpon" style="display: block; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 5px;">Nomer Telepon</label>
+                                <input type="text" id="detail_nomerTelpon" disabled placeholder="-"
+                                    class="detail-dosen-field bg-gray-100 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5" />
+                            </div>
+                            <div>
+                                <label for="detail_role" style="display: block; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 5px;">Peran</label>
+                                @if (Auth::user()->role === 'admin')
+                                    <select id="detail_role" disabled
+                                        class="detail-dosen-field bg-gray-100 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5">
+                                        <option value="dosen">Dosen</option>
+                                        <option value="penanggung_jawab">Penanggung Jawab</option>
+                                        <option value="tendik">Tendik</option>
+                                    </select>
+                                @else
+                                    <input type="text" id="detail_role_text" disabled
+                                        class="bg-gray-100 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5" />
+                                @endif
+                            </div>
+                        </div>
+
+                        @if (Auth::user()->role === 'admin')
+                            <div id="detail_foto_wrap" style="display: none; margin-top: 14px;">
+                                <label for="detail_foto" style="display: block; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 5px;">Unggah Foto Baru (Opsional)</label>
+                                <input type="file" id="detail_foto" accept=".jpg,.jpeg,.png,.webp"
+                                    class="block w-full bg-gray-100 border border-gray-300 text-sm text-gray-700 rounded-lg p-1.5" />
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Modal -->
+            <div style="display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 14px 22px; border-top: 1px solid #e2e8f0; background-color: #f8fafc; border-bottom-left-radius: 16px; border-bottom-right-radius: 16px;">
+                @if (Auth::user()->role === 'admin')
+                    <button type="button" id="btnSaveDetailDosen" style="display: none; padding: 8px 16px; border-radius: 8px; border: none; background-color: #006A71; color: #ffffff; font-size: 13.5px; font-weight: 600; cursor: pointer;">
+                        Simpan Perubahan
+                    </button>
+                    <button type="button" id="btnCancelEditDetailDosen" style="display: none; padding: 8px 16px; border-radius: 8px; border: 1px solid #cbd5e1; background-color: #ffffff; color: #475569; font-size: 13.5px; font-weight: 600; cursor: pointer;">
+                        Batal
+                    </button>
+                @endif
+                <button type="button" id="btnCloseDetailDosen"
+                    style="padding: 8px 18px; border-radius: 8px; border: 1px solid #cbd5e1; background-color: #ffffff; color: #334155; font-size: 13.5px; font-weight: 600; cursor: pointer;">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const modal = document.getElementById('modalDetailDosen');
+            const isAdmin = @json(Auth::user()->role === 'admin');
+            let currentDosenData = null;
+
+            function initialsFromName(name) {
+                const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+                if (parts.length === 0) return 'DS';
+                if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+                return (parts[0][0] + parts[1][0]).toUpperCase();
+            }
+
+            function roleLabel(role) {
+                if (role === 'penanggung_jawab') return 'Penanggung Jawab';
+                if (role === 'tendik') return 'Tendik';
+                return 'Dosen';
+            }
+
+            function setSelectValueSafe(selectEl, val) {
+                if (!selectEl) return;
+                const clean = String(val || '').trim();
+                const exists = Array.from(selectEl.options).some(function(o) { return o.value === clean; });
+                if (clean && !exists) {
+                    const opt = document.createElement('option');
+                    opt.value = clean;
+                    opt.textContent = clean;
+                    selectEl.appendChild(opt);
+                }
+                selectEl.value = clean;
+                selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+
+            function setEditMode(editing) {
+                if (!isAdmin) return;
+                modal.querySelectorAll('.detail-dosen-field').forEach(function(el) {
+                    el.disabled = !editing;
+                    if (editing) {
+                        el.classList.remove('bg-gray-100');
+                        el.classList.add('bg-white');
+                    } else {
+                        el.classList.add('bg-gray-100');
+                        el.classList.remove('bg-white');
+                    }
+                });
+                const fotoWrap = document.getElementById('detail_foto_wrap');
+                const btnSave = document.getElementById('btnSaveDetailDosen');
+                const btnCancel = document.getElementById('btnCancelEditDetailDosen');
+                const btnEdit = document.getElementById('btnEnableEditDetailDosen');
+                const btnClose = document.getElementById('btnCloseDetailDosen');
+
+                if (fotoWrap) fotoWrap.style.display = editing ? 'block' : 'none';
+                if (btnSave) btnSave.style.display = editing ? 'inline-flex' : 'none';
+                if (btnCancel) btnCancel.style.display = editing ? 'inline-flex' : 'none';
+                if (btnEdit) btnEdit.style.display = editing ? 'none' : 'inline-flex';
+                if (btnClose) btnClose.style.display = editing ? 'none' : 'inline-flex';
+
+                if (window.YarsiAnimatedSelect) {
+                    window.YarsiAnimatedSelect.syncAll();
+                }
+            }
+
+            function populateModal(data) {
+                currentDosenData = data;
+                document.getElementById('detail_dosen_id').value = data.id || '';
+                document.getElementById('modalDetailDosenSubtitle').textContent = data.nama_lengkap || '';
+                document.getElementById('detail_namaLengkap').value = data.nama_lengkap || '';
+                document.getElementById('detail_nip').value = data.nip || '';
+                setSelectValueSafe(document.getElementById('detail_fakultas'), data.fakultas || '');
+                setSelectValueSafe(document.getElementById('detail_prodi'), data.prodi || '');
+                document.getElementById('detail_nomerTelpon').value = data.no_telepon || '';
+
+                const r = data.role || 'dosen';
+                const badge = document.getElementById('detail_role_badge');
+                badge.textContent = roleLabel(r);
+                if (r === 'tendik') {
+                    badge.style.backgroundColor = '#FEF3C7';
+                    badge.style.color = '#92400E';
+                    badge.style.borderColor = '#F59E0B';
+                } else {
+                    badge.style.backgroundColor = '#E6F4F4';
+                    badge.style.color = '#006A71';
+                    badge.style.borderColor = '#9ACBD0';
+                }
+
+                const roleSel = document.getElementById('detail_role');
+                const roleTxt = document.getElementById('detail_role_text');
+                if (roleSel) setSelectValueSafe(roleSel, r);
+                if (roleTxt) roleTxt.value = roleLabel(r);
+
+                const img = document.getElementById('detail_avatar_img');
+                const fallback = document.getElementById('detail_avatar_fallback');
+                const initials = document.getElementById('detail_avatar_initials');
+                initials.textContent = initialsFromName(data.nama_lengkap);
+                if (data.has_foto && data.foto_url) {
+                    img.src = data.foto_url;
+                    img.style.display = 'block';
+                    fallback.style.display = 'none';
+                } else {
+                    img.style.display = 'none';
+                    fallback.style.display = 'flex';
+                }
+
+                const fotoInput = document.getElementById('detail_foto');
+                if (fotoInput) fotoInput.value = '';
+                setEditMode(false);
+            }
+
+            window.openDetailDosenModal = function(data) {
+                if (window.YarsiAnimatedSelect) {
+                    ['detail_fakultas', 'detail_prodi', 'detail_role'].forEach(function(id) {
+                        const sel = document.getElementById(id);
+                        if (sel) window.YarsiAnimatedSelect.enhance(sel);
+                    });
+                }
+                populateModal(data);
+                modal.style.display = 'flex';
+            };
+
+            function closeDetailModal() {
+                setEditMode(false);
+                modal.style.display = 'none';
+            }
+
+            document.getElementById('btnCloseDetailDosen').addEventListener('click', closeDetailModal);
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) closeDetailModal();
+            });
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && modal.style.display === 'flex') {
+                    closeDetailModal();
+                }
+            });
+
+            if (isAdmin) {
+                document.getElementById('btnEnableEditDetailDosen').addEventListener('click', function() {
+                    setEditMode(true);
+                });
+                document.getElementById('btnCancelEditDetailDosen').addEventListener('click', function() {
+                    if (currentDosenData) populateModal(currentDosenData);
+                });
+                document.getElementById('btnSaveDetailDosen').addEventListener('click', function() {
+                    const formData = new FormData();
+                    formData.append('_token', "{{ csrf_token() }}");
+                    formData.append('id', document.getElementById('detail_dosen_id').value);
+                    formData.append('namaLengkap', document.getElementById('detail_namaLengkap').value);
+                    const nipVal = document.getElementById('detail_nip').value.trim();
+                    if (nipVal !== '') formData.append('nip', nipVal);
+                    formData.append('fakultas', document.getElementById('detail_fakultas').value);
+                    formData.append('prodi', document.getElementById('detail_prodi').value);
+                    formData.append('nomerTelpon', document.getElementById('detail_nomerTelpon').value);
+                    const roleSel = document.getElementById('detail_role');
+                    if (roleSel && roleSel.value) formData.append('role', roleSel.value);
+                    const fotoInput = document.getElementById('detail_foto');
+                    if (fotoInput && fotoInput.files && fotoInput.files[0]) {
+                        formData.append('foto', fotoInput.files[0]);
+                    }
+
+                    const btnSave = document.getElementById('btnSaveDetailDosen');
+                    btnSave.disabled = true;
+                    btnSave.textContent = 'Menyimpan...';
+
+                    $.ajax({
+                        url: "{{ route('update.dosen') }}",
+                        type: 'POST',
+                        data: formData,
+                        processData: false,
+                        contentType: false,
+                        success: function() {
+                            closeDetailModal();
+                            Swal.fire({
+                                title: 'Berhasil',
+                                text: 'Data dosen berhasil diperbarui.',
+                                icon: 'success',
+                                confirmButtonColor: '#006A71',
+                            }).then(function() {
+                                window.location.reload();
+                            });
+                        },
+                        error: function(xhr) {
+                            let errMsg = 'Gagal menyimpan perubahan data dosen.';
+                            if (xhr.responseJSON) {
+                                if (xhr.responseJSON.errors) {
+                                    const firstKey = Object.keys(xhr.responseJSON.errors)[0];
+                                    if (firstKey) errMsg = xhr.responseJSON.errors[firstKey][0];
+                                } else if (xhr.responseJSON.message) {
+                                    errMsg = xhr.responseJSON.message;
+                                }
+                            }
+                            Swal.fire({ title: 'Gagal', text: errMsg, icon: 'error', confirmButtonColor: '#006A71' });
+                        },
+                        complete: function() {
+                            btnSave.disabled = false;
+                            btnSave.textContent = 'Simpan Perubahan';
+                        }
+                    });
+                });
+            }
+        })();
+    </script>
 
 </body>
 

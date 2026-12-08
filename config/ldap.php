@@ -10,4 +10,6 @@ return [
     'use_tls' => (bool) env('LDAP_USE_TLS', false),
     'domain' => env('LDAP_DOMAIN', 'yarsi.ac.id'),
     'logging' => (bool) env('LDAP_LOGGING', true),
+    'username' => env('LDAP_USERNAME'),
+    'password' => env('LDAP_PASSWORD'),
 ];

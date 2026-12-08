@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Models\Dosen;
 use App\Models\Publikasi;
 use App\Models\Notifikasi;
+use App\Models\DynamicFieldValue;
+use App\Services\DynamicFormService;
 use Illuminate\Http\Request;
 use App\Models\FilePublikasi;
 use App\Models\KomentarPublikasi;
@@ -51,7 +53,9 @@ class PublikasiController extends Controller
 
         return view('dashboard.publikasi-dosen.publikasi', [
             'publikasi' => $publikasi,
-            'dosen' => $dosen ?? []
+            'dosen' => $dosen ?? [],
+            'coreFields' => DynamicFormService::getCoreFieldsMap('publikasi'),
+            'customFields' => DynamicFormService::getActiveCustomFields('publikasi'),
         ]);
     }
 
@@ -73,27 +77,65 @@ class PublikasiController extends Controller
             abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
         }
 
+        $customFields = DynamicFormService::getActiveCustomFields('publikasi');
+        $activeCustomKeys = $customFields->pluck('field_key')->all();
+        $customValues = DynamicFormService::getValuesForEntity($publikasi);
+        $archivedCustomValues = $customValues
+            ->reject(fn ($val, $key) => in_array($key, $activeCustomKeys, true))
+            ->filter(fn ($val) => $val->displayValue() !== '-')
+            ->values();
+
         return view('dashboard.publikasi-dosen.detail-publikasi', [
             'publikasi' => $publikasi,
             'filePublikasi' => $filePublikasi,
             'komentarPublikasi' => $komentarPublikasi,
             'dosen' => $dosen,
             'kolaborator' => $kolaborator,
+            'coreFields' => DynamicFormService::getCoreFieldsMap('publikasi'),
+            'customFields' => $customFields,
+            'customValues' => $customValues,
+            'archivedCustomValues' => $archivedCustomValues,
         ]);
     }
 
     public function updateDataPublikasi(Request $request)
     {
+        $auth = Auth::user();
+        $publikasi = $request->filled('id') ? Publikasi::find($request->id) : null;
+
+        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
+            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
+        $isLegacyWithoutTingkat = $publikasi !== null
+            && ($publikasi->tingkat_rekognisi === null || trim((string) $publikasi->tingkat_rekognisi) === '');
+
+        $coreFields = DynamicFormService::getCoreFieldsMap('publikasi');
+        $cfTingkat = $coreFields['tingkat_rekognisi'] ?? null;
+        $allowedTingkat = (is_array($cfTingkat?->options) && count($cfTingkat->options) > 0)
+            ? $cfTingkat->options
+            : ['Internasional', 'Nasional', 'Regional', 'Lokal'];
+        if ($publikasi && !empty($publikasi->tingkat_rekognisi) && !in_array($publikasi->tingkat_rekognisi, $allowedTingkat, true)) {
+            $allowedTingkat[] = $publikasi->tingkat_rekognisi;
+        }
+
         $request->validate([
             'kontributor' => 'required|string',
             'judul' => 'required|string',
             'jenis' => 'required|string',
+            'tingkat_rekognisi' => [
+                ($isStatusVerificationOnly || $isLegacyWithoutTingkat) ? 'nullable' : 'required',
+                'string',
+                'max:255',
+                \Illuminate\Validation\Rule::in($allowedTingkat),
+            ],
             'penerbit' => 'required|string',
             'tahun' => 'required|integer',
+            'link_publikasi' => 'nullable|url|max:500',
             'status' => 'nullable|string',
+        ], [
+            'tingkat_rekognisi.required' => 'Tingkat rekognisi wajib dipilih.',
+            'tingkat_rekognisi.in' => 'Pilihan tingkat rekognisi tidak valid.',
+            'link_publikasi.url' => 'Format Link Publikasi tidak valid. Gunakan URL lengkap (contoh: https://...).',
         ]);
-
-        $auth = Auth::user();
 
         if ($auth->role === 'dosen') {
             $dosen = $auth->dosen;
@@ -107,10 +149,16 @@ class PublikasiController extends Controller
             $userSend = $auth->dosen;
         }
 
-        $publikasi = Publikasi::find($request->id);
         if (!$publikasi) {
             return response()->json(['error' => 'Data publikasi tidak ditemukan'], 404);
         }
+
+        $validatedCustom = DynamicFormService::validateCustomSubmission(
+            $request,
+            'publikasi',
+            $publikasi,
+            $isStatusVerificationOnly
+        );
 
         if ($auth->role === 'tendik') {
             if ($request->status === 'Diajukan') {
@@ -121,8 +169,8 @@ class PublikasiController extends Controller
                 $publikasi->update();
                 User::notifyVerifiers(
                     $publikasi->dosen_id,
-                    'Tenaga Kependidikan',
-                    'storage/images/profiles/profile.jpeg',
+                    Auth::user()->displayName(),
+                    Auth::user()->dosen?->foto_profile ?? 'storage/images/profiles/profile.jpeg',
                     "Data publikasi dengan judul \"" . $publikasi->judul . "\" telah diajukan untuk diperiksa.",
                     'detail-publikasi/' . $publikasi->id
                 );
@@ -138,14 +186,21 @@ class PublikasiController extends Controller
                 return response()->json(['message' => 'Pengajuan dengan status ' . $publikasi->status . ' tidak dapat diedit.'], 403);
             }
 
-            $publikasi->kontributor = $request->kontributor;
-            $publikasi->judul       = $request->judul;
-            $publikasi->tahun       = $request->tahun;
-            $publikasi->jenis       = $request->jenis;
+            $publikasi->kontributor       = $request->kontributor;
+            $publikasi->judul             = $request->judul;
+            $publikasi->tahun             = $request->tahun;
+            $publikasi->jenis             = $request->jenis;
+            if ($request->filled('tingkat_rekognisi')) {
+                $publikasi->tingkat_rekognisi = $request->tingkat_rekognisi;
+            }
             if ($request->filled('penerbit')) {
                 $publikasi->penerbit = $request->penerbit;
             }
+            if ($request->has('link_publikasi')) {
+                $publikasi->link_publikasi = $request->filled('link_publikasi') ? trim($request->link_publikasi) : null;
+            }
             $publikasi->update();
+            DynamicFormService::saveCustomValues($publikasi, $validatedCustom, 'publikasi');
 
             return response()->json(['message' => 'Data Publikasi berhasil diperbarui!'], 200);
         }
@@ -158,15 +213,33 @@ class PublikasiController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
         }
 
-        $publikasi->kontributor = $request->kontributor;
-        $publikasi->judul = $request->judul;
-        $publikasi->tahun = $request->tahun;
-        $publikasi->jenis = $request->jenis;
-        $publikasi->tahun = $request->tahun;
-        if ($request->status) {
-            $publikasi->status = $request->status;
+        $alasanPenolakan = null;
+        if ($request->status === 'Ditolak') {
+            $alasanPenolakan = $this->validasiAlasanPenolakan($request);
         }
-        $publikasi->update();
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($publikasi, $request, $validatedCustom, $alasanPenolakan, $auth) {
+            $publikasi->kontributor = $request->kontributor;
+            $publikasi->judul = $request->judul;
+            $publikasi->tahun = $request->tahun;
+            $publikasi->jenis = $request->jenis;
+            if ($request->filled('tingkat_rekognisi')) {
+                $publikasi->tingkat_rekognisi = $request->tingkat_rekognisi;
+            }
+            $publikasi->penerbit = $request->penerbit;
+            if ($request->has('link_publikasi')) {
+                $publikasi->link_publikasi = $request->filled('link_publikasi') ? trim($request->link_publikasi) : null;
+            }
+            if ($request->status) {
+                $publikasi->status = $request->status;
+            }
+            $publikasi->update();
+            DynamicFormService::saveCustomValues($publikasi, $validatedCustom, 'publikasi');
+
+            if ($alasanPenolakan !== null) {
+                $this->simpanKomentarAlasanPenolakan(KomentarPublikasi::class, 'publikasi_id', $publikasi->id, $alasanPenolakan, $auth);
+            }
+        });
 
         $user = $publikasi->dosen->user;
 
@@ -208,6 +281,21 @@ class PublikasiController extends Controller
         $this->validasiBukti($request);
         $user = Auth::user();
 
+        $coreFields = DynamicFormService::getCoreFieldsMap('publikasi');
+        $cfTingkat = $coreFields['tingkat_rekognisi'] ?? null;
+        $allowedTingkat = (is_array($cfTingkat?->options) && count($cfTingkat->options) > 0)
+            ? $cfTingkat->options
+            : ['Internasional', 'Nasional', 'Regional', 'Lokal'];
+        $linkField = $coreFields['link_publikasi'] ?? null;
+        $linkRule = ($linkField && $linkField->is_active && $linkField->is_visible && $linkField->is_required)
+            ? 'required|url|max:500'
+            : 'nullable|url|max:500';
+        $validationMessages = [
+            'tingkat_rekognisi.required' => 'Tingkat rekognisi wajib dipilih.',
+            'tingkat_rekognisi.in' => 'Pilihan tingkat rekognisi tidak valid.',
+            'link_publikasi.url' => 'Format Link Publikasi tidak valid. Gunakan URL lengkap (contoh: https://...).',
+        ];
+
         if ($user->role === 'admin' || $user->role === 'tendik') {
             $request->validate([
                 'dosen_id' => 'required|exists:dosen,id',
@@ -215,22 +303,26 @@ class PublikasiController extends Controller
                 'kontributor' => 'required|string',
                 'judul' => 'required|string',
                 'jenis' => 'required|string',
+                'tingkat_rekognisi' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
                 'penerbit' => 'required|string',
                 'tahun' => 'required|integer',
+                'link_publikasi' => $linkRule,
                 'status' => 'nullable|string',
-            ]);
+            ], $validationMessages);
 
             $dosenId = $request->dosen_id;
             $namaDosen = $request->nama_dosen;
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'kontributor' => 'required|string',
                 'judul' => 'required|string',
                 'jenis' => 'required|string',
+                'tingkat_rekognisi' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
                 'penerbit' => 'required|string',
                 'tahun' => 'required|integer',
+                'link_publikasi' => $linkRule,
                 'status' => 'nullable|string',
-            ]);
+            ], $validationMessages);
 
             $dosen = $user->dosen;
 
@@ -244,6 +336,8 @@ class PublikasiController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'publikasi', null, false);
+
         $publikasi = new Publikasi();
         $publikasi->dosen_id = $dosenId;
         $publikasi->nama_dosen = $namaDosen;
@@ -251,10 +345,15 @@ class PublikasiController extends Controller
         $publikasi->judul = $request->judul;
         $publikasi->tahun = $request->tahun;
         $publikasi->jenis = $request->jenis;
+        if ($request->filled('tingkat_rekognisi')) {
+            $publikasi->tingkat_rekognisi = $request->tingkat_rekognisi;
+        }
         $publikasi->penerbit = $request->penerbit;
+        $publikasi->link_publikasi = $request->filled('link_publikasi') ? trim($request->link_publikasi) : null;
         $publikasi->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
         $publikasi->created_by = $user->id;
         $publikasi->save();
+        DynamicFormService::saveCustomValues($publikasi, $validatedCustom, 'publikasi');
         $this->simpanBukti($request, \App\Models\FilePublikasi::class, 'publikasi_id', $publikasi->id, 'file-publikasi');
 
         return response()->json(['message' => 'Data Publikasi berhasil ditambahkan!'], 200);
@@ -288,7 +387,7 @@ class PublikasiController extends Controller
                       $sub->select('publikasi_id')->from('kolaborator_publikasi')->whereIn('dosen_id', $dosenIds);
                   });
             });
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $dosenId = $user->dosen?->id;
             if (!$dosenId) {
                 return response()->json([]);
@@ -315,6 +414,7 @@ class PublikasiController extends Controller
                     ->orWhere('kontributor', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('judul', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('jenis', 'LIKE', '%' . $keyword . '%')
+                    ->orWhere('tingkat_rekognisi', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('penerbit', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('tahun', 'LIKE', '%' . $keyword . '%')
                     ->orWhere('status', 'LIKE', '%' . $keyword . '%');
@@ -332,9 +432,6 @@ class PublikasiController extends Controller
     public function deleteDataPublikasi($id)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
-        }
 
         try {
             DB::beginTransaction();
@@ -345,14 +442,13 @@ class PublikasiController extends Controller
                 return response()->json(['message' => 'Data publikasi tidak ditemukan.'], 404);
             }
 
-            if ($auth->role === 'dosen') {
-                if ((int)$publikasi->dosen_id !== (int)($auth->dosen?->id)) {
-                    DB::rollBack();
-                    return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
-                }
+            if (!in_array($auth->role, ['admin', 'tendik'], true) && (int)$publikasi->dosen_id !== (int)($auth->dosen?->id)) {
+                DB::rollBack();
+                return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
             }
             KolaboratorPublikasi::where('publikasi_id', $id)->delete();
             KomentarPublikasi::where('publikasi_id', $id)->delete();
+            DynamicFieldValue::where('entity_type', Publikasi::class)->where('entity_id', $id)->delete();
             Publikasi::where('id', $id)->delete();
 
             DB::commit();
@@ -372,7 +468,7 @@ class PublikasiController extends Controller
     {
         $request->validate([
             'namaFile' => 'required|string|max:255',
-            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+            'file' => self::RULE_FILE_BUKTI_REQUIRED,
         ], $this->pesanValidasiBukti());
 
         $file = $request->file('file');
@@ -496,24 +592,32 @@ class PublikasiController extends Controller
 
     public function deleteKomentarPublikasi($id)
     {
-        $deleted = KomentarPublikasi::where('id', $id)->delete();
-        if ($deleted) {
-            return response()->json(['success' => 'Data komentar publikasi berhasil dihapus.'], 200);
-        } else {
+        $auth = Auth::user();
+        if (!$auth || !$auth->isVerifier()) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus komentar ini.'], 403);
+        }
+
+        $komentar = KomentarPublikasi::find($id);
+        if (!$komentar) {
             return response()->json(['error' => 'Data tidak ditemukan atau gagal dihapus.'], 404);
         }
+
+        $parent = Publikasi::find($komentar->publikasi_id);
+        if ($parent && !$auth->canVerifyDosenId($parent->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk menghapus komentar dari program studi ini.'], 403);
+        }
+
+        $komentar->delete();
+        return response()->json(['success' => 'Data komentar publikasi berhasil dihapus.'], 200);
     }
 
     public function addKolaborasiPublikasi(Request $request)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi.'], 403);
-        }
 
         $request->validate([
-            'dosen_id' => 'required|string',
-            'publikasi_id' => 'required|string',
+            'dosen_id' => 'required|exists:dosen,id',
+            'publikasi_id' => 'required|exists:publikasi,id',
         ]);
 
         $dosen_id = $request->dosen_id;
@@ -522,6 +626,17 @@ class PublikasiController extends Controller
         $publikasi = Publikasi::find($request->publikasi_id);
         if (!$publikasi) {
             return response()->json(['error' => 'Data publikasi tidak ditemukan'], 404);
+        }
+
+        if ($auth->role !== 'admin' && (int) $publikasi->dosen_id !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi pada pengajuan ini.'], 403);
+        }
+
+        $exists = KolaboratorPublikasi::where('publikasi_id', $publikasi_id)
+            ->where('dosen_id', $dosen_id)
+            ->exists();
+        if ($exists) {
+            return response()->json(['error' => 'Dosen sudah menjadi kolaborator.'], 422);
         }
 
         $kolaborator = new KolaboratorPublikasi();
@@ -535,7 +650,7 @@ class PublikasiController extends Controller
         }
 
         $user = $dosen->user;
-        $senderName = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->name ?? 'Pengguna');
+        $senderName = $auth->displayName();
         $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
         if ($user) {
@@ -554,15 +669,18 @@ class PublikasiController extends Controller
 
     public function deleteKolaborasiPublikasi($id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi.'], 403);
-        }
-
-        $deleted = KolaboratorPublikasi::where('id', operator: $id)->delete();
-        if ($deleted) {
-            return response()->json(['success' => 'Data kolaborator publikasi berhasil dihapus.'], 200);
-        } else {
+        $auth = Auth::user();
+        $kolaborator = KolaboratorPublikasi::find($id);
+        if (!$kolaborator) {
             return response()->json(['error' => 'Data tidak ditemukan atau gagal dihapus.'], 404);
         }
+
+        $publikasi = Publikasi::find($kolaborator->publikasi_id);
+        if ($auth->role !== 'admin' && (int) ($publikasi?->dosen_id) !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi pada pengajuan ini.'], 403);
+        }
+
+        $kolaborator->delete();
+        return response()->json(['success' => 'Data kolaborator publikasi berhasil dihapus.'], 200);
     }
 }

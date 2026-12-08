@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Hki;
+use App\Services\DynamicFormService;
 use App\Models\User;
 use App\Models\Dosen;
 use App\Models\FileHki;
@@ -51,7 +52,9 @@ class HkiController extends Controller
 
         return view('dashboard.hki-dosen.hki', [
             'hki' => $hki,
-            'dosen' => $dosen ?? []
+            'dosen' => $dosen ?? [],
+            'coreFields' => DynamicFormService::getCoreFieldsMap('hki'),
+            'customFields' => DynamicFormService::getActiveCustomFields('hki'),
         ]);
     }
 
@@ -70,12 +73,18 @@ class HkiController extends Controller
             abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
         }
 
+        $customFields = DynamicFormService::getActiveCustomFields('hki');
+
         return view('dashboard.hki-dosen.detail-hki', [
             'hki' => $hki,
             'fileHki' => $fileHki,
             'komentarHki' => $komentarHki,
             'dosen' => $dosen,
             'kolaborator' => $kolaborator,
+            'coreFields' => DynamicFormService::getCoreFieldsMap('hki'),
+            'customFields' => $customFields,
+            'customValues' => DynamicFormService::getValuesForEntity($hki),
+            'archivedCustomValues' => DynamicFormService::getArchivedValuesForEntity($hki, $customFields),
         ]);
     }
 
@@ -107,6 +116,10 @@ class HkiController extends Controller
             return response()->json(['error' => 'Data hki tidak ditemukan'], 404);
         }
 
+        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
+            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'hki', $hki, $isStatusVerificationOnly);
+
         if ($auth->role === 'tendik') {
             if ($request->status === 'Diajukan') {
                 if ($hki->status !== 'Draft') {
@@ -116,8 +129,8 @@ class HkiController extends Controller
                 $hki->update();
                 User::notifyVerifiers(
                     $hki->dosen_id,
-                    'Tenaga Kependidikan',
-                    'storage/images/profiles/profile.jpeg',
+                    Auth::user()->displayName(),
+                    Auth::user()->dosen?->foto_profile ?? 'storage/images/profiles/profile.jpeg',
                     "Data hki dengan judul \"" . $hki->judul . "\" telah diajukan untuk diperiksa.",
                     'detail-hki/' . $hki->id
                 );
@@ -146,6 +159,7 @@ class HkiController extends Controller
                 $hki->no_aplikasi = $request->no_aplikasi;
             }
             $hki->update();
+            DynamicFormService::saveCustomValues($hki, $validatedCustom, 'hki');
 
             return response()->json(['message' => 'Data Hki berhasil diperbarui!'], 200);
         }
@@ -158,13 +172,25 @@ class HkiController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
         }
 
-        $hki->judul = $request->judul;
-        $hki->jenis = $request->jenis;
-        $hki->tahun = $request->tahun;
-        if ($request->status) {
-            $hki->status = $request->status;
+        $alasanPenolakan = null;
+        if ($request->status === 'Ditolak') {
+            $alasanPenolakan = $this->validasiAlasanPenolakan($request);
         }
-        $hki->update();
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($hki, $request, $validatedCustom, $alasanPenolakan, $auth) {
+            $hki->judul = $request->judul;
+            $hki->jenis = $request->jenis;
+            $hki->tahun = $request->tahun;
+            if ($request->status) {
+                $hki->status = $request->status;
+            }
+            $hki->update();
+            DynamicFormService::saveCustomValues($hki, $validatedCustom, 'hki');
+
+            if ($alasanPenolakan !== null) {
+                $this->simpanKomentarAlasanPenolakan(KomentarHki::class, 'hki_id', $hki->id, $alasanPenolakan, $auth);
+            }
+        });
 
         $user = $hki->dosen->user;
 
@@ -218,7 +244,7 @@ class HkiController extends Controller
 
             $dosenId = $request->dosen_id;
             $namaDosen = $request->nama_dosen;
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'judul' => 'required|string',
                 'jenis' => 'required|string',
@@ -238,6 +264,8 @@ class HkiController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'hki', null, false);
+
         $hki = new Hki();
         $hki->dosen_id = $dosenId;
         $hki->nama_dosen = $namaDosen;
@@ -248,6 +276,7 @@ class HkiController extends Controller
         $hki->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
         $hki->created_by = $user->id;
         $hki->save();
+        DynamicFormService::saveCustomValues($hki, $validatedCustom, 'hki');
         $this->simpanBukti($request, \App\Models\FileHki::class, 'hki_id', $hki->id, 'file-hki');
 
         return response()->json(['message' => 'Data Hki berhasil ditambahkan!'], 200);
@@ -281,7 +310,7 @@ class HkiController extends Controller
                       $sub->select('hki_id')->from('kolaborator_hki')->whereIn('dosen_id', $dosenIds);
                   });
             });
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $dosenId = $user->dosen?->id;
             if (!$dosenId) {
                 return response()->json([]);
@@ -325,19 +354,14 @@ class HkiController extends Controller
     public function deleteDataHki($id)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
-        }
 
         $hki = Hki::find($id);
         if (!$hki) {
             return response()->json(['message' => 'Data HKI tidak ditemukan.'], 404);
         }
 
-        if ($auth->role === 'dosen') {
-            if ((int)$hki->dosen_id !== (int)($auth->dosen?->id)) {
-                return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
-            }
+        if (!in_array($auth->role, ['admin', 'tendik'], true) && (int)$hki->dosen_id !== (int)($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
         }
 
         try {
@@ -364,7 +388,7 @@ class HkiController extends Controller
     {
         $request->validate([
             'namaFile' => 'required|string|max:255',
-            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+            'file' => self::RULE_FILE_BUKTI_REQUIRED,
         ], $this->pesanValidasiBukti());
 
         $file = $request->file('file');
@@ -487,24 +511,32 @@ class HkiController extends Controller
 
     public function deleteKomentarHki($id)
     {
-        $deleted = KomentarHki::where('id', $id)->delete();
-        if ($deleted) {
-            return response()->json(['success' => 'Data komentar hki berhasil dihapus.'], 200);
-        } else {
+        $auth = Auth::user();
+        if (!$auth || !$auth->isVerifier()) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus komentar ini.'], 403);
+        }
+
+        $komentar = KomentarHki::find($id);
+        if (!$komentar) {
             return response()->json(['error' => 'Data tidak ditemukan atau gagal dihapus.'], 404);
         }
+
+        $parent = Hki::find($komentar->hki_id);
+        if ($parent && !$auth->canVerifyDosenId($parent->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk menghapus komentar dari program studi ini.'], 403);
+        }
+
+        $komentar->delete();
+        return response()->json(['success' => 'Data komentar hki berhasil dihapus.'], 200);
     }
 
     public function addKolaborasiHki(Request $request)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi.'], 403);
-        }
 
         $request->validate([
-            'dosen_id' => 'required|string',
-            'hki_id' => 'required|string',
+            'dosen_id' => 'required|exists:dosen,id',
+            'hki_id' => 'required|exists:hki,id',
         ]);
 
         $dosen_id = $request->dosen_id;
@@ -513,6 +545,17 @@ class HkiController extends Controller
         $hki = Hki::find($request->hki_id);
         if (!$hki) {
             return response()->json(['error' => 'Data hki tidak ditemukan'], 404);
+        }
+
+        if ($auth->role !== 'admin' && (int) $hki->dosen_id !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi pada pengajuan ini.'], 403);
+        }
+
+        $exists = KolaboratorHki::where('hki_id', $hki_id)
+            ->where('dosen_id', $dosen_id)
+            ->exists();
+        if ($exists) {
+            return response()->json(['error' => 'Dosen sudah menjadi kolaborator.'], 422);
         }
 
         $kolaborator = new KolaboratorHki();
@@ -526,7 +569,7 @@ class HkiController extends Controller
         }
 
         $user = $dosen->user;
-        $senderName = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->name ?? 'Pengguna');
+        $senderName = $auth->displayName();
         $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
         if ($user) {
@@ -545,15 +588,18 @@ class HkiController extends Controller
 
     public function deleteKolaborasiHki($id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi.'], 403);
-        }
-
-        $deleted = KolaboratorHki::where('id', operator: $id)->delete();
-        if ($deleted) {
-            return response()->json(['success' => 'Data kolaborator hki berhasil dihapus.'], 200);
-        } else {
+        $auth = Auth::user();
+        $kolaborator = KolaboratorHki::find($id);
+        if (!$kolaborator) {
             return response()->json(['error' => 'Data tidak ditemukan atau gagal dihapus.'], 404);
         }
+
+        $hki = Hki::find($kolaborator->hki_id);
+        if ($auth->role !== 'admin' && (int) ($hki?->dosen_id) !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi pada pengajuan ini.'], 403);
+        }
+
+        $kolaborator->delete();
+        return response()->json(['success' => 'Data kolaborator hki berhasil dihapus.'], 200);
     }
 }

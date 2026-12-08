@@ -23,19 +23,20 @@ class TendikRoleTest extends TestCase
     private User $dosenUser;
     private Dosen $dosen;
     private User $tendikUser;
+    private Dosen $tendikDosen;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->adminUser = User::create([
+        $this->adminUser = User::forceCreate([
             'email' => 'admin@gmail.com',
             'password' => Hash::make('password'),
             'role' => 'admin',
             'auth_provider' => 'local',
         ]);
 
-        $this->dosenUser = User::create([
+        $this->dosenUser = User::forceCreate([
             'email' => 'andreas.febrian@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'dosen',
@@ -52,12 +53,45 @@ class TendikRoleTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->tendikUser = User::create([
-            'email' => 'tendik@gmail.com',
+        // Skenario 1: Tendik diangkat dari akun dosen
+        $this->tendikUser = User::forceCreate([
+            'email' => 'umikalsum.tendik@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'tendik',
             'auth_provider' => 'local',
         ]);
+
+        $this->tendikDosen = Dosen::create([
+            'user_id' => $this->tendikUser->id,
+            'nama_lengkap' => 'Umi Kalsum, M.Kom.',
+            'nip' => '1402021099',
+            'fakultas' => 'Fakultas Teknologi Informasi',
+            'prodi' => 'Prodi Teknik Informatika',
+            'no_telepon' => '08123456700',
+            'foto_profile' => 'storage/images/profiles/profile.jpeg',
+        ]);
+    }
+
+    public function test_admin_dapat_mengangkat_dosen_menjadi_tendik_lewat_detail_dosen(): void
+    {
+        $this->actingAs($this->adminUser)
+            ->get('/detail-dosen/' . $this->dosen->id)
+            ->assertStatus(200)
+            ->assertSee('value="tendik"', false);
+
+        $this->actingAs($this->adminUser)
+            ->postJson(route('update.dosen'), [
+                'id' => $this->dosen->id,
+                'namaLengkap' => $this->dosen->nama_lengkap,
+                'nip' => $this->dosen->nip,
+                'fakultas' => $this->dosen->fakultas,
+                'prodi' => $this->dosen->prodi,
+                'nomerTelpon' => $this->dosen->no_telepon,
+                'role' => 'tendik',
+            ])
+            ->assertStatus(200);
+
+        $this->assertEquals('tendik', $this->dosenUser->fresh()->role);
     }
 
     public function test_tendik_bisa_login_dengan_akun_dan_password_pengujian_lokal(): void
@@ -67,7 +101,7 @@ class TendikRoleTest extends TestCase
         });
 
         $response = $this->postJson('/login-check', [
-            'email' => 'tendik@gmail.com',
+            'email' => 'umikalsum.tendik@yarsi.ac.id',
             'password' => 'password',
         ]);
 
@@ -87,15 +121,32 @@ class TendikRoleTest extends TestCase
         $response->assertViewHas('totalRekognisi');
     }
 
-    public function test_navbar_dropdown_profil_menampilkan_tenaga_kependidikan_dan_tendik(): void
+    public function test_navbar_dropdown_profil_menampilkan_nama_asli_tendik_dan_akses_profile(): void
     {
         $response = $this->actingAs($this->tendikUser)->get('/home');
 
         $response->assertStatus(200);
-        $response->assertSee('Tenaga Kependidikan');
+        $response->assertSee($this->tendikDosen->nama_lengkap);
         $response->assertSee('Tendik');
         $response->assertSee('Logout');
-        $response->assertDontSee('/profile'); // Link profile khusus dosen
+        $response->assertSee('/profile');
+
+        // Tendik yang diangkat dari dosen dapat mengakses halaman profil miliknya sendiri
+        $this->actingAs($this->tendikUser)
+            ->get('/profile')
+            ->assertStatus(200)
+            ->assertSee($this->tendikDosen->nama_lengkap);
+
+        // Tendik dapat mengubah profil miliknya sendiri
+        $this->actingAs($this->tendikUser)
+            ->postJson('/update-dosen', [
+                'id' => $this->tendikDosen->id,
+                'namaLengkap' => 'Umi Kalsum, M.Kom.',
+                'fakultas' => $this->tendikDosen->fakultas,
+                'prodi' => $this->tendikDosen->prodi,
+                'nomerTelpon' => '08123456701',
+            ])
+            ->assertStatus(200);
     }
 
     public function test_sidebar_tendik_hanya_menampilkan_5_menu_dan_tanpa_visi_misi(): void
@@ -160,7 +211,7 @@ class TendikRoleTest extends TestCase
         ])->assertStatus(403);
 
         // Delete Dosen ditolak
-        $this->actingAs($this->tendikUser)->get('/delete-dosen/' . $this->dosen->user_id)->assertStatus(403);
+        $this->actingAs($this->tendikUser)->delete('/delete-dosen/' . $this->dosen->user_id)->assertStatus(403);
 
         // Delete Foto Dosen ditolak
         $this->actingAs($this->tendikUser)->postJson('/delete-foto-dosen', [
@@ -393,6 +444,7 @@ class TendikRoleTest extends TestCase
             'kontributor' => 'Penulis Pertama',
             'judul' => 'Paper AI Health',
             'jenis' => 'Jurnal Internasional',
+            'tingkat_rekognisi' => 'Internasional',
             'penerbit' => 'IEEE',
             'tahun' => 2024,
             'status' => 'Diajukan',
@@ -525,6 +577,7 @@ class TendikRoleTest extends TestCase
             'jenis_sertifikasi' => 'Sertifikasi Keahlian Cloud Computing',
             'no_registrasi_pendidik' => 'CC-987654',
             'no_sk' => 'SK-KOMINFO-2024',
+            'tingkat_rekognisi' => 'Nasional',
             'tahun_sertifikasi' => 2024,
             'status' => 'Diajukan',
         ])->assertStatus(200);
@@ -574,6 +627,7 @@ class TendikRoleTest extends TestCase
             'kontributor' => 'Penulis Korespondensi',
             'judul' => 'Judul Diubah Oleh Tendik',
             'jenis' => 'Jurnal Internasional Terindeks Scopus',
+            'tingkat_rekognisi' => 'Internasional',
             'penerbit' => 'Elsevier',
             'tahun' => 2025,
             'status' => 'Draft',
@@ -593,6 +647,7 @@ class TendikRoleTest extends TestCase
             'kontributor' => 'Penulis Pertama',
             'judul' => 'Judul Diubah Oleh Tendik',
             'jenis' => 'Jurnal Internasional',
+            'tingkat_rekognisi' => 'Internasional',
             'penerbit' => 'IEEE',
             'tahun' => 2024,
             'status' => 'Disetujui',
@@ -604,6 +659,7 @@ class TendikRoleTest extends TestCase
             'kontributor' => 'Penulis Pertama',
             'judul' => 'Judul Diubah Oleh Tendik',
             'jenis' => 'Jurnal Internasional',
+            'tingkat_rekognisi' => 'Internasional',
             'penerbit' => 'IEEE',
             'tahun' => 2024,
             'status' => 'Ditolak',
@@ -616,6 +672,7 @@ class TendikRoleTest extends TestCase
             'kontributor' => 'Penulis Pertama',
             'judul' => 'Ubah Saat Diajukan',
             'jenis' => 'Jurnal Internasional',
+            'tingkat_rekognisi' => 'Internasional',
             'penerbit' => 'IEEE',
             'tahun' => 2024,
             'status' => 'Draft',
@@ -628,6 +685,7 @@ class TendikRoleTest extends TestCase
             'kontributor' => 'Penulis Pertama',
             'judul' => 'Ubah Saat Disetujui',
             'jenis' => 'Jurnal Internasional',
+            'tingkat_rekognisi' => 'Internasional',
             'penerbit' => 'IEEE',
             'tahun' => 2024,
             'status' => 'Draft',
@@ -639,6 +697,7 @@ class TendikRoleTest extends TestCase
             'kontributor' => 'Penulis Pertama',
             'judul' => 'Paper Asli',
             'jenis' => 'Jurnal Internasional',
+            'tingkat_rekognisi' => 'Internasional',
             'penerbit' => 'IEEE',
             'tahun' => 2024,
             'status' => 'Diajukan',
@@ -725,6 +784,7 @@ class TendikRoleTest extends TestCase
         $this->actingAs($this->tendikUser)->postJson('/rekognisi-lainnya/' . $rlAdmin->id . '/update', [
             'judul_rekognisi' => 'Penasihat Ahli IT Admin Gagal',
             'tahun_rekognisi' => 2024,
+            'tingkat_rekognisi' => 'Nasional',
             'status' => 'Draft',
         ])->assertStatus(403);
 
@@ -940,6 +1000,7 @@ class TendikRoleTest extends TestCase
             'kontributor' => 'Penulis Korespondensi',
             'judul' => 'Judul Baru Publikasi',
             'jenis' => 'Jurnal Internasional',
+            'tingkat_rekognisi' => 'Internasional',
             'penerbit' => 'Elsevier',
             'tahun' => 2024,
             'status' => 'Draft',
@@ -1104,6 +1165,7 @@ class TendikRoleTest extends TestCase
             'jenis_sertifikasi' => 'Sertifikasi Keahlian AI',
             'no_registrasi_pendidik' => 'REG-222',
             'no_sk' => 'SK-002',
+            'tingkat_rekognisi' => 'Nasional',
             'tahun_sertifikasi' => 2024,
             'status' => 'Draft',
         ])->assertStatus(200);
@@ -1177,5 +1239,115 @@ class TendikRoleTest extends TestCase
         $detailRl->assertStatus(200);
         $detailRl->assertSee('Edit Rekognisi');
         $detailRl->assertSee('btnUbah');
+    }
+
+    public function test_tendik_dapat_mengajukan_dan_mengedit_draft_lama_publikasi_dan_sertifikasi_tanpa_tingkat_rekognisi(): void
+    {
+        // 1. Draft lama Publikasi dengan tingkat_rekognisi = null
+        $legacyPublikasi = \App\Models\Publikasi::create([
+            'dosen_id' => $this->dosen->id,
+            'nama_dosen' => $this->dosen->nama_lengkap,
+            'kontributor' => 'Penulis Utama',
+            'judul' => 'Publikasi Legacy Tanpa Tingkat',
+            'jenis' => 'Jurnal Nasional',
+            'penerbit' => 'Universitas YARSI',
+            'tahun' => 2022,
+            'tingkat_rekognisi' => null,
+            'status' => 'Draft',
+            'created_by' => $this->adminUser->id,
+        ]);
+
+        // Tendik dapat mengedit draft lama tanpa dipaksa mengisi tingkat_rekognisi
+        $this->actingAs($this->tendikUser)
+            ->postJson('/update-publikasi', [
+                'id' => $legacyPublikasi->id,
+                'kontributor' => 'Penulis Utama',
+                'judul' => 'Publikasi Legacy Diedit Tendik',
+                'jenis' => 'Jurnal Nasional',
+                'penerbit' => 'Universitas YARSI',
+                'tahun' => 2022,
+                'status' => 'Draft',
+            ])
+            ->assertStatus(200);
+        $this->assertSame('Publikasi Legacy Diedit Tendik', $legacyPublikasi->fresh()->judul);
+
+        // Tendik dapat mengajukan Draft lama -> Diajukan tanpa tingkat_rekognisi
+        $this->actingAs($this->tendikUser)
+            ->postJson('/update-publikasi', [
+                'id' => $legacyPublikasi->id,
+                'kontributor' => 'Penulis Utama',
+                'judul' => 'Publikasi Legacy Diedit Tendik',
+                'jenis' => 'Jurnal Nasional',
+                'penerbit' => 'Universitas YARSI',
+                'tahun' => 2022,
+                'status' => 'Diajukan',
+            ])
+            ->assertStatus(200);
+        $this->assertSame('Diajukan', $legacyPublikasi->fresh()->status);
+
+        // Tendik tetap tidak boleh memverifikasi (Disetujui / Ditolak)
+        $this->actingAs($this->tendikUser)
+            ->postJson('/update-publikasi', [
+                'id' => $legacyPublikasi->id,
+                'kontributor' => 'Penulis Utama',
+                'judul' => 'Publikasi Legacy Diedit Tendik',
+                'jenis' => 'Jurnal Nasional',
+                'penerbit' => 'Universitas YARSI',
+                'tahun' => 2022,
+                'status' => 'Disetujui',
+            ])
+            ->assertStatus(403);
+
+        // 2. Draft lama Sertifikasi dengan tingkat_rekognisi = null
+        $legacySertifikasi = \App\Models\Sertifikasi::create([
+            'dosen_id' => $this->dosen->id,
+            'nama_dosen' => $this->dosen->nama_lengkap,
+            'jenis_sertifikasi' => 'Serdos',
+            'no_registrasi_pendidik' => 'REG-OLD-001',
+            'no_sk' => 'SK-OLD-001',
+            'tingkat_rekognisi' => null,
+            'tahun_sertifikasi' => 2022,
+            'status' => 'Draft',
+            'created_by' => $this->adminUser->id,
+        ]);
+
+        // Tendik dapat mengedit draft lama Sertifikasi tanpa tingkat_rekognisi
+        $this->actingAs($this->tendikUser)
+            ->postJson('/update-sertifikasi', [
+                'id' => $legacySertifikasi->id,
+                'jenis_sertifikasi' => 'Serdos Revisi',
+                'no_registrasi_pendidik' => 'REG-OLD-001',
+                'no_sk' => 'SK-OLD-001',
+                'tahun_sertifikasi' => 2022,
+                'status' => 'Draft',
+            ])
+            ->assertStatus(200);
+        $this->assertSame('Serdos Revisi', $legacySertifikasi->fresh()->jenis_sertifikasi);
+
+        // Tendik dapat mengajukan Draft lama Sertifikasi -> Diajukan tanpa tingkat_rekognisi
+        $this->actingAs($this->tendikUser)
+            ->postJson('/update-sertifikasi', [
+                'id' => $legacySertifikasi->id,
+                'jenis_sertifikasi' => 'Serdos Revisi',
+                'no_registrasi_pendidik' => 'REG-OLD-001',
+                'no_sk' => 'SK-OLD-001',
+                'tahun_sertifikasi' => 2022,
+                'status' => 'Diajukan',
+            ])
+            ->assertStatus(200);
+        $this->assertSame('Diajukan', $legacySertifikasi->fresh()->status);
+
+        // Tendik tetap tidak boleh membuat Sertifikasi baru tanpa tingkat_rekognisi (422)
+        $this->actingAs($this->tendikUser)
+            ->postJson('/add-sertifikasi', [
+                'id_dosen' => $this->dosen->id,
+                'nama_dosen' => $this->dosen->nama_lengkap,
+                'jenis_sertifikasi' => 'Serdos Baru',
+                'no_registrasi_pendidik' => 'REG-NEW-001',
+                'no_sk' => 'SK-NEW-001',
+                'tahun_sertifikasi' => 2025,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('tingkat_rekognisi');
     }
 }

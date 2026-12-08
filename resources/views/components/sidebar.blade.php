@@ -8,7 +8,238 @@
             width: 0 !important;
         }
     }
+
+    /* Scrollbar sidebar halus */
+    #separator-sidebar .sidebar-scroll::-webkit-scrollbar {
+        width: 5px;
+    }
+    #separator-sidebar .sidebar-scroll::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    #separator-sidebar .sidebar-scroll::-webkit-scrollbar-thumb {
+        background-color: #cbd5e1;
+        border-radius: 9999px;
+    }
 </style>
+
+@if (!Auth::check() || !Auth::user()->isInSuperAdminMode())
+<style id="operational-sidebar-theme">
+    /* Desain Sidebar Operasional Modern (Putih Bersih #FFFFFF, Kontras Jelas dengan bg-gray-100, Highlight Teal) */
+    #separator-sidebar {
+        background-color: #FFFFFF !important;
+        border-right: 1px solid #E2E8F0;
+        box-shadow: 2px 0 12px rgba(15, 23, 42, 0.05);
+    }
+    #separator-sidebar .sa-sidebar-header {
+        border-bottom: 1px solid #E2E8F0 !important;
+        background-color: #FFFFFF;
+    }
+    #separator-sidebar .sa-sidebar-toggle {
+        color: #475569;
+        border: none;
+        background: transparent;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    #separator-sidebar .sa-sidebar-toggle:hover {
+        background-color: #F1F5F9;
+        color: #006A71;
+        box-shadow: none;
+    }
+    #separator-sidebar .nav-section-divider {
+        border-top: 1px solid #E2E8F0;
+        margin: 10px 10px 6px 10px;
+    }
+    #separator-sidebar .nav-section-title {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #006A71;
+        padding: 8px 12px 4px 12px;
+        user-select: none;
+    }
+    #separator-sidebar .nav-collapsed-divider {
+        height: 1px;
+        background-color: #E2E8F0;
+        margin: 10px 10px;
+    }
+    #separator-sidebar .sidebar-link {
+        display: flex;
+        align-items: center;
+        padding: 9px 12px;
+        border-radius: 8px;
+        font-size: 13.5px;
+        font-weight: 500;
+        color: #334155;
+        text-decoration: none;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    #separator-sidebar .sidebar-link .nav-icon-wrap {
+        width: 22px;
+        height: 22px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        color: #64748b;
+        transition: color 0.15s ease;
+    }
+    #separator-sidebar .sidebar-link .nav-icon-wrap svg {
+        width: 17px;
+        height: 17px;
+        color: currentColor !important;
+    }
+    #separator-sidebar .sidebar-link:hover {
+        background-color: #F1F5F9;
+        color: #006A71;
+    }
+    #separator-sidebar .sidebar-link:hover .nav-icon-wrap {
+        color: #006A71;
+    }
+    #separator-sidebar .sidebar-link.sidebar-active {
+        background-color: #E0F4F5;
+        color: #006A71;
+        font-weight: 700;
+    }
+    #separator-sidebar .sidebar-link.sidebar-active:hover {
+        background-color: #d0eef0;
+        color: #00585e;
+    }
+    #separator-sidebar .sidebar-link.sidebar-active .nav-icon-wrap {
+        color: #006A71;
+    }
+    #separator-sidebar .sidebar-sub-rail {
+        margin-top: 4px;
+        margin-left: 22px;
+        padding-left: 12px;
+        border-left: 2px solid #9ACBD0;
+        list-style: none;
+    }
+    #separator-sidebar .sidebar-sub-link {
+        padding: 7px 10px;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: #475569;
+    }
+    #separator-sidebar .sidebar-sub-link.sidebar-active {
+        background-color: #D8F0F1;
+        color: #006A71;
+        font-weight: 700;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #separator-sidebar .sidebar-submenu-chevron {
+            transition: none !important;
+        }
+    }
+</style>
+@endif
+
+@if (Auth::check() && Auth::user()->isInSuperAdminMode())
+<style id="super-admin-sidebar-theme">
+    #separator-sidebar.sa-sidebar-theme {
+        background-color: #164E4A !important;
+        border-right: 1px solid rgba(214, 163, 84, 0.25);
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-sidebar-header {
+        border-bottom-color: rgba(216, 234, 229, 0.16) !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-sidebar-brand {
+        color: #FFFFFF !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-sidebar-toggle {
+        color: #D8EAE5 !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-sidebar-toggle:hover {
+        background-color: rgba(255, 255, 255, 0.1) !important;
+        color: #FFFFFF !important;
+        box-shadow: none !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-sidebar-toggle svg {
+        color: currentColor !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sidebar-link {
+        color: #D8EAE5 !important;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    #separator-sidebar.sa-sidebar-theme .sidebar-link:hover {
+        background-color: rgba(38, 115, 107, 0.55) !important;
+        color: #FFFFFF !important;
+        box-shadow: none !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-sidebar-icon-box {
+        background-color: rgba(255, 255, 255, 0.08) !important;
+        color: #D8EAE5 !important;
+        box-shadow: none !important;
+        border: 1px solid rgba(216, 234, 229, 0.16);
+    }
+    #separator-sidebar.sa-sidebar-theme .sidebar-link:hover .sa-sidebar-icon-box {
+        background-color: rgba(255, 255, 255, 0.16) !important;
+        color: #FFFFFF !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-sidebar-icon-box svg {
+        color: currentColor !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sidebar-link.sidebar-active {
+        background-color: #D8EAE5 !important;
+        color: #164E4A !important;
+        box-shadow: 0 2px 8px rgba(17, 61, 58, 0.25) !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sidebar-link.sidebar-active:hover {
+        background-color: #C7E0D9 !important;
+        color: #164E4A !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sidebar-link.sidebar-active .sa-sidebar-icon-box {
+        background-color: #26736B !important;
+        border-color: #26736B !important;
+        color: #FFFFFF !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-sidebar-section-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #D6A354;
+        padding: 0 10px;
+        margin-bottom: 6px;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-fb-sub-rail {
+        margin-top: 6px;
+        margin-left: 18px;
+        padding-left: 10px;
+        border-left: 2px solid rgba(214, 163, 84, 0.4);
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-fb-sub-link {
+        display: flex;
+        align-items: center;
+        padding: 7px 10px;
+        border-radius: 7px;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: #D8EAE5 !important;
+        text-decoration: none;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-fb-sub-link:hover {
+        background-color: rgba(38, 115, 107, 0.55) !important;
+        color: #FFFFFF !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-fb-sub-link.sidebar-active {
+        background-color: #D8EAE5 !important;
+        color: #164E4A !important;
+        font-weight: 700;
+        box-shadow: 0 2px 6px rgba(17, 61, 58, 0.22) !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #separator-sidebar.sa-sidebar-theme .sa-fb-chevron {
+            transition: none !important;
+        }
+    }
+</style>
+@endif
 
 <!-- Tombol hamburger hanya untuk mobile -->
 <button aria-controls="separator-sidebar"
@@ -27,155 +258,289 @@
 <aside id="separator-sidebar"
     x-init="if (window.innerWidth < 640) { sidebarOpen = false; }"
     :class="sidebarOpen ? 'w-56' : 'w-0 md:w-16'"
-    class="fixed top-0 left-0 z-40 h-screen transition-all duration-300 bg-gray-100 sm:translate-x-0 overflow-hidden"
+    class="fixed top-0 left-0 z-40 h-screen transition-all duration-300 bg-white sm:translate-x-0 overflow-hidden {{ (Auth::check() && Auth::user()->isInSuperAdminMode()) ? 'sa-sidebar-theme' : '' }}"
     aria-label="Sidebar">
 
-    <!-- Tombol toggle sidebar -->
-    <div
-        class="flex items-center justify-between px-3 py-4 border-b border-gray-400 border-opacity-100">
-        <a href="#" class="flex items-center">
-            <!-- Tulisan ini hanya tampil saat sidebar terbuka -->
-            <span class="self-center text-lg font-bold whitespace-nowrap text-[#006A71] px-1" x-show="sidebarOpen"
-                x-transition>Rekognisi Dosen</span>
+    <!-- Header & tombol toggle sidebar -->
+    <div class="sa-sidebar-header flex items-center justify-between px-3 py-3.5 border-b border-gray-200" style="height: 64px;">
+        <a href="{{ (Auth::check() && Auth::user()->isInSuperAdminMode()) ? route('super-admin.dashboard') : route('home') }}" class="flex items-center" style="text-decoration: none;">
+            <span class="sa-sidebar-brand self-center text-lg font-bold whitespace-nowrap text-[#006A71] px-1" x-show="sidebarOpen"
+                x-transition>{{ (Auth::check() && Auth::user()->isInSuperAdminMode()) ? 'Super Admin' : 'Rekognisi Dosen' }}</span>
         </a>
-        <div class="flex justify-end py-2">
-            <button @click="sidebarOpen = !sidebarOpen; if (window.innerWidth >= 640) localStorage.setItem('sidebarOpen', sidebarOpen)" class="p-2 rounded-lg hover:bg-white hover:shadow-xl">
-                <svg class="w-6 h-6 text-gray-900 hover:text-[#006A71]" fill="none" stroke="currentColor"
-                    stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="m6 10 1.99994 1.9999-1.99994 2M11 5v14m-7 0h16c.5523 0 1-.4477 1-1V6c0-.55228-.4477-1-1-1H4c-.55228 0-1 .44772-1 1v12c0 .5523.44772 1 1 1Z" />
+        <div class="flex justify-end">
+            <button @click="sidebarOpen = !sidebarOpen; if (window.innerWidth >= 640) localStorage.setItem('sidebarOpen', sidebarOpen)"
+                class="sa-sidebar-toggle p-2 rounded-lg"
+                title="Buka/Tutup Sidebar">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
             </button>
         </div>
     </div>
 
-
     <!-- Menu sidebar -->
-    <div class="h-full px-2 py-4 overflow-y-auto">
-        <ul class="space-y-5 font-medium pb-4" @click="if (window.innerWidth < 640 && $event.target.closest('.sidebar-link')) { sidebarOpen = false; }">
-            <li>
-                <a href="/home"
-                    class="sidebar-link relative group flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:shadow-xl group">
-                    <div
-                        class="shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
-                        <svg class="w-4 h-4 text-[#006A71] transition duration-75 group-hover:text-white"
-                            xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 22 21">
-                            <path
-                                d="M16.975 11H10V4.025a1 1 0 0 0-1.066-.998 8.5 8.5 0 1 0 9.039 9.039.999.999 0 0 0-1-1.066h.002Z" />
-                            <path
-                                d="M12.5 0c-.157 0-.311.01-.565.027A1 1 0 0 0 11 1.02V10h8.975a1 1 0 0 0 1-.935c.013-.188.028-.374.028-.565A8.51 8.51 0 0 0 12.5 0Z" />
-                        </svg>
-                    </div>
-                    <span class="ms-3" x-show="sidebarOpen" x-transition>Dashboard</span>
-                </a>
-            </li>
-
-            <li>
-                <a href="/kelola-dosen"
-                    class="sidebar-link flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:shadow-xl group">
-                    <div
-                        class="shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
-                        <svg class="w-4 h-4 text-[#006A71] transition duration-75 group-hover:text-white"
-                            xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 22 21">
-                            <path fill-rule="evenodd"
-                                d="M12 6a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm-1.5 8a4 4 0 0 0-4 4 2 2 0 0 0 2 2h7a2 2 0 0 0 2-2 4 4 0 0 0-4-4h-3Zm6.82-3.096a5.51 5.51 0 0 0-2.797-6.293 3.5 3.5 0 1 1 2.796 6.292ZM19.5 18h.5a2 2 0 0 0 2-2 4 4 0 0 0-4-4h-1.1a5.503 5.503 0 0 1-.471.762A5.998 5.998 0 0 1 19.5 18ZM4 7.5a3.5 3.5 0 0 1 5.477-2.889 5.5 5.5 0 0 0-2.796 6.293A3.501 3.501 0 0 1 4 7.5ZM7.1 12H6a4 4 0 0 0-4 4 2 2 0 0 0 2 2h.5a5.998 5.998 0 0 1 3.071-5.238A5.505 5.505 0 0 1 7.1 12Z"
-                                clip-rule="evenodd" />
-                        </svg>
-                    </div>
-                    <span class="ms-3" x-show="sidebarOpen" x-transition>Dosen</span>
-                </a>
-            </li>
-
-            <li>
-                <a href="{{ route('rekognisi.dosen.hub') }}"
-                    class="sidebar-link flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:shadow-xl group {{ request()->routeIs('rekognisi.dosen.*') || request()->is('rekognisi-dosen*') || request()->is('penghargaan*') || request()->is('detail-penghargaan*') || request()->is('sertifikasi*') || request()->is('detail-sertifikasi*') || request()->is('anggota-profesi*') || request()->is('detail-anggota-profesi*') || request()->is('visiting-lecture*') || request()->is('detail-visiting-lecture*') ? 'bg-[#48A6A7] text-white shadow-xl' : '' }}">
-                    <div
-                        class="shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
-                        <svg class="w-4 h-4 text-[#006A71] transition duration-75 group-hover:text-white"
-                            xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 22 21">
-                            <path
-                                d="M6 16v-3h.375a.626.626 0 0 1 .625.626v1.749a.626.626 0 0 1-.626.625H6Zm6-2.5a.5.5 0 1 1 1 0v2a.5.5 0 0 1-1 0v-2Z" />
-                            <path fill-rule="evenodd"
-                                d="M11 7V2h7a2 2 0 0 1 2 2v5h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2H3a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h6a2 2 0 0 0 2-2Zm7.683 6.006 1.335-.024-.037-2-1.327.024a2.647 2.647 0 0 0-2.636 2.647v1.706a2.647 2.647 0 0 0 2.647 2.647H20v-2h-1.335a.647.647 0 0 1-.647-.647v-1.706a.647.647 0 0 1 .647-.647h.018ZM5 11a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h1.376A2.626 2.626 0 0 0 9 15.375v-1.75A2.626 2.626 0 0 0 6.375 11H5Zm7.5 0a2.5 2.5 0 0 0-2.5 2.5v2a2.5 2.5 0 0 0 5 0v-2a2.5 2.5 0 0 0-2.5-2.5Z"
-                                clip-rule="evenodd" />
-                            <path d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Z" />
-                        </svg>
-                    </div>
-                    <span class="ms-3" x-show="sidebarOpen" x-transition>Rekognisi Dosen</span>
-                </a>
-            </li>
-
-            <li>
-                <a href="{{ route('rekognisi-lainnya.index') }}"
-                    class="sidebar-link flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:shadow-xl group {{ request()->routeIs('rekognisi-lainnya*') || request()->is('rekognisi-lainnya*') ? 'bg-[#48A6A7] text-white shadow-xl' : '' }}">
-                    <div
-                        class="shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
-                        <svg class="w-4 h-4 text-[#006A71] transition duration-75 group-hover:text-white"
-                            xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
-                            <path fill-rule="evenodd"
-                                d="M9 2.221V7H4.221a2 2 0 0 1 .365-.5L8.5 2.586A2 2 0 0 1 9 2.22ZM11 2v5a2 2 0 0 1-2 2H4v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2h-7ZM8 16a1 1 0 0 1 1-1h6a1 1 0 1 1 0 2H9a1 1 0 0 1-1-1Zm1-5a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2H9Z"
-                                clip-rule="evenodd" />
-                        </svg>
-                    </div>
-                    <span class="ms-3" x-show="sidebarOpen" x-transition>Rekognisi Lainnya</span>
-                </a>
-            </li>
-
-            <li>
-                <a href="/sumber-daya"
-                    class="sidebar-link flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:shadow-xl group">
-                    <div
-                        class="shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
-                        <svg class="w-4 h-4 text-[#006A71] transition duration-75 group-hover:text-white"
-                            xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 22 21">
-                            <path fill-rule="evenodd"
-                                d="M7 9v6a4 4 0 0 0 4 4h4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1v2Z"
-                                clip-rule="evenodd" />
-                            <path fill-rule="evenodd"
-                                d="M13 3.054V7H9.2a2 2 0 0 1 .281-.432l2.46-2.87A2 2 0 0 1 13 3.054ZM15 3v4a2 2 0 0 1-2 2H9v6a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-3Z"
-                                clip-rule="evenodd" />
-                        </svg>
-                    </div>
-                    <span class="ms-3" x-show="sidebarOpen" x-transition>Sumber Daya</span>
-                </a>
-            </li>
-
-            @if (Auth::user()->role == 'admin')
+    <div class="sidebar-scroll px-2.5 py-3 overflow-y-auto"
+        style="height: calc(100vh - 64px); display: flex; flex-direction: column;">
+        @if (Auth::user()->isInSuperAdminMode())
+            <ul class="space-y-3 font-medium pb-4" @click="if (window.innerWidth < 640 && $event.target.closest('.sidebar-link')) { sidebarOpen = false; }">
+                <!-- Navigasi khusus mode Super Admin (terisolasi dari operasional Admin) -->
+                <li x-show="sidebarOpen" x-transition class="sa-sidebar-section-label">Konfigurasi Sistem</li>
                 <li>
-                    <a href="/visi-misi"
-                        class="sidebar-link flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:shadow-xl group">
-                        <div
-                            class="shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
-                            <svg class="w-4 h-4 text-[#006A71] transition duration-75 group-hover:text-white"
-                                xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 22 21">
-                                <path stroke="currentColor" stroke-linecap="round" stroke-width="2"
-                                    d="M3 21h18M4 18h16M6 10v8m4-8v8m4-8v8m4-8v8M4 9.5v-.955a1 1 0 0 1 .458-.84l7-4.52a1 1 0 0 1 1.084 0l7 4.52a1 1 0 0 1 .458.84V9.5a.5.5 0 0 1-.5.5h-15a.5.5 0 0 1-.5-.5Z" />
-                            </svg>
+                    <a href="{{ route('super-admin.dashboard') }}"
+                        class="sidebar-link relative group flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:text-gray-900 hover:shadow-xl {{ request()->routeIs('super-admin.dashboard') ? 'sidebar-active' : '' }}">
+                        <div class="sa-sidebar-icon-box shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
+                            <x-sidebar-icon name="shield" />
                         </div>
-                        <span class="ms-3" x-show="sidebarOpen" x-transition>Visi Misi</span>
+                        <span class="ms-3" x-show="sidebarOpen" x-transition>Dashboard</span>
                     </a>
                 </li>
-            @endif
-        </ul>
+                <li>
+                    <a href="{{ route('super-admin.sidebar-menus.index') }}"
+                        class="sidebar-link relative group flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:text-gray-900 hover:shadow-xl {{ request()->routeIs('super-admin.sidebar-menus.*') ? 'sidebar-active' : '' }}">
+                        <div class="sa-sidebar-icon-box shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
+                            <x-sidebar-icon name="layers" />
+                        </div>
+                        <span class="ms-3" x-show="sidebarOpen" x-transition>Manajemen Sidebar</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('super-admin.ui-settings.index') }}"
+                        class="sidebar-link relative group flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:text-gray-900 hover:shadow-xl {{ request()->routeIs('super-admin.ui-settings.*') ? 'sidebar-active' : '' }}">
+                        <div class="sa-sidebar-icon-box shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
+                            <x-sidebar-icon name="chart-bar" />
+                        </div>
+                        <span class="ms-3" x-show="sidebarOpen" x-transition>Konfigurasi UI</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('super-admin.background-color.index') }}"
+                        class="sidebar-link relative group flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:text-gray-900 hover:shadow-xl {{ request()->routeIs('super-admin.background-color.*') ? 'sidebar-active' : '' }}">
+                        <div class="sa-sidebar-icon-box shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+                            </svg>
+                        </div>
+                        <span class="ms-3" x-show="sidebarOpen" x-transition>Color</span>
+                    </a>
+                </li>
+                @php
+                    $isFormBuilderRoute = request()->routeIs('super-admin.form-builder.*');
+                    $currentFbCategory = $isFormBuilderRoute
+                        ? (request()->routeIs('super-admin.form-builder.publikasi*') ? 'publikasi' : (string) request()->route('category', ''))
+                        : '';
+                    $formBuilderSubmenus = [
+                        ['slug' => 'rekognisi', 'label' => 'Rekognisi Dosen', 'url' => route('super-admin.form-builder.category', ['category' => 'rekognisi'])],
+                        ['slug' => 'rekognisi_lainnya', 'label' => 'Rekognisi Lainnya', 'url' => route('super-admin.form-builder.category', ['category' => 'rekognisi_lainnya'])],
+                        ['slug' => 'visiting_lectures', 'label' => 'Visiting Lecture', 'url' => route('super-admin.form-builder.category', ['category' => 'visiting_lectures'])],
+                        ['slug' => 'penghargaan', 'label' => 'Penghargaan', 'url' => route('super-admin.form-builder.category', ['category' => 'penghargaan'])],
+                        ['slug' => 'sertifikasi', 'label' => 'Sertifikasi', 'url' => route('super-admin.form-builder.category', ['category' => 'sertifikasi'])],
+                        ['slug' => 'publikasi', 'label' => 'Publikasi', 'url' => route('super-admin.form-builder.publikasi')],
+                        ['slug' => 'hki', 'label' => 'HKI', 'url' => route('super-admin.form-builder.category', ['category' => 'hki'])],
+                        ['slug' => 'penelitian', 'label' => 'Penelitian', 'url' => route('super-admin.form-builder.category', ['category' => 'penelitian'])],
+                        ['slug' => 'pengabdian', 'label' => 'Pengabdian kepada Masyarakat', 'url' => route('super-admin.form-builder.category', ['category' => 'pengabdian'])],
+                        ['slug' => 'anggota_profesi', 'label' => 'Anggota Profesi', 'url' => route('super-admin.form-builder.category', ['category' => 'anggota_profesi'])],
+                    ];
+                @endphp
+                <li x-data="{ fbOpen: {{ $isFormBuilderRoute ? 'true' : 'false' }} }">
+                    <button type="button"
+                        @click="if (!sidebarOpen) { sidebarOpen = true; fbOpen = true; } else { fbOpen = !fbOpen; }"
+                        :aria-expanded="fbOpen ? 'true' : 'false'"
+                        aria-controls="saFormBuilderSubmenu"
+                        class="sidebar-link relative group flex items-center justify-between w-full p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:text-gray-900 hover:shadow-xl {{ $isFormBuilderRoute ? 'sidebar-active' : '' }}"
+                        style="border: none; background: transparent; cursor: pointer; text-align: left;">
+                        <span class="flex items-center min-w-0">
+                            <div class="sa-sidebar-icon-box shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
+                                <x-sidebar-icon name="clipboard" />
+                            </div>
+                            <span class="ms-3 truncate" x-show="sidebarOpen" x-transition>Form Builder</span>
+                        </span>
+                        <svg x-show="sidebarOpen"
+                            class="sa-fb-chevron w-4 h-4 shrink-0 transition-transform duration-200"
+                            :style="fbOpen ? 'transform: rotate(90deg);' : 'transform: rotate(0deg);'"
+                            fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                        </svg>
+                    </button>
+
+                    <ul id="saFormBuilderSubmenu" x-show="fbOpen && sidebarOpen" x-transition class="sa-fb-sub-rail">
+                        @foreach ($formBuilderSubmenus as $fbSub)
+                            @php $isSubActive = $isFormBuilderRoute && $currentFbCategory === $fbSub['slug']; @endphp
+                            <li>
+                                <a href="{{ $fbSub['url'] }}"
+                                    title="{{ $fbSub['label'] }}"
+                                    class="sidebar-link sa-fb-sub-link {{ $isSubActive ? 'sidebar-active' : '' }}">
+                                    <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $fbSub['label'] }}</span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </li>
+            </ul>
+        @else
+            @php
+                $sidebarItems = isset($dynamicSidebarMenus) && $dynamicSidebarMenus->isNotEmpty()
+                    ? $dynamicSidebarMenus
+                    : \App\Services\SidebarMenuService::getMenusForUser(Auth::user());
+
+                $mainSlugs = ['dashboard', 'dosen'];
+                $rekognisiSlugs = ['rekognisi-dosen', 'rekognisi-lainnya'];
+                $rekognisiRoutes = [
+                    'rekognisi.dosen.hub', 'rekognisi.dosen', 'rekognisi-lainnya.index',
+                    'publikasi.dosen', 'hki.dosen', 'penelitian.dosen', 'pengabdian.dosen',
+                    'penghargaan.index', 'sertifikasi.index', 'visiting-lecture.index', 'anggota-profesi.index',
+                ];
+                $kepegawaianSlugs = ['data-kepegawaian'];
+
+                $mainMenus = collect();
+                $rekognisiMenus = collect();
+                $otherMenus = collect();
+                $kepegawaianMenus = collect();
+
+                foreach ($sidebarItems as $item) {
+                    $slug = (string) ($item->slug ?? '');
+                    $routeName = (string) ($item->route_name ?? '');
+
+                    if (in_array($slug, $kepegawaianSlugs, true) || $routeName === 'kepegawaian.index') {
+                        $kepegawaianMenus->push($item);
+                    } elseif (in_array($slug, $mainSlugs, true)) {
+                        $mainMenus->push($item);
+                    } elseif (in_array($slug, $rekognisiSlugs, true) || in_array($routeName, $rekognisiRoutes, true)) {
+                        $rekognisiMenus->push($item);
+                    } else {
+                        $otherMenus->push($item);
+                    }
+                }
+
+                $topSections = array_values(array_filter([
+                    ['title' => 'Navigasi Utama', 'items' => $mainMenus],
+                    ['title' => 'Rekognisi', 'items' => $rekognisiMenus],
+                    ['title' => 'Kepegawaian', 'items' => $kepegawaianMenus],
+                    ['title' => 'Informasi & Lainnya', 'items' => $otherMenus],
+                ], fn (array $sec) => $sec['items']->isNotEmpty()));
+            @endphp
+
+            <div style="display: flex; flex-direction: column; flex: 1 1 auto;"
+                @click="if (window.innerWidth < 640 && $event.target.closest('.sidebar-link')) { sidebarOpen = false; }">
+
+                <!-- Seksi Navigasi Atas -->
+                <div>
+                    @foreach ($topSections as $secIndex => $section)
+                        @if ($secIndex > 0)
+                            <div class="nav-section-divider" x-show="sidebarOpen"></div>
+                            <div class="nav-collapsed-divider" x-show="!sidebarOpen"></div>
+                        @endif
+
+                        <div class="nav-section-title" x-show="sidebarOpen" x-transition>
+                            {{ $section['title'] }}
+                        </div>
+
+                        <ul style="list-style: none; padding: 0; margin: 0 0 4px 0; display: flex; flex-direction: column; gap: 3px;">
+                            @foreach ($section['items'] as $menu)
+                                @php
+                                    $children = $menu->activeChildren ?? collect();
+                                    $hasChildren = $children->isNotEmpty();
+                                    $isMenuActive = $menu->isCurrentlyActive();
+                                    $hasActiveChild = $hasChildren && $children->contains(fn ($c) => $c->isCurrentlyActive());
+                                    $href = $menu->resolveHref();
+                                @endphp
+
+                                @if ($hasChildren)
+                                    <li x-data="{ subOpen: {{ ($isMenuActive || $hasActiveChild) ? 'true' : 'false' }} }">
+                                        <div style="display: flex; align-items: center;">
+                                            @if ($href !== '#')
+                                                <a href="{{ $href }}"
+                                                    title="{{ $menu->label }}"
+                                                    style="flex: 1; min-width: 0;"
+                                                    class="sidebar-link group {{ $isMenuActive ? 'sidebar-active' : '' }}">
+                                                    <span class="nav-icon-wrap">
+                                                        <x-sidebar-icon :name="$menu->icon" class="w-4 h-4" />
+                                                    </span>
+                                                    <span style="margin-left: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;" x-show="sidebarOpen" x-transition>{{ $menu->label }}</span>
+                                                </a>
+                                                <button type="button" @click="subOpen = !subOpen" x-show="sidebarOpen"
+                                                    :aria-expanded="subOpen ? 'true' : 'false'"
+                                                    aria-label="Toggle submenu {{ $menu->label }}"
+                                                    style="padding: 6px; margin-left: 2px; border-radius: 6px; border: none; background: transparent; cursor: pointer; color: #64748b;">
+                                                    <svg class="sidebar-submenu-chevron w-4 h-4 transition-transform duration-200" :style="subOpen ? 'transform: rotate(90deg);' : 'transform: rotate(0deg);'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                                    </svg>
+                                                </button>
+                                            @else
+                                                <button type="button" @click="subOpen = !subOpen"
+                                                    :aria-expanded="subOpen ? 'true' : 'false'"
+                                                    title="{{ $menu->label }}"
+                                                    class="sidebar-link group {{ $hasActiveChild ? 'sidebar-active' : '' }}"
+                                                    style="width: 100%; justify-content: space-between; border: none; background: transparent; cursor: pointer; text-align: left;">
+                                                    <span style="display: flex; align-items: center; min-width: 0;">
+                                                        <span class="nav-icon-wrap">
+                                                            <x-sidebar-icon :name="$menu->icon" class="w-4 h-4" />
+                                                        </span>
+                                                        <span style="margin-left: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" x-show="sidebarOpen" x-transition>{{ $menu->label }}</span>
+                                                    </span>
+                                                    <svg x-show="sidebarOpen" class="sidebar-submenu-chevron w-4 h-4 transition-transform duration-200" :style="subOpen ? 'transform: rotate(90deg);' : 'transform: rotate(0deg);'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color: #94a3b8; flex-shrink: 0;">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                                    </svg>
+                                                </button>
+                                            @endif
+                                        </div>
+
+                                        <ul x-show="subOpen && sidebarOpen" x-transition
+                                            class="sidebar-sub-rail"
+                                            style="display: flex; flex-direction: column; gap: 2px;">
+                                            @foreach ($children as $child)
+                                                @php
+                                                    $childActive = $child->isCurrentlyActive();
+                                                @endphp
+                                                <li>
+                                                    <a href="{{ $child->resolveHref() }}"
+                                                        class="sidebar-link sidebar-sub-link group {{ $childActive ? 'sidebar-active' : '' }}">
+                                                        <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $child->label }}</span>
+                                                    </a>
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    </li>
+                                @else
+                                    <li>
+                                        <a href="{{ $href }}"
+                                            title="{{ $menu->label }}"
+                                            class="sidebar-link group {{ $isMenuActive ? 'sidebar-active' : '' }}">
+                                            <span class="nav-icon-wrap">
+                                                <x-sidebar-icon :name="$menu->icon" class="w-4 h-4" />
+                                            </span>
+                                            <span style="margin-left: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" x-show="sidebarOpen" x-transition>{{ $menu->label }}</span>
+                                        </a>
+                                    </li>
+                                @endif
+                            @endforeach
+                        </ul>
+                    @endforeach
+                </div>
+            </div>
+        @endif
     </div>
 </aside>
 
 <script>
     $(document).ready(function() {
         $(".sidebar-link").on("click", function() {
-            $(".sidebar-link").removeClass("bg-[#48A6A7] text-white shadow-xl hover:text-gray-900");
-            $(this).addClass("bg-[#48A6A7] text-white shadow-xl hover:text-gray-900");
+            $(".sidebar-link").removeClass("sidebar-active");
+            $(this).addClass("sidebar-active");
         });
 
         let currentUrl = window.location.pathname;
         $(".sidebar-link").each(function() {
             let linkHref = $(this).attr("href");
-            if (!linkHref) return;
+            if (!linkHref || linkHref === "#") return;
+            let linkPath = linkHref;
+            try {
+                linkPath = new URL(linkHref, window.location.origin).pathname;
+            } catch (e) {}
             // Exact match, OR prefix match for sub-pages (avoid matching '/' or '/home' against everything)
-            let isExact = linkHref === currentUrl;
-            let isPrefix = linkHref !== '/' && linkHref !== '/home' && currentUrl.startsWith(linkHref + '/');
+            let isExact = linkPath === currentUrl;
+            let isPrefix = linkPath !== '/' && linkPath !== '/home' && currentUrl.startsWith(linkPath + '/');
             if (isExact || isPrefix) {
-                $(this).addClass("bg-[#48A6A7] text-white shadow-xl hover:text-gray-900");
+                $(this).addClass("sidebar-active");
             }
         });
 

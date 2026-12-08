@@ -2,6 +2,8 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\AppliesDashboardExcelTheme;
+use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Penelitian;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -14,14 +16,25 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 class PenelitianExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents
 {
+    use AppliesExportFilters, AppliesDashboardExcelTheme;
+
     public function collection()
     {
         if (Auth::user()->role === 'admin') {
-            return Penelitian::all();
+            $rows = Penelitian::all();
         } else {
             $dosenId = Auth::user()->dosen?->id;
-            return $dosenId ? Penelitian::where('dosen_id', $dosenId)->get() : collect();
+            $rows = $dosenId ? Penelitian::where('dosen_id', $dosenId)->get() : collect();
         }
+
+        return $this->applyExportFilters($rows, 'tahun', [
+            'nama_dosen',
+            'jabadan',
+            'judul',
+            'sumber_dana',
+            'tahun',
+            'status',
+        ]);
     }
 
     public function headings(): array
@@ -56,38 +69,12 @@ class PenelitianExport implements FromCollection, WithHeadings, WithMapping, Wit
     {
         return [
             AfterSheet::class => function (AfterSheet $event) {
-                $sheet = $event->sheet;
-
-                foreach (range('A', 'G') as $col) {
-                    $sheet->getDelegate()->getColumnDimension($col)->setAutoSize(true);
-                }
-
-                $sheet->getStyle('A1:G1')->applyFromArray([
-                    'fill' => [
-                        'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
-                        'color' => ['rgb' => 'DDEEFF'],
-                    ],
-                    'borders' => [
-                        'allBorders' => [
-                            'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
-                            'color' => ['argb' => '000000'],
-                        ],
-                    ],
-                ]);
-
-                $rowCount = $sheet->getHighestRow();
-                $sheet->getStyle("A1:G{$rowCount}")->applyFromArray([
-                    'alignment' => [
-                        'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER,
-                        'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER,
-                    ],
-                    'borders' => [
-                        'allBorders' => [
-                            'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
-                            'color' => ['argb' => 'AAAAAA'],
-                        ],
-                    ],
-                ]);
+                $this->applyDashboardExcelTheme(
+                    $event->sheet->getDelegate(),
+                    'DATA PENELITIAN DOSEN',
+                    'Rekapitulasi Penelitian',
+                    ['center_columns' => ['D', 'G']]
+                );
             },
         ];
     }

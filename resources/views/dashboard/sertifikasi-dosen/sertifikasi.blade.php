@@ -57,8 +57,9 @@
                         addCell(item.jenis_sertifikasi);
                         addCell(item.no_registrasi_pendidik);
                         addCell(item.no_sk);
+                        addCell(item.tingkat_rekognisi);
                         addCell(item.tahun_sertifikasi);
-                        addCell(item.status).css({'color': statusColor, 'font-weight': '600'});
+                        addCell(item.status).css('color', statusColor);
 
                         let $viewLink = $('<a class="relative group flex items-center justify-center w-10 h-10"></a>')
                             .attr('href', '/detail-sertifikasi/' + encodeURIComponent(item.id))
@@ -66,8 +67,9 @@
                             .append($('<span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Lihat'));
 
                         let $actionContainer = $('<div class="flex items-center justify-start gap-3"></div>').append($viewLink);
-                        let isPj = {{ Auth::user()->role === 'penanggung_jawab' ? 'true' : 'false' }};
-                        if (!isPj) {
+                        let isAdmin = {{ in_array(Auth::user()->role, ['admin', 'tendik'], true) ? 'true' : 'false' }};
+                        let currentDosenId = {{ (int) (Auth::user()->dosen?->id ?? 0) }};
+                        if (isAdmin || (currentDosenId > 0 && Number(item.dosen_id) === currentDosenId)) {
                             let $deleteBtn = $('<button type="button" class="relative group flex items-center justify-center w-10 h-10"></button>')
                                 .append('<svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z" clip-rule="evenodd" /></svg>')
                                 .append($('<span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Hapus'))
@@ -83,7 +85,7 @@
                         tbody.append($row);
                     }
                 } else {
-                    tbody.append('<tr><td colspan="8" class="text-center py-6 text-gray-500">Tidak ada data ditemukan</td></tr>');
+                    tbody.append('<tr><td colspan="9" class="text-center py-6 text-gray-500">Tidak ada data ditemukan</td></tr>');
                 }
             },
             error: function() {
@@ -98,6 +100,7 @@
         let jenis_sertifikasi      = $('#jenis_sertifikasi').val();
         let no_registrasi_pendidik = $('#no_registrasi_pendidik').val();
         let no_sk                  = $('#no_sk').val();
+        let tingkat_rekognisi      = $('#tingkat_rekognisi').val();
         let tahun_sertifikasi      = $('#tahun_sertifikasi').val();
 
         @if (auth()->user() && in_array(auth()->user()->role, ['admin', 'tendik'], true))
@@ -134,6 +137,14 @@
             $('#helpNoSk').text('').addClass('is-hidden');
         }
 
+        if (!tingkat_rekognisi) {
+            $('#helpTingkatRekognisi').text('Silahkan pilih tingkat rekognisi!').removeClass('is-hidden');
+            $('#tingkat_rekognisi').focus();
+            return;
+        } else {
+            $('#helpTingkatRekognisi').text('').addClass('is-hidden');
+        }
+
         if (!tahun_sertifikasi) {
             $('#helpTahunSertifikasi').text('Silahkan masukkan tahun sertifikasi!').removeClass('is-hidden');
             $('#tahun_sertifikasi').focus();
@@ -151,11 +162,15 @@
         formData.append('jenis_sertifikasi', jenis_sertifikasi);
         formData.append('no_registrasi_pendidik', no_registrasi_pendidik);
         formData.append('no_sk', no_sk);
+        formData.append('tingkat_rekognisi', tingkat_rekognisi);
         formData.append('tahun_sertifikasi', tahun_sertifikasi);
 
         let inputBukti = document.getElementById('bukti_file');
         if (inputBukti && inputBukti.files && inputBukti.files[0]) {
             formData.append('bukti', inputBukti.files[0]);
+        }
+        if (window.appendDynamicCustomFieldsToFormData) {
+            window.appendDynamicCustomFieldsToFormData(formData);
         }
 
         $.ajax({
@@ -223,6 +238,23 @@
             }
         });
     }
+
+    /* Animasi panah chevron tingkat rekognisi */
+    document.addEventListener('DOMContentLoaded', function () {
+        const sel = document.getElementById('tingkat_rekognisi');
+        const arrow = document.getElementById('tingkat_rekognisi_chevron');
+        if (!sel || !arrow) return;
+        let open = false;
+        const render = () => arrow.style.transform = open ? 'rotate(90deg)' : 'rotate(0deg)';
+        sel.addEventListener('mousedown', () => { if (!sel.disabled) { open = !open; render(); } });
+        sel.addEventListener('change', () => { open = false; render(); });
+        sel.addEventListener('blur', () => { open = false; render(); });
+        sel.addEventListener('keydown', e => {
+            if (sel.disabled) return;
+            if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { open = true; render(); }
+            if (e.key === 'Escape') { open = false; render(); }
+        });
+    });
 </script>
 
 @include('components.konfirmasi-hapus')
@@ -251,7 +283,6 @@
         <div class="bg-white rounded-2xl shadow-lg p-6 mt-8">
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 mt-4">
                 <!-- Tombol Tambah Sertifikasi -->
-                @if (Auth::user()->role !== 'penanggung_jawab')
                 <button data-modal-target="tambahSertifikasiModal" data-modal-toggle="tambahSertifikasiModal"
                     type="button"
                     class="flex items-center gap-2 bg-[#48A6A7] text-white px-4 py-2 rounded-lg hover:bg-[#006A71] transition duration-300 w-full md:w-auto">
@@ -262,7 +293,6 @@
                     </svg>
                     Sertifikasi
                 </button>
-                @endif
 
                 <!-- Pencarian & Ekspor Excel -->
                 <div class="flex flex-row items-stretch sm:items-center gap-4 w-full md:w-auto">
@@ -350,6 +380,7 @@
                             <th scope="col" class="px-4 py-3">JENIS SERTIFIKASI</th>
                             <th scope="col" class="px-4 py-3">NO. REGISTRASI PENDIDIK</th>
                             <th scope="col" class="px-4 py-3">NO. SK</th>
+                            <th scope="col" class="px-4 py-3">TINGKAT REKOGNISI</th>
                             <th scope="col" class="px-4 py-3">TAHUN SERTIFIKASI</th>
                             <th scope="col" class="px-4 py-3">STATUS</th>
                             <th scope="col" class="px-4 py-3">AKSI</th>
@@ -372,8 +403,9 @@
                                 <td class="px-4 py-3">{{ $item->jenis_sertifikasi }}</td>
                                 <td class="px-4 py-3">{{ $item->no_registrasi_pendidik }}</td>
                                 <td class="px-4 py-3">{{ $item->no_sk }}</td>
+                                <td class="px-4 py-3">{{ $item->tingkat_rekognisi ?? '-' }}</td>
                                 <td class="px-4 py-3">{{ $item->tahun_sertifikasi }}</td>
-                                <td class="px-4 py-3" style="color: {{ $statusColor }}; font-weight: 600;">{{ $item->status }}</td>
+                                <td class="px-4 py-3" style="color: {{ $statusColor }};">{{ $item->status }}</td>
                                 <td class="px-4 py-3">
                                     <div class="flex items-center justify-start gap-3">
                                         <!-- Button View -->
@@ -388,7 +420,7 @@
                                         </a>
 
                                         <!-- Button Delete -->
-                                        @if (Auth::user()->role !== 'penanggung_jawab')
+                                        @if (in_array(Auth::user()->role, ['admin', 'tendik'], true) || (int) $item->dosen_id === (int) Auth::user()->dosen?->id)
                                         <button type="button" onclick="deleteDataSertifikasi('{{ $item->id }}')" class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
                                                 fill="currentColor" viewBox="0 0 20 20">
@@ -406,12 +438,14 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="text-center py-6 text-gray-500">Belum ada data sertifikasi</td>
+                                <td colspan="9" class="text-center py-6 text-gray-500">Belum ada data sertifikasi</td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
+
+            <x-table-pagination tbody-id="tabelSertifikasi" :per-page="10" />
         </div>
     </main>
 
@@ -501,7 +535,33 @@
                             <p id="helpNoSk" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
 
-                        <!-- 4. Tahun Sertifikasi -->
+                        <!-- 4. Tingkat Rekognisi -->
+                        @php
+                            $cfTingkat = $coreFields['tingkat_rekognisi'] ?? null;
+                            $tingkatOptions = (is_array($cfTingkat?->options) && count($cfTingkat->options) > 0)
+                                ? $cfTingkat->options
+                                : ['Internasional', 'Nasional', 'Regional', 'Lokal'];
+                        @endphp
+                        <div>
+                            <label for="tingkat_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">{{ $cfTingkat?->label ?? 'Tingkat Rekognisi' }}</label>
+                            <div style="position:relative;">
+                                <select name="tingkat_rekognisi" id="tingkat_rekognisi"
+                                    style="-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:none;"
+                                    class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 pr-10 cursor-pointer"
+                                    required>
+                                    <option value="" disabled selected>{{ $cfTingkat?->placeholder ?? 'Pilih Tingkat Rekognisi' }}</option>
+                                    @foreach ($tingkatOptions as $optTingkat)
+                                        <option value="{{ $optTingkat }}">{{ $optTingkat }}</option>
+                                    @endforeach
+                                </select>
+                                <svg id="tingkat_rekognisi_chevron" style="position:absolute;right:0.75rem;top:50%;margin-top:-0.5rem;width:1rem;height:1rem;color:#6b7280;pointer-events:none;transition:transform 0.3s ease-in-out;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                </svg>
+                            </div>
+                            <p id="helpTingkatRekognisi" class="help is-hidden text-xs mt-2 text-red-400"></p>
+                        </div>
+
+                        <!-- 5. Tahun Sertifikasi -->
                         <div>
                             <label for="tahun_sertifikasi" class="block mb-2 text-sm font-medium text-gray-900">Tahun Sertifikasi</label>
                             <input type="number" name="tahun_sertifikasi" id="tahun_sertifikasi"
@@ -511,7 +571,12 @@
                         </div>
 
                         <!-- 5. Area Dropzone Unggah Bukti Menggunakan Komponen Standar -->
-                        @include('components.upload-bukti')
+                        @if (isset($customFields) && $customFields->isNotEmpty())
+                        <div class="pt-2 border-t border-gray-200">
+                            <x-dynamic-custom-fields :fields="$customFields" mode="create" />
+                        </div>
+                    @endif
+                    @include('components.upload-bukti')
                     </form>
                 </div>
 
@@ -531,4 +596,4 @@
     </div>
 
 </body>
-<x-footer></x-footer>
+</html>

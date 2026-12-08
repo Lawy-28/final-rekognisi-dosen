@@ -2,6 +2,8 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\AppliesDashboardExcelTheme;
+use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\VisitingLecture;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -14,16 +16,28 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 class VisitingLectureExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents
 {
+    use AppliesExportFilters, AppliesDashboardExcelTheme;
+
     public function collection()
     {
         if (Auth::user()->role === 'admin') {
-            return VisitingLecture::all();
+            $rows = VisitingLecture::all();
         } else {
             $dosenId = Auth::user()->dosen?->id;
-            return $dosenId
+            $rows = $dosenId
                 ? VisitingLecture::where('dosen_id', $dosenId)->get()
                 : collect();
         }
+
+        return $this->applyExportFilters($rows, 'tahun_kegiatan', [
+            'nama_dosen',
+            'judul_kegiatan',
+            'institusi_tujuan',
+            'tingkat_rekognisi',
+            'topik',
+            'tahun_kegiatan',
+            'status',
+        ]);
     }
 
     public function headings(): array
@@ -66,38 +80,12 @@ class VisitingLectureExport implements FromCollection, WithHeadings, WithMapping
     {
         return [
             AfterSheet::class => function (AfterSheet $event) {
-                $sheet = $event->sheet;
-
-                foreach (range('A', 'G') as $col) {
-                    $sheet->getDelegate()->getColumnDimension($col)->setAutoSize(true);
-                }
-
-                $sheet->getStyle('A1:G1')->applyFromArray([
-                    'fill' => [
-                        'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
-                        'color'    => ['rgb' => 'DDEEFF'],
-                    ],
-                    'borders' => [
-                        'allBorders' => [
-                            'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
-                            'color'       => ['argb' => '000000'],
-                        ],
-                    ],
-                ]);
-
-                $rowCount = $sheet->getHighestRow();
-                $sheet->getStyle("A1:G{$rowCount}")->applyFromArray([
-                    'alignment' => [
-                        'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER,
-                        'vertical'   => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER,
-                    ],
-                    'borders' => [
-                        'allBorders' => [
-                            'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
-                            'color'       => ['argb' => 'AAAAAA'],
-                        ],
-                    ],
-                ]);
+                $this->applyDashboardExcelTheme(
+                    $event->sheet->getDelegate(),
+                    'DATA VISITING LECTURE DOSEN',
+                    'Rekapitulasi Visiting Lecture',
+                    ['center_columns' => ['D', 'F', 'G']]
+                );
             },
         ];
     }

@@ -22,14 +22,14 @@ class SecurityAuditLogTest extends TestCase
     {
         parent::setUp();
 
-        $this->adminUser = User::create([
+        $this->adminUser = User::forceCreate([
             'email' => 'admin.keamanan@yarsi.ac.id',
             'password' => Hash::make('AdminPass123!'),
             'role' => 'admin',
             'auth_provider' => 'local',
         ]);
 
-        $this->dosenUser = User::create([
+        $this->dosenUser = User::forceCreate([
             'email' => '1402021001@yarsi.ac.id',
             'password' => Hash::make('DosenPass123!'),
             'role' => 'dosen',

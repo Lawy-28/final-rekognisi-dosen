@@ -1,6 +1,18 @@
 @props(['title' => 'Dashboard', 'description' => 'Pantau dan kelola data dosen secara efisien'])
 
 <style>
+    .nav-profile-chevron {
+        transition: transform 0.2s ease;
+        transform: rotate(0deg);
+    }
+    .nav-profile-trigger:focus .nav-profile-chevron {
+        transform: rotate(90deg);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .nav-profile-chevron {
+            transition: none !important;
+        }
+    }
     @media (max-width: 639.98px) {
         #notifDropdown {
             right: -5.5rem !important;
@@ -19,11 +31,40 @@
                 _token: "{{ csrf_token() }}",
                 id: id
             },
-            success: function(response) {
+            success: function (response) {
                 window.location.href = "/" + url;
             },
-            error: function(xhr, status, error) {
+            error: function (xhr, status, error) {
                 console.log("Terjadi kesalahan saat menandai notifikasi sebagai dibaca.");
+            }
+        });
+    }
+
+    function markAllNotificationsRead() {
+        const btn = document.getElementById('markAllReadBtn');
+        if (btn) btn.disabled = true;
+
+        $.ajax({
+            url: "{{ route('read.all.notifikasi') }}",
+            type: "POST",
+            data: {
+                _token: "{{ csrf_token() }}"
+            },
+            success: function () {
+                const badge = document.getElementById('notifBadge');
+                if (badge) badge.textContent = '0';
+
+                if (btn) btn.style.display = 'none';
+                const footer = document.getElementById('markAllReadFooter');
+                if (footer) footer.style.display = 'none';
+
+                document.querySelectorAll('#notifDropdown li.notif-item').forEach(function (li) {
+                    li.classList.add('bg-gray-100');
+                });
+            },
+            error: function () {
+                if (btn) btn.disabled = false;
+                console.log("Terjadi kesalahan saat menandai semua notifikasi sebagai dibaca.");
             }
         });
     }
@@ -48,7 +89,7 @@
                 </svg>
 
                 <!-- Notification Badge -->
-                <span
+                <span id="notifBadge"
                     class="absolute -top-1 -right-1 bg-red-600 text-white text-xs px-1.5 py-0.5 rounded-full">{{ $unreadCount }}</span>
             </button>
 
@@ -57,31 +98,46 @@
                 class="absolute right-0 mt-2 w-95 bg-white rounded-xl shadow-lg border border-gray-100 opacity-0 scale-95 peer-focus:opacity-100 peer-focus:scale-100 transition-all duration-300 origin-top-right z-50 invisible peer-focus:visible">
                 <div class="flex justify-center border-b border-gray-400">
                     <p class="px-4 py-3 font-semibold text-gray-900">Notifikasi</p>
-                    {{-- <a href="#"
-                        class="px-4 py-3 text-sm text-[#006A71] font-medium cursor-pointer hover:underline">Lihat
-                        semua</a> --}}
                 </div>
 
                 <ul class="max-h-100 overflow-y-auto">
-                    @foreach ($notifikasi as $data)
+                    @forelse ($notifikasi as $data)
                         <button type="button" onclick="readNotification('{{ $data->id }}', '{{ $data->url }}')"
                             class="block w-full">
                             <li
-                                class="flex items-start space-x-3 px-4 py-3 text-sm cursor-pointer {{ $data->status === 'read' ? 'bg-gray-100' : 'hover:bg-gray-100' }}">
+                                class="notif-item flex items-start space-x-3 px-4 py-3 text-sm cursor-pointer {{ $data->status === 'read' ? 'bg-gray-100' : 'hover:bg-gray-100' }}">
                                 @if(!empty($data->profile_pengirim) && file_exists(public_path($data->profile_pengirim)))
                                     <img src="{{ asset($data->profile_pengirim) }}" alt="User"
                                         class="w-10 h-10 rounded-full object-cover shrink-0">
                                 @else
                                     <div style="background-color: #CBD5E1;"
                                         class="w-10 h-10 rounded-full bg-[#CBD5E1] overflow-hidden flex items-center justify-center shrink-0">
-                                        <svg class="w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor" style="width: 85%; height: 85%; margin-top: 18%;">
-                                            <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z"/>
-                                        </svg>
+                                        <span style="font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0.03em; color: #475569; user-select: none;">
+                                            {{ \App\Models\User::initialsFromName($data->sender_display_name ?? $data->nama_pengirim ?? 'Pengguna') }}
+                                        </span>
                                     </div>
                                 @endif
-                                <div>
-                                    <p class="font-semibold text-gray-800 text-left mb-1">
-                                        {{ $data->nama_pengirim ?? 'Pengguna' }}</p>
+                                <div class="min-w-0 flex-1">
+                                    <div
+                                        style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px;">
+                                        <p class="font-semibold text-gray-800 text-left"
+                                            style="margin: 0; line-height: 1.3;">
+                                            {{ $data->sender_display_name ?? $data->nama_pengirim ?? 'Pengguna' }}
+                                        </p>
+                                        @if (!empty($data->sender_role_badge))
+                                            @if (($data->sender_role_type ?? '') === 'penanggung_jawab')
+                                                <span
+                                                    style="display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 9999px; font-size: 10px; font-weight: 600; line-height: 1.4; background-color: #E6F4F4; color: #006A71; border: 1px solid #48A6A7; white-space: nowrap;">
+                                                    {{ $data->sender_role_badge }}
+                                                </span>
+                                            @elseif (($data->sender_role_type ?? '') === 'tendik')
+                                                <span
+                                                    style="display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 9999px; font-size: 10px; font-weight: 600; line-height: 1.4; background-color: #FEF3C7; color: #92400E; border: 1px solid #F59E0B; white-space: nowrap;">
+                                                    {{ $data->sender_role_badge }}
+                                                </span>
+                                            @endif
+                                        @endif
+                                    </div>
                                     <p class="text-gray-600 text-left">{{ $data->komentar }}</p>
                                     <div class="flex items-center space-x-4 mt-2">
                                         <span
@@ -92,9 +148,26 @@
                                 </div>
                             </li>
                         </button>
-                    @endforeach
+                    @empty
+                        <li style="padding: 20px 16px; text-align: center; font-size: 13px; color: #64748b;">
+                            Belum ada notifikasi.
+                        </li>
+                    @endforelse
 
                 </ul>
+
+                @if ($unreadCount > 0)
+                    <div id="markAllReadFooter" class="border-t border-gray-200"
+                        style="padding: 10px 16px; display: flex; justify-content: flex-end; background-color: #ffffff; border-bottom-left-radius: 0.75rem; border-bottom-right-radius: 0.75rem;">
+                        <button type="button" id="markAllReadBtn"
+                            onmousedown="event.preventDefault(); markAllNotificationsRead();"
+                            style="font-size: 12px; font-weight: 600; color: #006A71; background: transparent; border: none; padding: 2px 0; cursor: pointer;"
+                            onmouseover="this.style.textDecoration='underline';"
+                            onmouseout="this.style.textDecoration='none';">
+                            Tandai sudah dibaca
+                        </button>
+                    </div>
+                @endif
             </div>
         </div>
 
@@ -105,8 +178,9 @@
                 $navProfil = Auth::user()->getTableDatabase();
                 $navFoto = $navProfil?->foto_profile;
                 $navHasFoto = !empty($navFoto) && file_exists(public_path($navFoto));
+                $navInitials = Auth::user()->initials();
             @endphp
-            <button class="flex items-center space-x-2 peer shrink-0" style="flex-shrink: 0;">
+            <button class="nav-profile-trigger flex items-center space-x-2 peer shrink-0" style="flex-shrink: 0;">
                 @if ($navHasFoto)
                     <img src="{{ asset($navFoto) }}" alt="Profile"
                         style="width: 3rem; height: 3rem; min-width: 3rem; min-height: 3rem; flex-shrink: 0;"
@@ -114,38 +188,108 @@
                 @else
                     <div style="background-color: #CBD5E1; width: 3rem; height: 3rem; min-width: 3rem; min-height: 3rem; flex-shrink: 0;"
                         class="w-12 h-12 shrink-0 rounded-full border-2 border-[#006A71] bg-[#CBD5E1] overflow-hidden flex items-center justify-center">
-                        <svg class="w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor" style="width: 85%; height: 85%; margin-top: 18%;">
-                            <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z"/>
-                        </svg>
+                        <span style="font-size: 16px; font-weight: 700; line-height: 1; letter-spacing: 0.04em; color: #475569; user-select: none;">{{ $navInitials }}</span>
                     </div>
                 @endif
 
-                <!-- Dropdown Icon -->
-                <svg class="w-4 h-4 shrink-0 text-[#006A71]" style="flex-shrink: 0;" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd"
-                        d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.24a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z"
-                        clip-rule="evenodd" />
+                <!-- Dropdown Icon (kanan saat tertutup, berputar ke bawah saat terbuka) -->
+                <svg class="nav-profile-chevron w-4 h-4 shrink-0 text-[#006A71]" style="flex-shrink: 0;" fill="none"
+                    stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
             </button>
 
             <!-- Dropdown Menu -->
-            <div
-                class="absolute right-0 w-65 bg-white rounded-xl shadow-lg border border-gray-100 opacity-0 scale-95 peer-focus:opacity-100 peer-focus:scale-100 transition-all duration-300 origin-top-right z-50 invisible peer-focus:visible">
-                <div class="px-6 py-2 space-y-2 mt-2">
-                    <p class="text-sm font-semibold text-gray-800">
-                        {{ Auth::user()->role === 'tendik' ? 'Tenaga Kependidikan' : (Auth::user()->role === 'penanggung_jawab' ? 'Penanggung Jawab' : (Auth::user()->getTableDatabase()?->nama_lengkap ?? Auth::user()->email)) }}
-                    </p>
-                    <p class="text-sm text-gray-700">{{ Auth::user()->roleLabel() }}</p>
+            @php
+                $navCanSuperAdmin = Auth::user()->canAccessSuperAdmin();
+                $navIsSuperAdminMode = Auth::user()->isInSuperAdminMode();
+            @endphp
+            <div style="width: 17rem; min-width: 17rem;"
+                class="absolute right-0 bg-white rounded-xl shadow-lg border border-gray-100 opacity-0 scale-95 peer-focus:opacity-100 peer-focus:scale-100 transition-all duration-300 origin-top-right z-50 invisible peer-focus:visible">
+                <!-- Account Info Header -->
+                <div style="padding: 14px 16px; display: flex; align-items: center; gap: 12px;">
+                    @if ($navHasFoto)
+                        <img src="{{ asset($navFoto) }}" alt="Profile"
+                            style="width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem; border-radius: 9999px; border: 2px solid #006A71; object-fit: cover; flex-shrink: 0;" />
+                    @else
+                        <div style="background-color: #CBD5E1; width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem; border-radius: 9999px; border: 2px solid #006A71; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <span style="font-size: 15px; font-weight: 700; line-height: 1; letter-spacing: 0.04em; color: #475569; user-select: none;">{{ $navInitials }}</span>
+                        </div>
+                    @endif
+                    <div style="min-width: 0; flex: 1;">
+                        <p class="text-sm font-semibold text-gray-800"
+                            style="margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            {{ Auth::user()->displayName() }}
+                        </p>
+                        <p style="margin: 2px 0 0 0; font-size: 12px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            Universitas YARSI
+                        </p>
+                        <span style="display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; background-color: {{ $navIsSuperAdminMode ? '#0F172A' : '#E6F4F4' }}; color: {{ $navIsSuperAdminMode ? '#FFFFFF' : '#006A71' }};">
+                            {{ $navIsSuperAdminMode ? 'Super Admin' : Auth::user()->roleLabel() }}
+                        </span>
+                    </div>
                 </div>
-                <div class="border-t border-gray-400"></div>
+
+                @if ($navCanSuperAdmin)
+                    <div class="border-t border-gray-200"></div>
+                    <div style="padding: 8px 10px;">
+                        <p style="margin: 0 0 6px 6px; font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">
+                            Pilih Mode Akses
+                        </p>
+                        <form id="switchToAdminForm" action="{{ route('account.switch-mode') }}" method="POST" style="margin: 0;">
+                            @csrf
+                            <input type="hidden" name="mode" value="admin">
+                            <button type="button"
+                                onmousedown="event.preventDefault(); document.getElementById('switchToAdminForm').submit();"
+                                style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; font-weight: {{ !$navIsSuperAdminMode ? '600' : '500' }}; background-color: {{ !$navIsSuperAdminMode ? '#E6F4F4' : 'transparent' }}; color: {{ !$navIsSuperAdminMode ? '#006A71' : '#334155' }}; transition: background-color 0.15s;"
+                                onmouseover="if ({{ $navIsSuperAdminMode ? 'true' : 'false' }}) this.style.backgroundColor='#F1F5F9';"
+                                onmouseout="if ({{ $navIsSuperAdminMode ? 'true' : 'false' }}) this.style.backgroundColor='transparent';">
+                                <span style="display: flex; align-items: center; gap: 8px;">
+                                    <svg style="width: 18px; height: 18px; color: #006A71; flex-shrink: 0;" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.25a8.25 8.25 0 1115 0H4.5z" />
+                                    </svg>
+                                    <span>Admin</span>
+                                </span>
+                                @if (!$navIsSuperAdminMode)
+                                    <span style="font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 9999px; background-color: #006A71; color: #FFFFFF;">
+                                        Aktif
+                                    </span>
+                                @endif
+                            </button>
+                        </form>
+                        <form id="switchToSuperAdminForm" action="{{ route('account.switch-mode') }}" method="POST" style="margin: 4px 0 0 0;">
+                            @csrf
+                            <input type="hidden" name="mode" value="super_admin">
+                            <button type="button"
+                                onmousedown="event.preventDefault(); document.getElementById('switchToSuperAdminForm').submit();"
+                                style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; font-weight: {{ $navIsSuperAdminMode ? '600' : '500' }}; background-color: {{ $navIsSuperAdminMode ? '#0F172A' : 'transparent' }}; color: {{ $navIsSuperAdminMode ? '#FFFFFF' : '#334155' }}; transition: background-color 0.15s;"
+                                onmouseover="if ({{ !$navIsSuperAdminMode ? 'true' : 'false' }}) this.style.backgroundColor='#F1F5F9';"
+                                onmouseout="if ({{ !$navIsSuperAdminMode ? 'true' : 'false' }}) this.style.backgroundColor='transparent';">
+                                <span style="display: flex; align-items: center; gap: 8px;">
+                                    <svg style="width: 18px; height: 18px; color: {{ $navIsSuperAdminMode ? '#5EEAD4' : '#0F172A' }}; flex-shrink: 0;" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                                    </svg>
+                                    <span>Super Admin</span>
+                                </span>
+                                @if ($navIsSuperAdminMode)
+                                    <span style="font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 9999px; background-color: #14B8A6; color: #0F172A;">
+                                        Aktif
+                                    </span>
+                                @endif
+                            </button>
+                        </form>
+                    </div>
+                @endif
+
+                <div class="border-t border-gray-200"></div>
                 <ul class="py-1">
-                    @if (Auth::user()->role === 'dosen')
+                    @if (in_array(Auth::user()->role, ['dosen', 'penanggung_jawab', 'tendik'], true))
                         <li>
                             <a href="/profile"
                                 class="flex items-center space-x-2 px-4 py-3 text-sm text-gray-900 hover:bg-gray-100 transition-colors">
                                 <!-- Profile Icon -->
-                                <svg class="w-5 h-5 text-[#006A71]" fill="none" stroke="currentColor"
-                                    stroke-width="1.5" viewBox="0 0 24 24">
+                                <svg class="w-5 h-5 text-[#006A71]" fill="none" stroke="currentColor" stroke-width="1.5"
+                                    viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round"
                                         d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.25a8.25 8.25 0 1115 0H4.5z" />
                                 </svg>
@@ -154,7 +298,7 @@
                         </li>
                     @endif
                     <li>
-                        <button type="button" onclick="logout()"
+                        <button type="button" onmousedown="event.preventDefault(); logout();"
                             class="flex items-center w-full space-x-2 px-4 py-3 text-sm text-gray-900 hover:bg-gray-100 transition-colors">
                             <!-- Logout Icon -->
                             <svg class="w-5 h-5 text-[#E76F51]" fill="none" stroke="currentColor" stroke-width="1.5"
@@ -166,7 +310,7 @@
                         </button>
                     </li>
                     <script>
-                        window.logout = function() {
+                        window.logout = function () {
                             window._isLoggingOut = true;
                             $.ajax({
                                 url: "{{ route('logout') }}",
@@ -174,7 +318,7 @@
                                 data: {
                                     _token: "{{ csrf_token() }}",
                                 },
-                                success: function(response) {
+                                success: function (response) {
                                     Swal.fire({
                                         icon: "success",
                                         title: "Berhasil",
@@ -184,7 +328,7 @@
                                         window.location.href = "/";
                                     });
                                 },
-                                error: function(xhr, status, error) {
+                                error: function (xhr, status, error) {
                                     console.log("Terjadi kesalahan saat logout. Silakan coba lagi.")
                                 }
                             });

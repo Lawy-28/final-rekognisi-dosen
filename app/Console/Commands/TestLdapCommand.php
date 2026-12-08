@@ -18,8 +18,8 @@ class TestLdapCommand extends Command
         $useSsl = (bool) config('ldap.use_ssl', env('LDAP_USE_SSL', false));
         $useTls = (bool) config('ldap.use_tls', env('LDAP_USE_TLS', false));
 
-        $username = $this->argument('username') ?? env('LDAP_USERNAME');
-        $password = $this->argument('password') ?? env('LDAP_PASSWORD');
+        $username = $this->argument('username') ?? config('ldap.username', env('LDAP_USERNAME'));
+        $password = $this->argument('password') ?? config('ldap.password', env('LDAP_PASSWORD'));
 
         if (empty($username)) {
             $username = $this->ask('Masukkan username/NPM LDAP');

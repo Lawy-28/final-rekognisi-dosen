@@ -28,14 +28,14 @@ class DashboardRekognisiLevelChartTest extends TestCase
     {
         parent::setUp();
 
-        $this->adminUser = User::create([
+        $this->adminUser = User::forceCreate([
             'email' => 'admin.chart@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'admin',
             'auth_provider' => 'local',
         ]);
 
-        $this->pjUser = User::create([
+        $this->pjUser = User::forceCreate([
             'email' => 'pj.chart@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'penanggung_jawab',
@@ -50,7 +50,7 @@ class DashboardRekognisiLevelChartTest extends TestCase
             'prodi' => 'Prodi Teknik Informatika',
         ]);
 
-        $this->dosenUserA = User::create([
+        $this->dosenUserA = User::forceCreate([
             'email' => 'dosen.a@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'dosen',
@@ -65,7 +65,7 @@ class DashboardRekognisiLevelChartTest extends TestCase
             'prodi' => 'Prodi Teknik Informatika',
         ]);
 
-        $this->dosenUserB = User::create([
+        $this->dosenUserB = User::forceCreate([
             'email' => 'dosen.b@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'dosen',

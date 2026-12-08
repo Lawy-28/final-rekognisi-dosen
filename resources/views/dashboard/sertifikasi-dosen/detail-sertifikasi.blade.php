@@ -9,9 +9,11 @@
         let jenis_sertifikasi      = $("#jenis_sertifikasi").val();
         let no_registrasi_pendidik = $("#no_registrasi_pendidik").val();
         let no_sk                  = $("#no_sk").val();
+        let tingkat_rekognisi      = $("#tingkat_rekognisi").val();
         let tahun_sertifikasi      = $("#tahun_sertifikasi").val();
+        let tingkatWajib           = {{ !empty($sertifikasi->tingkat_rekognisi) ? 'true' : 'false' }};
 
-        if (jenis_sertifikasi == "" || no_registrasi_pendidik == "" || no_sk == "" || tahun_sertifikasi == "") {
+        if (jenis_sertifikasi == "" || no_registrasi_pendidik == "" || no_sk == "" || (tingkatWajib && !tingkat_rekognisi) || tahun_sertifikasi == "") {
             Swal.fire({
                 title: "Info",
                 text: "Semua field wajib diisi!",
@@ -32,8 +34,11 @@
                 jenis_sertifikasi: jenis_sertifikasi,
                 no_registrasi_pendidik: no_registrasi_pendidik,
                 no_sk: no_sk,
+                tingkat_rekognisi: tingkat_rekognisi,
                 tahun_sertifikasi: tahun_sertifikasi,
                 status: "Draft",
+                custom_fields: window.collectDynamicCustomFieldsObject ? window.collectDynamicCustomFieldsObject() : {},
+                custom_fields_present: 1,
             },
             success: function(response) {
                 Swal.fire({
@@ -60,9 +65,11 @@
         let jenis_sertifikasi      = $("#jenis_sertifikasi").val();
         let no_registrasi_pendidik = $("#no_registrasi_pendidik").val();
         let no_sk                  = $("#no_sk").val();
+        let tingkat_rekognisi      = $("#tingkat_rekognisi").val();
         let tahun_sertifikasi      = $("#tahun_sertifikasi").val();
+        let tingkatWajib           = {{ !empty($sertifikasi->tingkat_rekognisi) ? 'true' : 'false' }};
 
-        if (jenis_sertifikasi == "" || no_registrasi_pendidik == "" || no_sk == "" || tahun_sertifikasi == "") {
+        if (jenis_sertifikasi == "" || no_registrasi_pendidik == "" || no_sk == "" || (tingkatWajib && !tingkat_rekognisi) || tahun_sertifikasi == "") {
             Swal.fire({
                 title: "Info",
                 text: "Semua field wajib diisi!",
@@ -83,8 +90,11 @@
                 jenis_sertifikasi: jenis_sertifikasi,
                 no_registrasi_pendidik: no_registrasi_pendidik,
                 no_sk: no_sk,
+                tingkat_rekognisi: tingkat_rekognisi,
                 tahun_sertifikasi: tahun_sertifikasi,
                 status: "Diajukan",
+                custom_fields: window.collectDynamicCustomFieldsObject ? window.collectDynamicCustomFieldsObject() : {},
+                custom_fields_present: 1,
             },
             success: function(response) {
                 Swal.fire({
@@ -111,6 +121,7 @@
         let jenis_sertifikasi      = $("#jenis_sertifikasi").val();
         let no_registrasi_pendidik = $("#no_registrasi_pendidik").val();
         let no_sk                  = $("#no_sk").val();
+        let tingkat_rekognisi      = $("#tingkat_rekognisi").val();
         let tahun_sertifikasi      = $("#tahun_sertifikasi").val();
 
         $.ajax({
@@ -122,6 +133,7 @@
                 jenis_sertifikasi: jenis_sertifikasi,
                 no_registrasi_pendidik: no_registrasi_pendidik,
                 no_sk: no_sk,
+                tingkat_rekognisi: tingkat_rekognisi,
                 tahun_sertifikasi: tahun_sertifikasi,
                 status: "Disetujui",
             },
@@ -150,38 +162,44 @@
         let jenis_sertifikasi      = $("#jenis_sertifikasi").val();
         let no_registrasi_pendidik = $("#no_registrasi_pendidik").val();
         let no_sk                  = $("#no_sk").val();
+        let tingkat_rekognisi      = $("#tingkat_rekognisi").val();
         let tahun_sertifikasi      = $("#tahun_sertifikasi").val();
 
-        $.ajax({
-            type: "POST",
-            url: "{{ route('update.sertifikasi') }}",
-            data: {
-                _token: "{{ csrf_token() }}",
-                id: id,
-                jenis_sertifikasi: jenis_sertifikasi,
-                no_registrasi_pendidik: no_registrasi_pendidik,
-                no_sk: no_sk,
-                tahun_sertifikasi: tahun_sertifikasi,
-                status: "Ditolak",
-            },
-            success: function(response) {
-                Swal.fire({
-                    title: "Berhasil",
-                    text: "Sertifikasi telah ditolak!",
-                    icon: "success",
-                    confirmButtonText: "Oke",
-                }).then(() => {
-                    window.location.reload();
-                });
-            },
-            error: function(xhr) {
-                Swal.fire({
-                    title: "Gagal",
-                    text: xhr.responseJSON?.message || "Gagal menolak data.",
-                    icon: "error",
-                    confirmButtonText: "Oke",
-                });
-            }
+        konfirmasiPenolakanRekognisi('Konfirmasi Penolakan Sertifikasi').then(function (alasanPenolakan) {
+            if (!alasanPenolakan) return;
+            $.ajax({
+                type: "POST",
+                url: "{{ route('update.sertifikasi') }}",
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    id: id,
+                    jenis_sertifikasi: jenis_sertifikasi,
+                    no_registrasi_pendidik: no_registrasi_pendidik,
+                    no_sk: no_sk,
+                    tingkat_rekognisi: tingkat_rekognisi,
+                    tahun_sertifikasi: tahun_sertifikasi,
+                    status: "Ditolak",
+                    alasan_penolakan: alasanPenolakan,
+                },
+                success: function(response) {
+                    Swal.fire({
+                        title: "Berhasil",
+                        text: "Sertifikasi telah ditolak!",
+                        icon: "success",
+                        confirmButtonText: "Oke",
+                    }).then(() => {
+                        window.location.reload();
+                    });
+                },
+                error: function(xhr) {
+                    Swal.fire({
+                        title: "Gagal",
+                        text: xhr.responseJSON?.message || "Gagal menolak data.",
+                        icon: "error",
+                        confirmButtonText: "Oke",
+                    });
+                }
+            });
         });
     }
 
@@ -419,6 +437,23 @@
             }
         });
     }
+
+    /* Animasi panah chevron tingkat rekognisi */
+    document.addEventListener('DOMContentLoaded', function () {
+        const sel = document.getElementById('tingkat_rekognisi');
+        const arrow = document.getElementById('tingkat_rekognisi_chevron');
+        if (!sel || !arrow) return;
+        let open = false;
+        const render = () => arrow.style.transform = open ? 'rotate(90deg)' : 'rotate(0deg)';
+        sel.addEventListener('mousedown', () => { if (!sel.disabled) { open = !open; render(); } });
+        sel.addEventListener('change', () => { open = false; render(); });
+        sel.addEventListener('blur', () => { open = false; render(); });
+        sel.addEventListener('keydown', e => {
+            if (sel.disabled) return;
+            if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { open = true; render(); }
+            if (e.key === 'Escape') { open = false; render(); }
+        });
+    });
 </script>
 
 @include('components.konfirmasi-hapus')
@@ -434,13 +469,18 @@
         <x-navbar title="Detail Sertifikasi" description="Pantau dan kelola data sertifikasi dari {{ $sertifikasi->nama_dosen }}" />
 
         {{-- Tombol Kembali ke Halaman Sebelumnya --}}
+        @php
+            $isFromDashboard = request()->query('from') === 'dashboard';
+            $backUrl = $isFromDashboard ? route('home') : route('sertifikasi.index');
+            $backLabel = $isFromDashboard ? 'Kembali ke Dashboard' : 'Kembali ke Daftar Sertifikasi';
+        @endphp
         <div class="mb-4">
-            <a href="{{ route('sertifikasi.index') }}"
+            <a href="{{ $backUrl }}"
                 class="inline-flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-[#006A71] bg-white px-4 py-2 rounded-lg border border-gray-300 shadow-sm hover:bg-gray-50 transition duration-200">
                 <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                 </svg>
-                <span>Kembali ke Daftar Sertifikasi</span>
+                <span>{{ $backLabel }}</span>
             </a>
         </div>
 
@@ -512,6 +552,34 @@
                                         placeholder="Masukkan no. registrasi pendidik"
                                         value="{{ $sertifikasi->no_registrasi_pendidik }}" required disabled />
                                 </div>
+
+                                <!-- 3. Tingkat Rekognisi -->
+                                @php
+                                    $cfTingkat = $coreFields['tingkat_rekognisi'] ?? null;
+                                    $tingkatOptions = (is_array($cfTingkat?->options) && count($cfTingkat->options) > 0)
+                                        ? $cfTingkat->options
+                                        : ['Internasional', 'Nasional', 'Regional', 'Lokal'];
+                                    if (!empty($sertifikasi->tingkat_rekognisi) && !in_array($sertifikasi->tingkat_rekognisi, $tingkatOptions, true)) {
+                                        $tingkatOptions[] = $sertifikasi->tingkat_rekognisi;
+                                    }
+                                @endphp
+                                <div>
+                                    <label for="tingkat_rekognisi" class="block mb-2 text-sm font-medium text-gray-900">{{ $cfTingkat?->label ?? 'Tingkat Rekognisi' }}</label>
+                                    <div style="position:relative;">
+                                        <select id="tingkat_rekognisi" name="tingkat_rekognisi"
+                                            style="-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:none;"
+                                            class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5 pr-10 cursor-pointer"
+                                            @if (!empty($sertifikasi->tingkat_rekognisi)) required @endif disabled>
+                                            <option value="" disabled {{ empty($sertifikasi->tingkat_rekognisi) ? 'selected' : '' }}>{{ $cfTingkat?->placeholder ?? 'Pilih Tingkat Rekognisi' }}</option>
+                                            @foreach ($tingkatOptions as $optTingkat)
+                                                <option value="{{ $optTingkat }}" {{ $sertifikasi->tingkat_rekognisi == $optTingkat ? 'selected' : '' }}>{{ $optTingkat }}</option>
+                                            @endforeach
+                                        </select>
+                                        <svg id="tingkat_rekognisi_chevron" style="position:absolute;right:0.75rem;top:50%;margin-top:-0.5rem;width:1rem;height:1rem;color:#6b7280;pointer-events:none;transition:transform 0.3s ease-in-out;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                        </svg>
+                                    </div>
+                                </div>
                             </div>
 
                             <!-- Kolom Kanan -->
@@ -536,6 +604,13 @@
                                 </div>
                             </div>
                         </div>
+                        @if (isset($customFields) && $customFields->isNotEmpty())
+                            <div class="pt-4 border-t border-gray-200">
+                                <h2 class="text-sm font-semibold text-[#006A71] mb-3">Informasi Tambahan Sertifikasi</h2>
+                                <x-dynamic-custom-fields :fields="$customFields" :values="$customValues ?? collect()" mode="edit" :disabled="true" />
+                            </div>
+                        @endif
+                        <x-dynamic-archived-values :archivedValues="$archivedCustomValues ?? collect()" />
                     </form>
                 </div>
 
@@ -594,25 +669,23 @@
                                             $tipe = strtoupper($ext ?: 'File');
                                         }
 
-                                        $fileBytes = floatval($file->size ?? 0);
-                                        if ($fileBytes <= 0 && !empty($file->ukuran_file)) {
-                                            $fileBytes = floatval($file->ukuran_file);
-                                        }
-                                        if ($fileBytes <= 0 && !empty($file->file_path) && file_exists(public_path($file->file_path))) {
-                                            $fileBytes = filesize(public_path($file->file_path));
-                                        }
-                                        $sizeKb = number_format($fileBytes / 1024, 2);
+                                        $formattedSize = \App\Services\FileSizeService::formatForRecord($file->file_path, $file->size ?? $file->ukuran_file ?? null);
                                     @endphp
 
-                                    <div class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100 shawdow-lg">
+                                    @php $displayFileName = preg_replace('/-\d{9,11}(\.[^.]+)$/', '$1', $file->nama_file); @endphp
+                                    <div style="min-width: 0; overflow: hidden;" class="bg-white rounded-lg shadow p-4 flex flex-col items-center text-center border-2 border-gray-100 shawdow-lg min-w-0 overflow-hidden">
                                         <div class="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mb-4 overflow-hidden">
                                             <img src="{{ $icon }}" alt="File Icon" class="w-12 h-12 object-contain"
                                                 onerror="this.src='{{ asset('assets/images/icons/icon-file.svg') }}'">
                                         </div>
-                                        <div class="flex flex-col items-start w-full">
-                                            <h3 class="text-sm text-gray-800 mb-4 text-start truncate w-full" title="{{ $file->nama_file }}">{{ preg_replace('/-\d{9,11}(\.[^.]+)$/', '$1', $file->nama_file) }}</h3>
+                                        <div class="flex flex-col items-start w-full min-w-0" style="min-width: 0;">
+                                            <h3 class="text-sm text-gray-800 mb-4 text-start truncate w-full"
+                                                title="{{ $displayFileName }}"
+                                                style="display: block; width: 100%; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                                {{ $displayFileName }}
+                                            </h3>
                                             <p class="text-sm text-gray-600">Type: {{ $tipe }}</p>
-                                            <p class="text-sm text-gray-600 mb-4">Size: {{ $sizeKb }} KB</p>
+                                            <p class="text-sm text-gray-600 mb-4">Size: {{ $formattedSize }}</p>
                                         </div>
 
                                         <div class="flex gap-4">
@@ -727,30 +800,22 @@
                             </div>
                         @else
                             @foreach ($komentarSertifikasi as $data)
-                                <div class="bg-gray-100 p-4 rounded-lg shadow-md max-w-md w-full">
+                                <div class="bg-gray-100 p-4 rounded-lg shadow-md max-w-md w-full {{ $data->is_alasan_penolakan ? 'border-l-4 border-red-500' : '' }}">
                                     <div class="flex items-center justify-between mb-2">
                                         <div class="flex items-center gap-3">
-                                            <img src="{{ $data->foto_profile ? asset($data->foto_profile) : 'https://ui-avatars.com/api/?name=' . urlencode($data->nama_lengkap ?? 'User') . '&background=random' }}" alt="User"
-                                                class="w-10 h-10 rounded-full object-cover">
+                                            <x-comment-avatar :foto="$data->foto_profile" :nama="$data->nama_lengkap" />
                                             <div>
-                                                <p class="text-sm font-semibold text-gray-800">{{ $data->nama_lengkap }}</p>
-                                                <p class="text-xs text-gray-500">{{ $data->created_at ? $data->created_at->diffForHumans() : '' }}</p>
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <p class="text-sm font-semibold text-gray-800">{{ $data->nama_lengkap }}</p>
+                                                    @if ($data->is_alasan_penolakan)
+                                                        <x-rejection-badge />
+                                                    @endif
+                                                </div>
+                                                <p class="text-xs text-gray-500">{{ $data->created_at ? $data->created_at->format('d M Y, H:i') : '' }}</p>
                                             </div>
                                         </div>
                                         @if (Auth::user()->isVerifier())
-                                            <button type="button" onclick="deleteKomentar('{{ $data->id }}')"
-                                                class="relative group w-6 h-6 flex items-center justify-center bg-green-100 hover:bg-green-200 rounded-full transition">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-green-600"
-                                                    viewBox="0 0 20 20" fill="currentColor">
-                                                    <path fill-rule="evenodd"
-                                                        d="M16.707 5.293a1 1 0 00-1.414 0L8 12.586 4.707 9.293a1 1 0 00-1.414 1.414l4 4a1 1 0 001.414 0l8-8a1 1 0 000-1.414z"
-                                                        clip-rule="evenodd" />
-                                                </svg>
-                                                <span
-                                                    class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
-                                                    Telah Selesai
-                                                </span>
-                                            </button>
+                                            <x-comment-actions onclick="deleteKomentar('{{ $data->id }}')" />
                                         @endif
                                     </div>
                                     <p class="text-sm text-gray-800 mb-1">{{ $data->komentar }}</p>
@@ -766,7 +831,7 @@
                         <p class="text-gray-900 font-semibold">Kolaborasi</p>
 
                         <!-- Tombol tambah kolaborasi -->
-                        @if (Auth::user()->role !== 'penanggung_jawab')
+                        @if (Auth::user()->role === 'admin' || (int) $sertifikasi->dosen_id === (int) Auth::user()->dosen?->id)
                         <div class="relative group">
                             <button id="dropdownKolaborasiButton" data-dropdown-toggle="dropdownKolaborasi"
                                 class="flex items-center justify-center w-10 h-10 transition">
@@ -818,11 +883,10 @@
                         @else
                             @foreach ($kolaborator as $data)
                                 <div class="flex items-center gap-4 w-full p-4 bg-gray-100 rounded-lg shadow-lg">
-                                    <img src="{{ $data->dosen?->foto_profile ? asset($data->dosen->foto_profile) : 'https://ui-avatars.com/api/?name=' . urlencode($data->dosen?->nama_lengkap ?? 'User') . '&background=random' }}" alt="User"
-                                        class="w-10 h-10 rounded-full object-cover">
+                                    <x-comment-avatar :foto="$data->dosen?->foto_profile" :nama="$data->dosen?->nama_lengkap ?? 'Pengguna'" />
                                     <div class="flex justify-between w-full items-center">
                                         <p class="text-gray-900 font-medium text-sm">{{ $data->dosen?->nama_lengkap ?? '-' }}</p>
-                                        @if (Auth::user()->role !== 'penanggung_jawab')
+                                        @if (Auth::user()->role === 'admin' || (int) $sertifikasi->dosen_id === (int) Auth::user()->dosen?->id)
                                         <button type="button" onclick="deleteKolaborasi('{{ $data->id }}')"
                                             class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
@@ -883,7 +947,7 @@
                             <div id="drop-area-sertifikasi"
                                 class="flex flex-col items-center justify-center w-full p-6 border-2 border-dashed border-gray-300 rounded-lg bg-gray-100 hover:border-gray-400 cursor-pointer hover:bg-gray-200 transition">
                                 <p class="text-sm text-gray-700 mt-4">Tarik dan letakkan gambar atau file di sini atau klik untuk unggah</p>
-                                <input type="file" id="fileSertifikasi" class="hidden"
+                                <input type="file" id="fileSertifikasi" accept=".pdf,.jpg,.jpeg,.png" class="hidden"
                                     onchange="handleFilesSertifikasi(this.files)">
                                 <button type="button" onclick="document.getElementById('fileSertifikasi').click()"
                                     class="mt-4 mb-6 text-white bg-[#48A6A7] hover:bg-[#006A71] font-medium rounded px-4 py-1 text-sm">
@@ -928,6 +992,16 @@
                             function handleFilesSertifikasi(files) {
                                 previewS.innerHTML = '';
                                 if (!files || files.length === 0) return;
+
+                                if (window.validasiBerkasBukti) {
+                                    const galat = window.validasiBerkasBukti(files[0]);
+                                    if (galat) {
+                                        fileInputS.value = '';
+                                        $('#helpFileSertifikasi').text(galat.text).removeClass('is-hidden');
+                                        Swal.fire({ icon: 'error', title: galat.title, text: galat.text, confirmButtonText: 'Oke' });
+                                        return;
+                                    }
+                                }
 
                                 const namaFileInput = document.getElementById('namaFile');
                                 if (namaFileInput && (!namaFileInput.value || namaFileInput.value.trim() === '')) {

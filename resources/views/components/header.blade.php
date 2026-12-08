@@ -18,4 +18,18 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/1.6.5/flowbite.min.js"></script>
 
     @include('components.upload-helper')
+    @include('components.guided-tutorial')
+    @include('components.animated-select')
+
+    @php
+        $customPageBgColor = \App\Services\UiSettingService::getPageBackgroundColor();
+    @endphp
+    @if (strcasecmp($customPageBgColor, \App\Services\UiSettingService::DEFAULT_PAGE_BG_COLOR) !== 0)
+        <style id="sa-custom-page-bg">
+            body.bg-gray-100,
+            main.bg-gray-100 {
+                background-color: {{ $customPageBgColor }} !important;
+            }
+        </style>
+    @endif
 </head>

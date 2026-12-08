@@ -10,6 +10,7 @@ use App\Models\FileAnggotaProfesi;
 use App\Models\KomentarAnggotaProfesi;
 use App\Models\KolaboratorAnggotaProfesi;
 use App\Models\Rekognisi;
+use App\Services\DynamicFormService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -61,6 +62,8 @@ class AnggotaProfesiController extends Controller
         return view('dashboard.anggota-profesi-dosen.anggota-profesi', [
             'anggotaProfesi' => $anggotaProfesi,
             'dosen'          => $dosen,
+            'coreFields'     => DynamicFormService::getCoreFieldsMap('anggota_profesi'),
+            'customFields'   => DynamicFormService::getActiveCustomFields('anggota_profesi'),
         ]);
     }
 
@@ -84,12 +87,18 @@ class AnggotaProfesiController extends Controller
             abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
         }
 
+        $customFields = DynamicFormService::getActiveCustomFields('anggota_profesi');
+
         return view('dashboard.anggota-profesi-dosen.detail-anggota-profesi', [
             'anggotaProfesi'         => $anggotaProfesi,
             'fileAnggotaProfesi'     => $fileAnggotaProfesi,
             'komentarAnggotaProfesi' => $komentarAnggotaProfesi,
             'kolaborator'            => $kolaborator,
             'dosen'                  => $dosen,
+            'coreFields'             => DynamicFormService::getCoreFieldsMap('anggota_profesi'),
+            'customFields'           => $customFields,
+            'customValues'           => DynamicFormService::getValuesForEntity($anggotaProfesi),
+            'archivedCustomValues'   => DynamicFormService::getArchivedValuesForEntity($anggotaProfesi, $customFields),
         ]);
     }
 
@@ -109,18 +118,20 @@ class AnggotaProfesiController extends Controller
                 'peran_jabatan'       => 'required|string|max:255',
                 'periode_keanggotaan' => 'required|string|max:255',
                 'instansi_profesi'    => 'required|string|max:255',
-                'bukti'               => 'nullable|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+                'bukti'               => self::RULE_FILE_BUKTI_OPTIONAL,
+                'bukti_anggota_profesi' => self::RULE_FILE_BUKTI_OPTIONAL,
             ], $this->pesanValidasiBukti());
             $dosenId   = $request->id_dosen;
             $namaDosen = $request->nama_dosen;
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'nama_organisasi'     => 'required|string|max:255',
                 'jenis_organisasi'    => 'required|string|max:255',
                 'peran_jabatan'       => 'required|string|max:255',
                 'periode_keanggotaan' => 'required|string|max:255',
                 'instansi_profesi'    => 'required|string|max:255',
-                'bukti'               => 'nullable|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+                'bukti'               => self::RULE_FILE_BUKTI_OPTIONAL,
+                'bukti_anggota_profesi' => self::RULE_FILE_BUKTI_OPTIONAL,
             ], $this->pesanValidasiBukti());
             $dosen = $user->dosen;
             if (!$dosen) {
@@ -131,6 +142,8 @@ class AnggotaProfesiController extends Controller
         } else {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
+
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'anggota_profesi', null, false);
 
         $data = AnggotaProfesi::create([
             'dosen_id'            => $dosenId,
@@ -143,6 +156,7 @@ class AnggotaProfesiController extends Controller
             'status'              => 'Draft',
             'created_by'          => $user->id,
         ]);
+        DynamicFormService::saveCustomValues($data, $validatedCustom, 'anggota_profesi');
 
         // Ekstrak tahun dari periode jika memungkinkan
         $tahun = date('Y');
@@ -206,6 +220,10 @@ class AnggotaProfesiController extends Controller
             return response()->json(['error' => 'Data anggota profesi tidak ditemukan'], 404);
         }
 
+        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
+            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'anggota_profesi', $anggotaProfesi, $isStatusVerificationOnly);
+
         if ($auth->role === 'tendik') {
             if ($request->status === 'Diajukan') {
                 if ($anggotaProfesi->status !== 'Draft') {
@@ -218,8 +236,8 @@ class AnggotaProfesiController extends Controller
                     ->update(['status' => 'Diajukan']);
                 User::notifyVerifiers(
                     $anggotaProfesi->dosen_id,
-                    'Tenaga Kependidikan',
-                    'storage/images/profiles/profile.jpeg',
+                    Auth::user()->displayName(),
+                    Auth::user()->dosen?->foto_profile ?? 'storage/images/profiles/profile.jpeg',
                     "Data anggota profesi telah diajukan untuk diperiksa.",
                     'detail-anggota-profesi/' . $anggotaProfesi->id
                 );
@@ -243,6 +261,7 @@ class AnggotaProfesiController extends Controller
             $anggotaProfesi->periode_keanggotaan = $request->periode_keanggotaan;
             $anggotaProfesi->instansi_profesi    = $request->instansi_profesi;
             $anggotaProfesi->save();
+            DynamicFormService::saveCustomValues($anggotaProfesi, $validatedCustom, 'anggota_profesi');
 
             $newBentuk = $request->nama_organisasi . ' - ' . $request->peran_jabatan;
             Rekognisi::where('kategori', 'Anggota Profesi')
@@ -267,18 +286,30 @@ class AnggotaProfesiController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
         }
 
+        $alasanPenolakan = null;
+        if ($request->status === 'Ditolak') {
+            $alasanPenolakan = $this->validasiAlasanPenolakan($request);
+        }
+
         $oldBentuk = $anggotaProfesi->nama_organisasi . ' - ' . $anggotaProfesi->peran_jabatan;
 
-        $anggotaProfesi->nama_organisasi     = $request->nama_organisasi;
-        $anggotaProfesi->jenis_organisasi    = $request->jenis_organisasi;
-        $anggotaProfesi->peran_jabatan       = $request->peran_jabatan;
-        $anggotaProfesi->periode_keanggotaan = $request->periode_keanggotaan;
-        $anggotaProfesi->instansi_profesi    = $request->instansi_profesi;
+        \Illuminate\Support\Facades\DB::transaction(function () use ($anggotaProfesi, $request, $validatedCustom, $alasanPenolakan, $auth) {
+            $anggotaProfesi->nama_organisasi     = $request->nama_organisasi;
+            $anggotaProfesi->jenis_organisasi    = $request->jenis_organisasi;
+            $anggotaProfesi->peran_jabatan       = $request->peran_jabatan;
+            $anggotaProfesi->periode_keanggotaan = $request->periode_keanggotaan;
+            $anggotaProfesi->instansi_profesi    = $request->instansi_profesi;
 
-        if ($request->filled('status')) {
-            $anggotaProfesi->status = $request->status;
-        }
-        $anggotaProfesi->save();
+            if ($request->filled('status')) {
+                $anggotaProfesi->status = $request->status;
+            }
+            $anggotaProfesi->save();
+            DynamicFormService::saveCustomValues($anggotaProfesi, $validatedCustom, 'anggota_profesi');
+
+            if ($alasanPenolakan !== null) {
+                $this->simpanKomentarAlasanPenolakan(KomentarAnggotaProfesi::class, 'anggota_profesi_id', $anggotaProfesi->id, $alasanPenolakan, $auth);
+            }
+        });
 
         // Notifikasi ke user terkait
         $dosenUser  = $anggotaProfesi->dosen?->user;
@@ -344,7 +375,7 @@ class AnggotaProfesiController extends Controller
 
         $request->validate([
             'id'       => 'required|exists:anggota_profesis,id',
-            'file'     => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+            'file'     => self::RULE_FILE_BUKTI_REQUIRED,
             'nama'     => 'nullable|string|max:255',
             'namaFile' => 'nullable|string|max:255',
         ], $this->pesanValidasiBukti());
@@ -432,19 +463,14 @@ class AnggotaProfesiController extends Controller
     public function deleteDataAnggotaProfesi($id)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menghapus data.'], 403);
-        }
 
         $ap = AnggotaProfesi::find($id);
         if (!$ap) {
             return response()->json(['message' => 'Data anggota profesi tidak ditemukan.'], 404);
         }
 
-        if ($auth->role === 'dosen') {
-            if ((int)$ap->dosen_id !== (int)($auth->dosen?->id)) {
-                return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
-            }
+        if (!in_array($auth->role, ['admin', 'tendik'], true) && (int)$ap->dosen_id !== (int)($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data ini.'], 403);
         }
 
         try {
@@ -536,10 +562,21 @@ class AnggotaProfesiController extends Controller
 
     public function deleteKomentarAnggotaProfesi($id)
     {
+        $auth = Auth::user();
+        if (!$auth || !$auth->isVerifier()) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus komentar ini.'], 403);
+        }
+
         $komentar = KomentarAnggotaProfesi::find($id);
         if (!$komentar) {
             return response()->json(['error' => 'Komentar tidak ditemukan.'], 404);
         }
+
+        $parent = AnggotaProfesi::find($komentar->anggota_profesi_id);
+        if ($parent && !$auth->canVerifyDosenId($parent->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk menghapus komentar dari program studi ini.'], 403);
+        }
+
         $komentar->delete();
         return response()->json(['message' => 'Komentar berhasil dihapus.'], 200);
     }
@@ -550,14 +587,20 @@ class AnggotaProfesiController extends Controller
     public function addKolaborasiAnggotaProfesi(Request $request)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi.'], 403);
-        }
 
         $request->validate([
             'dosen_id'           => 'required|exists:dosen,id',
             'anggota_profesi_id' => 'required|exists:anggota_profesis,id',
         ]);
+
+        $anggotaProfesi = AnggotaProfesi::find($request->anggota_profesi_id);
+        if (!$anggotaProfesi) {
+            return response()->json(['error' => 'Data anggota profesi tidak ditemukan.'], 404);
+        }
+
+        if ($auth->role !== 'admin' && (int) $anggotaProfesi->dosen_id !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi pada pengajuan ini.'], 403);
+        }
 
         $exists = KolaboratorAnggotaProfesi::where('anggota_profesi_id', $request->anggota_profesi_id)
             ->where('dosen_id', $request->dosen_id)
@@ -572,9 +615,8 @@ class AnggotaProfesiController extends Controller
             'dosen_id'           => $request->dosen_id,
         ]);
 
-        $anggotaProfesi = AnggotaProfesi::find($request->anggota_profesi_id);
         $dosen          = Dosen::find($request->dosen_id);
-        $senderName     = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->name ?? 'Pengguna');
+        $senderName     = $auth->displayName();
         $senderProfile  = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
 
         if ($dosen && $dosen->user) {
@@ -593,14 +635,17 @@ class AnggotaProfesiController extends Controller
 
     public function deleteKolaborasiAnggotaProfesi($id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi.'], 403);
-        }
-
+        $auth = Auth::user();
         $kol = KolaboratorAnggotaProfesi::find($id);
         if (!$kol) {
             return response()->json(['error' => 'Kolaborator tidak ditemukan.'], 404);
         }
+
+        $anggotaProfesi = AnggotaProfesi::find($kol->anggota_profesi_id);
+        if ($auth->role !== 'admin' && (int) ($anggotaProfesi?->dosen_id) !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi pada pengajuan ini.'], 403);
+        }
+
         $kol->delete();
         return response()->json(['message' => 'Kolaborator berhasil dihapus.'], 200);
     }
@@ -714,17 +759,5 @@ class AnggotaProfesiController extends Controller
             'tipe'               => $tipe,
             'size'               => (string)$fileSize,
         ]);
-    }
-
-    protected function pesanValidasiBukti(): array
-    {
-        return [
-            'file.file'      => 'Berkas bukti harus berupa file yang valid.',
-            'file.max'       => 'Ukuran berkas bukti terlalu besar. Maksimal 5 MB.',
-            'file.mimes'     => 'Format berkas bukti tidak didukung. Gunakan PDF, DOCX, PPT, XLSX, XLS, JPG, JPEG, atau PNG.',
-            'bukti.file'     => 'Berkas bukti harus berupa file yang valid.',
-            'bukti.max'      => 'Ukuran berkas bukti terlalu besar. Maksimal 5 MB.',
-            'bukti.mimes'    => 'Format berkas bukti tidak didukung. Gunakan PDF, DOCX, PPT, XLSX, XLS, JPG, JPEG, atau PNG.',
-        ];
     }
 }
