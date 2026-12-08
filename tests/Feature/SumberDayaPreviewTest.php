@@ -23,14 +23,14 @@ class SumberDayaPreviewTest extends TestCase
     {
         parent::setUp();
 
-        $this->adminUser = User::create([
+        $this->adminUser = User::forceCreate([
             'email' => 'admin.preview@gmail.com',
             'password' => Hash::make('password'),
             'role' => 'admin',
             'auth_provider' => 'local',
         ]);
 
-        $this->dosenUser = User::create([
+        $this->dosenUser = User::forceCreate([
             'email' => 'dosen.preview@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'dosen',

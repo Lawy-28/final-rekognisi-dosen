@@ -47,13 +47,6 @@ class FormBuilderController extends Controller
         DynamicFormService::ensureSyncedCoreFields($activeSlug, $definition);
         $categories = DynamicFormService::categories();
 
-        // Hitung jumlah field aktif per kategori untuk badge navigasi
-        $countsBySlug = FormDefinition::query()
-            ->withCount(['fields' => fn ($q) => $q->whereNull('deleted_at')])
-            ->get()
-            ->pluck('fields_count', 'slug')
-            ->toArray();
-
         $sections = FormSection::where('form_definition_id', $definition->id)
             ->orderBy('sort_order')
             ->orderBy('id')
@@ -84,7 +77,6 @@ class FormBuilderController extends Controller
             'activeSlug' => $activeSlug,
             'activeCategoryMeta' => $categories[$activeSlug],
             'categories' => $categories,
-            'countsBySlug' => $countsBySlug,
             'definition' => $definition,
             'sections' => $sections,
             'fields' => $fields,

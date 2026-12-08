@@ -29,14 +29,14 @@ class TendikRoleTest extends TestCase
     {
         parent::setUp();
 
-        $this->adminUser = User::create([
+        $this->adminUser = User::forceCreate([
             'email' => 'admin@gmail.com',
             'password' => Hash::make('password'),
             'role' => 'admin',
             'auth_provider' => 'local',
         ]);
 
-        $this->dosenUser = User::create([
+        $this->dosenUser = User::forceCreate([
             'email' => 'andreas.febrian@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'dosen',
@@ -54,7 +54,7 @@ class TendikRoleTest extends TestCase
         ]);
 
         // Skenario 1: Tendik diangkat dari akun dosen
-        $this->tendikUser = User::create([
+        $this->tendikUser = User::forceCreate([
             'email' => 'umikalsum.tendik@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'tendik',
@@ -211,7 +211,7 @@ class TendikRoleTest extends TestCase
         ])->assertStatus(403);
 
         // Delete Dosen ditolak
-        $this->actingAs($this->tendikUser)->get('/delete-dosen/' . $this->dosen->user_id)->assertStatus(403);
+        $this->actingAs($this->tendikUser)->delete('/delete-dosen/' . $this->dosen->user_id)->assertStatus(403);
 
         // Delete Foto Dosen ditolak
         $this->actingAs($this->tendikUser)->postJson('/delete-foto-dosen', [

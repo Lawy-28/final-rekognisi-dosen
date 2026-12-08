@@ -45,7 +45,7 @@ class RejectionReasonCommentTest extends TestCase
     {
         parent::setUp();
 
-        $this->adminUser = User::create([
+        $this->adminUser = User::forceCreate([
             'email' => 'admin.c01@example.test',
             'password' => Hash::make('password123'),
             'role' => 'admin',
@@ -57,7 +57,7 @@ class RejectionReasonCommentTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->pjSameProdiUser = User::create([
+        $this->pjSameProdiUser = User::forceCreate([
             'email' => 'pj.ti@example.test',
             'password' => Hash::make('password123'),
             'role' => 'penanggung_jawab',
@@ -72,7 +72,7 @@ class RejectionReasonCommentTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->pjOtherProdiUser = User::create([
+        $this->pjOtherProdiUser = User::forceCreate([
             'email' => 'pj.psikologi@example.test',
             'password' => Hash::make('password123'),
             'role' => 'penanggung_jawab',
@@ -87,7 +87,7 @@ class RejectionReasonCommentTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->dosenUser = User::create([
+        $this->dosenUser = User::forceCreate([
             'email' => 'dosen.c01@example.test',
             'password' => Hash::make('password123'),
             'role' => 'dosen',
@@ -102,7 +102,7 @@ class RejectionReasonCommentTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->tendikUser = User::create([
+        $this->tendikUser = User::forceCreate([
             'email' => 'tendik.c01@example.test',
             'password' => Hash::make('password123'),
             'role' => 'tendik',

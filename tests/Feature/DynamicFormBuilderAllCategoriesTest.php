@@ -291,4 +291,56 @@ class DynamicFormBuilderAllCategoriesTest extends TestCase
                 ->assertSee('Nilai Revisi ' . $slug);
         }
     }
+
+    /**
+     * 5. Sidebar Super Admin menampilkan Form Builder sebagai menu induk dengan 10 submenu berurutan,
+     *    indikator submenu aktif, animasi chevron standar (> -> v), dan halaman fokus 1 kategori.
+     */
+    public function test_super_admin_sidebar_renders_form_builder_parent_and_10_ordered_submenus(): void
+    {
+        $superAdmin = $this->createSuperAdmin();
+
+        $html = $this->actingAs($superAdmin)
+            ->withSession(['active_mode' => 'super_admin'])
+            ->get(route('super-admin.form-builder.category', ['category' => 'hki']))
+            ->assertStatus(200)
+            ->assertDontSee('Pilih Kategori Formulir (10 Kategori Rekognisi)')
+            ->getContent();
+
+        $this->assertStringContainsString('id="saFormBuilderSubmenu"', $html);
+        $this->assertStringContainsString('fbOpen: true', $html);
+        $this->assertStringContainsString('sa-fb-chevron', $html);
+        $this->assertStringContainsString('rotate(90deg)', $html);
+
+        $subStart = strpos($html, 'id="saFormBuilderSubmenu"');
+        $subEnd = strpos($html, '</ul>', $subStart ?: 0);
+        $this->assertNotFalse($subStart);
+        $this->assertNotFalse($subEnd);
+        $submenuHtml = substr($html, $subStart, $subEnd - $subStart);
+
+        $expectedOrder = [
+            'Rekognisi Dosen',
+            'Rekognisi Lainnya',
+            'Visiting Lecture',
+            'Penghargaan',
+            'Sertifikasi',
+            'Publikasi',
+            'HKI',
+            'Penelitian',
+            'Pengabdian kepada Masyarakat',
+            'Anggota Profesi',
+        ];
+
+        $lastPos = -1;
+        foreach ($expectedOrder as $label) {
+            $pos = strpos($submenuHtml, 'title="' . $label . '"');
+            $this->assertNotFalse($pos, "Submenu '{$label}' tidak ditemukan di sidebar Form Builder.");
+            $this->assertGreaterThan($lastPos, $pos, "Urutan submenu '{$label}' tidak sesuai.");
+            $lastPos = $pos;
+        }
+
+        // Hanya submenu HKI yang aktif
+        $this->assertSame(1, substr_count($submenuHtml, 'sa-fb-sub-link sidebar-active'));
+        $this->assertStringContainsString('title="HKI"', $submenuHtml);
+    }
 }

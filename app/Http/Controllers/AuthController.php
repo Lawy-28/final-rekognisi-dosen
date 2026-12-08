@@ -145,12 +145,12 @@ class AuthController extends Controller
                     if (!$user) {
                         // Daftarkan pengguna baru dengan auth_provider 'ldap'
                         // Gunakan kredensial acak yang aman untuk users.password, BUKAN password LDAP
-                        $user = User::create([
-                            'email' => $email,
-                            'password' => Hash::make(Str::random(40)),
-                            'role' => 'dosen',
-                            'auth_provider' => 'ldap',
-                        ]);
+                        $user = new User();
+                        $user->email = $email;
+                        $user->password = Hash::make(Str::random(40));
+                        $user->role = 'dosen';
+                        $user->auth_provider = 'ldap';
+                        $user->save();
 
                         $rawLdapName = $ldapData['name'] ?? $ldapData['username'] ?? 'Dosen';
                         $safeLdapName = is_string($rawLdapName) ? trim($rawLdapName) : 'Dosen';

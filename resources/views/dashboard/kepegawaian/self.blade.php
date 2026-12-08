@@ -2,9 +2,12 @@
 
 @php
     $hasBukti = $kepegawaian && $kepegawaian->hasBukti();
+    $hasFoto = $kepegawaian && $kepegawaian->hasFoto();
+    $fotoUrl = $hasFoto ? route('kepegawaian.foto.show', ['dosen' => $dosen->id, 'v' => $kepegawaian->updated_at?->timestamp ?? 1]) : null;
+    $hasSavedData = $kepegawaian !== null;
     $missingFields = $kepegawaian ? $kepegawaian->missingFields($dosen) : ['Semua data kepegawaian'];
     $isComplete = $kepegawaian && empty($missingFields);
-    $openFormByDefault = !$hasBukti || $errors->any();
+    $openFormByDefault = $errors->any();
 @endphp
 
 <body class="bg-gray-100" x-data="{ sidebarOpen: localStorage.getItem('sidebarOpen') !== 'false' }">
@@ -77,6 +80,8 @@
                     </div>
 
                     <button type="button" id="btnToggleFormKepegawaian"
+                        aria-expanded="{{ $openFormByDefault ? 'true' : 'false' }}"
+                        aria-controls="panelFormKepegawaian"
                         style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 10px; background-color: #48A6A7; color: #ffffff; font-size: 14px; font-weight: 600; border: none; cursor: pointer; transition: background-color 0.2s;"
                         onmouseover="this.style.backgroundColor='#006A71'"
                         onmouseout="this.style.backgroundColor='#48A6A7'">
@@ -86,115 +91,95 @@
                                 d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                         </svg>
                         <span
-                            id="btnToggleFormLabel">{{ $isComplete ? 'Edit Data Kepegawaian' : 'Lengkapi Data Kepegawaian' }}</span>
+                            id="btnToggleFormLabel">{{ $hasSavedData ? 'Ubah Data Kepegawaian' : 'Lengkapi Data Kepegawaian' }}</span>
                     </button>
                 </div>
 
-                <!-- Tabel 1 Baris Sesuai Kolom Kepegawaian -->
-                <div class="overflow-x-auto" style="border: 1px solid #cbd5e1; border-radius: 12px;">
-                    <table class="w-full text-sm text-left text-gray-700"
-                        style="border-collapse: collapse; min-width: 1120px;">
-                        <thead
-                            style="background-color: #9ACBD0; color: #1e293b; font-size: 12px; font-weight: 700; text-transform: uppercase;">
-                            <tr>
-                                <th rowspan="2"
-                                    style="padding: 12px 10px; border: 1px solid #7fb3b8; text-align: center; width: 48px;">
-                                    No</th>
-                                <th rowspan="2"
-                                    style="padding: 12px 12px; border: 1px solid #7fb3b8; text-align: center; min-width: 165px;">
-                                    Nama Dosen</th>
-                                <th rowspan="2"
-                                    style="padding: 12px 12px; border: 1px solid #7fb3b8; text-align: center; min-width: 165px;">
-                                    Tempat Tgl Lahir</th>
-                                <th rowspan="2"
-                                    style="padding: 12px 12px; border: 1px solid #7fb3b8; text-align: center; min-width: 200px;">
-                                    Alamat Rumah Saat ini</th>
-                                <th rowspan="2"
-                                    style="padding: 12px 12px; border: 1px solid #7fb3b8; text-align: center; min-width: 150px;">
-                                    NIK (KTP)</th>
-                                <th rowspan="2"
-                                    style="padding: 12px 12px; border: 1px solid #7fb3b8; text-align: center; min-width: 130px;">
-                                    No Handphone</th>
-                                <th rowspan="2"
-                                    style="padding: 12px 12px; border: 1px solid #7fb3b8; text-align: center; min-width: 135px;">
-                                    Nomor Serdos</th>
-                                <th colspan="2" style="padding: 10px 12px; border: 1px solid #7fb3b8; text-align: center;">
-                                    Jabatan Fungsional Akademik (JFA)</th>
-                                <th rowspan="2"
-                                    style="padding: 12px 12px; border: 1px solid #7fb3b8; text-align: center; min-width: 190px;">
-                                    Keterangan</th>
-                            </tr>
-                            <tr style="background-color: #b4dce0;">
-                                <th
-                                    style="padding: 9px 12px; border: 1px solid #7fb3b8; text-align: center; min-width: 140px;">
-                                    Jabatan</th>
-                                <th
-                                    style="padding: 9px 12px; border: 1px solid #7fb3b8; text-align: center; min-width: 145px;">
-                                    TMT (Terhitung Mulai Tanggal)</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr style="background-color: #ffffff;">
-                                <td
-                                    style="padding: 14px 10px; border: 1px solid #e2e8f0; text-align: center; font-weight: 600;">
-                                    1</td>
-                                <td
-                                    style="padding: 14px 12px; border: 1px solid #e2e8f0; font-weight: 600; color: #0f172a;">
-                                    {{ $dosen->nama_lengkap ?: '-' }}
-                                </td>
-                                <td style="padding: 14px 12px; border: 1px solid #e2e8f0;">
-                                    {{ $kepegawaian ? $kepegawaian->formattedTempatTanggalLahir() : '-' }}
-                                </td>
-                                <td style="padding: 14px 12px; border: 1px solid #e2e8f0; white-space: pre-line;">
-                                    {{ $kepegawaian?->alamat_rumah ?: '-' }}
-                                </td>
-                                <td
-                                    style="padding: 14px 12px; border: 1px solid #e2e8f0; font-family: monospace; font-size: 13px;">
-                                    {{ $kepegawaian?->nik ?: '-' }}
-                                </td>
-                                <td style="padding: 14px 12px; border: 1px solid #e2e8f0;">
-                                    {{ $dosen->no_telepon ?: '-' }}
-                                </td>
-                                <td style="padding: 14px 12px; border: 1px solid #e2e8f0;">
-                                    {{ $kepegawaian?->nomor_serdos ?: '-' }}
-                                </td>
-                                <td style="padding: 14px 12px; border: 1px solid #e2e8f0;">
-                                    {{ $kepegawaian?->jfa_jabatan ?: '-' }}
-                                </td>
-                                <td style="padding: 14px 12px; border: 1px solid #e2e8f0; text-align: center;">
-                                    {{ $kepegawaian ? $kepegawaian->formattedTmt() : '-' }}
-                                </td>
-                                <td style="padding: 14px 12px; border: 1px solid #e2e8f0;">
+                <!-- Ringkasan Data Kepegawaian (Layout Kartu KTP: Pas Foto 3x4 di Kiri + Rincian Urut ke Bawah di Kanan) -->
+                <div style="display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; padding: 22px 24px; border-radius: 14px; background: linear-gradient(135deg, #f8fcfc 0%, #f1f7f8 100%); border: 1px solid #cbd5e1;">
+                    <!-- Pas Foto 3x4 di Kiri -->
+                    <div style="flex: 0 0 128px; display: flex; flex-direction: column; align-items: center; gap: 8px;">
+                        <div style="width: 120px; height: 160px; border-radius: 10px; border: 2px solid #9ACBD0; background-color: #ffffff; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);">
+                            @if ($hasFoto && $fotoUrl)
+                                <img src="{{ $fotoUrl }}" alt="Pas Foto Kepegawaian {{ $dosen->nama_lengkap }}"
+                                    style="width: 100%; height: 100%; object-fit: cover;" />
+                            @else
+                                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px; text-align: center; color: #94a3b8;">
+                                    <svg style="width: 38px; height: 38px; color: #cbd5e1;" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                    </svg>
+                                    <span style="font-size: 11px; font-weight: 600; color: #94a3b8; line-height: 1.25;">Belum ada foto 3&times;4</span>
+                                </div>
+                            @endif
+                        </div>
+                        <span style="font-size: 11px; font-weight: 600; color: #64748b;">Pas Foto 3&times;4</span>
+                    </div>
+
+                    <!-- Rincian Data Urut Vertikal ke Bawah (Format KTP) -->
+                    <div style="flex: 1 1 360px; min-width: 0; background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 14px 18px;">
+                        <dl style="margin: 0; display: flex; flex-direction: column;">
+                            <div style="display: grid; grid-template-columns: minmax(140px, 195px) 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid #f1f5f9; align-items: baseline;">
+                                <dt style="font-size: 12.5px; font-weight: 600; color: #64748b;">Nama Dosen</dt>
+                                <dd style="margin: 0; font-size: 14.5px; font-weight: 700; color: #0f172a;">{{ $dosen->nama_lengkap ?: '-' }}</dd>
+                            </div>
+                            <div style="display: grid; grid-template-columns: minmax(140px, 195px) 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid #f1f5f9; align-items: baseline;">
+                                <dt style="font-size: 12.5px; font-weight: 600; color: #64748b;">Tempat, Tgl Lahir</dt>
+                                <dd style="margin: 0; font-size: 13.5px; color: #1e293b;">{{ $kepegawaian ? $kepegawaian->formattedTempatTanggalLahir() : '-' }}</dd>
+                            </div>
+                            <div style="display: grid; grid-template-columns: minmax(140px, 195px) 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid #f1f5f9; align-items: baseline;">
+                                <dt style="font-size: 12.5px; font-weight: 600; color: #64748b;">Alamat Rumah</dt>
+                                <dd style="margin: 0; font-size: 13.5px; color: #1e293b; white-space: pre-line;">{{ $kepegawaian?->alamat_rumah ?: '-' }}</dd>
+                            </div>
+                            <div style="display: grid; grid-template-columns: minmax(140px, 195px) 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid #f1f5f9; align-items: baseline;">
+                                <dt style="font-size: 12.5px; font-weight: 600; color: #64748b;">NIK (KTP)</dt>
+                                <dd style="margin: 0; font-size: 13.5px; font-family: monospace; color: #1e293b;">{{ $kepegawaian?->nik ?: '-' }}</dd>
+                            </div>
+                            <div style="display: grid; grid-template-columns: minmax(140px, 195px) 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid #f1f5f9; align-items: baseline;">
+                                <dt style="font-size: 12.5px; font-weight: 600; color: #64748b;">No Handphone</dt>
+                                <dd style="margin: 0; font-size: 13.5px; color: #1e293b;">{{ $dosen->no_telepon ?: '-' }}</dd>
+                            </div>
+                            <div style="display: grid; grid-template-columns: minmax(140px, 195px) 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid #f1f5f9; align-items: baseline;">
+                                <dt style="font-size: 12.5px; font-weight: 600; color: #64748b;">Nomor Serdos</dt>
+                                <dd style="margin: 0; font-size: 13.5px; color: #1e293b;">{{ $kepegawaian?->nomor_serdos ?: '-' }}</dd>
+                            </div>
+                            <div style="display: grid; grid-template-columns: minmax(140px, 195px) 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid #f1f5f9; align-items: baseline;">
+                                <dt style="font-size: 12.5px; font-weight: 600; color: #64748b;">JFA &mdash; Jabatan</dt>
+                                <dd style="margin: 0; font-size: 13.5px; color: #1e293b;">{{ $kepegawaian?->jfa_jabatan ?: '-' }}</dd>
+                            </div>
+                            <div style="display: grid; grid-template-columns: minmax(140px, 195px) 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid #f1f5f9; align-items: baseline;">
+                                <dt style="font-size: 12.5px; font-weight: 600; color: #64748b;">JFA &mdash; TMT</dt>
+                                <dd style="margin: 0; font-size: 13.5px; color: #1e293b;">{{ $kepegawaian ? $kepegawaian->formattedTmt() : '-' }}</dd>
+                            </div>
+                            <div style="display: grid; grid-template-columns: minmax(140px, 195px) 1fr; gap: 10px; padding: 9px 0 2px 0; align-items: center;">
+                                <dt style="font-size: 12.5px; font-weight: 600; color: #64748b;">Bukti Dokumen</dt>
+                                <dd style="margin: 0;">
                                     @if ($hasBukti)
-                                        <div style="display: flex; flex-direction: column; gap: 6px;">
+                                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
                                             <a href="{{ route('kepegawaian.bukti.download', $dosen->id) }}"
-                                                style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; background-color: #e0f4f5; color: #006A71; font-size: 12px; font-weight: 600; text-decoration: none; border: 1px solid #9ACBD0; word-break: break-all;">
-                                                <svg style="width: 15px; height: 15px; flex-shrink: 0;" fill="none"
-                                                    stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                        d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                                style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; background-color: #e0f4f5; color: #006A71; font-size: 12.5px; font-weight: 600; text-decoration: none; border: 1px solid #9ACBD0; word-break: break-all;">
+                                                <svg style="width: 15px; height: 15px; flex-shrink: 0;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                                 </svg>
                                                 <span>{{ $kepegawaian->bukti_nama_asli }}</span>
                                             </a>
                                             @if (strtolower((string) $kepegawaian->bukti_mime) === 'application/pdf')
                                                 <a href="{{ route('kepegawaian.bukti.download', ['dosen' => $dosen->id, 'inline' => 1]) }}"
                                                     target="_blank" rel="noopener noreferrer"
-                                                    style="font-size: 11px; color: #457B9D; text-decoration: underline;">
-                                                    Lihat PDF di tab baru
+                                                    style="font-size: 12px; color: #457B9D; font-weight: 600; text-decoration: underline;">
+                                                    Lihat PDF
                                                 </a>
                                             @endif
                                             @if (!empty($kepegawaian->keterangan))
-                                                <span style="font-size: 12px; color: #475569;">{{ $kepegawaian->keterangan }}</span>
+                                                <span style="font-size: 12.5px; color: #475569;">&mdash; {{ $kepegawaian->keterangan }}</span>
                                             @endif
                                         </div>
                                     @else
-                                        <span style="font-size: 12px; color: #dc2626; font-weight: 500;">Belum ada file
-                                            bukti</span>
+                                        <span style="font-size: 12.5px; color: #dc2626; font-weight: 500;">Belum ada file bukti</span>
                                     @endif
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                                </dd>
+                            </div>
+                        </dl>
+                    </div>
                 </div>
 
                 @if ($kepegawaian?->updated_at)
@@ -204,24 +189,61 @@
                 @endif
             </div>
 
-            <!-- Form Isi / Edit Data Kepegawaian Pribadi -->
-            <div id="panelFormKepegawaian" class="bg-white rounded-2xl shadow-lg p-6 mt-6"
-                style="{{ $openFormByDefault ? '' : 'display: none;' }}">
-                <div
-                    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #e2e8f0;">
-                    <div>
-                        <h3 style="font-size: 17px; font-weight: 700; color: #006A71; margin: 0;">
-                            Formulir Data Kepegawaian
-                        </h3>
-                        <p style="font-size: 13px; color: #64748b; margin-top: 3px;">
-                            Hanya <strong>Bukti Dokumen</strong> (<span style="color: #dc2626; font-weight: 700;">*</span>) yang wajib diunggah. Kolom lain bersifat opsional, namun status akan menjadi <strong>Tidak Lengkap</strong> jika belum terisi semua.
-                        </p>
+            <!-- Popup Modal Isi / Edit Data Kepegawaian Pribadi -->
+            <div id="panelFormKepegawaian" role="dialog" aria-modal="true" aria-labelledby="modalFormKepegawaianTitle"
+                style="{{ $openFormByDefault ? 'display: flex;' : 'display: none;' }} position: fixed; inset: 0; z-index: 60; background-color: rgba(15, 23, 42, 0.55); align-items: center; justify-content: center; padding: 16px; overflow-y: auto;">
+                <div style="background-color: #ffffff; border-radius: 16px; width: 100%; max-width: 740px; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; padding: 16px 22px; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; background-color: #ffffff; z-index: 5;">
+                        <div>
+                            <h3 id="modalFormKepegawaianTitle" style="font-size: 17px; font-weight: 700; color: #006A71; margin: 0;">
+                                {{ $hasSavedData ? 'Ubah Data Kepegawaian' : 'Lengkapi Data Kepegawaian' }}
+                            </h3>
+                            <p style="font-size: 12.5px; color: #64748b; margin: 3px 0 0 0;">
+                                Hanya <strong>Bukti Dokumen</strong> (<span style="color: #dc2626; font-weight: 700;">*</span>) yang wajib diunggah. Kolom lain bersifat opsional.
+                            </p>
+                        </div>
+                        <button type="button" id="btnCloseModalSelf" aria-label="Tutup"
+                            style="width: 34px; height: 34px; border-radius: 8px; border: 1px solid #cbd5e1; background-color: #f8fafc; color: #475569; font-size: 18px; cursor: pointer; flex-shrink: 0;">
+                            &times;
+                        </button>
                     </div>
-                </div>
 
                 <form id="formKepegawaianSelf" action="{{ route('kepegawaian.self.update') }}" method="POST"
-                    enctype="multipart/form-data" novalidate>
+                    enctype="multipart/form-data" style="padding: 18px 22px;" novalidate>
                     @csrf
+
+                    <!-- Pas Foto Khusus Data Kepegawaian (3x4, Opsional, terpisah dari Foto Profil) -->
+                    <div style="margin-bottom: 18px; padding: 14px 16px; border-radius: 12px; background-color: #f8fafc; border: 1px solid {{ $errors->has('foto_kepegawaian') ? '#fca5a5' : '#cbd5e1' }}; display: flex; flex-wrap: wrap; align-items: center; gap: 16px;">
+                        <div style="width: 72px; height: 96px; border-radius: 8px; border: 2px solid #9ACBD0; background-color: #ffffff; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <img id="fotoPreviewSelf" src="{{ $fotoUrl ?? '' }}" alt="Pratinjau Pas Foto"
+                                style="width: 100%; height: 100%; object-fit: cover; {{ $hasFoto ? 'display: block;' : 'display: none;' }}" />
+                            <svg id="fotoPlaceholderSelf" style="width: 28px; height: 28px; color: #cbd5e1; {{ $hasFoto ? 'display: none;' : 'display: block;' }}" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            </svg>
+                        </div>
+                        <div style="flex: 1 1 240px; min-width: 0;">
+                            <label for="foto_kepegawaian" style="display: block; font-size: 13px; font-weight: 700; color: #1e293b; margin-bottom: 4px;">
+                                Pas Foto Data Kepegawaian (3&times;4) <span style="font-weight: 500; color: #64748b;">(Opsional)</span>
+                            </label>
+                            <p style="font-size: 12px; color: #64748b; margin: 0 0 10px 0;">
+                                Khusus untuk Data Kepegawaian &amp; ekspor Excel (terpisah dari foto profil akun). Format JPG, PNG, atau WEBP, maks. 2 MB.
+                            </p>
+                            <input type="file" id="foto_kepegawaian" name="foto_kepegawaian" class="sr-only"
+                                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+                                <label for="foto_kepegawaian"
+                                    style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; background-color: #ffffff; color: #006A71; border: 1px solid #006A71; font-size: 12.5px; font-weight: 600; cursor: pointer;">
+                                    <span>{{ $hasFoto ? 'Ganti Pas Foto' : 'Pilih Pas Foto' }}</span>
+                                </label>
+                                <span id="fotoFileNameSelf" style="font-size: 12px; color: #475569;">{{ $hasFoto ? $kepegawaian->foto_nama_asli : 'Belum ada foto dipilih' }}</span>
+                            </div>
+                            <p id="err_foto_kepegawaian"
+                                style="font-size: 12px; color: #dc2626; margin: 6px 0 0 0; {{ $errors->has('foto_kepegawaian') ? '' : 'display: none;' }}">
+                                {{ $errors->first('foto_kepegawaian') }}
+                            </p>
+                        </div>
+                    </div>
 
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px;">
                         <!-- Nama Dosen (otomatis dari profil) -->
@@ -266,61 +288,38 @@
                             </p>
                         </div>
 
-                        <!-- Tanggal Lahir (3 Dropdown: Bulan, Tanggal, Tahun) -->
+                        <!-- Tanggal Lahir (Kalender Kotak) -->
                         @php
                             $oldTglLahir = old('tanggal_lahir', $kepegawaian?->tanggal_lahir?->format('Y-m-d'));
-                            $tglParts = is_string($oldTglLahir) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $oldTglLahir, $tm)
-                                ? ['y' => $tm[1], 'm' => $tm[2], 'd' => $tm[3]]
-                                : ['y' => '', 'm' => '', 'd' => ''];
-                            $daftarBulan = [
-                                '01' => 'Januari',
-                                '02' => 'Februari',
-                                '03' => 'Maret',
-                                '04' => 'April',
-                                '05' => 'Mei',
-                                '06' => 'Juni',
-                                '07' => 'Juli',
-                                '08' => 'Agustus',
-                                '09' => 'September',
-                                '10' => 'Oktober',
-                                '11' => 'November',
-                                '12' => 'Desember',
-                            ];
-                            $borderTgl = $errors->has('tanggal_lahir') ? '#dc2626' : '#94a3b8';
                         @endphp
                         <div>
-                            <label
+                            <label for="btn_tanggal_lahir"
                                 style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px;">
                                 Tanggal Lahir
                             </label>
                             <input type="hidden" id="tanggal_lahir" name="tanggal_lahir" value="{{ $oldTglLahir ?? '' }}">
-                            <div style="display: grid; grid-template-columns: 1.25fr 0.85fr 1fr; gap: 8px;">
-                                <select id="tgl_lahir_bulan" aria-label="Bulan Lahir" autocomplete="off"
-                                    style="width: 100%; padding: 10px 8px; border-radius: 8px; border: 1px solid {{ $borderTgl }}; font-size: 14px; background-color: #ffffff; color: #0f172a;">
-                                    <option value="">Bulan</option>
-                                    @foreach ($daftarBulan as $num => $namaBulan)
-                                        <option value="{{ $num }}" {{ $tglParts['m'] === $num ? 'selected' : '' }}>
-                                            {{ $namaBulan }}</option>
-                                    @endforeach
-                                </select>
-                                <select id="tgl_lahir_hari" aria-label="Tanggal Lahir" autocomplete="off"
-                                    style="width: 100%; padding: 10px 8px; border-radius: 8px; border: 1px solid {{ $borderTgl }}; font-size: 14px; background-color: #ffffff; color: #0f172a;">
-                                    <option value="">Tgl</option>
-                                    @for ($day = 1; $day <= 31; $day++)
-                                        @php $dayPad = str_pad((string) $day, 2, '0', STR_PAD_LEFT); @endphp
-                                        <option value="{{ $dayPad }}" {{ $tglParts['d'] === $dayPad ? 'selected' : '' }}>
-                                            {{ $day }}</option>
-                                    @endfor
-                                </select>
-                                <select id="tgl_lahir_tahun" aria-label="Tahun Lahir" autocomplete="off"
-                                    style="width: 100%; padding: 10px 8px; border-radius: 8px; border: 1px solid {{ $borderTgl }}; font-size: 14px; background-color: #ffffff; color: #0f172a;">
-                                    <option value="">Tahun</option>
-                                    @for ($yr = (int) date('Y'); $yr >= 1940; $yr--)
-                                        <option value="{{ $yr }}" {{ $tglParts['y'] === (string) $yr ? 'selected' : '' }}>
-                                            {{ $yr }}</option>
-                                    @endfor
-                                </select>
-                            </div>
+                            <button type="button" id="btn_tanggal_lahir"
+                                class="kp-dp-trigger {{ $errors->has('tanggal_lahir') ? 'is-error' : '' }}"
+                                data-dp-target="tanggal_lahir"
+                                data-dp-placeholder="Pilih Tanggal Lahir"
+                                data-dp-min-year="1940"
+                                data-dp-max-year="{{ date('Y') }}"
+                                data-dp-max-date="{{ date('Y-m-d') }}"
+                                aria-expanded="false"
+                                aria-haspopup="dialog">
+                                <span class="kp-dp-trigger-left">
+                                    <svg style="width: 17px; height: 17px; color: #006A71; flex-shrink: 0;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <span class="kp-dp-trigger-text is-placeholder" data-dp-display>Pilih Tanggal Lahir</span>
+                                </span>
+                                <span class="kp-dp-trigger-actions">
+                                    <span class="kp-dp-clear-btn" data-dp-inline-clear title="Hapus tanggal" aria-label="Hapus tanggal lahir">&times;</span>
+                                    <svg class="kp-dp-chevron" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                    </svg>
+                                </span>
+                            </button>
                             <p id="err_tanggal_lahir"
                                 style="font-size: 12px; color: #dc2626; margin-top: 4px; {{ $errors->has('tanggal_lahir') ? '' : 'display: none;' }}">
                                 {{ $errors->first('tanggal_lahir') }}
@@ -334,7 +333,7 @@
                                 NIK (KTP)
                             </label>
                             <input type="text" id="nik" name="nik" maxlength="16" inputmode="numeric"
-                                value="{{ old('nik', $kepegawaian?->nik) }}" placeholder="16 digit angka NIK sesuai KTP"
+                                value="{{ old('nik', $kepegawaian?->nik) }}" placeholder="16 digit angka NIK"
                                 style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid {{ $errors->has('nik') ? '#dc2626' : '#94a3b8' }}; font-size: 14px; font-family: monospace; background-color: #ffffff;">
                             <p id="err_nik"
                                 style="font-size: 12px; color: #dc2626; margin-top: 4px; {{ $errors->has('nik') ? '' : 'display: none;' }}">
@@ -350,7 +349,7 @@
                             </label>
                             <input type="text" id="nomor_serdos" name="nomor_serdos"
                                 value="{{ old('nomor_serdos', $kepegawaian?->nomor_serdos) }}"
-                                placeholder="Masukkan Nomor Sertifikasi Dosen (jika ada)"
+                                placeholder="Nomor Serdos (jika ada)"
                                 style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid {{ $errors->has('nomor_serdos') ? '#dc2626' : '#94a3b8' }}; font-size: 14px; background-color: #ffffff;">
                             <p id="err_nomor_serdos"
                                 style="font-size: 12px; color: #dc2626; margin-top: 4px; {{ $errors->has('nomor_serdos') ? '' : 'display: none;' }}">
@@ -366,7 +365,7 @@
                             </label>
                             <input type="text" id="jfa_jabatan" name="jfa_jabatan"
                                 value="{{ old('jfa_jabatan', $kepegawaian?->jfa_jabatan) }}"
-                                placeholder="Contoh: Asisten Ahli, Lektor, Lektor Kepala, Guru Besar"
+                                placeholder="Contoh: Asisten Ahli / Lektor"
                                 style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid {{ $errors->has('jfa_jabatan') ? '#dc2626' : '#94a3b8' }}; font-size: 14px; background-color: #ffffff;">
                             <p id="err_jfa_jabatan"
                                 style="font-size: 12px; color: #dc2626; margin-top: 4px; {{ $errors->has('jfa_jabatan') ? '' : 'display: none;' }}">
@@ -374,47 +373,38 @@
                             </p>
                         </div>
 
-                        <!-- JFA - TMT (3 Dropdown: Bulan, Tanggal, Tahun) -->
+                        <!-- JFA - TMT (Kalender Kotak) -->
                         @php
                             $oldTmt = old('jfa_tmt', $kepegawaian?->jfa_tmt?->format('Y-m-d'));
-                            $tmtParts = is_string($oldTmt) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $oldTmt, $tmtM)
-                                ? ['y' => $tmtM[1], 'm' => $tmtM[2], 'd' => $tmtM[3]]
-                                : ['y' => '', 'm' => '', 'd' => ''];
-                            $borderTmt = $errors->has('jfa_tmt') ? '#dc2626' : '#94a3b8';
                         @endphp
                         <div>
-                            <label
+                            <label for="btn_jfa_tmt"
                                 style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px;">
                                 JFA - TMT (Terhitung Mulai Tanggal)
                             </label>
                             <input type="hidden" id="jfa_tmt" name="jfa_tmt" value="{{ $oldTmt ?? '' }}">
-                            <div style="display: grid; grid-template-columns: 1.25fr 0.85fr 1fr; gap: 8px;">
-                                <select id="jfa_tmt_bulan" aria-label="Bulan TMT" autocomplete="off"
-                                    style="width: 100%; padding: 10px 8px; border-radius: 8px; border: 1px solid {{ $borderTmt }}; font-size: 14px; background-color: #ffffff; color: #0f172a;">
-                                    <option value="">Bulan</option>
-                                    @foreach ($daftarBulan as $num => $namaBulan)
-                                        <option value="{{ $num }}" {{ $tmtParts['m'] === $num ? 'selected' : '' }}>
-                                            {{ $namaBulan }}</option>
-                                    @endforeach
-                                </select>
-                                <select id="jfa_tmt_hari" aria-label="Tanggal TMT" autocomplete="off"
-                                    style="width: 100%; padding: 10px 8px; border-radius: 8px; border: 1px solid {{ $borderTmt }}; font-size: 14px; background-color: #ffffff; color: #0f172a;">
-                                    <option value="">Tgl</option>
-                                    @for ($day = 1; $day <= 31; $day++)
-                                        @php $dayPad = str_pad((string) $day, 2, '0', STR_PAD_LEFT); @endphp
-                                        <option value="{{ $dayPad }}" {{ $tmtParts['d'] === $dayPad ? 'selected' : '' }}>
-                                            {{ $day }}</option>
-                                    @endfor
-                                </select>
-                                <select id="jfa_tmt_tahun" aria-label="Tahun TMT" autocomplete="off"
-                                    style="width: 100%; padding: 10px 8px; border-radius: 8px; border: 1px solid {{ $borderTmt }}; font-size: 14px; background-color: #ffffff; color: #0f172a;">
-                                    <option value="">Tahun</option>
-                                    @for ($yr = (int) date('Y'); $yr >= 1960; $yr--)
-                                        <option value="{{ $yr }}" {{ $tmtParts['y'] === (string) $yr ? 'selected' : '' }}>
-                                            {{ $yr }}</option>
-                                    @endfor
-                                </select>
-                            </div>
+                            <button type="button" id="btn_jfa_tmt"
+                                class="kp-dp-trigger {{ $errors->has('jfa_tmt') ? 'is-error' : '' }}"
+                                data-dp-target="jfa_tmt"
+                                data-dp-placeholder="Pilih Tanggal TMT"
+                                data-dp-min-year="1960"
+                                data-dp-max-year="{{ date('Y') }}"
+                                data-dp-max-date="{{ date('Y-m-d') }}"
+                                aria-expanded="false"
+                                aria-haspopup="dialog">
+                                <span class="kp-dp-trigger-left">
+                                    <svg style="width: 17px; height: 17px; color: #006A71; flex-shrink: 0;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <span class="kp-dp-trigger-text is-placeholder" data-dp-display>Pilih Tanggal TMT</span>
+                                </span>
+                                <span class="kp-dp-trigger-actions">
+                                    <span class="kp-dp-clear-btn" data-dp-inline-clear title="Hapus tanggal" aria-label="Hapus tanggal TMT">&times;</span>
+                                    <svg class="kp-dp-chevron" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                    </svg>
+                                </span>
+                            </button>
                             <p id="err_jfa_tmt"
                                 style="font-size: 12px; color: #dc2626; margin-top: 4px; {{ $errors->has('jfa_tmt') ? '' : 'display: none;' }}">
                                 {{ $errors->first('jfa_tmt') }}
@@ -444,31 +434,102 @@
                             style="display: block; font-size: 13px; font-weight: 700; color: #1e293b; margin-bottom: 6px;">
                             Keterangan — Upload Bukti Dokumen <span style="color: #dc2626;">* (Wajib)</span>
                         </label>
-                        <p style="font-size: 12px; color: #64748b; margin-bottom: 10px;">
+                        <p style="font-size: 12px; color: #64748b; margin-bottom: 12px;">
                             Unggah dokumen pendukung kepegawaian dalam format <strong>PDF (.pdf)</strong>, <strong>Word
-                                (.doc, .docx)</strong>, atau <strong>Excel (.xls, .xlsx)</strong>, maksimal 10 MB.
+                                (.doc, .docx)</strong>, atau <strong>Excel (.xls, .xlsx)</strong>, maksimal <strong>10 MB</strong>.
                         </p>
 
                         @if ($hasBukti)
-                            <div
-                                style="margin-bottom: 10px; padding: 8px 12px; border-radius: 8px; background-color: #ecfdf5; border: 1px solid #a7f3d0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;">
-                                <span style="font-size: 12px; color: #065f46; font-weight: 600;">
-                                    File bukti tersimpan: {{ $kepegawaian->bukti_nama_asli }}
-                                    @if ($kepegawaian->formattedBuktiSize())
-                                        ({{ $kepegawaian->formattedBuktiSize() }})
+                            <div id="savedBuktiBoxSelf"
+                                style="margin-bottom: 12px; padding: 10px 14px; border-radius: 10px; background-color: #ecfdf5; border: 1px solid #a7f3d0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+                                <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                                    <svg style="width: 18px; height: 18px; color: #059669; flex-shrink: 0;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <span style="font-size: 12.5px; color: #065f46; font-weight: 600; word-break: break-word;">
+                                        File bukti tersimpan: {{ $kepegawaian->bukti_nama_asli }}
+                                        @if ($kepegawaian->formattedBuktiSize())
+                                            ({{ $kepegawaian->formattedBuktiSize() }})
+                                        @endif
+                                    </span>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
+                                    @if (strtolower((string) $kepegawaian->bukti_mime) === 'application/pdf')
+                                        <a href="{{ route('kepegawaian.bukti.download', ['dosen' => $dosen->id, 'inline' => 1]) }}"
+                                            target="_blank" rel="noopener noreferrer"
+                                            style="font-size: 12px; color: #457B9D; font-weight: 600; text-decoration: underline;">
+                                            Lihat PDF
+                                        </a>
                                     @endif
-                                </span>
-                                <a href="{{ route('kepegawaian.bukti.download', $dosen->id) }}"
-                                    style="font-size: 12px; color: #006A71; font-weight: 600; text-decoration: underline;">
-                                    Unduh File Saat Ini
-                                </a>
+                                    <a href="{{ route('kepegawaian.bukti.download', $dosen->id) }}"
+                                        style="font-size: 12px; color: #006A71; font-weight: 600; text-decoration: underline;">
+                                        Unduh File
+                                    </a>
+                                    <button type="button" id="btnDeleteSavedBuktiSelf"
+                                        data-delete-url="{{ route('kepegawaian.bukti.delete', $dosen->id) }}"
+                                        style="padding: 4px 10px; border-radius: 6px; border: 1px solid #fca5a5; background-color: #fef2f2; color: #b91c1c; font-size: 12px; font-weight: 600; cursor: pointer;">
+                                        Hapus
+                                    </button>
+                                </div>
                             </div>
                         @endif
 
-                        <input type="file" id="bukti" name="bukti"
-                            accept=".pdf,.doc,.docx,.xls,.xlsx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                            data-has-existing="{{ $hasBukti ? '1' : '0' }}"
-                            style="width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid {{ $errors->has('bukti') ? '#dc2626' : '#94a3b8' }}; background-color: #ffffff; font-size: 13px;">
+                        <!-- Custom Accessible File Dropzone (hanya tampil jika belum ada file bukti tersimpan) -->
+                        <div id="buktiDropzoneSelf"
+                            style="position: relative; border: 2px dashed {{ $errors->has('bukti') ? '#dc2626' : '#9ACBD0' }}; border-radius: 12px; background-color: #ffffff; padding: 20px 16px; text-align: center; transition: border-color 0.2s ease, background-color 0.2s ease; cursor: pointer; {{ $hasBukti ? 'display: none;' : '' }}">
+                            <input type="file" id="bukti" name="bukti"
+                                class="sr-only"
+                                accept=".pdf,.doc,.docx,.xls,.xlsx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                                data-has-existing="{{ $hasBukti ? '1' : '0' }}"
+                                aria-describedby="buktiHintSelf err_bukti_text">
+
+                            <div id="buktiPlaceholderSelf" style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+                                <div style="width: 44px; height: 44px; border-radius: 12px; background-color: #E0F4F5; color: #006A71; display: inline-flex; align-items: center; justify-content: center;">
+                                    <svg style="width: 22px; height: 22px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                                    </svg>
+                                </div>
+                                <div style="font-size: 13.5px; color: #1e293b; font-weight: 600;">
+                                    {{ $hasBukti ? 'Unggah dokumen baru untuk mengganti bukti' : 'Seret file ke sini atau klik untuk memilih dokumen' }}
+                                </div>
+                                <p id="buktiHintSelf" style="font-size: 12px; color: #64748b; margin: 0;">
+                                    Format: PDF, DOC, DOCX, XLS, XLSX &bull; Maksimal 10 MB
+                                </p>
+                                <label for="bukti"
+                                    style="margin-top: 4px; display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; background-color: #006A71; color: #ffffff; font-size: 13px; font-weight: 600; cursor: pointer;">
+                                    <svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                                    </svg>
+                                    <span>{{ $hasBukti ? 'Pilih Dokumen Pengganti' : 'Pilih Dokumen' }}</span>
+                                </label>
+                            </div>
+
+                            <!-- Preview File Terpilih -->
+                            <div id="buktiSelectedPreviewSelf"
+                                style="display: none; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; text-align: left; padding: 10px 12px; border-radius: 10px; background-color: #f0f9fa; border: 1px solid #9ACBD0;">
+                                <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
+                                    <div style="width: 36px; height: 36px; border-radius: 9px; background-color: #006A71; color: #ffffff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                        <svg style="width: 18px; height: 18px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                        </svg>
+                                    </div>
+                                    <div style="min-width: 0;">
+                                        <p id="buktiSelectedNameSelf" style="font-size: 13px; font-weight: 700; color: #0f172a; margin: 0; word-break: break-all;"></p>
+                                        <p id="buktiSelectedSizeSelf" style="font-size: 11.5px; color: #475569; margin: 2px 0 0 0;"></p>
+                                    </div>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                                    <label for="bukti"
+                                        style="padding: 6px 12px; border-radius: 7px; border: 1px solid #006A71; background-color: #ffffff; color: #006A71; font-size: 12px; font-weight: 600; cursor: pointer;">
+                                        Ganti File
+                                    </label>
+                                    <button type="button" id="btnClearBuktiSelf"
+                                        style="padding: 6px 10px; border-radius: 7px; border: 1px solid #fca5a5; background-color: #fef2f2; color: #b91c1c; font-size: 12px; font-weight: 600; cursor: pointer;">
+                                        Hapus
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
 
                         <!-- Alert kecil wajib upload di bawah field -->
                         <div id="err_bukti" role="alert"
@@ -493,26 +554,86 @@
                         </div>
                     </div>
 
-                    <div style="margin-top: 22px; display: flex; justify-content: flex-end; gap: 10px;">
-                        @if ($isComplete)
-                            <button type="button" id="btnBatalFormSelf"
-                                style="padding: 10px 18px; border-radius: 10px; border: 1px solid #cbd5e1; background-color: #ffffff; color: #475569; font-size: 14px; font-weight: 600; cursor: pointer;">
-                                Tutup
-                            </button>
-                        @endif
+                    <div style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
+                        <button type="button" id="btnBatalFormSelf"
+                            style="padding: 9px 18px; border-radius: 9px; border: 1px solid #cbd5e1; background-color: #ffffff; color: #475569; font-size: 14px; font-weight: 600; cursor: pointer;">
+                            Batal
+                        </button>
                         <button type="submit" id="btnSimpanKepegawaianSelf"
-                            style="padding: 10px 22px; border-radius: 10px; border: none; background-color: #006A71; color: #ffffff; font-size: 14px; font-weight: 600; cursor: pointer;">
+                            style="padding: 9px 20px; border-radius: 9px; border: none; background-color: #006A71; color: #ffffff; font-size: 14px; font-weight: 600; cursor: pointer;">
                             Simpan Data Kepegawaian
                         </button>
                     </div>
                 </form>
+                </div>
             </div>
         @endif
     </main>
 
+    <x-kepegawaian-datepicker-assets />
+
     <script>
         (function () {
+            const initialTglLahir = @json($kepegawaian?->tanggal_lahir?->format('Y-m-d') ?? '');
+            const initialTmt = @json($kepegawaian?->jfa_tmt?->format('Y-m-d') ?? '');
+            const initialFotoUrl = @json($fotoUrl ?? '');
+            const initialFotoName = @json($hasFoto ? ($kepegawaian->foto_nama_asli ?? '') : 'Belum ada foto dipilih');
             const allowedExt = ['pdf', 'doc', 'docx', 'xls', 'xlsx'];
+
+            const fotoInputSelf = document.getElementById('foto_kepegawaian');
+            const fotoPreviewSelf = document.getElementById('fotoPreviewSelf');
+            const fotoPlaceholderSelf = document.getElementById('fotoPlaceholderSelf');
+            const fotoFileNameSelf = document.getElementById('fotoFileNameSelf');
+            const errFotoSelf = document.getElementById('err_foto_kepegawaian');
+
+            function resetFotoPreviewSelf() {
+                if (!fotoPreviewSelf || !fotoPlaceholderSelf) return;
+                if (initialFotoUrl) {
+                    fotoPreviewSelf.src = initialFotoUrl;
+                    fotoPreviewSelf.style.display = 'block';
+                    fotoPlaceholderSelf.style.display = 'none';
+                } else {
+                    fotoPreviewSelf.src = '';
+                    fotoPreviewSelf.style.display = 'none';
+                    fotoPlaceholderSelf.style.display = 'block';
+                }
+                if (fotoFileNameSelf) fotoFileNameSelf.textContent = initialFotoName;
+                if (errFotoSelf) { errFotoSelf.textContent = ''; errFotoSelf.style.display = 'none'; }
+            }
+
+            if (fotoInputSelf) {
+                fotoInputSelf.addEventListener('change', function () {
+                    const file = fotoInputSelf.files && fotoInputSelf.files[0];
+                    if (!file) {
+                        resetFotoPreviewSelf();
+                        return;
+                    }
+                    const ext = (file.name.split('.').pop() || '').toLowerCase();
+                    if (!['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+                        if (errFotoSelf) {
+                            errFotoSelf.textContent = 'Format foto harus JPG, JPEG, PNG, atau WEBP.';
+                            errFotoSelf.style.display = 'block';
+                        }
+                        fotoInputSelf.value = '';
+                        return;
+                    }
+                    if (file.size > 2 * 1024 * 1024) {
+                        if (errFotoSelf) {
+                            errFotoSelf.textContent = 'Ukuran foto maksimal 2 MB.';
+                            errFotoSelf.style.display = 'block';
+                        }
+                        fotoInputSelf.value = '';
+                        return;
+                    }
+                    if (errFotoSelf) { errFotoSelf.textContent = ''; errFotoSelf.style.display = 'none'; }
+                    if (fotoFileNameSelf) fotoFileNameSelf.textContent = file.name;
+                    if (fotoPreviewSelf && fotoPlaceholderSelf) {
+                        fotoPreviewSelf.src = URL.createObjectURL(file);
+                        fotoPreviewSelf.style.display = 'block';
+                        fotoPlaceholderSelf.style.display = 'none';
+                    }
+                });
+            }
             const maxBytes = 10 * 1024 * 1024;
 
             const toggleBtn = document.getElementById('btnToggleFormKepegawaian');
@@ -521,106 +642,229 @@
             const form = document.getElementById('formKepegawaianSelf');
             const buktiInput = document.getElementById('bukti');
             const buktiBox = document.getElementById('buktiContainerSelf');
+            const buktiDropzone = document.getElementById('buktiDropzoneSelf');
+            const buktiPlaceholder = document.getElementById('buktiPlaceholderSelf');
+            const buktiSelectedPreview = document.getElementById('buktiSelectedPreviewSelf');
+            const buktiSelectedName = document.getElementById('buktiSelectedNameSelf');
+            const buktiSelectedSize = document.getElementById('buktiSelectedSizeSelf');
+            const btnClearBukti = document.getElementById('btnClearBuktiSelf');
             const errBukti = document.getElementById('err_bukti');
             const errBuktiText = document.getElementById('err_bukti_text');
 
+            function formatBytes(bytes) {
+                if (!bytes || bytes <= 0) return '0 KB';
+                if (bytes >= 1048576) return (bytes / 1048576).toFixed(2) + ' MB';
+                return (bytes / 1024).toFixed(1) + ' KB';
+            }
+
+            function renderBuktiPreview() {
+                if (!buktiInput || !buktiPlaceholder || !buktiSelectedPreview) return;
+                const files = buktiInput.files;
+                if (files && files.length > 0) {
+                    const file = files[0];
+                    buktiSelectedName.textContent = file.name;
+                    buktiSelectedSize.textContent = formatBytes(file.size);
+                    buktiPlaceholder.style.display = 'none';
+                    buktiSelectedPreview.style.display = 'flex';
+                } else {
+                    buktiSelectedName.textContent = '';
+                    buktiSelectedSize.textContent = '';
+                    buktiPlaceholder.style.display = 'flex';
+                    buktiSelectedPreview.style.display = 'none';
+                }
+            }
+
+            function openSelfModal() {
+                if (!panel) return;
+                panel.style.display = 'flex';
+                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
+            }
+
+            function closeSelfModal() {
+                if (window.KepegawaianDatePicker) {
+                    window.KepegawaianDatePicker.close();
+                }
+                if (form) {
+                    form.reset();
+                    if (window.KepegawaianDatePicker) {
+                        window.KepegawaianDatePicker.setValue('tanggal_lahir', initialTglLahir);
+                        window.KepegawaianDatePicker.setValue('jfa_tmt', initialTmt);
+                    }
+                    ['tempat_lahir', 'tanggal_lahir', 'alamat_rumah', 'no_telepon', 'nik', 'jfa_jabatan', 'jfa_tmt'].forEach(function (id) {
+                        setFieldError(id, '');
+                    });
+                    setBuktiError('');
+                    renderBuktiPreview();
+                    resetFotoPreviewSelf();
+                }
+                if (panel) panel.style.display = 'none';
+                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+            }
+
             if (toggleBtn && panel) {
-                toggleBtn.addEventListener('click', function () {
-                    const isHidden = panel.style.display === 'none';
-                    panel.style.display = isHidden ? 'block' : 'none';
-                    if (isHidden) {
-                        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                toggleBtn.addEventListener('click', openSelfModal);
+            }
+
+            if (cancelBtn) {
+                cancelBtn.addEventListener('click', closeSelfModal);
+            }
+
+            const closeTopBtn = document.getElementById('btnCloseModalSelf');
+            if (closeTopBtn) {
+                closeTopBtn.addEventListener('click', closeSelfModal);
+            }
+
+            if (panel) {
+                panel.addEventListener('click', function (e) {
+                    if (e.target === panel) closeSelfModal();
+                });
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' && panel.style.display === 'flex') {
+                        closeSelfModal();
                     }
                 });
             }
 
-            if (cancelBtn && panel) {
-                cancelBtn.addEventListener('click', function () {
-                    panel.style.display = 'none';
+            if (buktiDropzone && buktiInput) {
+                buktiDropzone.addEventListener('click', function (e) {
+                    if (e.target.closest('label[for="bukti"]') || e.target.closest('#btnClearBuktiSelf') || e.target === buktiInput) {
+                        return;
+                    }
+                    buktiInput.click();
+                });
+
+                ['dragenter', 'dragover'].forEach(function (evtName) {
+                    buktiDropzone.addEventListener(evtName, function (e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        buktiDropzone.style.borderColor = '#006A71';
+                        buktiDropzone.style.backgroundColor = '#f0f9fa';
+                    });
+                });
+
+                ['dragleave', 'drop'].forEach(function (evtName) {
+                    buktiDropzone.addEventListener(evtName, function (e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        buktiDropzone.style.backgroundColor = '#ffffff';
+                        if (errBukti && errBukti.style.display !== 'flex') {
+                            buktiDropzone.style.borderColor = '#9ACBD0';
+                        }
+                    });
+                });
+
+                buktiDropzone.addEventListener('drop', function (e) {
+                    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                        try {
+                            const dt = new DataTransfer();
+                            dt.items.add(e.dataTransfer.files[0]);
+                            buktiInput.files = dt.files;
+                            renderBuktiPreview();
+                            validateBuktiInput();
+                        } catch (err) { /* abaikan jika browser tidak mendukung DataTransfer */ }
+                    }
                 });
             }
 
-            const tglBulan = document.getElementById('tgl_lahir_bulan');
-            const tglHari = document.getElementById('tgl_lahir_hari');
-            const tglTahun = document.getElementById('tgl_lahir_tahun');
-            const tglHidden = document.getElementById('tanggal_lahir');
+            if (btnClearBukti && buktiInput) {
+                btnClearBukti.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    buktiInput.value = '';
+                    renderBuktiPreview();
+                    setBuktiError('');
+                });
+            }
 
-            const tmtBulan = document.getElementById('jfa_tmt_bulan');
-            const tmtHari = document.getElementById('jfa_tmt_hari');
-            const tmtTahun = document.getElementById('jfa_tmt_tahun');
+            const btnDeleteSavedBuktiSelf = document.getElementById('btnDeleteSavedBuktiSelf');
+            if (btnDeleteSavedBuktiSelf) {
+                btnDeleteSavedBuktiSelf.addEventListener('click', function () {
+                    const deleteUrl = this.getAttribute('data-delete-url');
+                    const doDelete = function () {
+                        fetch(deleteUrl, {
+                            method: 'DELETE',
+                            headers: {
+                                'X-CSRF-TOKEN': @json(csrf_token()),
+                                'Accept': 'application/json',
+                            },
+                        })
+                        .then(async function (res) {
+                            const payload = await res.json().catch(function () { return {}; });
+                            if (!res.ok) throw new Error(payload.message || 'Gagal menghapus dokumen bukti.');
+                            const box = document.getElementById('savedBuktiBoxSelf');
+                            if (box) box.remove();
+                            if (buktiDropzone) buktiDropzone.style.display = 'block';
+                            if (buktiInput) buktiInput.setAttribute('data-has-existing', '0');
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire({
+                                    title: 'Berhasil',
+                                    text: payload.message || 'Dokumen bukti berhasil dihapus.',
+                                    icon: 'success',
+                                    confirmButtonColor: '#006A71',
+                                }).then(function () {
+                                    window.location.reload();
+                                });
+                            } else {
+                                window.location.reload();
+                            }
+                        })
+                        .catch(function (err) {
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire({ title: 'Gagal', text: err.message, icon: 'error', confirmButtonColor: '#006A71' });
+                            } else {
+                                alert(err.message);
+                            }
+                        });
+                    };
+
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            title: 'Hapus Dokumen Bukti?',
+                            text: 'Dokumen bukti yang tersimpan akan dihapus permanen. Anda perlu mengunggah dokumen baru sebelum menyimpan perubahan.',
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonColor: '#DC2626',
+                            cancelButtonColor: '#64748b',
+                            confirmButtonText: 'Ya, Hapus',
+                            cancelButtonText: 'Batal',
+                            reverseButtons: true,
+                        }).then(function (r) {
+                            if (r.isConfirmed) doDelete();
+                        });
+                    } else if (confirm('Hapus dokumen bukti yang tersimpan?')) {
+                        doDelete();
+                    }
+                });
+            }
+
+            const tglHidden = document.getElementById('tanggal_lahir');
             const tmtHidden = document.getElementById('jfa_tmt');
 
-            function syncDateDropdowns(bulanEl, hariEl, tahunEl, hiddenEl) {
-                if (!bulanEl || !hariEl || !tahunEl || !hiddenEl) return;
-                const m = bulanEl.value;
-                const y = tahunEl.value;
-
-                if (m) {
-                    const yearNum = y ? parseInt(y, 10) : 2000;
-                    const maxDays = new Date(yearNum, parseInt(m, 10), 0).getDate();
-                    Array.from(hariEl.options).forEach(function (opt) {
-                        if (!opt.value) return;
-                        const dNum = parseInt(opt.value, 10);
-                        opt.disabled = dNum > maxDays;
-                        opt.hidden = dNum > maxDays;
-                    });
-                    if (hariEl.value && parseInt(hariEl.value, 10) > maxDays) {
-                        hariEl.value = '';
-                    }
-                } else {
-                    Array.from(hariEl.options).forEach(function (opt) {
-                        opt.disabled = false;
-                        opt.hidden = false;
-                    });
-                }
-
-                const d = hariEl.value;
-                hiddenEl.value = (y && m && d) ? (y + '-' + m + '-' + d) : '';
-            }
-
-            function syncSelfBirthDate() {
-                syncDateDropdowns(tglBulan, tglHari, tglTahun, tglHidden);
-            }
-
-            function syncSelfTmtDate() {
-                syncDateDropdowns(tmtBulan, tmtHari, tmtTahun, tmtHidden);
-            }
-
-            if (tglBulan && tglHari && tglTahun) {
-                [tglBulan, tglHari, tglTahun].forEach(function (sel) {
-                    sel.addEventListener('change', function () {
-                        syncSelfBirthDate();
-                        if (tglHidden.value) setFieldError('tanggal_lahir', '');
-                    });
+            if (tglHidden) {
+                tglHidden.addEventListener('change', function () {
+                    setFieldError('tanggal_lahir', '');
                 });
-                syncSelfBirthDate();
             }
-
-            if (tmtBulan && tmtHari && tmtTahun) {
-                [tmtBulan, tmtHari, tmtTahun].forEach(function (sel) {
-                    sel.addEventListener('change', function () {
-                        syncSelfTmtDate();
-                        if (tmtHidden.value) setFieldError('jfa_tmt', '');
-                    });
+            if (tmtHidden) {
+                tmtHidden.addEventListener('change', function () {
+                    setFieldError('jfa_tmt', '');
                 });
-                syncSelfTmtDate();
             }
 
             function setFieldError(id, msg) {
                 const input = document.getElementById(id);
                 const errEl = document.getElementById('err_' + id);
                 if (!errEl) return;
-                const targets = id === 'tanggal_lahir'
-                    ? [tglBulan, tglHari, tglTahun].filter(Boolean)
-                    : (id === 'jfa_tmt'
-                        ? [tmtBulan, tmtHari, tmtTahun].filter(Boolean)
-                        : (input ? [input] : []));
+                if (id === 'tanggal_lahir' || id === 'jfa_tmt') {
+                    if (window.KepegawaianDatePicker) {
+                        window.KepegawaianDatePicker.setError(id, Boolean(msg));
+                    }
+                } else if (input) {
+                    input.style.borderColor = msg ? '#dc2626' : '#94a3b8';
+                }
                 if (msg) {
-                    targets.forEach(function (el) { el.style.borderColor = '#dc2626'; });
                     errEl.textContent = msg;
                     errEl.style.display = 'block';
                 } else {
-                    targets.forEach(function (el) { el.style.borderColor = '#94a3b8'; });
                     errEl.textContent = '';
                     errEl.style.display = 'none';
                 }
@@ -631,12 +875,12 @@
                 if (msg) {
                     errBuktiText.textContent = msg;
                     errBukti.style.display = 'flex';
-                    buktiInput.style.borderColor = '#dc2626';
+                    if (buktiDropzone) buktiDropzone.style.borderColor = '#dc2626';
                     if (buktiBox) buktiBox.style.borderColor = '#fca5a5';
                 } else {
                     errBuktiText.textContent = '';
                     errBukti.style.display = 'none';
-                    buktiInput.style.borderColor = '#94a3b8';
+                    if (buktiDropzone) buktiDropzone.style.borderColor = '#9ACBD0';
                     if (buktiBox) buktiBox.style.borderColor = '#cbd5e1';
                 }
             }
@@ -674,7 +918,10 @@
             }
 
             if (buktiInput) {
-                buktiInput.addEventListener('change', validateBuktiInput);
+                buktiInput.addEventListener('change', function () {
+                    renderBuktiPreview();
+                    validateBuktiInput();
+                });
             }
 
             const nikInput = document.getElementById('nik');
@@ -686,8 +933,6 @@
 
             if (form) {
                 form.addEventListener('submit', function (e) {
-                    syncSelfBirthDate();
-                    syncSelfTmtDate();
                     let valid = true;
 
                     // Semua field teks/tanggal bersifat opsional; hanya validasi format jika diisi
@@ -695,16 +940,15 @@
                         setFieldError(id, '');
                     });
 
-                    // Jika dropdown tanggal diisi sebagian (1 atau 2 dari 3), minta dilengkapi atau dikosongkan semua
-                    const tglFilledCount = [tglBulan, tglHari, tglTahun].filter(function (el) { return el && el.value !== ''; }).length;
-                    if (tglFilledCount > 0 && tglFilledCount < 3) {
-                        setFieldError('tanggal_lahir', 'Lengkapi Bulan, Tanggal, dan Tahun lahir, atau kosongkan ketiganya.');
+                    const tglVal = tglHidden ? String(tglHidden.value || '').trim() : '';
+                    if (tglVal !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(tglVal)) {
+                        setFieldError('tanggal_lahir', 'Format tanggal lahir tidak valid.');
                         valid = false;
                     }
 
-                    const tmtFilledCount = [tmtBulan, tmtHari, tmtTahun].filter(function (el) { return el && el.value !== ''; }).length;
-                    if (tmtFilledCount > 0 && tmtFilledCount < 3) {
-                        setFieldError('jfa_tmt', 'Lengkapi Bulan, Tanggal, dan Tahun TMT, atau kosongkan ketiganya.');
+                    const tmtVal = tmtHidden ? String(tmtHidden.value || '').trim() : '';
+                    if (tmtVal !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(tmtVal)) {
+                        setFieldError('jfa_tmt', 'Format TMT tidak valid.');
                         valid = false;
                     }
 

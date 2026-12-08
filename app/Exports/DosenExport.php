@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\AppliesDashboardExcelTheme;
 use App\Models\Dosen;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
@@ -20,6 +21,8 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class DosenExport extends DefaultValueBinder implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents, WithCustomValueBinder
 {
+    use AppliesDashboardExcelTheme;
+
     protected string $sort;
     protected int $rowNumber = 0;
 
@@ -96,53 +99,14 @@ class DosenExport extends DefaultValueBinder implements FromCollection, WithHead
     {
         return [
             AfterSheet::class => function (AfterSheet $event) {
-                $sheet = $event->sheet;
-                $rowCount = $sheet->getHighestRow();
-
-                // Auto-size semua kolom agar teks tidak terpotong
-                foreach (range('A', 'F') as $col) {
-                    $sheet->getDelegate()->getColumnDimension($col)->setAutoSize(true);
-                }
-
-                // Tinggi baris header dan data agar rapi
-                $sheet->getDelegate()->getRowDimension(1)->setRowHeight(26);
-                for ($r = 2; $r <= $rowCount; $r++) {
-                    $sheet->getDelegate()->getRowDimension($r)->setRowHeight(22);
-                }
-
-                // Styling header (seragam dengan export Excel lainnya)
-                $sheet->getStyle('A1:F1')->applyFromArray([
-                    'fill' => [
-                        'fillType' => Fill::FILL_SOLID,
-                        'color' => ['rgb' => 'DDEEFF'],
-                    ],
-                    'borders' => [
-                        'allBorders' => [
-                            'borderStyle' => Border::BORDER_THIN,
-                            'color' => ['argb' => 'FF000000'],
-                        ],
-                    ],
-                ]);
-
-                // Border & vertical alignment seluruh tabel
-                $sheet->getStyle("A2:F{$rowCount}")->applyFromArray([
-                    'alignment' => [
-                        'vertical' => Alignment::VERTICAL_CENTER,
-                    ],
-                    'borders' => [
-                        'allBorders' => [
-                            'borderStyle' => Border::BORDER_THIN,
-                            'color' => ['argb' => 'FFAAAAAA'],
-                        ],
-                    ],
-                ]);
-
-                // Rata tengah untuk kolom No, NIP, dan Nomor Telepon; rata kiri untuk teks nama/fakultas/prodi
-                $sheet->getStyle("A2:A{$rowCount}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                $sheet->getStyle("B2:B{$rowCount}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
-                $sheet->getStyle("C2:C{$rowCount}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                $sheet->getStyle("D2:E{$rowCount}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
-                $sheet->getStyle("F2:F{$rowCount}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $this->applyDashboardExcelTheme(
+                    $event->sheet->getDelegate(),
+                    'DATA DOSEN TERDAFTAR',
+                    'Direktori Dosen',
+                    [
+                        'center_columns' => ['A', 'C', 'F'],
+                    ]
+                );
             },
         ];
     }

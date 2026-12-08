@@ -31,7 +31,7 @@ class SecondaryModulesXssTest extends TestCase
 
     private function buatUserDanDosen(): array
     {
-        $user = User::create([
+        $user = User::forceCreate([
             'email' => 'admin.modul@example.test',
             'password' => Hash::make('password'),
             'role' => 'admin',

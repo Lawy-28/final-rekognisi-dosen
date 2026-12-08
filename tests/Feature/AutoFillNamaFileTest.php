@@ -39,10 +39,10 @@ class AutoFillNamaFileTest extends TestCase
 
     public function test_detail_visiting_lecture_merender_autofill_nama_file_dan_accept_ketat_untuk_seluruh_role(): void
     {
-        $admin = User::create(['email' => 'admin.af@example.test', 'password' => Hash::make('pass123'), 'role' => 'admin', 'auth_provider' => 'local']);
+        $admin = User::forceCreate(['email' => 'admin.af@example.test', 'password' => Hash::make('pass123'), 'role' => 'admin', 'auth_provider' => 'local']);
         Admin::create(['user_id' => $admin->id, 'nama_lengkap' => 'Admin AF', 'foto_profile' => 'storage/images/profiles/profile.jpeg']);
 
-        $dosenUser = User::create(['email' => 'dosen.af@example.test', 'password' => Hash::make('pass123'), 'role' => 'dosen', 'auth_provider' => 'local']);
+        $dosenUser = User::forceCreate(['email' => 'dosen.af@example.test', 'password' => Hash::make('pass123'), 'role' => 'dosen', 'auth_provider' => 'local']);
         $dosen = Dosen::create([
             'user_id' => $dosenUser->id,
             'nama_lengkap' => 'Dosen AF',
@@ -52,7 +52,7 @@ class AutoFillNamaFileTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $tendik = User::create(['email' => 'tendik.af@example.test', 'password' => Hash::make('pass123'), 'role' => 'tendik', 'auth_provider' => 'local']);
+        $tendik = User::forceCreate(['email' => 'tendik.af@example.test', 'password' => Hash::make('pass123'), 'role' => 'tendik', 'auth_provider' => 'local']);
         Dosen::create([
             'user_id' => $tendik->id,
             'nama_lengkap' => 'Tendik AF',
@@ -62,7 +62,7 @@ class AutoFillNamaFileTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $pj = User::create(['email' => 'pj.af@example.test', 'password' => Hash::make('pass123'), 'role' => 'penanggung_jawab', 'auth_provider' => 'local']);
+        $pj = User::forceCreate(['email' => 'pj.af@example.test', 'password' => Hash::make('pass123'), 'role' => 'penanggung_jawab', 'auth_provider' => 'local']);
         Dosen::create([
             'user_id' => $pj->id,
             'nama_lengkap' => 'PJ AF',

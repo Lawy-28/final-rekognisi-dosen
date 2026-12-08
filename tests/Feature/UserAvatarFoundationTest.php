@@ -68,7 +68,7 @@ class UserAvatarFoundationTest extends TestCase
 
     protected function createDosenAccount(string $email, string $nip, string $role = 'dosen'): User
     {
-        $user = User::create([
+        $user = User::forceCreate([
             'email' => $email,
             'password' => Hash::make('password'),
             'role' => $role,
@@ -164,7 +164,7 @@ class UserAvatarFoundationTest extends TestCase
 
     public function test_invalid_upload_does_not_alter_active_profile_photo_and_supports_admin_role(): void
     {
-        $adminUser = User::create([
+        $adminUser = User::forceCreate([
             'email' => 'avatar.admin@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'admin',
@@ -264,7 +264,7 @@ class UserAvatarFoundationTest extends TestCase
 
     public function test_service_rejects_user_without_writable_profile_without_creating_files_or_records(): void
     {
-        $tendikNoProfile = User::create([
+        $tendikNoProfile = User::forceCreate([
             'email' => 'tendik.guard@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'tendik',

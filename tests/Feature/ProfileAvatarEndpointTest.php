@@ -91,7 +91,7 @@ class ProfileAvatarEndpointTest extends TestCase
 
     protected function createDosenUser(string $email, string $nip, string $role = 'dosen'): User
     {
-        $user = User::create([
+        $user = User::forceCreate([
             'email' => $email,
             'password' => Hash::make('password'),
             'role' => $role,
@@ -278,7 +278,7 @@ class ProfileAvatarEndpointTest extends TestCase
     public function test_account_without_profile_record_is_handled_safely_and_admin_syncs_admin_table(): void
     {
         // Tendik tanpa baris di tabel dosen
-        $tendikNoProfile = User::create([
+        $tendikNoProfile = User::forceCreate([
             'email' => 'tendik.noprofile@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'tendik',
@@ -308,7 +308,7 @@ class ProfileAvatarEndpointTest extends TestCase
             ->assertStatus(422);
 
         // Admin menyinkronkan ke tabel admin.foto_profile
-        $adminUser = User::create([
+        $adminUser = User::forceCreate([
             'email' => 'admin.av@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'admin',

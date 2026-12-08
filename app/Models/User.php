@@ -20,9 +20,17 @@ class User extends Authenticatable
     protected $fillable = [
         'email',
         'password',
-        'role',
         'rememberToken',
         'auth_provider',
+    ];
+
+    /**
+     * Default role aman untuk pengguna baru (mencegah mass assignment role).
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'role' => 'dosen',
     ];
 
     /**

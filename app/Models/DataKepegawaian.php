@@ -25,6 +25,10 @@ class DataKepegawaian extends Model
         'bukti_nama_asli',
         'bukti_mime',
         'bukti_size',
+        'foto_path',
+        'foto_nama_asli',
+        'foto_mime',
+        'foto_size',
         'updated_by',
     ];
 
@@ -51,6 +55,11 @@ class DataKepegawaian extends Model
     public function hasBukti(): bool
     {
         return !empty($this->bukti_path);
+    }
+
+    public function hasFoto(): bool
+    {
+        return !empty($this->foto_path);
     }
 
     /**

@@ -27,7 +27,7 @@ class CollaboratorAvatarAndFunctionTest extends TestCase
     {
         parent::setUp();
 
-        $this->adminUser = User::create([
+        $this->adminUser = User::forceCreate([
             'email' => 'admin.kol@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'admin',
@@ -39,7 +39,7 @@ class CollaboratorAvatarAndFunctionTest extends TestCase
             'no_telepon' => '081234567890',
         ]);
 
-        $this->ownerUser = User::create([
+        $this->ownerUser = User::forceCreate([
             'email' => 'herika.kol@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'dosen',
@@ -53,7 +53,7 @@ class CollaboratorAvatarAndFunctionTest extends TestCase
             'prodi' => 'Prodi Teknik Informatika',
         ]);
 
-        $this->collabUser = User::create([
+        $this->collabUser = User::forceCreate([
             'email' => 'sabiq.kol@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'dosen',
@@ -68,7 +68,7 @@ class CollaboratorAvatarAndFunctionTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg', // tidak ada di disk
         ]);
 
-        $this->tendikUser = User::create([
+        $this->tendikUser = User::forceCreate([
             'email' => 'tendik.kol@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'tendik',

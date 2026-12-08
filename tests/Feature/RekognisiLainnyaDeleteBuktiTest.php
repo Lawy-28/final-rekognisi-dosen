@@ -33,7 +33,7 @@ class RekognisiLainnyaDeleteBuktiTest extends TestCase
     {
         parent::setUp();
 
-        $this->adminUser = User::create([
+        $this->adminUser = User::forceCreate([
             'email' => 'admin.rlhapus@example.test',
             'password' => Hash::make('password123'),
             'role' => 'admin',
@@ -45,7 +45,7 @@ class RekognisiLainnyaDeleteBuktiTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->dosenOwnerUser = User::create([
+        $this->dosenOwnerUser = User::forceCreate([
             'email' => 'dosen.owner@example.test',
             'password' => Hash::make('password123'),
             'role' => 'dosen',
@@ -60,7 +60,7 @@ class RekognisiLainnyaDeleteBuktiTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->dosenCollabUser = User::create([
+        $this->dosenCollabUser = User::forceCreate([
             'email' => 'dosen.collab@example.test',
             'password' => Hash::make('password123'),
             'role' => 'dosen',
@@ -75,7 +75,7 @@ class RekognisiLainnyaDeleteBuktiTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->dosenOtherUser = User::create([
+        $this->dosenOtherUser = User::forceCreate([
             'email' => 'dosen.other@example.test',
             'password' => Hash::make('password123'),
             'role' => 'dosen',
@@ -90,7 +90,7 @@ class RekognisiLainnyaDeleteBuktiTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->tendikUser = User::create([
+        $this->tendikUser = User::forceCreate([
             'email' => 'tendik.rlhapus@example.test',
             'password' => Hash::make('password123'),
             'role' => 'tendik',
@@ -105,7 +105,7 @@ class RekognisiLainnyaDeleteBuktiTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->pjSameProdiUser = User::create([
+        $this->pjSameProdiUser = User::forceCreate([
             'email' => 'pj.same@example.test',
             'password' => Hash::make('password123'),
             'role' => 'penanggung_jawab',
@@ -120,7 +120,7 @@ class RekognisiLainnyaDeleteBuktiTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->pjOtherProdiUser = User::create([
+        $this->pjOtherProdiUser = User::forceCreate([
             'email' => 'pj.other@example.test',
             'password' => Hash::make('password123'),
             'role' => 'penanggung_jawab',

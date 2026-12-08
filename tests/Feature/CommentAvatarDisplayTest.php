@@ -25,7 +25,7 @@ class CommentAvatarDisplayTest extends TestCase
     {
         parent::setUp();
 
-        $this->adminUser = User::create([
+        $this->adminUser = User::forceCreate([
             'email' => 'admin.avatar@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'admin',
@@ -39,7 +39,7 @@ class CommentAvatarDisplayTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->dosenUser = User::create([
+        $this->dosenUser = User::forceCreate([
             'email' => 'dosen.avatar@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'dosen',

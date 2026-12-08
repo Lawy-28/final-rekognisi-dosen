@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\HkiController;
 use App\Http\Controllers\AccountModeController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\SuperAdmin\BackgroundColorController as SuperAdminBackgroundColorController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
 use App\Http\Controllers\SuperAdmin\SidebarMenuController as SuperAdminSidebarMenuController;
 use App\Http\Controllers\SuperAdmin\UiSettingController as SuperAdminUiSettingController;
@@ -148,6 +149,11 @@ Route::prefix('super-admin')
         Route::put('/ui-settings', [SuperAdminUiSettingController::class, 'update'])->name('ui-settings.update');
         Route::post('/ui-settings/reset', [SuperAdminUiSettingController::class, 'resetDefaults'])->name('ui-settings.reset');
 
+        // Warna Background Halaman (Khusus latar belakang halaman, tidak mengubah sidebar & box)
+        Route::get('/background-color', [SuperAdminBackgroundColorController::class, 'index'])->name('background-color.index');
+        Route::put('/background-color', [SuperAdminBackgroundColorController::class, 'update'])->name('background-color.update');
+        Route::post('/background-color/reset', [SuperAdminBackgroundColorController::class, 'reset'])->name('background-color.reset');
+
         // Phase 4A & 4B: Dynamic Form Builder (Seluruh 10 Kategori Rekognisi)
         Route::get('/form-builder/publikasi', [SuperAdminFormBuilderController::class, 'index'])->defaults('category', 'publikasi')->name('form-builder.publikasi');
         Route::post('/form-builder/publikasi/sections', [SuperAdminFormBuilderController::class, 'storeSection'])->defaults('category', 'publikasi')->name('form-builder.publikasi.sections.store');
@@ -192,7 +198,7 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::controller(DosenController::class)->group(function () {
         Route::post('add-dosen', 'addDataDosen')->name('add.dosen');
-        Route::get('delete-dosen/{dosen_id}', 'deleteDataDosen')->name('delete.dosen');
+        Route::delete('delete-dosen/{dosen_id}', 'deleteDataDosen')->name('delete.dosen');
     });
 });
 
@@ -202,6 +208,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('kepegawaian', 'index')->name('kepegawaian.index');
         Route::post('kepegawaian/saya', 'updateSelf')->name('kepegawaian.self.update');
         Route::get('kepegawaian/bukti/{dosen}', 'downloadBukti')->name('kepegawaian.bukti.download');
+        Route::delete('kepegawaian/bukti/{dosen}', 'deleteBukti')->name('kepegawaian.bukti.delete');
+        Route::get('kepegawaian/foto/{dosen}', 'showFoto')->name('kepegawaian.foto.show');
     });
 });
 

@@ -28,7 +28,7 @@ class CommentActionsAndAuthorizationTest extends TestCase
     {
         parent::setUp();
 
-        $this->adminUser = User::create([
+        $this->adminUser = User::forceCreate([
             'email' => 'admin.cmt@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'admin',
@@ -40,7 +40,7 @@ class CommentActionsAndAuthorizationTest extends TestCase
             'no_telepon' => '081234567890',
         ]);
 
-        $this->dosenUser = User::create([
+        $this->dosenUser = User::forceCreate([
             'email' => 'dosen.cmt@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'dosen',
@@ -54,7 +54,7 @@ class CommentActionsAndAuthorizationTest extends TestCase
             'prodi' => 'Prodi Teknik Informatika',
         ]);
 
-        $this->pjSameProdi = User::create([
+        $this->pjSameProdi = User::forceCreate([
             'email' => 'pj.ti@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'penanggung_jawab',
@@ -68,7 +68,7 @@ class CommentActionsAndAuthorizationTest extends TestCase
             'prodi' => 'Prodi Teknik Informatika',
         ]);
 
-        $this->pjOtherProdi = User::create([
+        $this->pjOtherProdi = User::forceCreate([
             'email' => 'pj.pdsi@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'penanggung_jawab',
@@ -82,7 +82,7 @@ class CommentActionsAndAuthorizationTest extends TestCase
             'prodi' => 'Prodi Perpustakaan dan Sains Informasi',
         ]);
 
-        $this->tendikUser = User::create([
+        $this->tendikUser = User::forceCreate([
             'email' => 'tendik.cmt@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'tendik',

@@ -38,7 +38,7 @@ class LdapAndLocalAuthTest extends TestCase
             $mock->shouldReceive('authenticate')->never();
         });
 
-        $user = User::create([
+        $user = User::forceCreate([
             'email' => 'admin@gmail.com',
             'password' => Hash::make('password-lokal-benar'),
             'role' => 'admin',
@@ -59,7 +59,7 @@ class LdapAndLocalAuthTest extends TestCase
             $mock->shouldReceive('authenticate')->never();
         });
 
-        User::create([
+        User::forceCreate([
             'email' => 'dosen.dummy@example.test',
             'password' => Hash::make('password-lokal-asli'),
             'role' => 'dosen',
@@ -79,7 +79,7 @@ class LdapAndLocalAuthTest extends TestCase
         $ldapEmail = 'dosen.uji@yarsi.ac.id';
         $ldapPass = 'KredensialLdap!2026';
 
-        $user = User::create([
+        $user = User::forceCreate([
             'email' => $ldapEmail,
             'password' => Hash::make(Str::random(40)),
             'role' => 'dosen',
@@ -156,7 +156,7 @@ class LdapAndLocalAuthTest extends TestCase
         $ldapEmail = 'dosen.lama@yarsi.ac.id';
         $oldLocalPassword = 'password-lokal-lama-123';
 
-        User::create([
+        User::forceCreate([
             'email' => $ldapEmail,
             'password' => Hash::make($oldLocalPassword),
             'role' => 'dosen',
@@ -209,7 +209,7 @@ class LdapAndLocalAuthTest extends TestCase
         $initialRandomToken = Str::random(40);
         $initialHash = Hash::make($initialRandomToken);
 
-        $user = User::create([
+        $user = User::forceCreate([
             'email' => $ldapEmail,
             'password' => $initialHash,
             'role' => 'dosen',

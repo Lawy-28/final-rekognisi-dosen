@@ -62,7 +62,7 @@ class DosenController extends Controller
             $request->merge(['namaLengkap' => $request->input('nama_lengkap')]);
         }
 
-        $validator = Validator::make($request->all(), [
+        $rules = [
             'namaLengkap' => [
                 'required',
                 'string',
@@ -78,7 +78,14 @@ class DosenController extends Controller
                 Rule::unique('dosen', 'nip')->ignore($dosen->id),
             ],
             'foto' => 'nullable|file|image|mimes:jpg,jpeg,png,webp|max:2048',
-        ], [
+        ];
+
+        // Validasi role khusus Admin (S-04): tolak nilai di luar allowlist dengan 422
+        if ($user->role === 'admin' && $request->has('role') && $request->input('role') !== null && $request->input('role') !== '') {
+            $rules['role'] = ['string', Rule::in(['dosen', 'penanggung_jawab', 'tendik'])];
+        }
+
+        $validator = Validator::make($request->all(), $rules, [
             'namaLengkap.required' => 'Nama lengkap wajib diisi.',
             'namaLengkap.string' => 'Nama lengkap harus berupa teks.',
             'namaLengkap.max' => 'Nama lengkap tidak boleh lebih dari 255 karakter.',
@@ -91,6 +98,7 @@ class DosenController extends Controller
             'foto.image' => 'File yang diunggah harus berupa gambar valid.',
             'foto.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
             'foto.max' => 'Ukuran foto maksimal 2 MB.',
+            'role.in' => 'Role tidak valid. Pilihan yang diperbolehkan hanya Dosen, Penanggung Jawab, atau Tendik.',
         ]);
 
         if ($validator->fails()) {
@@ -251,11 +259,11 @@ class DosenController extends Controller
             'nip.unique' => 'NIP tersebut telah terdaftar.',
         ]);
 
-        $user = User::create([
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'role' => "dosen",
-        ]);
+        $user = new User();
+        $user->email = $request->email;
+        $user->password = Hash::make($request->password);
+        $user->role = 'dosen';
+        $user->save();
 
         Dosen::create([
             'user_id' => $user->id,
@@ -274,7 +282,7 @@ class DosenController extends Controller
     {
         $keyword = $request->get('keyword');
 
-        $query = Dosen::query();
+        $query = Dosen::with('user:id,role');
 
         if ($keyword !== null && trim($keyword) !== '') {
             $query->where(function ($q) use ($keyword) {
@@ -301,11 +309,20 @@ class DosenController extends Controller
 
     public function deleteDataDosen($id)
     {
+        $dosenId = null;
+        $buktiPath = null;
+        $fotoPath = null;
+
         try {
             DB::beginTransaction();
 
-            $dosen = Dosen::where('user_id', $id)->orWhere('id', $id)->first();
+            // Prioritaskan pencocokan user_id terlebih dahulu agar tidak ambigu dengan dosen.id milik pengguna lain (F-02)
+            $dosen = Dosen::with('dataKepegawaian')->where('user_id', $id)->first()
+                ?? Dosen::with('dataKepegawaian')->where('id', $id)->first();
             $userId = $dosen?->user_id ?? $id;
+            $dosenId = $dosen?->id;
+            $buktiPath = $dosen?->dataKepegawaian?->bukti_path;
+            $fotoPath = $dosen?->dataKepegawaian?->foto_path;
 
             if ($dosen) {
                 $dosen->delete();
@@ -316,7 +333,6 @@ class DosenController extends Controller
             User::where('id', $userId)->delete();
 
             DB::commit();
-            return response()->json(['message' => 'Data dosen berhasil dihapus.'], 200);
         } catch (\Exception $e) {
             DB::rollBack();
             \Illuminate\Support\Facades\Log::error('Gagal menghapus data dosen: ' . $e->getMessage(), [
@@ -326,6 +342,43 @@ class DosenController extends Controller
             ]);
             return response()->json(['message' => 'Terjadi kesalahan saat menghapus data dosen. Silakan coba lagi.'], 500);
         }
+
+        // F-01 & F-02: Pembersihan file bukti & foto kepegawaian terpisah setelah DB::commit(), dengan validasi direktori & logging warning
+        $pathsToClean = array_values(array_filter([$buktiPath, $fotoPath]));
+        if ($dosenId !== null && !empty($pathsToClean)) {
+            $expectedPrefix = "private/kepegawaian/dosen-{$dosenId}/";
+            foreach ($pathsToClean as $rawPath) {
+                $normalizedPath = ltrim(str_replace('\\', '/', (string) $rawPath), '/');
+
+                if (str_contains($normalizedPath, '..') || !str_starts_with($normalizedPath, $expectedPrefix)) {
+                    \Illuminate\Support\Facades\Log::warning('Penghapusan file bukti kepegawaian dilewati karena path tidak sesuai direktori dosen.', [
+                        'dosen_id' => $dosenId,
+                        'bukti_path' => $rawPath,
+                    ]);
+                    continue;
+                }
+
+                try {
+                    $disk = \Illuminate\Support\Facades\Storage::disk('local');
+                    if ($disk->exists($normalizedPath)) {
+                        $deleted = $disk->delete($normalizedPath);
+                        if (!$deleted) {
+                            \Illuminate\Support\Facades\Log::warning('Gagal menghapus file fisik bukti kepegawaian setelah data dosen dihapus.', [
+                                'dosen_id' => $dosenId,
+                                'bukti_path' => $normalizedPath,
+                            ]);
+                        }
+                    }
+                } catch (\Throwable $fileException) {
+                    \Illuminate\Support\Facades\Log::warning('Exception saat menghapus file fisik bukti kepegawaian setelah data dosen dihapus: ' . $fileException->getMessage(), [
+                        'dosen_id' => $dosenId,
+                        'bukti_path' => $normalizedPath,
+                    ]);
+                }
+            }
+        }
+
+        return response()->json(['message' => 'Data dosen berhasil dihapus.'], 200);
     }
 
     public function readNotifikasi(Request $request)

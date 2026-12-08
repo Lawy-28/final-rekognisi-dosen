@@ -48,17 +48,37 @@
                 </p>
 
                 <ul class="space-y-3">
-                    <li class="flex items-center">
-                        <span class="text-green-600 text-lg mr-2">✅</span> Integrasi Data
+                    <li class="flex items-center gap-3">
+                        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#E6F4F4] text-[#006A71] flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </span>
+                        <span>Integrasi Data</span>
                     </li>
-                    <li class="flex items-center">
-                        <span class="text-green-600 text-lg mr-2">✅</span> Validasi Otomatis
+                    <li class="flex items-center gap-3">
+                        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#E6F4F4] text-[#006A71] flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </span>
+                        <span>Validasi Otomatis</span>
                     </li>
-                    <li class="flex items-center">
-                        <span class="text-green-600 text-lg mr-2">✅</span> Laporan Cepat
+                    <li class="flex items-center gap-3">
+                        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#E6F4F4] text-[#006A71] flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </span>
+                        <span>Laporan Cepat</span>
                     </li>
-                    <li class="flex items-center">
-                        <span class="text-green-600 text-lg mr-2">✅</span> User Friendly
+                    <li class="flex items-center gap-3">
+                        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#E6F4F4] text-[#006A71] flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </span>
+                        <span>User Friendly</span>
                     </li>
                 </ul>
             </div>

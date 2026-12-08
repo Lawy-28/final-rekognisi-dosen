@@ -32,7 +32,7 @@ class DashboardRekognisiLevelDetailTableTest extends TestCase
     {
         parent::setUp();
 
-        $this->dosenUserA = User::create([
+        $this->dosenUserA = User::forceCreate([
             'email' => 'dosen.detail.a@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'dosen',
@@ -47,7 +47,7 @@ class DashboardRekognisiLevelDetailTableTest extends TestCase
             'prodi' => 'Prodi Teknik Informatika',
         ]);
 
-        $this->dosenUserB = User::create([
+        $this->dosenUserB = User::forceCreate([
             'email' => 'dosen.detail.b@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'dosen',
@@ -363,14 +363,14 @@ class DashboardRekognisiLevelDetailTableTest extends TestCase
             'telepon' => '081234567890',
         ]);
 
-        $tendik = User::create([
+        $tendik = User::forceCreate([
             'email' => 'tendik.detail@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'tendik',
             'auth_provider' => 'local',
         ]);
 
-        $pj = User::create([
+        $pj = User::forceCreate([
             'email' => 'pj.detail@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'penanggung_jawab',
@@ -498,7 +498,7 @@ class DashboardRekognisiLevelDetailTableTest extends TestCase
         $exportFiltered->assertStatus(200);
 
         // 3. Role selain dosen (mis. tendik) ditolak (403)
-        $tendik = User::create([
+        $tendik = User::forceCreate([
             'email' => 'tendik.export@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'tendik',

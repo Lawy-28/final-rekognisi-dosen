@@ -25,7 +25,7 @@ class TingkatRekognisiValidationTest extends TestCase
     {
         parent::setUp();
 
-        $this->adminUser = User::create([
+        $this->adminUser = User::forceCreate([
             'email' => 'admin.tingkat@gmail.com',
             'password' => Hash::make('password'),
             'role' => 'admin',
@@ -37,7 +37,7 @@ class TingkatRekognisiValidationTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->dosenUser = User::create([
+        $this->dosenUser = User::forceCreate([
             'email' => 'dosen.tingkat.audit@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'dosen',

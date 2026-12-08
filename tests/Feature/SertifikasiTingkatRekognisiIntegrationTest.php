@@ -25,21 +25,21 @@ class SertifikasiTingkatRekognisiIntegrationTest extends TestCase
     {
         parent::setUp();
 
-        $this->adminUser = User::create([
+        $this->adminUser = User::forceCreate([
             'email' => 'admin.sertif@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'admin',
             'auth_provider' => 'local',
         ]);
 
-        $this->tendikUser = User::create([
+        $this->tendikUser = User::forceCreate([
             'email' => 'tendik.sertif@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'tendik',
             'auth_provider' => 'local',
         ]);
 
-        $this->dosenUser = User::create([
+        $this->dosenUser = User::forceCreate([
             'email' => 'dosen.sertif@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'dosen',
@@ -54,7 +54,7 @@ class SertifikasiTingkatRekognisiIntegrationTest extends TestCase
             'prodi' => 'Prodi Teknik Informatika',
         ]);
 
-        $this->pjUser = User::create([
+        $this->pjUser = User::forceCreate([
             'email' => 'pj.sertif@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'penanggung_jawab',

@@ -26,7 +26,7 @@ class PenanggungJawabVerificationTest extends TestCase
     {
         parent::setUp();
 
-        $this->adminUser = User::create([
+        $this->adminUser = User::forceCreate([
             'email' => 'admin@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'admin',
@@ -34,7 +34,7 @@ class PenanggungJawabVerificationTest extends TestCase
         ]);
 
         // Penanggung Jawab Prodi Teknik Informatika (misal: Mubarik Ahmad)
-        $this->pjTiUser = User::create([
+        $this->pjTiUser = User::forceCreate([
             'email' => 'mubarik.ahmad@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'penanggung_jawab',
@@ -49,7 +49,7 @@ class PenanggungJawabVerificationTest extends TestCase
         ]);
 
         // Dosen satu prodi (Teknik Informatika)
-        $this->dosenTiUser = User::create([
+        $this->dosenTiUser = User::forceCreate([
             'email' => 'andreas.febrian@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'dosen',
@@ -64,7 +64,7 @@ class PenanggungJawabVerificationTest extends TestCase
         ]);
 
         // Dosen berbeda prodi (Perpustakaan Sains Informasi)
-        $this->dosenPdSiUser = User::create([
+        $this->dosenPdSiUser = User::forceCreate([
             'email' => 'herika.hayurani@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'dosen',

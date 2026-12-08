@@ -617,26 +617,11 @@
 
             <x-super-admin-feedback />
 
-            <!-- 2. Pemilihan Kategori Rekognisi (10 Kategori) + Ringkasan Metrik Inline -->
-            <section class="sa-cat-panel" aria-label="Pilih Kategori Formulir">
-                <div class="sa-cat-header">
-                    <p class="sa-cat-title">Pilih Kategori Formulir (10 Kategori Rekognisi)</p>
-                    <span style="font-size: 11.5px; color: #26736B; font-weight: 600;">Aktif: {{ $activeCategoryMeta['label'] }}</span>
-                </div>
-                <div class="sa-cat-list">
-                    @foreach ($categories as $catSlug => $catMeta)
-                        @php
-                            $isCurrent = $catSlug === $activeSlug;
-                            $catUrl = $catSlug === 'publikasi'
-                                ? route('super-admin.form-builder.publikasi')
-                                : route('super-admin.form-builder.category', ['category' => $catSlug]);
-                            $catCount = $countsBySlug[$catSlug] ?? 0;
-                        @endphp
-                        <a href="{{ $catUrl }}" class="sa-cat-pill {{ $isCurrent ? 'is-active' : '' }}">
-                            <span>{{ $catMeta['label'] }}</span>
-                            <span class="sa-cat-badge">{{ $catCount }}</span>
-                        </a>
-                    @endforeach
+            <!-- 2. Ringkasan Metrik Kategori Aktif (Navigasi Kategori melalui Submenu Sidebar Form Builder) -->
+            <section class="sa-cat-panel" aria-label="Ringkasan Kategori Formulir">
+                <div class="sa-cat-header" style="margin-bottom: 0;">
+                    <p class="sa-cat-title">Konfigurasi Formulir: {{ $activeCategoryMeta['label'] }}</p>
+                    <span style="font-size: 11.5px; color: #26736B; font-weight: 600;">Kategori Aktif</span>
                 </div>
                 <div class="sa-cat-stats" aria-label="Ringkasan Field Kategori">
                     <span class="sa-cat-stat-item">Total Field Aktif: <strong>{{ $stats['total_fields'] }}</strong></span>
@@ -660,10 +645,10 @@
                             Menampilkan susunan field berdasarkan konfigurasi aktif secara real-time (read-only).
                         </p>
                     </div>
-                    <button type="button" @click="previewOpen = !previewOpen" class="sa-preview-toggle">
+                    <button type="button" @click="previewOpen = !previewOpen" :aria-expanded="previewOpen ? 'true' : 'false'" class="sa-preview-toggle">
                         <span x-text="previewOpen ? 'Sembunyikan Preview' : 'Tampilkan Preview'">Sembunyikan Preview</span>
-                        <svg style="width: 12px; height: 12px; flex-shrink: 0; transition: transform 0.15s;" :style="previewOpen ? 'transform: rotate(180deg);' : ''" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                        <svg style="width: 12px; height: 12px; flex-shrink: 0; transition: transform 0.2s;" :style="previewOpen ? 'transform: rotate(90deg);' : 'transform: rotate(0deg);'" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                         </svg>
                     </button>
                 </div>
@@ -694,10 +679,10 @@
                                             <textarea disabled rows="2" placeholder="{{ $pField->placeholder ?? '' }}"
                                                 style="width: 100%; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 8px; background: #F8FAFC; font-size: 12px; color: #475569;"></textarea>
                                         @elseif ($pField->field_type === 'select')
-                                            <select disabled style="width: 100%; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 8px; background: #F8FAFC; font-size: 12px; color: #475569;">
-                                                <option>{{ $pField->placeholder ?: '-- Pilih ' . $pField->label . ' --' }}</option>
+                                            <select class="sa-preview-select" style="width: 100%; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 8px; background: #F8FAFC; font-size: 12px; color: #475569;">
+                                                <option value="">{{ $pField->placeholder ?: '-- Pilih ' . $pField->label . ' --' }}</option>
                                                 @foreach (($pField->options ?? []) as $opt)
-                                                    <option>{{ $opt }}</option>
+                                                    <option value="{{ $opt }}">{{ $opt }}</option>
                                                 @endforeach
                                             </select>
                                         @elseif (in_array($pField->field_type, ['radio', 'checkbox'], true))
@@ -1160,17 +1145,22 @@
                 wrapper.appendChild(ta);
             } else if (type === 'select') {
                 const sel = document.createElement('select');
-                sel.disabled = true;
+                sel.className = 'sa-preview-select';
                 sel.style.cssText = 'width:100%;padding:8px 10px;border:1px solid #CBD5E1;border-radius:8px;background:#F8FAFC;font-size:12px;color:#475569;';
                 const defOpt = document.createElement('option');
+                defOpt.value = '';
                 defOpt.textContent = placeholder || ('-- Pilih ' + labelText + ' --');
                 sel.appendChild(defOpt);
                 options.forEach(o => {
                     const optEl = document.createElement('option');
+                    optEl.value = o;
                     optEl.textContent = o;
                     sel.appendChild(optEl);
                 });
                 wrapper.appendChild(sel);
+                if (window.YarsiAnimatedSelect) {
+                    window.YarsiAnimatedSelect.enhance(sel);
+                }
             } else if (type === 'radio' || type === 'checkbox') {
                 const box = document.createElement('div');
                 box.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;padding:8px 10px;border:1px solid #CBD5E1;border-radius:8px;background:#F8FAFC;font-size:12px;color:#334155;';
@@ -1316,6 +1306,7 @@
             document.getElementById('fType').value = 'text';
             document.getElementById('fType').disabled = false;
             document.getElementById('fSection').value = '';
+            if (window.YarsiAnimatedSelect) window.YarsiAnimatedSelect.syncAll();
             document.getElementById('fOptions').value = '';
             document.getElementById('fPlaceholder').value = '';
             document.getElementById('fHelpText').value = '';
@@ -1337,6 +1328,7 @@
             document.getElementById('fLabel').value = field.label || '';
             document.getElementById('fType').value = field.field_type || 'text';
             document.getElementById('fSection').value = field.form_section_id ? String(field.form_section_id) : '';
+            if (window.YarsiAnimatedSelect) window.YarsiAnimatedSelect.syncAll();
             document.getElementById('fOptions').value = Array.isArray(field.options) ? field.options.join('\n') : '';
             document.getElementById('fPlaceholder').value = field.placeholder || '';
             document.getElementById('fHelpText').value = field.help_text || '';

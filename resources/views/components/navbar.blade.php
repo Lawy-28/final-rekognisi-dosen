@@ -1,6 +1,18 @@
 @props(['title' => 'Dashboard', 'description' => 'Pantau dan kelola data dosen secara efisien'])
 
 <style>
+    .nav-profile-chevron {
+        transition: transform 0.2s ease;
+        transform: rotate(0deg);
+    }
+    .nav-profile-trigger:focus .nav-profile-chevron {
+        transform: rotate(90deg);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .nav-profile-chevron {
+            transition: none !important;
+        }
+    }
     @media (max-width: 639.98px) {
         #notifDropdown {
             right: -5.5rem !important;
@@ -168,7 +180,7 @@
                 $navHasFoto = !empty($navFoto) && file_exists(public_path($navFoto));
                 $navInitials = Auth::user()->initials();
             @endphp
-            <button class="flex items-center space-x-2 peer shrink-0" style="flex-shrink: 0;">
+            <button class="nav-profile-trigger flex items-center space-x-2 peer shrink-0" style="flex-shrink: 0;">
                 @if ($navHasFoto)
                     <img src="{{ asset($navFoto) }}" alt="Profile"
                         style="width: 3rem; height: 3rem; min-width: 3rem; min-height: 3rem; flex-shrink: 0;"
@@ -180,12 +192,10 @@
                     </div>
                 @endif
 
-                <!-- Dropdown Icon -->
-                <svg class="w-4 h-4 shrink-0 text-[#006A71]" style="flex-shrink: 0;" fill="currentColor"
-                    viewBox="0 0 20 20">
-                    <path fill-rule="evenodd"
-                        d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.24a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z"
-                        clip-rule="evenodd" />
+                <!-- Dropdown Icon (kanan saat tertutup, berputar ke bawah saat terbuka) -->
+                <svg class="nav-profile-chevron w-4 h-4 shrink-0 text-[#006A71]" style="flex-shrink: 0;" fill="none"
+                    stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
             </button>
 

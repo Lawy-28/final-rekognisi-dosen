@@ -24,7 +24,7 @@ class RekognisiFilterJenisLevelTest extends TestCase
     {
         parent::setUp();
 
-        $this->dosenUser = User::create([
+        $this->dosenUser = User::forceCreate([
             'email' => 'dosen.filter@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'dosen',

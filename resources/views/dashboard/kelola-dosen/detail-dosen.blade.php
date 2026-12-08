@@ -223,16 +223,6 @@
                         </button>
                     </div>
                 </div>
-            @else
-                <div class="mt-8 flex justify-end mb-4">
-                    <a href="{{ route('kelola.dosen') }}"
-                        class="flex items-center gap-2 bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-white hover:text-gray-700 border-2 border-gray-600 transition duration-300 w-full md:w-auto">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                        </svg>
-                        Kembali
-                    </a>
-                </div>
             @endif
 
             @if (Auth::user()->role === 'admin')
@@ -331,8 +321,11 @@
                             });
 
                             $.ajax({
-                                type: "GET",
+                                type: "DELETE",
                                 url: `/delete-dosen/${userId}`,
+                                headers: {
+                                    'X-CSRF-TOKEN': "{{ csrf_token() }}"
+                                },
                                 data: {
                                     _token: "{{ csrf_token() }}"
                                 },

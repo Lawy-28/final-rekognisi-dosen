@@ -48,7 +48,7 @@ class UploadFormatRestrictionTest extends TestCase
     {
         parent::setUp();
 
-        $this->adminUser = User::create([
+        $this->adminUser = User::forceCreate([
             'email' => 'admin.fmt@example.test',
             'password' => Hash::make('password123'),
             'role' => 'admin',
@@ -60,7 +60,7 @@ class UploadFormatRestrictionTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->pjUser = User::create([
+        $this->pjUser = User::forceCreate([
             'email' => 'pj.fmt@example.test',
             'password' => Hash::make('password123'),
             'role' => 'penanggung_jawab',
@@ -75,7 +75,7 @@ class UploadFormatRestrictionTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->dosenUser = User::create([
+        $this->dosenUser = User::forceCreate([
             'email' => 'dosen.fmt@example.test',
             'password' => Hash::make('password123'),
             'role' => 'dosen',
@@ -90,7 +90,7 @@ class UploadFormatRestrictionTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->tendikUser = User::create([
+        $this->tendikUser = User::forceCreate([
             'email' => 'tendik.fmt@example.test',
             'password' => Hash::make('password123'),
             'role' => 'tendik',

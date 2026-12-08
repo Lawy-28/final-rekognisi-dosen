@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\AppliesDashboardExcelTheme;
 use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Sertifikasi;
 use Illuminate\Support\Facades\Auth;
@@ -15,7 +16,7 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 class SertifikasiExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents
 {
-    use AppliesExportFilters;
+    use AppliesExportFilters, AppliesDashboardExcelTheme;
 
     public function collection()
     {
@@ -85,29 +86,12 @@ class SertifikasiExport implements FromCollection, WithHeadings, WithMapping, Wi
     {
         return [
             AfterSheet::class => function (AfterSheet $event) {
-                $sheet = $event->sheet;
-                $highestColumn = $sheet->getHighestColumn();
-                $highestRow    = $sheet->getHighestRow();
-
-                for ($col = 'A'; $col <= $highestColumn; $col++) {
-                    $sheet->getColumnDimension($col)->setAutoSize(true);
-                }
-
-                $sheet->getStyle("A1:{$highestColumn}1")->applyFromArray([
-                    'fill' => [
-                        'fillType'   => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
-                        'startColor' => ['rgb' => '9ACBD0'],
-                    ],
-                ]);
-
-                $sheet->getStyle("A1:{$highestColumn}{$highestRow}")->applyFromArray([
-                    'borders' => [
-                        'allBorders' => [
-                            'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
-                            'color'       => ['rgb' => '000000'],
-                        ],
-                    ],
-                ]);
+                $this->applyDashboardExcelTheme(
+                    $event->sheet->getDelegate(),
+                    'DATA SERTIFIKASI DOSEN',
+                    'Rekapitulasi Sertifikasi',
+                    ['center_columns' => ['E', 'F', 'G']]
+                );
             },
         ];
     }

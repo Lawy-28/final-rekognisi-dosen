@@ -190,8 +190,9 @@ class DataKepegawaianController extends Controller
 
         $fileName = $kepegawaian->bukti_nama_asli ?: basename($kepegawaian->bukti_path);
         $fullPath = Storage::disk('local')->path($kepegawaian->bukti_path);
+        $detectedMime = Storage::disk('local')->mimeType($kepegawaian->bukti_path) ?: $kepegawaian->bukti_mime;
 
-        if ($request->boolean('inline') && strtolower((string) $kepegawaian->bukti_mime) === 'application/pdf') {
+        if ($request->boolean('inline') && strtolower((string) $detectedMime) === 'application/pdf') {
             return response()->file($fullPath, [
                 'Content-Type' => 'application/pdf',
                 'Content-Disposition' => 'inline; filename="' . addslashes($fileName) . '"',
@@ -201,6 +202,96 @@ class DataKepegawaianController extends Controller
 
         return Storage::disk('local')->download($kepegawaian->bukti_path, $fileName, [
             'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /**
+     * Hapus dokumen bukti kepegawaian (khusus pemilik atau Admin).
+     */
+    public function deleteBukti(Request $request, Dosen $dosen)
+    {
+        $user = Auth::user();
+        $isOwner = $user->dosen && (int) $user->dosen->id === (int) $dosen->id;
+
+        if ($user->role !== 'admin' && !$isOwner) {
+            SecurityAuditService::logAccessDenied($request, $user, ['admin', 'owner:' . $dosen->id]);
+            return response()->json(['message' => 'Anda tidak memiliki hak akses untuk menghapus dokumen kepegawaian dosen lain.'], 403);
+        }
+
+        $kepegawaian = $dosen->dataKepegawaian;
+        if (!$kepegawaian || empty($kepegawaian->bukti_path)) {
+            return response()->json(['message' => 'Dokumen bukti kepegawaian tidak ditemukan.'], 404);
+        }
+
+        $oldPath = $kepegawaian->bukti_path;
+
+        DB::transaction(function () use ($kepegawaian, $user) {
+            $kepegawaian->bukti_path = null;
+            $kepegawaian->bukti_nama_asli = null;
+            $kepegawaian->bukti_mime = null;
+            $kepegawaian->bukti_size = null;
+            $kepegawaian->updated_by = $user->id;
+            $kepegawaian->save();
+        });
+
+        // Hapus file fisik setelah commit dengan validasi direktori pemilik
+        $normalizedPath = ltrim(str_replace('\\', '/', (string) $oldPath), '/');
+        $expectedPrefix = "private/kepegawaian/dosen-{$dosen->id}/";
+        if (str_contains($normalizedPath, '..') || !str_starts_with($normalizedPath, $expectedPrefix)) {
+            \Illuminate\Support\Facades\Log::warning('Penghapusan file bukti kepegawaian dilewati karena path tidak sesuai direktori dosen.', [
+                'dosen_id' => $dosen->id,
+                'bukti_path' => $oldPath,
+            ]);
+        } else {
+            try {
+                $disk = Storage::disk('local');
+                if ($disk->exists($normalizedPath) && !$disk->delete($normalizedPath)) {
+                    \Illuminate\Support\Facades\Log::warning('Gagal menghapus file fisik bukti kepegawaian.', [
+                        'dosen_id' => $dosen->id,
+                        'bukti_path' => $normalizedPath,
+                    ]);
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Exception saat menghapus file fisik bukti kepegawaian: ' . $e->getMessage(), [
+                    'dosen_id' => $dosen->id,
+                    'bukti_path' => $normalizedPath,
+                ]);
+            }
+        }
+
+        SecurityAuditService::logKepegawaianAccess($request, $user, 'DELETE_BUKTI', $dosen->id);
+
+        return response()->json([
+            'message' => 'Dokumen bukti kepegawaian berhasil dihapus.',
+            'data' => $this->serializeRow($dosen->fresh('dataKepegawaian')),
+        ]);
+    }
+
+    /**
+     * Tampilkan pas foto khusus Data Kepegawaian (privat: hanya pemilik atau Admin).
+     */
+    public function showFoto(Request $request, Dosen $dosen)
+    {
+        $user = Auth::user();
+        $isOwner = $user->dosen && (int) $user->dosen->id === (int) $dosen->id;
+
+        if ($user->role !== 'admin' && !$isOwner) {
+            SecurityAuditService::logAccessDenied($request, $user, ['admin', 'owner:' . $dosen->id]);
+            abort(403, 'Anda tidak memiliki hak akses untuk melihat foto kepegawaian dosen lain.');
+        }
+
+        $kepegawaian = $dosen->dataKepegawaian;
+        if (!$kepegawaian || empty($kepegawaian->foto_path) || !Storage::disk('local')->exists($kepegawaian->foto_path)) {
+            abort(404, 'Foto kepegawaian tidak ditemukan.');
+        }
+
+        $fullPath = Storage::disk('local')->path($kepegawaian->foto_path);
+        $detectedMime = Storage::disk('local')->mimeType($kepegawaian->foto_path) ?: ($kepegawaian->foto_mime ?: 'image/jpeg');
+
+        return response()->file($fullPath, [
+            'Content-Type' => $detectedMime,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=3600',
         ]);
     }
 
@@ -245,6 +336,13 @@ class DataKepegawaianController extends Controller
                 'mimes:pdf,doc,docx,xls,xlsx',
                 'max:10240',
             ],
+            'foto_kepegawaian' => [
+                'nullable',
+                'file',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:2048',
+            ],
         ], [
             'tanggal_lahir.date' => 'Format tanggal lahir tidak valid.',
             'tanggal_lahir.before_or_equal' => 'Tanggal lahir tidak boleh melebihi hari ini.',
@@ -256,6 +354,10 @@ class DataKepegawaianController extends Controller
             'bukti.file' => 'Berkas bukti tidak valid.',
             'bukti.mimes' => 'Format file bukti harus berupa PDF (.pdf), Word (.doc, .docx), atau Excel (.xls, .xlsx).',
             'bukti.max' => 'Ukuran file bukti maksimal 10 MB.',
+            'foto_kepegawaian.file' => 'Berkas foto tidak valid.',
+            'foto_kepegawaian.image' => 'Foto kepegawaian harus berupa gambar valid.',
+            'foto_kepegawaian.mimes' => 'Format foto kepegawaian harus JPG, JPEG, PNG, atau WEBP.',
+            'foto_kepegawaian.max' => 'Ukuran foto kepegawaian maksimal 2 MB.',
         ]);
     }
 
@@ -273,6 +375,10 @@ class DataKepegawaianController extends Controller
         $newBuktiPath = null;
         $buktiMeta = [];
 
+        $oldFotoPath = $existing?->foto_path;
+        $newFotoPath = null;
+        $fotoMeta = [];
+
         if ($request->hasFile('bukti')) {
             $file = $request->file('bukti');
             $originalName = basename(str_replace('\\', '/', $file->getClientOriginalName()));
@@ -283,16 +389,37 @@ class DataKepegawaianController extends Controller
 
             $newBuktiPath = Storage::disk('local')->putFileAs($directory, $file, $storedName);
 
+            $serverMime = $file->getMimeType() ?: 'application/octet-stream';
+
             $buktiMeta = [
                 'bukti_path' => $newBuktiPath,
                 'bukti_nama_asli' => $safeName,
-                'bukti_mime' => $file->getClientMimeType(),
+                'bukti_mime' => $serverMime,
                 'bukti_size' => $file->getSize(),
             ];
         }
 
+        if ($request->hasFile('foto_kepegawaian')) {
+            $fotoFile = $request->file('foto_kepegawaian');
+            $origFoto = basename(str_replace('\\', '/', $fotoFile->getClientOriginalName()));
+            $safeFotoName = preg_replace('/[^\w\-. ()]/u', '_', $origFoto) ?: ('foto.' . $fotoFile->getClientOriginalExtension());
+            $fotoExt = strtolower($fotoFile->getClientOriginalExtension());
+            $storedFotoName = 'foto_' . Str::uuid()->toString() . ($fotoExt ? '.' . $fotoExt : '');
+            $directory = "private/kepegawaian/dosen-{$dosen->id}";
+
+            $newFotoPath = Storage::disk('local')->putFileAs($directory, $fotoFile, $storedFotoName);
+            $fotoServerMime = $fotoFile->getMimeType() ?: 'image/jpeg';
+
+            $fotoMeta = [
+                'foto_path' => $newFotoPath,
+                'foto_nama_asli' => $safeFotoName,
+                'foto_mime' => $fotoServerMime,
+                'foto_size' => $fotoFile->getSize(),
+            ];
+        }
+
         try {
-            $record = DB::transaction(function () use ($dosen, $validated, $buktiMeta, $actorUserId) {
+            $record = DB::transaction(function () use ($dosen, $validated, $buktiMeta, $fotoMeta, $actorUserId) {
                 $cleanText = static function ($val): ?string {
                     if ($val === null) {
                         return null;
@@ -316,7 +443,7 @@ class DataKepegawaianController extends Controller
                     'jfa_tmt' => $cleanText($validated['jfa_tmt'] ?? null),
                     'keterangan' => $cleanText($validated['keterangan'] ?? null),
                     'updated_by' => $actorUserId,
-                ], $buktiMeta);
+                ], $buktiMeta, $fotoMeta);
 
                 return DataKepegawaian::updateOrCreate(
                     ['dosen_id' => $dosen->id],
@@ -327,11 +454,17 @@ class DataKepegawaianController extends Controller
             if ($newBuktiPath && Storage::disk('local')->exists($newBuktiPath)) {
                 Storage::disk('local')->delete($newBuktiPath);
             }
+            if ($newFotoPath && Storage::disk('local')->exists($newFotoPath)) {
+                Storage::disk('local')->delete($newFotoPath);
+            }
             throw $e;
         }
 
         if ($newBuktiPath && $oldBuktiPath && $oldBuktiPath !== $newBuktiPath && Storage::disk('local')->exists($oldBuktiPath)) {
             Storage::disk('local')->delete($oldBuktiPath);
+        }
+        if ($newFotoPath && $oldFotoPath && $oldFotoPath !== $newFotoPath && Storage::disk('local')->exists($oldFotoPath)) {
+            Storage::disk('local')->delete($oldFotoPath);
         }
 
         return $record;
@@ -365,6 +498,11 @@ class DataKepegawaianController extends Controller
             'bukti_download_url' => ($kp && $kp->hasBukti()) ? route('kepegawaian.bukti.download', $dosen->id) : null,
             'bukti_preview_url' => ($kp && $kp->hasBukti() && strtolower((string) $kp->bukti_mime) === 'application/pdf')
                 ? route('kepegawaian.bukti.download', ['dosen' => $dosen->id, 'inline' => 1])
+                : null,
+            'has_foto' => $kp ? $kp->hasFoto() : false,
+            'foto_nama_asli' => $kp?->foto_nama_asli ?? '',
+            'foto_url' => ($kp && $kp->hasFoto())
+                ? route('kepegawaian.foto.show', ['dosen' => $dosen->id, 'v' => $kp->updated_at?->timestamp ?? 1])
                 : null,
             'is_complete' => $kp ? $kp->isComplete($dosen) : false,
             'missing_fields' => $kp ? $kp->missingFields($dosen) : ['Semua data kepegawaian'],

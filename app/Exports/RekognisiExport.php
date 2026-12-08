@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\AppliesDashboardExcelTheme;
 use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Rekognisi;
 use Illuminate\Support\Facades\Auth;
@@ -15,7 +16,7 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 class RekognisiExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents
 {
-    use AppliesExportFilters;
+    use AppliesExportFilters, AppliesDashboardExcelTheme;
 
     public function collection()
     {
@@ -77,39 +78,12 @@ class RekognisiExport implements FromCollection, WithHeadings, WithMapping, With
     {
         return [
             AfterSheet::class => function (AfterSheet $event) {
-                $sheet = $event->sheet;
-
-                foreach (range('A', 'F') as $col) {
-                    $sheet->getDelegate()->getColumnDimension($col)->setAutoSize(true);
-                }
-
-                // Set background color for header row
-                $sheet->getStyle('A1:F1')->applyFromArray([
-                    'fill' => [
-                        'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
-                        'color' => ['rgb' => 'DDEEFF'],
-                    ],
-                    'borders' => [
-                        'allBorders' => [
-                            'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
-                            'color' => ['argb' => '000000'],
-                        ],
-                    ],
-                ]);
-
-                $rowCount = $sheet->getHighestRow();
-                $sheet->getStyle("A1:F{$rowCount}")->applyFromArray([
-                    'alignment' => [
-                        'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER,
-                        'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER,
-                    ],
-                    'borders' => [
-                        'allBorders' => [
-                            'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
-                            'color' => ['argb' => 'AAAAAA'],
-                        ],
-                    ],
-                ]);
+                $this->applyDashboardExcelTheme(
+                    $event->sheet->getDelegate(),
+                    'DATA REKOGNISI DOSEN',
+                    'Rekapitulasi Rekognisi',
+                    ['center_columns' => ['C', 'E', 'F']]
+                );
             },
         ];
     }

@@ -24,15 +24,15 @@
 
 @if (!Auth::check() || !Auth::user()->isInSuperAdminMode())
 <style id="operational-sidebar-theme">
-    /* Desain Sidebar Operasional Modern (Bersih, Pemisah Seksi, Highlight Lembut) */
+    /* Desain Sidebar Operasional Modern (Putih Bersih #FFFFFF, Kontras Jelas dengan bg-gray-100, Highlight Teal) */
     #separator-sidebar {
-        background-color: #ffffff !important;
-        border-right: 1px solid #e2e8f0;
-        box-shadow: 2px 0 12px rgba(15, 23, 42, 0.04);
+        background-color: #FFFFFF !important;
+        border-right: 1px solid #E2E8F0;
+        box-shadow: 2px 0 12px rgba(15, 23, 42, 0.05);
     }
     #separator-sidebar .sa-sidebar-header {
-        border-bottom: 1px solid #f1f5f9 !important;
-        background-color: #ffffff;
+        border-bottom: 1px solid #E2E8F0 !important;
+        background-color: #FFFFFF;
     }
     #separator-sidebar .sa-sidebar-toggle {
         color: #475569;
@@ -41,12 +41,12 @@
         transition: background-color 0.15s ease, color 0.15s ease;
     }
     #separator-sidebar .sa-sidebar-toggle:hover {
-        background-color: #f1f5f9;
+        background-color: #F1F5F9;
         color: #006A71;
         box-shadow: none;
     }
     #separator-sidebar .nav-section-divider {
-        border-top: 1px solid #e2e8f0;
+        border-top: 1px solid #E2E8F0;
         margin: 10px 10px 6px 10px;
     }
     #separator-sidebar .nav-section-title {
@@ -60,7 +60,7 @@
     }
     #separator-sidebar .nav-collapsed-divider {
         height: 1px;
-        background-color: #e2e8f0;
+        background-color: #E2E8F0;
         margin: 10px 10px;
     }
     #separator-sidebar .sidebar-link {
@@ -70,7 +70,7 @@
         border-radius: 8px;
         font-size: 13.5px;
         font-weight: 500;
-        color: #475569;
+        color: #334155;
         text-decoration: none;
         transition: background-color 0.15s ease, color 0.15s ease;
     }
@@ -81,7 +81,7 @@
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        color: #94a3b8;
+        color: #64748b;
         transition: color 0.15s ease;
     }
     #separator-sidebar .sidebar-link .nav-icon-wrap svg {
@@ -90,7 +90,7 @@
         color: currentColor !important;
     }
     #separator-sidebar .sidebar-link:hover {
-        background-color: #f1f5f9;
+        background-color: #F1F5F9;
         color: #006A71;
     }
     #separator-sidebar .sidebar-link:hover .nav-icon-wrap {
@@ -102,7 +102,7 @@
         font-weight: 700;
     }
     #separator-sidebar .sidebar-link.sidebar-active:hover {
-        background-color: #d2eff0;
+        background-color: #d0eef0;
         color: #00585e;
     }
     #separator-sidebar .sidebar-link.sidebar-active .nav-icon-wrap {
@@ -119,12 +119,17 @@
         padding: 7px 10px;
         font-size: 12.5px;
         font-weight: 500;
-        color: #64748b;
+        color: #475569;
     }
     #separator-sidebar .sidebar-sub-link.sidebar-active {
-        background-color: #E0F4F5;
+        background-color: #D8F0F1;
         color: #006A71;
         font-weight: 700;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #separator-sidebar .sidebar-submenu-chevron {
+            transition: none !important;
+        }
     }
 </style>
 @endif
@@ -196,6 +201,42 @@
         color: #D6A354;
         padding: 0 10px;
         margin-bottom: 6px;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-fb-sub-rail {
+        margin-top: 6px;
+        margin-left: 18px;
+        padding-left: 10px;
+        border-left: 2px solid rgba(214, 163, 84, 0.4);
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-fb-sub-link {
+        display: flex;
+        align-items: center;
+        padding: 7px 10px;
+        border-radius: 7px;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: #D8EAE5 !important;
+        text-decoration: none;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-fb-sub-link:hover {
+        background-color: rgba(38, 115, 107, 0.55) !important;
+        color: #FFFFFF !important;
+    }
+    #separator-sidebar.sa-sidebar-theme .sa-fb-sub-link.sidebar-active {
+        background-color: #D8EAE5 !important;
+        color: #164E4A !important;
+        font-weight: 700;
+        box-shadow: 0 2px 6px rgba(17, 61, 58, 0.22) !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #separator-sidebar.sa-sidebar-theme .sa-fb-chevron {
+            transition: none !important;
+        }
     }
 </style>
 @endif
@@ -272,13 +313,67 @@
                     </a>
                 </li>
                 <li>
-                    <a href="{{ route('super-admin.form-builder.publikasi') }}"
-                        class="sidebar-link relative group flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:text-gray-900 hover:shadow-xl {{ request()->routeIs('super-admin.form-builder.*') ? 'sidebar-active' : '' }}">
+                    <a href="{{ route('super-admin.background-color.index') }}"
+                        class="sidebar-link relative group flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:text-gray-900 hover:shadow-xl {{ request()->routeIs('super-admin.background-color.*') ? 'sidebar-active' : '' }}">
                         <div class="sa-sidebar-icon-box shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
-                            <x-sidebar-icon name="clipboard" />
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+                            </svg>
                         </div>
-                        <span class="ms-3" x-show="sidebarOpen" x-transition>Form Builder</span>
+                        <span class="ms-3" x-show="sidebarOpen" x-transition>Color</span>
                     </a>
+                </li>
+                @php
+                    $isFormBuilderRoute = request()->routeIs('super-admin.form-builder.*');
+                    $currentFbCategory = $isFormBuilderRoute
+                        ? (request()->routeIs('super-admin.form-builder.publikasi*') ? 'publikasi' : (string) request()->route('category', ''))
+                        : '';
+                    $formBuilderSubmenus = [
+                        ['slug' => 'rekognisi', 'label' => 'Rekognisi Dosen', 'url' => route('super-admin.form-builder.category', ['category' => 'rekognisi'])],
+                        ['slug' => 'rekognisi_lainnya', 'label' => 'Rekognisi Lainnya', 'url' => route('super-admin.form-builder.category', ['category' => 'rekognisi_lainnya'])],
+                        ['slug' => 'visiting_lectures', 'label' => 'Visiting Lecture', 'url' => route('super-admin.form-builder.category', ['category' => 'visiting_lectures'])],
+                        ['slug' => 'penghargaan', 'label' => 'Penghargaan', 'url' => route('super-admin.form-builder.category', ['category' => 'penghargaan'])],
+                        ['slug' => 'sertifikasi', 'label' => 'Sertifikasi', 'url' => route('super-admin.form-builder.category', ['category' => 'sertifikasi'])],
+                        ['slug' => 'publikasi', 'label' => 'Publikasi', 'url' => route('super-admin.form-builder.publikasi')],
+                        ['slug' => 'hki', 'label' => 'HKI', 'url' => route('super-admin.form-builder.category', ['category' => 'hki'])],
+                        ['slug' => 'penelitian', 'label' => 'Penelitian', 'url' => route('super-admin.form-builder.category', ['category' => 'penelitian'])],
+                        ['slug' => 'pengabdian', 'label' => 'Pengabdian kepada Masyarakat', 'url' => route('super-admin.form-builder.category', ['category' => 'pengabdian'])],
+                        ['slug' => 'anggota_profesi', 'label' => 'Anggota Profesi', 'url' => route('super-admin.form-builder.category', ['category' => 'anggota_profesi'])],
+                    ];
+                @endphp
+                <li x-data="{ fbOpen: {{ $isFormBuilderRoute ? 'true' : 'false' }} }">
+                    <button type="button"
+                        @click="if (!sidebarOpen) { sidebarOpen = true; fbOpen = true; } else { fbOpen = !fbOpen; }"
+                        :aria-expanded="fbOpen ? 'true' : 'false'"
+                        aria-controls="saFormBuilderSubmenu"
+                        class="sidebar-link relative group flex items-center justify-between w-full p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:text-gray-900 hover:shadow-xl {{ $isFormBuilderRoute ? 'sidebar-active' : '' }}"
+                        style="border: none; background: transparent; cursor: pointer; text-align: left;">
+                        <span class="flex items-center min-w-0">
+                            <div class="sa-sidebar-icon-box shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
+                                <x-sidebar-icon name="clipboard" />
+                            </div>
+                            <span class="ms-3 truncate" x-show="sidebarOpen" x-transition>Form Builder</span>
+                        </span>
+                        <svg x-show="sidebarOpen"
+                            class="sa-fb-chevron w-4 h-4 shrink-0 transition-transform duration-200"
+                            :style="fbOpen ? 'transform: rotate(90deg);' : 'transform: rotate(0deg);'"
+                            fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                        </svg>
+                    </button>
+
+                    <ul id="saFormBuilderSubmenu" x-show="fbOpen && sidebarOpen" x-transition class="sa-fb-sub-rail">
+                        @foreach ($formBuilderSubmenus as $fbSub)
+                            @php $isSubActive = $isFormBuilderRoute && $currentFbCategory === $fbSub['slug']; @endphp
+                            <li>
+                                <a href="{{ $fbSub['url'] }}"
+                                    title="{{ $fbSub['label'] }}"
+                                    class="sidebar-link sa-fb-sub-link {{ $isSubActive ? 'sidebar-active' : '' }}">
+                                    <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $fbSub['label'] }}</span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
                 </li>
             </ul>
         @else
@@ -319,6 +414,7 @@
                 $topSections = array_values(array_filter([
                     ['title' => 'Navigasi Utama', 'items' => $mainMenus],
                     ['title' => 'Rekognisi', 'items' => $rekognisiMenus],
+                    ['title' => 'Kepegawaian', 'items' => $kepegawaianMenus],
                     ['title' => 'Informasi & Lainnya', 'items' => $otherMenus],
                 ], fn (array $sec) => $sec['items']->isNotEmpty()));
             @endphp
@@ -362,14 +458,16 @@
                                                     <span style="margin-left: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;" x-show="sidebarOpen" x-transition>{{ $menu->label }}</span>
                                                 </a>
                                                 <button type="button" @click="subOpen = !subOpen" x-show="sidebarOpen"
+                                                    :aria-expanded="subOpen ? 'true' : 'false'"
                                                     aria-label="Toggle submenu {{ $menu->label }}"
                                                     style="padding: 6px; margin-left: 2px; border-radius: 6px; border: none; background: transparent; cursor: pointer; color: #64748b;">
-                                                    <svg class="w-4 h-4 transition-transform duration-200" :style="subOpen ? 'transform: rotate(180deg);' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                                    <svg class="sidebar-submenu-chevron w-4 h-4 transition-transform duration-200" :style="subOpen ? 'transform: rotate(90deg);' : 'transform: rotate(0deg);'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                                                     </svg>
                                                 </button>
                                             @else
                                                 <button type="button" @click="subOpen = !subOpen"
+                                                    :aria-expanded="subOpen ? 'true' : 'false'"
                                                     title="{{ $menu->label }}"
                                                     class="sidebar-link group {{ $hasActiveChild ? 'sidebar-active' : '' }}"
                                                     style="width: 100%; justify-content: space-between; border: none; background: transparent; cursor: pointer; text-align: left;">
@@ -379,8 +477,8 @@
                                                         </span>
                                                         <span style="margin-left: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" x-show="sidebarOpen" x-transition>{{ $menu->label }}</span>
                                                     </span>
-                                                    <svg x-show="sidebarOpen" class="w-4 h-4 transition-transform duration-200" :style="subOpen ? 'transform: rotate(180deg);' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color: #94a3b8; flex-shrink: 0;">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                                    <svg x-show="sidebarOpen" class="sidebar-submenu-chevron w-4 h-4 transition-transform duration-200" :style="subOpen ? 'transform: rotate(90deg);' : 'transform: rotate(0deg);'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color: #94a3b8; flex-shrink: 0;">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                                                     </svg>
                                                 </button>
                                             @endif
@@ -418,37 +516,6 @@
                         </ul>
                     @endforeach
                 </div>
-
-                <!-- Seksi Paling Bawah: Kepegawaian (terpisah tegas dengan garis pemisah) -->
-                @if ($kepegawaianMenus->isNotEmpty())
-                    <div style="margin-top: auto; padding-top: 10px; padding-bottom: 12px;">
-                        <div class="nav-section-divider" x-show="sidebarOpen" style="margin-top: 0;"></div>
-                        <div class="nav-collapsed-divider" x-show="!sidebarOpen" style="margin-top: 0;"></div>
-
-                        <div class="nav-section-title" x-show="sidebarOpen" x-transition>
-                            Kepegawaian
-                        </div>
-
-                        <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 3px;">
-                            @foreach ($kepegawaianMenus as $menu)
-                                @php
-                                    $isMenuActive = $menu->isCurrentlyActive();
-                                    $href = $menu->resolveHref();
-                                @endphp
-                                <li>
-                                    <a href="{{ $href }}"
-                                        title="{{ $menu->label }}"
-                                        class="sidebar-link group {{ $isMenuActive ? 'sidebar-active' : '' }}">
-                                        <span class="nav-icon-wrap">
-                                            <x-sidebar-icon :name="$menu->icon" class="w-4 h-4" />
-                                        </span>
-                                        <span style="margin-left: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" x-show="sidebarOpen" x-transition>{{ $menu->label }}</span>
-                                    </a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
             </div>
         @endif
     </div>

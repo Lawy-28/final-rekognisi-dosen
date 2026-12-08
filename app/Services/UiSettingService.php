@@ -9,6 +9,54 @@ use Illuminate\Support\Facades\Log;
 class UiSettingService
 {
     public const CACHE_KEY = 'ui_settings_all_v1';
+    public const PAGE_BG_CACHE_KEY = 'ui_page_bg_color_v1';
+    public const PAGE_BG_SETTING_KEY = 'theme.page_background_color';
+    public const DEFAULT_PAGE_BG_COLOR = '#F3F4F6';
+
+    /**
+     * Pilihan preset warna background halaman yang nyaman dibaca.
+     *
+     * @return array<int, array{name: string, hex: string, desc: string, is_default?: bool}>
+     */
+    public static function pageBackgroundPresets(): array
+    {
+        return [
+            ['name' => 'Default (Abu-abu Terang)', 'hex' => '#F3F4F6', 'desc' => 'Warna bawaan website', 'is_default' => true],
+            ['name' => 'Mint Soft', 'hex' => '#EEF7F7', 'desc' => 'Nuansa teal lembut YARSI'],
+            ['name' => 'Ice Blue', 'hex' => '#EFF6FF', 'desc' => 'Biru sejuk minimalis'],
+            ['name' => 'Sage Mist', 'hex' => '#F1F6F3', 'desc' => 'Hijau lembut menenangkan'],
+            ['name' => 'Slate Light', 'hex' => '#EDF2F7', 'desc' => 'Abu kebiruan modern'],
+            ['name' => 'Warm Sand', 'hex' => '#F7F5F0', 'desc' => 'Hangat & netral'],
+            ['name' => 'Lavender Mist', 'hex' => '#F4F3FF', 'desc' => 'Ungu pastel halus'],
+            ['name' => 'Putih Bersih', 'hex' => '#FAFAFA', 'desc' => 'Sangat terang & bersih'],
+        ];
+    }
+
+    /**
+     * Ambil warna background halaman yang aktif (hanya HEX 6 digit valid).
+     */
+    public static function getPageBackgroundColor(): string
+    {
+        try {
+            $color = Cache::remember(self::PAGE_BG_CACHE_KEY, now()->addMinutes(10), function () {
+                $row = UiSetting::where('key', self::PAGE_BG_SETTING_KEY)
+                    ->where('is_active', true)
+                    ->first();
+
+                return $row ? trim((string) $row->value) : self::DEFAULT_PAGE_BG_COLOR;
+            });
+
+            if (is_string($color) && preg_match('/^#[0-9A-Fa-f]{6}$/', $color) === 1) {
+                return strtoupper($color);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Gagal memuat warna background halaman, menggunakan default.', [
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        return self::DEFAULT_PAGE_BG_COLOR;
+    }
 
     /**
      * Daftar 10 kartu statistik dashboard yang tersedia secara resmi.
@@ -332,5 +380,6 @@ class UiSettingService
     public static function clearCache(): void
     {
         Cache::forget(self::CACHE_KEY);
+        Cache::forget(self::PAGE_BG_CACHE_KEY);
     }
 }

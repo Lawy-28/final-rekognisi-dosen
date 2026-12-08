@@ -67,6 +67,7 @@
                     <thead style="background-color: #9ACBD0; color: #1e293b; font-size: 12px; font-weight: 700; text-transform: uppercase;">
                         <tr>
                             <th rowspan="2" style="padding: 12px 10px; border: 1px solid #7fb3b8; text-align: center; width: 48px;">No</th>
+                            <th rowspan="2" style="padding: 12px 10px; border: 1px solid #7fb3b8; text-align: center; width: 68px;">Foto</th>
                             <th rowspan="2" style="padding: 12px 12px; border: 1px solid #7fb3b8; text-align: center; min-width: 160px;">Nama Dosen</th>
                             <th rowspan="2" style="padding: 12px 12px; border: 1px solid #7fb3b8; text-align: center; min-width: 155px;">Tempat Tgl Lahir</th>
                             <th rowspan="2" style="padding: 12px 12px; border: 1px solid #7fb3b8; text-align: center; min-width: 190px;">Alamat Rumah Saat ini</th>
@@ -87,9 +88,19 @@
                             @php
                                 $kp = $d->dataKepegawaian;
                                 $hasBukti = $kp && $kp->hasBukti();
+                                $hasFoto = $kp && $kp->hasFoto();
                             @endphp
                             <tr style="background-color: #ffffff;">
                                 <td style="padding: 12px 10px; border: 1px solid #e2e8f0; text-align: center;">{{ $loop->iteration }}</td>
+                                <td style="padding: 8px 10px; border: 1px solid #e2e8f0; text-align: center;">
+                                    @if ($hasFoto)
+                                        <img src="{{ route('kepegawaian.foto.show', ['dosen' => $d->id, 'v' => $kp->updated_at?->timestamp ?? 1]) }}"
+                                            alt="Foto {{ $d->nama_lengkap }}"
+                                            style="width: 39px; height: 52px; object-fit: cover; border-radius: 6px; border: 1px solid #9ACBD0; margin: 0 auto; display: block;" />
+                                    @else
+                                        <span style="font-size: 12px; color: #94a3b8;">-</span>
+                                    @endif
+                                </td>
                                 <td style="padding: 12px 12px; border: 1px solid #e2e8f0; font-weight: 600; color: #0f172a;">
                                     {{ $d->nama_lengkap ?: '-' }}
                                 </td>
@@ -140,7 +151,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="11" style="padding: 24px; text-align: center; color: #64748b;">
+                                <td colspan="12" style="padding: 24px; text-align: center; color: #64748b;">
                                     Belum ada data dosen terdaftar.
                                 </td>
                             </tr>
@@ -185,6 +196,32 @@
                     </button>
                 </div>
 
+                <!-- Pas Foto Khusus Data Kepegawaian (3x4, Opsional) -->
+                <div style="margin-bottom: 16px; padding: 12px 14px; border-radius: 10px; background-color: #f8fafc; border: 1px solid #cbd5e1; display: flex; flex-wrap: wrap; align-items: center; gap: 14px;">
+                    <div style="width: 60px; height: 80px; border-radius: 7px; border: 2px solid #9ACBD0; background-color: #ffffff; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <img id="admin_foto_preview" src="" alt="Pas Foto" style="display: none; width: 100%; height: 100%; object-fit: cover;" />
+                        <svg id="admin_foto_placeholder" style="width: 24px; height: 24px; color: #cbd5e1;" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                    </div>
+                    <div style="flex: 1 1 220px; min-width: 0;">
+                        <label for="admin_foto_kepegawaian" style="display: block; font-size: 12.5px; font-weight: 700; color: #1e293b; margin-bottom: 3px;">
+                            Pas Foto Kepegawaian (3&times;4) <span style="font-weight: 500; color: #64748b;">(Opsional)</span>
+                        </label>
+                        <p style="font-size: 11.5px; color: #64748b; margin: 0 0 7px 0;">Terpisah dari foto profil akun. JPG/PNG/WEBP, maks. 2 MB.</p>
+                        <input type="file" id="admin_foto_kepegawaian" name="foto_kepegawaian" class="sr-only"
+                            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+                            <label for="admin_foto_kepegawaian"
+                                style="padding: 5px 12px; border-radius: 7px; border: 1px solid #006A71; background-color: #ffffff; color: #006A71; font-size: 12px; font-weight: 600; cursor: pointer;">
+                                Pilih Pas Foto
+                            </label>
+                            <span id="admin_foto_filename" style="font-size: 11.5px; color: #475569;">Belum ada foto</span>
+                        </div>
+                        <p id="admin_err_foto_kepegawaian" style="display: none; font-size: 12px; color: #dc2626; margin: 5px 0 0 0;"></p>
+                    </div>
+                </div>
+
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
                     <div>
                         <label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 5px;">Nama Dosen</label>
@@ -211,43 +248,32 @@
                     </div>
 
                     <div>
-                        <label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 5px;">
+                        <label for="btn_admin_tanggal_lahir" style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 5px;">
                             Tanggal Lahir
                         </label>
                         <input type="hidden" id="admin_tanggal_lahir" name="tanggal_lahir" value="">
-                        <div style="display: grid; grid-template-columns: 1.25fr 0.85fr 1fr; gap: 8px;">
-                            <select id="admin_tgl_lahir_bulan" aria-label="Bulan Lahir" autocomplete="off"
-                                style="width: 100%; padding: 9px 8px; border-radius: 8px; border: 1px solid #94a3b8; font-size: 14px; background-color: #ffffff; color: #0f172a;">
-                                <option value="">Bulan</option>
-                                <option value="01">Januari</option>
-                                <option value="02">Februari</option>
-                                <option value="03">Maret</option>
-                                <option value="04">April</option>
-                                <option value="05">Mei</option>
-                                <option value="06">Juni</option>
-                                <option value="07">Juli</option>
-                                <option value="08">Agustus</option>
-                                <option value="09">September</option>
-                                <option value="10">Oktober</option>
-                                <option value="11">November</option>
-                                <option value="12">Desember</option>
-                            </select>
-                            <select id="admin_tgl_lahir_hari" aria-label="Tanggal Lahir" autocomplete="off"
-                                style="width: 100%; padding: 9px 8px; border-radius: 8px; border: 1px solid #94a3b8; font-size: 14px; background-color: #ffffff; color: #0f172a;">
-                                <option value="">Tgl</option>
-                                @for ($day = 1; $day <= 31; $day++)
-                                    @php $dayPad = str_pad((string) $day, 2, '0', STR_PAD_LEFT); @endphp
-                                    <option value="{{ $dayPad }}">{{ $day }}</option>
-                                @endfor
-                            </select>
-                            <select id="admin_tgl_lahir_tahun" aria-label="Tahun Lahir" autocomplete="off"
-                                style="width: 100%; padding: 9px 8px; border-radius: 8px; border: 1px solid #94a3b8; font-size: 14px; background-color: #ffffff; color: #0f172a;">
-                                <option value="">Tahun</option>
-                                @for ($yr = (int) date('Y'); $yr >= 1940; $yr--)
-                                    <option value="{{ $yr }}">{{ $yr }}</option>
-                                @endfor
-                            </select>
-                        </div>
+                        <button type="button" id="btn_admin_tanggal_lahir"
+                            class="kp-dp-trigger"
+                            data-dp-target="admin_tanggal_lahir"
+                            data-dp-placeholder="Pilih Tanggal Lahir"
+                            data-dp-min-year="1940"
+                            data-dp-max-year="{{ date('Y') }}"
+                            data-dp-max-date="{{ date('Y-m-d') }}"
+                            aria-expanded="false"
+                            aria-haspopup="dialog">
+                            <span class="kp-dp-trigger-left">
+                                <svg style="width: 17px; height: 17px; color: #006A71; flex-shrink: 0;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
+                                <span class="kp-dp-trigger-text is-placeholder" data-dp-display>Pilih Tanggal Lahir</span>
+                            </span>
+                            <span class="kp-dp-trigger-actions">
+                                <span class="kp-dp-clear-btn" data-dp-inline-clear title="Hapus tanggal" aria-label="Hapus tanggal lahir">&times;</span>
+                                <svg class="kp-dp-chevron" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                </svg>
+                            </span>
+                        </button>
                         <p id="admin_err_tanggal_lahir" style="display: none; font-size: 12px; color: #dc2626; margin-top: 4px;"></p>
                     </div>
 
@@ -264,7 +290,7 @@
                         <label for="admin_nomor_serdos" style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 5px;">
                             Nomor Serdos
                         </label>
-                        <input type="text" id="admin_nomor_serdos" name="nomor_serdos" placeholder="Nomor Sertifikasi Dosen (jika ada)"
+                        <input type="text" id="admin_nomor_serdos" name="nomor_serdos" placeholder="Nomor Serdos (jika ada)"
                             style="width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #94a3b8; font-size: 14px;">
                         <p id="admin_err_nomor_serdos" style="display: none; font-size: 12px; color: #dc2626; margin-top: 4px;"></p>
                     </div>
@@ -273,49 +299,38 @@
                         <label for="admin_jfa_jabatan" style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 5px;">
                             JFA - Jabatan
                         </label>
-                        <input type="text" id="admin_jfa_jabatan" name="jfa_jabatan" placeholder="Contoh: Asisten Ahli / Lektor / Guru Besar"
+                        <input type="text" id="admin_jfa_jabatan" name="jfa_jabatan" placeholder="Contoh: Asisten Ahli / Lektor"
                             style="width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #94a3b8; font-size: 14px;">
                         <p id="admin_err_jfa_jabatan" style="display: none; font-size: 12px; color: #dc2626; margin-top: 4px;"></p>
                     </div>
 
                     <div>
-                        <label style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 5px;">
+                        <label for="btn_admin_jfa_tmt" style="display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 5px;">
                             JFA - TMT (Terhitung Mulai Tanggal)
                         </label>
                         <input type="hidden" id="admin_jfa_tmt" name="jfa_tmt" value="">
-                        <div style="display: grid; grid-template-columns: 1.25fr 0.85fr 1fr; gap: 8px;">
-                            <select id="admin_jfa_tmt_bulan" aria-label="Bulan TMT" autocomplete="off"
-                                style="width: 100%; padding: 9px 8px; border-radius: 8px; border: 1px solid #94a3b8; font-size: 14px; background-color: #ffffff; color: #0f172a;">
-                                <option value="">Bulan</option>
-                                <option value="01">Januari</option>
-                                <option value="02">Februari</option>
-                                <option value="03">Maret</option>
-                                <option value="04">April</option>
-                                <option value="05">Mei</option>
-                                <option value="06">Juni</option>
-                                <option value="07">Juli</option>
-                                <option value="08">Agustus</option>
-                                <option value="09">September</option>
-                                <option value="10">Oktober</option>
-                                <option value="11">November</option>
-                                <option value="12">Desember</option>
-                            </select>
-                            <select id="admin_jfa_tmt_hari" aria-label="Tanggal TMT" autocomplete="off"
-                                style="width: 100%; padding: 9px 8px; border-radius: 8px; border: 1px solid #94a3b8; font-size: 14px; background-color: #ffffff; color: #0f172a;">
-                                <option value="">Tgl</option>
-                                @for ($day = 1; $day <= 31; $day++)
-                                    @php $dayPad = str_pad((string) $day, 2, '0', STR_PAD_LEFT); @endphp
-                                    <option value="{{ $dayPad }}">{{ $day }}</option>
-                                @endfor
-                            </select>
-                            <select id="admin_jfa_tmt_tahun" aria-label="Tahun TMT" autocomplete="off"
-                                style="width: 100%; padding: 9px 8px; border-radius: 8px; border: 1px solid #94a3b8; font-size: 14px; background-color: #ffffff; color: #0f172a;">
-                                <option value="">Tahun</option>
-                                @for ($yr = (int) date('Y'); $yr >= 1960; $yr--)
-                                    <option value="{{ $yr }}">{{ $yr }}</option>
-                                @endfor
-                            </select>
-                        </div>
+                        <button type="button" id="btn_admin_jfa_tmt"
+                            class="kp-dp-trigger"
+                            data-dp-target="admin_jfa_tmt"
+                            data-dp-placeholder="Pilih Tanggal TMT"
+                            data-dp-min-year="1960"
+                            data-dp-max-year="{{ date('Y') }}"
+                            data-dp-max-date="{{ date('Y-m-d') }}"
+                            aria-expanded="false"
+                            aria-haspopup="dialog">
+                            <span class="kp-dp-trigger-left">
+                                <svg style="width: 17px; height: 17px; color: #006A71; flex-shrink: 0;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
+                                <span class="kp-dp-trigger-text is-placeholder" data-dp-display>Pilih Tanggal TMT</span>
+                            </span>
+                            <span class="kp-dp-trigger-actions">
+                                <span class="kp-dp-clear-btn" data-dp-inline-clear title="Hapus tanggal" aria-label="Hapus tanggal TMT">&times;</span>
+                                <svg class="kp-dp-chevron" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                </svg>
+                            </span>
+                        </button>
                         <p id="admin_err_jfa_tmt" style="display: none; font-size: 12px; color: #dc2626; margin-top: 4px;"></p>
                     </div>
                 </div>
@@ -329,20 +344,62 @@
                     <p id="admin_err_alamat_rumah" style="display: none; font-size: 12px; color: #dc2626; margin-top: 4px;"></p>
                 </div>
 
-                <div id="adminBuktiContainer" style="margin-top: 16px; padding: 14px; border-radius: 10px; background-color: #f8fafc; border: 1px solid #cbd5e1;">
+                <div id="adminBuktiContainer" style="margin-top: 16px; padding: 14px; border-radius: 12px; background-color: #f8fafc; border: 1px solid #cbd5e1;">
                     <label for="admin_bukti" style="display: block; font-size: 13px; font-weight: 700; color: #1e293b; margin-bottom: 5px;">
                         Keterangan — Upload Bukti Dokumen <span style="color: #dc2626;">* (Wajib)</span>
                     </label>
-                    <p style="font-size: 12px; color: #64748b; margin-bottom: 8px;">
-                        Format yang didukung: <strong>PDF (.pdf)</strong>, <strong>Word (.doc, .docx)</strong>, atau <strong>Excel (.xls, .xlsx)</strong>, maks. 10 MB.
+                    <p style="font-size: 12px; color: #64748b; margin-bottom: 10px;">
+                        Format yang didukung: <strong>PDF (.pdf)</strong>, <strong>Word (.doc, .docx)</strong>, atau <strong>Excel (.xls, .xlsx)</strong>, maks. <strong>10 MB</strong>.
                     </p>
 
-                    <div id="adminExistingBuktiInfo" style="display: none; margin-bottom: 8px; padding: 8px 10px; border-radius: 8px; background-color: #ecfdf5; border: 1px solid #a7f3d0; font-size: 12px; color: #065f46; font-weight: 600;"></div>
+                    <div id="adminExistingBuktiInfo" style="display: none; margin-bottom: 10px; padding: 9px 12px; border-radius: 8px; background-color: #ecfdf5; border: 1px solid #a7f3d0; font-size: 12px; color: #065f46; font-weight: 600; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                        <span id="adminExistingBuktiText"></span>
+                        <button type="button" id="btnDeleteSavedBuktiAdmin"
+                            style="padding: 4px 10px; border-radius: 6px; border: 1px solid #fca5a5; background-color: #fef2f2; color: #b91c1c; font-size: 11.5px; font-weight: 600; cursor: pointer;">
+                            Hapus
+                        </button>
+                    </div>
 
-                    <input type="file" id="admin_bukti" name="bukti"
-                        accept=".pdf,.doc,.docx,.xls,.xlsx"
-                        data-has-existing="0"
-                        style="width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #94a3b8; background-color: #ffffff; font-size: 13px;">
+                    <div id="adminBuktiDropzone"
+                        style="position: relative; border: 2px dashed #9ACBD0; border-radius: 10px; background-color: #ffffff; padding: 16px 14px; text-align: center; transition: border-color 0.2s ease, background-color 0.2s ease; cursor: pointer;">
+                        <input type="file" id="admin_bukti" name="bukti"
+                            class="sr-only"
+                            accept=".pdf,.doc,.docx,.xls,.xlsx"
+                            data-has-existing="0"
+                            aria-describedby="adminBuktiHint admin_err_bukti_text">
+
+                        <div id="adminBuktiPlaceholder" style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                            <div style="width: 38px; height: 38px; border-radius: 10px; background-color: #E0F4F5; color: #006A71; display: inline-flex; align-items: center; justify-content: center;">
+                                <svg style="width: 20px; height: 20px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                                </svg>
+                            </div>
+                            <span style="font-size: 13px; color: #1e293b; font-weight: 600;">Seret file ke sini atau klik untuk memilih dokumen</span>
+                            <span id="adminBuktiHint" style="font-size: 11.5px; color: #64748b;">PDF, DOC, DOCX, XLS, XLSX &bull; Maks. 10 MB</span>
+                            <label for="admin_bukti"
+                                style="margin-top: 3px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; background-color: #006A71; color: #ffffff; font-size: 12.5px; font-weight: 600; cursor: pointer;">
+                                Pilih Dokumen
+                            </label>
+                        </div>
+
+                        <div id="adminBuktiSelectedPreview"
+                            style="display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; text-align: left; padding: 8px 10px; border-radius: 8px; background-color: #f0f9fa; border: 1px solid #9ACBD0;">
+                            <div style="min-width: 0; flex: 1;">
+                                <p id="adminBuktiSelectedName" style="font-size: 12.5px; font-weight: 700; color: #0f172a; margin: 0; word-break: break-all;"></p>
+                                <p id="adminBuktiSelectedSize" style="font-size: 11px; color: #475569; margin: 2px 0 0 0;"></p>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                                <label for="admin_bukti"
+                                    style="padding: 5px 10px; border-radius: 6px; border: 1px solid #006A71; background-color: #ffffff; color: #006A71; font-size: 11.5px; font-weight: 600; cursor: pointer;">
+                                    Ganti File
+                                </label>
+                                <button type="button" id="btnClearAdminBukti"
+                                    style="padding: 5px 9px; border-radius: 6px; border: 1px solid #fca5a5; background-color: #fef2f2; color: #b91c1c; font-size: 11.5px; font-weight: 600; cursor: pointer;">
+                                    Hapus
+                                </button>
+                            </div>
+                        </div>
+                    </div>
 
                     <div id="admin_err_bukti" role="alert"
                         style="display: none; margin-top: 8px; padding: 8px 12px; border-radius: 8px; background-color: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 12px; font-weight: 600; align-items: center; gap: 6px;">
@@ -375,6 +432,8 @@
         </div>
     </div>
 
+    <x-kepegawaian-datepicker-assets />
+
     <script>
         (function() {
             const allowedExt = ['pdf', 'doc', 'docx', 'xls', 'xlsx'];
@@ -392,9 +451,36 @@
             const tbody = document.getElementById('tbodyKepegawaianAdmin');
             const adminBukti = document.getElementById('admin_bukti');
             const adminBuktiBox = document.getElementById('adminBuktiContainer');
+            const adminBuktiDropzone = document.getElementById('adminBuktiDropzone');
+            const adminBuktiPlaceholder = document.getElementById('adminBuktiPlaceholder');
+            const adminBuktiSelectedPreview = document.getElementById('adminBuktiSelectedPreview');
+            const adminBuktiSelectedName = document.getElementById('adminBuktiSelectedName');
+            const adminBuktiSelectedSize = document.getElementById('adminBuktiSelectedSize');
+            const btnClearAdminBukti = document.getElementById('btnClearAdminBukti');
             const adminErrBukti = document.getElementById('admin_err_bukti');
             const adminErrBuktiText = document.getElementById('admin_err_bukti_text');
             const adminExistingInfo = document.getElementById('adminExistingBuktiInfo');
+
+            function formatAdminBytes(bytes) {
+                if (!bytes || bytes <= 0) return '0 KB';
+                if (bytes >= 1048576) return (bytes / 1048576).toFixed(2) + ' MB';
+                return (bytes / 1024).toFixed(1) + ' KB';
+            }
+
+            function renderAdminBuktiPreview() {
+                const files = adminBukti.files;
+                if (files && files.length > 0) {
+                    adminBuktiSelectedName.textContent = files[0].name;
+                    adminBuktiSelectedSize.textContent = formatAdminBytes(files[0].size);
+                    adminBuktiPlaceholder.style.display = 'none';
+                    adminBuktiSelectedPreview.style.display = 'flex';
+                } else {
+                    adminBuktiSelectedName.textContent = '';
+                    adminBuktiSelectedSize.textContent = '';
+                    adminBuktiPlaceholder.style.display = 'flex';
+                    adminBuktiSelectedPreview.style.display = 'none';
+                }
+            }
 
             function updateExportLink() {
                 const params = new URLSearchParams();
@@ -404,118 +490,31 @@
                 exportBtn.href = qs ? (exportBaseUrl + '?' + qs) : exportBaseUrl;
             }
 
-            const adminTglBulan = document.getElementById('admin_tgl_lahir_bulan');
-            const adminTglHari = document.getElementById('admin_tgl_lahir_hari');
-            const adminTglTahun = document.getElementById('admin_tgl_lahir_tahun');
             const adminTglHidden = document.getElementById('admin_tanggal_lahir');
-
-            function syncAdminBirthDate() {
-                const m = adminTglBulan.value;
-                const y = adminTglTahun.value;
-
-                if (m) {
-                    const yearNum = y ? parseInt(y, 10) : 2000;
-                    const maxDays = new Date(yearNum, parseInt(m, 10), 0).getDate();
-                    Array.from(adminTglHari.options).forEach(function(opt) {
-                        if (!opt.value) return;
-                        const dNum = parseInt(opt.value, 10);
-                        opt.disabled = dNum > maxDays;
-                        opt.hidden = dNum > maxDays;
-                    });
-                    if (adminTglHari.value && parseInt(adminTglHari.value, 10) > maxDays) {
-                        adminTglHari.value = '';
-                    }
-                } else {
-                    Array.from(adminTglHari.options).forEach(function(opt) {
-                        opt.disabled = false;
-                        opt.hidden = false;
-                    });
-                }
-
-                const d = adminTglHari.value;
-                adminTglHidden.value = (y && m && d) ? (y + '-' + m + '-' + d) : '';
-            }
-
-            function setAdminBirthDateValue(dateStr) {
-                const match = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-                if (match) {
-                    adminTglTahun.value = match[1];
-                    adminTglBulan.value = match[2];
-                    syncAdminBirthDate();
-                    adminTglHari.value = match[3];
-                    syncAdminBirthDate();
-                } else {
-                    adminTglBulan.value = '';
-                    adminTglHari.value = '';
-                    adminTglTahun.value = '';
-                    syncAdminBirthDate();
-                }
-            }
-
-            const adminTmtBulan = document.getElementById('admin_jfa_tmt_bulan');
-            const adminTmtHari = document.getElementById('admin_jfa_tmt_hari');
-            const adminTmtTahun = document.getElementById('admin_jfa_tmt_tahun');
             const adminTmtHidden = document.getElementById('admin_jfa_tmt');
 
-            function syncAdminDateDropdowns(bulanEl, hariEl, tahunEl, hiddenEl) {
-                const m = bulanEl.value;
-                const y = tahunEl.value;
-
-                if (m) {
-                    const yearNum = y ? parseInt(y, 10) : 2000;
-                    const maxDays = new Date(yearNum, parseInt(m, 10), 0).getDate();
-                    Array.from(hariEl.options).forEach(function(opt) {
-                        if (!opt.value) return;
-                        const dNum = parseInt(opt.value, 10);
-                        opt.disabled = dNum > maxDays;
-                        opt.hidden = dNum > maxDays;
-                    });
-                    if (hariEl.value && parseInt(hariEl.value, 10) > maxDays) {
-                        hariEl.value = '';
-                    }
+            function setAdminBirthDateValue(dateStr) {
+                if (window.KepegawaianDatePicker) {
+                    window.KepegawaianDatePicker.setValue('admin_tanggal_lahir', dateStr || '');
                 } else {
-                    Array.from(hariEl.options).forEach(function(opt) {
-                        opt.disabled = false;
-                        opt.hidden = false;
-                    });
+                    adminTglHidden.value = dateStr || '';
                 }
-
-                const d = hariEl.value;
-                hiddenEl.value = (y && m && d) ? (y + '-' + m + '-' + d) : '';
-            }
-
-            function syncAdminTmtDate() {
-                syncAdminDateDropdowns(adminTmtBulan, adminTmtHari, adminTmtTahun, adminTmtHidden);
             }
 
             function setAdminTmtDateValue(dateStr) {
-                const match = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-                if (match) {
-                    adminTmtTahun.value = match[1];
-                    adminTmtBulan.value = match[2];
-                    syncAdminTmtDate();
-                    adminTmtHari.value = match[3];
-                    syncAdminTmtDate();
+                if (window.KepegawaianDatePicker) {
+                    window.KepegawaianDatePicker.setValue('admin_jfa_tmt', dateStr || '');
                 } else {
-                    adminTmtBulan.value = '';
-                    adminTmtHari.value = '';
-                    adminTmtTahun.value = '';
-                    syncAdminTmtDate();
+                    adminTmtHidden.value = dateStr || '';
                 }
             }
 
-            [adminTglBulan, adminTglHari, adminTglTahun].forEach(function(sel) {
-                sel.addEventListener('change', function() {
-                    syncAdminBirthDate();
-                    if (adminTglHidden.value) setAdminFieldError('tanggal_lahir', '');
-                });
+            adminTglHidden.addEventListener('change', function() {
+                setAdminFieldError('tanggal_lahir', '');
             });
 
-            [adminTmtBulan, adminTmtHari, adminTmtTahun].forEach(function(sel) {
-                sel.addEventListener('change', function() {
-                    syncAdminTmtDate();
-                    if (adminTmtHidden.value) setAdminFieldError('jfa_tmt', '');
-                });
+            adminTmtHidden.addEventListener('change', function() {
+                setAdminFieldError('jfa_tmt', '');
             });
 
             function clearAdminErrors() {
@@ -529,17 +528,17 @@
                 const input = document.getElementById('admin_' + key);
                 const err = document.getElementById('admin_err_' + key);
                 if (!err) return;
-                const targets = key === 'tanggal_lahir'
-                    ? [adminTglBulan, adminTglHari, adminTglTahun]
-                    : (key === 'jfa_tmt'
-                        ? [adminTmtBulan, adminTmtHari, adminTmtTahun]
-                        : (input ? [input] : []));
+                if (key === 'tanggal_lahir' || key === 'jfa_tmt') {
+                    if (window.KepegawaianDatePicker) {
+                        window.KepegawaianDatePicker.setError('admin_' + key, Boolean(msg));
+                    }
+                } else if (input) {
+                    input.style.borderColor = msg ? '#dc2626' : '#94a3b8';
+                }
                 if (msg) {
-                    targets.forEach(function(el) { el.style.borderColor = '#dc2626'; });
                     err.textContent = msg;
                     err.style.display = 'block';
                 } else {
-                    targets.forEach(function(el) { el.style.borderColor = '#94a3b8'; });
                     err.textContent = '';
                     err.style.display = 'none';
                 }
@@ -549,12 +548,12 @@
                 if (msg) {
                     adminErrBuktiText.textContent = msg;
                     adminErrBukti.style.display = 'flex';
-                    adminBukti.style.borderColor = '#dc2626';
+                    if (adminBuktiDropzone) adminBuktiDropzone.style.borderColor = '#dc2626';
                     adminBuktiBox.style.borderColor = '#fca5a5';
                 } else {
                     adminErrBuktiText.textContent = '';
                     adminErrBukti.style.display = 'none';
-                    adminBukti.style.borderColor = '#94a3b8';
+                    if (adminBuktiDropzone) adminBuktiDropzone.style.borderColor = '#9ACBD0';
                     adminBuktiBox.style.borderColor = '#cbd5e1';
                 }
             }
@@ -585,12 +584,163 @@
                 return true;
             }
 
-            adminBukti.addEventListener('change', validateAdminBukti);
+            adminBukti.addEventListener('change', function() {
+                renderAdminBuktiPreview();
+                validateAdminBukti();
+            });
+
+            if (adminBuktiDropzone) {
+                adminBuktiDropzone.addEventListener('click', function(e) {
+                    if (e.target.closest('label[for="admin_bukti"]') || e.target.closest('#btnClearAdminBukti') || e.target === adminBukti) {
+                        return;
+                    }
+                    adminBukti.click();
+                });
+
+                ['dragenter', 'dragover'].forEach(function(evtName) {
+                    adminBuktiDropzone.addEventListener(evtName, function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        adminBuktiDropzone.style.borderColor = '#006A71';
+                        adminBuktiDropzone.style.backgroundColor = '#f0f9fa';
+                    });
+                });
+
+                ['dragleave', 'drop'].forEach(function(evtName) {
+                    adminBuktiDropzone.addEventListener(evtName, function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        adminBuktiDropzone.style.backgroundColor = '#ffffff';
+                        if (adminErrBukti.style.display !== 'flex') {
+                            adminBuktiDropzone.style.borderColor = '#9ACBD0';
+                        }
+                    });
+                });
+
+                adminBuktiDropzone.addEventListener('drop', function(e) {
+                    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                        try {
+                            const dt = new DataTransfer();
+                            dt.items.add(e.dataTransfer.files[0]);
+                            adminBukti.files = dt.files;
+                            renderAdminBuktiPreview();
+                            validateAdminBukti();
+                            saveDraftForCurrentDosen();
+                        } catch (err) { /* abaikan */ }
+                    }
+                });
+            }
+
+            if (btnClearAdminBukti) {
+                btnClearAdminBukti.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    adminBukti.value = '';
+                    const dosenId = document.getElementById('admin_dosen_id').value;
+                    if (dosenId) delete inMemoryDraftFiles[dosenId];
+                    renderAdminBuktiPreview();
+                    setAdminBuktiError('');
+                    saveDraftForCurrentDosen();
+                });
+            }
+
+            const btnDeleteSavedBuktiAdmin = document.getElementById('btnDeleteSavedBuktiAdmin');
+            if (btnDeleteSavedBuktiAdmin) {
+                btnDeleteSavedBuktiAdmin.addEventListener('click', function() {
+                    const dosenId = document.getElementById('admin_dosen_id').value;
+                    if (!dosenId) return;
+                    const deleteUrl = @json(url('/kepegawaian/bukti')) + '/' + encodeURIComponent(dosenId);
+
+                    const doDelete = function() {
+                        fetch(deleteUrl, {
+                            method: 'DELETE',
+                            headers: {
+                                'X-CSRF-TOKEN': csrfToken,
+                                'Accept': 'application/json',
+                            },
+                        })
+                        .then(async function(res) {
+                            const payload = await res.json().catch(function() { return {}; });
+                            if (!res.ok) throw new Error(payload.message || 'Gagal menghapus dokumen bukti.');
+                            adminBukti.setAttribute('data-has-existing', '0');
+                            adminExistingInfo.style.display = 'none';
+                            if (adminBuktiDropzone) adminBuktiDropzone.style.display = 'block';
+                            if (payload.data) {
+                                lastServerDataByDosen[String(dosenId)] = payload.data;
+                            }
+                            fetchRows();
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire({
+                                    title: 'Berhasil',
+                                    text: payload.message || 'Dokumen bukti berhasil dihapus.',
+                                    icon: 'success',
+                                    confirmButtonColor: '#006A71',
+                                });
+                            }
+                        })
+                        .catch(function(err) {
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire({ title: 'Gagal', text: err.message, icon: 'error', confirmButtonColor: '#006A71' });
+                            } else {
+                                alert(err.message);
+                            }
+                        });
+                    };
+
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            title: 'Hapus Dokumen Bukti?',
+                            text: 'Dokumen bukti tersimpan milik dosen ini akan dihapus permanen.',
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonColor: '#DC2626',
+                            cancelButtonColor: '#64748b',
+                            confirmButtonText: 'Ya, Hapus',
+                            cancelButtonText: 'Batal',
+                            reverseButtons: true,
+                        }).then(function(r) {
+                            if (r.isConfirmed) doDelete();
+                        });
+                    } else if (confirm('Hapus dokumen bukti tersimpan milik dosen ini?')) {
+                        doDelete();
+                    }
+                });
+            }
 
             const adminNik = document.getElementById('admin_nik');
             adminNik.addEventListener('input', function() {
                 this.value = this.value.replace(/\D/g, '').slice(0, 16);
             });
+
+            const adminFotoInputEl = document.getElementById('admin_foto_kepegawaian');
+            if (adminFotoInputEl) {
+                adminFotoInputEl.addEventListener('change', function() {
+                    const file = this.files && this.files[0];
+                    const errEl = document.getElementById('admin_err_foto_kepegawaian');
+                    const prev = document.getElementById('admin_foto_preview');
+                    const ph = document.getElementById('admin_foto_placeholder');
+                    const fn = document.getElementById('admin_foto_filename');
+                    if (!file) return;
+                    const ext = (file.name.split('.').pop() || '').toLowerCase();
+                    if (!['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+                        errEl.textContent = 'Format foto harus JPG, JPEG, PNG, atau WEBP.';
+                        errEl.style.display = 'block';
+                        this.value = '';
+                        return;
+                    }
+                    if (file.size > 2 * 1024 * 1024) {
+                        errEl.textContent = 'Ukuran foto maksimal 2 MB.';
+                        errEl.style.display = 'block';
+                        this.value = '';
+                        return;
+                    }
+                    errEl.textContent = '';
+                    errEl.style.display = 'none';
+                    fn.textContent = file.name;
+                    prev.src = URL.createObjectURL(file);
+                    prev.style.display = 'block';
+                    ph.style.display = 'none';
+                });
+            }
 
             const DRAFT_PREFIX = 'kepegawaian_admin_draft_';
             const inMemoryDraftFiles = {};
@@ -599,22 +749,14 @@
             const btnDiscardAdminDraft = document.getElementById('btnDiscardAdminDraft');
 
             function getCurrentAdminFormValues() {
-                syncAdminBirthDate();
-                syncAdminTmtDate();
+                // Keamanan (R-02): NIK sengaja tidak disertakan dalam draft sessionStorage
                 return {
                     no_telepon: document.getElementById('admin_no_telepon').value || '',
                     tempat_lahir: document.getElementById('admin_tempat_lahir').value || '',
                     tanggal_lahir: adminTglHidden.value || '',
-                    tgl_bulan: adminTglBulan.value || '',
-                    tgl_hari: adminTglHari.value || '',
-                    tgl_tahun: adminTglTahun.value || '',
-                    nik: document.getElementById('admin_nik').value || '',
                     nomor_serdos: document.getElementById('admin_nomor_serdos').value || '',
                     jfa_jabatan: document.getElementById('admin_jfa_jabatan').value || '',
                     jfa_tmt: adminTmtHidden.value || '',
-                    tmt_bulan: adminTmtBulan.value || '',
-                    tmt_hari: adminTmtHari.value || '',
-                    tmt_tahun: adminTmtTahun.value || '',
                     alamat_rumah: document.getElementById('admin_alamat_rumah').value || '',
                     keterangan: document.getElementById('admin_keterangan').value || '',
                 };
@@ -625,27 +767,12 @@
                 const srv = lastServerDataByDosen[dosenId];
                 if (!srv) return true;
 
-                const srvMatch = String(srv.tanggal_lahir || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-                const srvTahun = srvMatch ? srvMatch[1] : '';
-                const srvBulan = srvMatch ? srvMatch[2] : '';
-                const srvHari = srvMatch ? srvMatch[3] : '';
-
-                const tmtMatch = String(srv.jfa_tmt || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-                const srvTmtTahun = tmtMatch ? tmtMatch[1] : '';
-                const srvTmtBulan = tmtMatch ? tmtMatch[2] : '';
-                const srvTmtHari = tmtMatch ? tmtMatch[3] : '';
-
                 return (draftVals.no_telepon !== (srv.no_telepon || ''))
                     || (draftVals.tempat_lahir !== (srv.tempat_lahir || ''))
-                    || (draftVals.tgl_tahun !== srvTahun)
-                    || (draftVals.tgl_bulan !== srvBulan)
-                    || (draftVals.tgl_hari !== srvHari)
-                    || (draftVals.nik !== (srv.nik || ''))
+                    || (draftVals.tanggal_lahir !== (srv.tanggal_lahir || ''))
                     || (draftVals.nomor_serdos !== (srv.nomor_serdos || ''))
                     || (draftVals.jfa_jabatan !== (srv.jfa_jabatan || ''))
-                    || (draftVals.tmt_tahun !== srvTmtTahun)
-                    || (draftVals.tmt_bulan !== srvTmtBulan)
-                    || (draftVals.tmt_hari !== srvTmtHari)
+                    || (draftVals.jfa_tmt !== (srv.jfa_tmt || ''))
                     || (draftVals.alamat_rumah !== (srv.alamat_rumah || ''))
                     || (draftVals.keterangan !== (srv.keterangan || ''));
             }
@@ -706,15 +833,38 @@
                 document.getElementById('admin_alamat_rumah').value = data.alamat_rumah || '';
                 document.getElementById('admin_keterangan').value = data.keterangan || '';
                 adminBukti.value = '';
+                renderAdminBuktiPreview();
 
+                const adminFotoInput = document.getElementById('admin_foto_kepegawaian');
+                const adminFotoPreview = document.getElementById('admin_foto_preview');
+                const adminFotoPlaceholder = document.getElementById('admin_foto_placeholder');
+                const adminFotoFilename = document.getElementById('admin_foto_filename');
+                if (adminFotoInput) adminFotoInput.value = '';
+                if (data.has_foto && data.foto_url) {
+                    adminFotoPreview.src = data.foto_url;
+                    adminFotoPreview.style.display = 'block';
+                    adminFotoPlaceholder.style.display = 'none';
+                    adminFotoFilename.textContent = data.foto_nama_asli || 'Foto tersimpan';
+                } else {
+                    adminFotoPreview.src = '';
+                    adminFotoPreview.style.display = 'none';
+                    adminFotoPlaceholder.style.display = 'block';
+                    adminFotoFilename.textContent = 'Belum ada foto';
+                }
+
+                const adminExistingText = document.getElementById('adminExistingBuktiText');
                 if (data.has_bukti) {
                     adminBukti.setAttribute('data-has-existing', '1');
-                    adminExistingInfo.textContent = 'File bukti tersimpan: ' + data.bukti_nama_asli + (data.bukti_size_display ? ' (' + data.bukti_size_display + ')' : '');
-                    adminExistingInfo.style.display = 'block';
+                    if (adminExistingText) {
+                        adminExistingText.textContent = 'File bukti tersimpan: ' + data.bukti_nama_asli + (data.bukti_size_display ? ' (' + data.bukti_size_display + ')' : '');
+                    }
+                    adminExistingInfo.style.display = 'flex';
+                    if (adminBuktiDropzone) adminBuktiDropzone.style.display = 'none';
                 } else {
                     adminBukti.setAttribute('data-has-existing', '0');
-                    adminExistingInfo.textContent = '';
+                    if (adminExistingText) adminExistingText.textContent = '';
                     adminExistingInfo.style.display = 'none';
+                    if (adminBuktiDropzone) adminBuktiDropzone.style.display = 'block';
                 }
             }
 
@@ -733,6 +883,9 @@
             });
 
             function closeModal(preserveDraft) {
+                if (window.KepegawaianDatePicker) {
+                    window.KepegawaianDatePicker.close();
+                }
                 const dosenId = document.getElementById('admin_dosen_id').value;
                 if (preserveDraft) {
                     saveDraftForCurrentDosen();
@@ -782,19 +935,10 @@
                             const v = draft.values;
                             document.getElementById('admin_no_telepon').value = v.no_telepon ?? '';
                             document.getElementById('admin_tempat_lahir').value = v.tempat_lahir ?? '';
-                            adminTglTahun.value = v.tgl_tahun ?? '';
-                            adminTglBulan.value = v.tgl_bulan ?? '';
-                            syncAdminBirthDate();
-                            adminTglHari.value = v.tgl_hari ?? '';
-                            syncAdminBirthDate();
-                            document.getElementById('admin_nik').value = v.nik ?? '';
+                            setAdminBirthDateValue(v.tanggal_lahir ?? '');
                             document.getElementById('admin_nomor_serdos').value = v.nomor_serdos ?? '';
                             document.getElementById('admin_jfa_jabatan').value = v.jfa_jabatan ?? '';
-                            adminTmtTahun.value = v.tmt_tahun ?? '';
-                            adminTmtBulan.value = v.tmt_bulan ?? '';
-                            syncAdminTmtDate();
-                            adminTmtHari.value = v.tmt_hari ?? '';
-                            syncAdminTmtDate();
+                            setAdminTmtDateValue(v.jfa_tmt ?? '');
                             document.getElementById('admin_alamat_rumah').value = v.alamat_rumah ?? '';
                             document.getElementById('admin_keterangan').value = v.keterangan ?? '';
                         }
@@ -803,6 +947,7 @@
                                 const dt = new DataTransfer();
                                 dt.items.add(draft.file);
                                 adminBukti.files = dt.files;
+                                renderAdminBuktiPreview();
                             } catch (e) { /* fallback jika browser tidak izinkan assign FileList */ }
                         }
                         adminDraftBanner.style.display = 'flex';
@@ -827,7 +972,7 @@
                 if (!rows || rows.length === 0) {
                     const tr = document.createElement('tr');
                     const td = document.createElement('td');
-                    td.colSpan = 11;
+                    td.colSpan = 12;
                     td.style.cssText = 'padding: 24px; text-align: center; color: #64748b;';
                     td.textContent = 'Tidak ada data kepegawaian yang sesuai dengan pencarian.';
                     tr.appendChild(td);
@@ -847,6 +992,23 @@
                     }
 
                     addCell(String(idx + 1), 'text-align: center; padding: 12px 10px;');
+
+                    const tdFoto = document.createElement('td');
+                    tdFoto.style.cssText = 'padding: 8px 10px; border: 1px solid #e2e8f0; text-align: center;';
+                    if (item.has_foto && item.foto_url) {
+                        const img = document.createElement('img');
+                        img.src = item.foto_url;
+                        img.alt = 'Foto ' + (item.nama_dosen || 'Dosen');
+                        img.style.cssText = 'width: 39px; height: 52px; object-fit: cover; border-radius: 6px; border: 1px solid #9ACBD0; margin: 0 auto; display: block;';
+                        tdFoto.appendChild(img);
+                    } else {
+                        const dash = document.createElement('span');
+                        dash.style.cssText = 'font-size: 12px; color: #94a3b8;';
+                        dash.textContent = '-';
+                        tdFoto.appendChild(dash);
+                    }
+                    tr.appendChild(tdFoto);
+
                     addCell(item.nama_dosen, 'font-weight: 600; color: #0f172a;');
                     addCell(item.tempat_tanggal_lahir_display);
                     addCell(item.alamat_rumah || '-', 'white-space: pre-line;');
@@ -923,21 +1085,19 @@
             form.addEventListener('submit', function(e) {
                 e.preventDefault();
                 clearAdminErrors();
-                syncAdminBirthDate();
-                syncAdminTmtDate();
 
                 let valid = true;
 
                 // Hanya file bukti yang wajib; field lain opsional tetapi divalidasi formatnya jika diisi
-                const tglFilledCount = [adminTglBulan, adminTglHari, adminTglTahun].filter(function(el) { return el.value !== ''; }).length;
-                if (tglFilledCount > 0 && tglFilledCount < 3) {
-                    setAdminFieldError('tanggal_lahir', 'Lengkapi Bulan, Tanggal, dan Tahun lahir, atau kosongkan ketiganya.');
+                const tglVal = String(adminTglHidden.value || '').trim();
+                if (tglVal !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(tglVal)) {
+                    setAdminFieldError('tanggal_lahir', 'Format tanggal lahir tidak valid.');
                     valid = false;
                 }
 
-                const tmtFilledCount = [adminTmtBulan, adminTmtHari, adminTmtTahun].filter(function(el) { return el.value !== ''; }).length;
-                if (tmtFilledCount > 0 && tmtFilledCount < 3) {
-                    setAdminFieldError('jfa_tmt', 'Lengkapi Bulan, Tanggal, dan Tahun TMT, atau kosongkan ketiganya.');
+                const tmtVal = String(adminTmtHidden.value || '').trim();
+                if (tmtVal !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(tmtVal)) {
+                    setAdminFieldError('jfa_tmt', 'Format TMT tidak valid.');
                     valid = false;
                 }
 

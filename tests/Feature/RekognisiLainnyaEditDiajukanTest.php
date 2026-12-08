@@ -23,7 +23,7 @@ class RekognisiLainnyaEditDiajukanTest extends TestCase
     {
         parent::setUp();
 
-        $this->dosenUser = User::create([
+        $this->dosenUser = User::forceCreate([
             'email' => 'sabiq.edit@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'dosen',
@@ -37,7 +37,7 @@ class RekognisiLainnyaEditDiajukanTest extends TestCase
             'prodi' => 'Prodi Teknik Informatika',
         ]);
 
-        $this->otherDosenUser = User::create([
+        $this->otherDosenUser = User::forceCreate([
             'email' => 'other.edit@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'dosen',

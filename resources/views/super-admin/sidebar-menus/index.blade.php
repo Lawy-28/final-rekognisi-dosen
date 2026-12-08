@@ -963,6 +963,7 @@
             document.getElementById('fieldParentId').value = parentId ? String(parentId) : '';
             document.getElementById('fieldParentId').disabled = false;
             document.getElementById('fieldRouteName').value = '';
+            if (window.YarsiAnimatedSelect) window.YarsiAnimatedSelect.syncAll();
             document.getElementById('fieldIsActive').checked = true;
 
             document.querySelectorAll('.role-checkbox').forEach(cb => cb.checked = false);
@@ -984,6 +985,7 @@
             document.getElementById('fieldSortOrder').value = menu.sort_order ?? 1;
             document.getElementById('fieldParentId').value = menu.parent_id ? String(menu.parent_id) : '';
             document.getElementById('fieldRouteName').value = menu.route_name || '';
+            if (window.YarsiAnimatedSelect) window.YarsiAnimatedSelect.syncAll();
             document.getElementById('fieldIsActive').checked = Boolean(menu.is_active);
 
             const roles = Array.isArray(menu.roles) ? menu.roles : [];

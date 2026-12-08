@@ -24,7 +24,7 @@ class RekognisiXssOutputEncodingTest extends TestCase
 
     private function buatRekognisiBerbahaya(): Rekognisi
     {
-        $user = User::create([
+        $user = User::forceCreate([
             'email' => 'dosen.xss@example.test',
             'password' => Hash::make('password'),
             'role' => 'dosen',
@@ -134,14 +134,14 @@ class RekognisiXssOutputEncodingTest extends TestCase
      */
     public function test_nama_dosen_berisi_tag_script_ditampilkan_sebagai_teks_biasa(): void
     {
-        $admin = User::create([
+        $admin = User::forceCreate([
             'email' => 'admin.dosen.xss@example.test',
             'password' => Hash::make('password'),
             'role' => 'admin',
             'auth_provider' => 'local',
         ]);
 
-        $userDosen = User::create([
+        $userDosen = User::forceCreate([
             'email' => 'dosen.script@example.test',
             'password' => Hash::make('password'),
             'role' => 'dosen',

@@ -50,7 +50,7 @@ class FileSizeDisplayTest extends TestCase
     {
         parent::setUp();
 
-        $this->adminUser = User::create([
+        $this->adminUser = User::forceCreate([
             'email' => 'admin.c02@example.test',
             'password' => Hash::make('password123'),
             'role' => 'admin',
@@ -62,7 +62,7 @@ class FileSizeDisplayTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->pjUser = User::create([
+        $this->pjUser = User::forceCreate([
             'email' => 'pj.c02@example.test',
             'password' => Hash::make('password123'),
             'role' => 'penanggung_jawab',
@@ -77,7 +77,7 @@ class FileSizeDisplayTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->dosenUser = User::create([
+        $this->dosenUser = User::forceCreate([
             'email' => 'dosen.c02@example.test',
             'password' => Hash::make('password123'),
             'role' => 'dosen',
@@ -92,7 +92,7 @@ class FileSizeDisplayTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->tendikUser = User::create([
+        $this->tendikUser = User::forceCreate([
             'email' => 'tendik.c02@example.test',
             'password' => Hash::make('password123'),
             'role' => 'tendik',

@@ -412,8 +412,11 @@
 
     function deleteDataDosen(user_id) {
         $.ajax({
-            type: "GET",
+            type: "DELETE",
             url: `/delete-dosen/${user_id}`,
+            headers: {
+                'X-CSRF-TOKEN': "{{ csrf_token() }}"
+            },
             data: {
                 _token: "{{ csrf_token() }}"
             },

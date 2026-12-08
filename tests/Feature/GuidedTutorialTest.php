@@ -16,7 +16,7 @@ class GuidedTutorialTest extends TestCase
 
     protected function createDosenUser(string $email, string $nip, string $role = 'dosen'): User
     {
-        $user = User::create([
+        $user = User::forceCreate([
             'email' => $email,
             'password' => Hash::make('password'),
             'role' => $role,
@@ -62,13 +62,13 @@ class GuidedTutorialTest extends TestCase
     {
         $dosen = $this->createDosenUser('dosen.gt@yarsi.ac.id', '199001010002', 'dosen');
         $pj = $this->createDosenUser('pj.gt@yarsi.ac.id', '199001010003', 'penanggung_jawab');
-        $tendik = User::create([
+        $tendik = User::forceCreate([
             'email' => 'tendik.gt@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'tendik',
             'auth_provider' => 'local',
         ]);
-        $admin = User::create([
+        $admin = User::forceCreate([
             'email' => 'admin.gt@yarsi.ac.id',
             'password' => Hash::make('password'),
             'role' => 'admin',
