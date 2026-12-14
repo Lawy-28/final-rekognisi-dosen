@@ -24,14 +24,14 @@ class DosenValidationTest extends TestCase
     {
         parent::setUp();
 
-        $this->admin = User::create([
+        $this->admin = User::forceCreate([
             'email' => 'admin@gmail.com',
             'password' => Hash::make('password'),
             'role' => 'admin',
             'auth_provider' => 'local',
         ]);
 
-        $this->dosenUser1 = User::create([
+        $this->dosenUser1 = User::forceCreate([
             'email' => 'dosen1@example.test',
             'password' => Hash::make('password'),
             'role' => 'dosen',
@@ -48,7 +48,7 @@ class DosenValidationTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->dosenUser2 = User::create([
+        $this->dosenUser2 = User::forceCreate([
             'email' => 'dosen2@example.test',
             'password' => Hash::make('password'),
             'role' => 'dosen',

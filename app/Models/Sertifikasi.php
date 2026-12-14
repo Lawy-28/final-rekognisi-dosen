@@ -17,6 +17,7 @@ class Sertifikasi extends Model
         'jenis_sertifikasi',
         'no_registrasi_pendidik',
         'no_sk',
+        'tingkat_rekognisi',
         'tahun_sertifikasi',
         'bukti_sertifikasi',
         'status',
@@ -41,5 +42,10 @@ class Sertifikasi extends Model
     public function kolaborator()
     {
         return $this->hasMany(KolaboratorSertifikasi::class, 'sertifikasi_id');
+    }
+
+    public function dynamicFieldValues()
+    {
+        return $this->morphMany(DynamicFieldValue::class, 'entity');
     }
 }

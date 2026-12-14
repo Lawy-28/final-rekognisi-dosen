@@ -21,6 +21,119 @@
         text-align: left;
     }
 
+    /* Modern Login Success SweetAlert2 Modal */
+    @keyframes loginSwalEnter {
+        from {
+            opacity: 0;
+            transform: scale(0.94) translateY(6px);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+    }
+
+    @keyframes loginSwalLeave {
+        from {
+            opacity: 1;
+            transform: scale(1);
+        }
+        to {
+            opacity: 0;
+            transform: scale(0.97);
+        }
+    }
+
+    @keyframes loginIconPop {
+        0% {
+            opacity: 0;
+            transform: scale(0.75);
+        }
+        70% {
+            opacity: 1;
+            transform: scale(1.06);
+        }
+        100% {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    @keyframes loginCheckDraw {
+        from {
+            stroke-dashoffset: 36;
+        }
+        to {
+            stroke-dashoffset: 0;
+        }
+    }
+
+    .login-success-swal-popup {
+        border-radius: 20px !important;
+        padding: 28px 24px 24px 24px !important;
+        background: #ffffff !important;
+        box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.24) !important;
+        border: 1px solid #f1f5f9 !important;
+        overflow: hidden !important;
+    }
+
+    .login-success-swal-show {
+        animation: loginSwalEnter 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+    }
+
+    .login-success-swal-hide {
+        animation: loginSwalLeave 0.18s ease-in forwards !important;
+    }
+
+    .login-success-icon-wrap {
+        width: 68px;
+        height: 68px;
+        margin: 0 auto 16px auto;
+        border-radius: 9999px;
+        background-color: #ECFDF5;
+        box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: loginIconPop 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .login-success-check-path {
+        stroke-dasharray: 36;
+        stroke-dashoffset: 0;
+        animation: loginCheckDraw 0.42s ease-out 0.12s both;
+    }
+
+    .login-success-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0 0 8px 0;
+        line-height: 1.3;
+        letter-spacing: -0.01em;
+    }
+
+    .login-success-message {
+        font-size: 14px;
+        color: #64748b;
+        margin: 0;
+        line-height: 1.55;
+    }
+
+    .login-success-swal-progress {
+        height: 4px !important;
+        background: linear-gradient(90deg, #006A71 0%, #48A6A7 100%) !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .login-success-swal-show,
+        .login-success-swal-hide,
+        .login-success-icon-wrap,
+        .login-success-check-path {
+            animation: none !important;
+        }
+    }
+
     /* Khusus Mobile (< 768px): Opsi 2 - Banner hijau ringkas di atas form, tanpa gambar */
     @media (max-width: 767.98px) {
         .login-banner {
@@ -188,14 +301,44 @@
                     password: password
                 },
                 success: function(response) {
+                    const redirectTarget = (response && response.redirect) ? response.redirect : "{{ route('home') }}";
+                    let hasRedirected = false;
+
                     Swal.fire({
-                        icon: "success",
-                        title: "Login Berhasil",
-                        text: "Selamat Anda berhasil login!",
-                        confirmButtonText: "Masuk",
-                        confirmButtonColor: "#48A6A7",
+                        html: `
+                            <div style="text-align: center; padding: 4px 4px 6px 4px;">
+                                <div class="login-success-icon-wrap" aria-hidden="true">
+                                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                                        <path class="login-success-check-path" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                </div>
+                                <h2 class="login-success-title">Login Berhasil!</h2>
+                                <p class="login-success-message">Selamat datang kembali. Anda berhasil masuk ke sistem.</p>
+                            </div>
+                        `,
+                        width: "min(92vw, 400px)",
+                        backdrop: "rgba(15, 23, 42, 0.48)",
+                        showConfirmButton: false,
+                        showCancelButton: false,
+                        allowOutsideClick: false,
+                        allowEscapeKey: false,
+                        timer: 1000,
+                        timerProgressBar: true,
+                        customClass: {
+                            popup: "login-success-swal-popup",
+                            timerProgressBar: "login-success-swal-progress",
+                        },
+                        showClass: {
+                            popup: "login-success-swal-show",
+                        },
+                        hideClass: {
+                            popup: "login-success-swal-hide",
+                        },
                     }).then(() => {
-                        window.location.href = "{{ route('home') }}";
+                        if (!hasRedirected) {
+                            hasRedirected = true;
+                            window.location.href = redirectTarget;
+                        }
                     });
                 },
                 error: function(xhr) {

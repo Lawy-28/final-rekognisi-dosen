@@ -23,7 +23,7 @@ class DosenManagementTest extends TestCase
         parent::setUp();
 
         // Buat akun admin lokal
-        $this->admin = User::create([
+        $this->admin = User::forceCreate([
             'email' => 'admin@gmail.com',
             'password' => Hash::make('password'),
             'role' => 'admin',
@@ -31,7 +31,7 @@ class DosenManagementTest extends TestCase
         ]);
 
         // Buat akun dosen 1
-        $this->dosenUser1 = User::create([
+        $this->dosenUser1 = User::forceCreate([
             'email' => 'dosen1@example.test',
             'password' => Hash::make('password'),
             'role' => 'dosen',
@@ -49,7 +49,7 @@ class DosenManagementTest extends TestCase
         ]);
 
         // Buat akun dosen 2
-        $this->dosenUser2 = User::create([
+        $this->dosenUser2 = User::forceCreate([
             'email' => 'dosen2@example.test',
             'password' => Hash::make('password'),
             'role' => 'dosen',
@@ -144,7 +144,7 @@ class DosenManagementTest extends TestCase
         $dosenId = $this->dosen2->id;
         $userId = $this->dosenUser2->id;
 
-        $response = $this->actingAs($this->admin)->get(route('delete.dosen', ['dosen_id' => $userId]));
+        $response = $this->actingAs($this->admin)->delete(route('delete.dosen', ['dosen_id' => $userId]));
 
         $response->assertStatus(200);
         $this->assertDatabaseMissing('dosen', ['id' => $dosenId]);

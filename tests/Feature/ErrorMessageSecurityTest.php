@@ -24,7 +24,7 @@ class ErrorMessageSecurityTest extends TestCase
 
     private function buatAdmin(): User
     {
-        return User::create([
+        return User::forceCreate([
             'email' => 'admin.test@example.test',
             'password' => Hash::make('password123'),
             'role' => 'admin',
@@ -67,7 +67,7 @@ class ErrorMessageSecurityTest extends TestCase
         DB::shouldReceive('beginTransaction')->andThrow(new \Exception('SQLSTATE[HY000]: General error: database disk image is malformed at /var/www/secret/path.php'));
         DB::shouldReceive('rollBack')->andReturnNull();
 
-        $response = $this->actingAs($admin)->getJson(route('delete.dosen', ['dosen_id' => 9999]));
+        $response = $this->actingAs($admin)->deleteJson(route('delete.dosen', ['dosen_id' => 9999]));
 
         $response->assertStatus(500);
         $content = $response->getContent();

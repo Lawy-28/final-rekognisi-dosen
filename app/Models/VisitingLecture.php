@@ -43,5 +43,10 @@ class VisitingLecture extends Model
     {
         return $this->hasMany(KolaboratorVisitingLecture::class, 'visiting_lecture_id');
     }
+
+    public function dynamicFieldValues()
+    {
+        return $this->morphMany(DynamicFieldValue::class, 'entity');
+    }
 }
 

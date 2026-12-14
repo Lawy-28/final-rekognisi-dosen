@@ -17,7 +17,9 @@ class Publikasi extends Model
         'tahun',
         'judul',
         'jenis',
+        'tingkat_rekognisi',
         'penerbit',
+        'link_publikasi',
         'status',
         'created_by',
     ];
@@ -40,5 +42,10 @@ class Publikasi extends Model
     public function kolaboratorPublikasi()
     {
         return $this->belongsToMany(Dosen::class, 'kolaborator_publikasi');
+    }
+
+    public function dynamicFieldValues()
+    {
+        return $this->morphMany(DynamicFieldValue::class, 'entity');
     }
 }

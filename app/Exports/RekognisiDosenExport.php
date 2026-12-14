@@ -2,7 +2,10 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\AppliesDashboardExcelTheme;
+use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Rekognisi;
+use App\Support\ExcelFormulaSanitizer;
 use App\Http\Controllers\RekognisiController;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -15,13 +18,45 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 class RekognisiDosenExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents
 {
+    use AppliesExportFilters, AppliesDashboardExcelTheme;
+
     public function collection()
     {
         $user = Auth::user();
-        $dosenFilter = $user->role === 'admin'
+        $dosenFilter = in_array($user->role, ['admin', 'tendik'], true)
             ? null
             : ($user->role === 'penanggung_jawab' ? $user->accessibleDosenIds() : ($user->dosen ? [$user->dosen->id] : []));
-        return RekognisiController::getConsolidatedRekognisiData($dosenFilter);
+        $rows = RekognisiController::getConsolidatedRekognisiData($dosenFilter, $user);
+
+        $jenis = trim((string) request()->query('jenis', ''));
+        if ($jenis !== '' && strcasecmp($jenis, 'Semua') !== 0) {
+            $rows = $rows->filter(function ($item) use ($jenis) {
+                return strcasecmp((string) ($item->kategori ?? ''), $jenis) === 0;
+            })->values();
+        }
+
+        $tingkat = trim((string) (request()->query('tingkat') ?? request()->query('level') ?? ''));
+        if ($tingkat !== '' && strcasecmp($tingkat, 'Semua') !== 0) {
+            $rows = $rows->filter(function ($item) use ($tingkat) {
+                $itemTingkat = trim((string) ($item->tingkat ?? ''));
+                if ($itemTingkat === '' || $itemTingkat === '-') {
+                    return false;
+                }
+                if (strcasecmp($tingkat, 'Regional') === 0) {
+                    return strcasecmp($itemTingkat, 'Regional') === 0
+                        || strcasecmp($itemTingkat, 'Wilayah') === 0;
+                }
+                return strcasecmp($itemTingkat, $tingkat) === 0;
+            })->values();
+        }
+
+        return $this->applyExportFilters($rows, 'tahun', [
+            'nama_dosen',
+            'kategori',
+            'bentuk_rekognisi',
+            'tahun',
+            'status',
+        ]);
     }
 
     public function headings(): array
@@ -31,12 +66,12 @@ class RekognisiDosenExport implements FromCollection, WithHeadings, WithMapping,
 
     public function map($row): array
     {
-        return [
+        return ExcelFormulaSanitizer::sanitizeRow([
             $row->nama_dosen ?? '-',
             $row->kategori ?? $row->bentuk_rekognisi ?? '-',
             $row->tahun ?? '-',
             $row->status ?? '-',
-        ];
+        ]);
     }
 
     public function styles(Worksheet $sheet)
@@ -53,39 +88,12 @@ class RekognisiDosenExport implements FromCollection, WithHeadings, WithMapping,
     {
         return [
             AfterSheet::class => function (AfterSheet $event) {
-                $sheet = $event->sheet;
-
-                foreach (range('A', 'D') as $col) {
-                    $sheet->getDelegate()->getColumnDimension($col)->setAutoSize(true);
-                }
-
-                // Header styling
-                $sheet->getStyle('A1:D1')->applyFromArray([
-                    'fill' => [
-                        'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
-                        'color' => ['rgb' => 'DDEEFF'],
-                    ],
-                    'borders' => [
-                        'allBorders' => [
-                            'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
-                            'color' => ['argb' => '000000'],
-                        ],
-                    ],
-                ]);
-
-                $rowCount = $sheet->getHighestRow();
-                $sheet->getStyle("A1:D{$rowCount}")->applyFromArray([
-                    'alignment' => [
-                        'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER,
-                        'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER,
-                    ],
-                    'borders' => [
-                        'allBorders' => [
-                            'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
-                            'color' => ['argb' => 'AAAAAA'],
-                        ],
-                    ],
-                ]);
+                $this->applyDashboardExcelTheme(
+                    $event->sheet->getDelegate(),
+                    'REKAPITULASI REKOGNISI DOSEN',
+                    'Konsolidasi Seluruh Kategori Rekognisi',
+                    ['center_columns' => ['C', 'D']]
+                );
             },
         ];
     }

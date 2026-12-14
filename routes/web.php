@@ -2,9 +2,18 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\HkiController;
+use App\Http\Controllers\AccountModeController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\SuperAdmin\BackgroundColorController as SuperAdminBackgroundColorController;
+use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
+use App\Http\Controllers\SuperAdmin\SidebarMenuController as SuperAdminSidebarMenuController;
+use App\Http\Controllers\SuperAdmin\UiSettingController as SuperAdminUiSettingController;
+use App\Http\Controllers\SuperAdmin\FormBuilderController as SuperAdminFormBuilderController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\DosenController;
+use App\Http\Controllers\DataKepegawaianController;
+use App\Http\Controllers\DynamicRekognisiController;
+use App\Http\Controllers\ProfileAvatarController;
 use App\Http\Controllers\VisiMisiController;
 use App\Http\Controllers\PublikasiController;
 use App\Http\Controllers\RekognisiController;
@@ -101,19 +110,86 @@ Route::controller(AuthController::class)->group(function () {
 
 Route::middleware(['auth'])->group(function () {
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+    Route::post('account/switch-mode', [AccountModeController::class, 'switchMode'])->name('account.switch-mode');
     Route::get('/profile', function () {
-        if (Auth::user()->role !== 'dosen') {
+        if (!in_array(Auth::user()->role, ['dosen', 'penanggung_jawab', 'tendik'], true)) {
             return redirect()->route('home');
         }
         $title = 'Profil Dosen';
         $description = 'Pantau dan kelola data profil Anda secara efisien';
         return view('profile.profile', compact('title', 'description'));
     })->name('profile');
+
+    Route::controller(ProfileAvatarController::class)
+        ->prefix('profile/avatars')
+        ->name('profile.avatars.')
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/upload', 'upload')->name('upload');
+            Route::post('/{avatarId}/select', 'select')->whereNumber('avatarId')->name('select');
+        });
 });
+
+// Route khusus mode Super Admin (terisolasi dari operasional Admin)
+Route::prefix('super-admin')
+    ->name('super-admin.')
+    ->middleware(['auth', 'role:admin', 'mode:super_admin'])
+    ->group(function () {
+        Route::get('/dashboard', [SuperAdminDashboardController::class, 'index'])->name('dashboard');
+
+        // Phase 2: Manajemen Sidebar Dinamis
+        Route::get('/sidebar-menus', [SuperAdminSidebarMenuController::class, 'index'])->name('sidebar-menus.index');
+        Route::post('/sidebar-menus', [SuperAdminSidebarMenuController::class, 'store'])->name('sidebar-menus.store');
+        Route::put('/sidebar-menus/{sidebarMenu}', [SuperAdminSidebarMenuController::class, 'update'])->name('sidebar-menus.update');
+        Route::patch('/sidebar-menus/{sidebarMenu}/toggle', [SuperAdminSidebarMenuController::class, 'toggleVisibility'])->name('sidebar-menus.toggle');
+        Route::patch('/sidebar-menus/reorder', [SuperAdminSidebarMenuController::class, 'reorder'])->name('sidebar-menus.reorder');
+        Route::delete('/sidebar-menus/{sidebarMenu}', [SuperAdminSidebarMenuController::class, 'destroy'])->name('sidebar-menus.destroy');
+
+        // Phase 3: Konfigurasi UI & Fitur
+        Route::get('/ui-settings', [SuperAdminUiSettingController::class, 'index'])->name('ui-settings.index');
+        Route::put('/ui-settings', [SuperAdminUiSettingController::class, 'update'])->name('ui-settings.update');
+        Route::post('/ui-settings/reset', [SuperAdminUiSettingController::class, 'resetDefaults'])->name('ui-settings.reset');
+
+        // Warna Background Halaman (Khusus latar belakang halaman, tidak mengubah sidebar & box)
+        Route::get('/background-color', [SuperAdminBackgroundColorController::class, 'index'])->name('background-color.index');
+        Route::put('/background-color', [SuperAdminBackgroundColorController::class, 'update'])->name('background-color.update');
+        Route::post('/background-color/reset', [SuperAdminBackgroundColorController::class, 'reset'])->name('background-color.reset');
+
+        // Phase 4A & 4B: Dynamic Form Builder (Seluruh 10 Kategori Rekognisi)
+        Route::get('/form-builder/publikasi', [SuperAdminFormBuilderController::class, 'index'])->defaults('category', 'publikasi')->name('form-builder.publikasi');
+        Route::post('/form-builder/publikasi/sections', [SuperAdminFormBuilderController::class, 'storeSection'])->defaults('category', 'publikasi')->name('form-builder.publikasi.sections.store');
+        Route::put('/form-builder/publikasi/sections/{formSection}', [SuperAdminFormBuilderController::class, 'updateSection'])->defaults('category', 'publikasi')->name('form-builder.publikasi.sections.update');
+        Route::post('/form-builder/publikasi/fields', [SuperAdminFormBuilderController::class, 'storeField'])->defaults('category', 'publikasi')->name('form-builder.publikasi.fields.store');
+        Route::put('/form-builder/publikasi/fields/{formField}', [SuperAdminFormBuilderController::class, 'updateField'])->defaults('category', 'publikasi')->name('form-builder.publikasi.fields.update');
+        Route::patch('/form-builder/publikasi/fields/{formField}/toggle', [SuperAdminFormBuilderController::class, 'toggleField'])->defaults('category', 'publikasi')->name('form-builder.publikasi.fields.toggle');
+        Route::patch('/form-builder/publikasi/fields/reorder', [SuperAdminFormBuilderController::class, 'reorderFields'])->defaults('category', 'publikasi')->name('form-builder.publikasi.fields.reorder');
+        Route::delete('/form-builder/publikasi/fields/{formField}', [SuperAdminFormBuilderController::class, 'archiveField'])->defaults('category', 'publikasi')->name('form-builder.publikasi.fields.archive');
+        Route::post('/form-builder/publikasi/fields/{id}/restore', [SuperAdminFormBuilderController::class, 'restoreField'])->defaults('category', 'publikasi')->name('form-builder.publikasi.fields.restore');
+
+        // Tahap 2: Manajemen Jenis Rekognisi Dinamis Super Admin (wajib sebelum wildcard {category?})
+        Route::get('/form-builder/categories', [SuperAdminFormBuilderController::class, 'categoriesIndex'])->name('form-builder.categories.index');
+        Route::post('/form-builder/categories', [SuperAdminFormBuilderController::class, 'storeCategory'])->name('form-builder.categories.store');
+        Route::put('/form-builder/categories/{formDefinition}', [SuperAdminFormBuilderController::class, 'updateCategory'])->name('form-builder.categories.update');
+        Route::patch('/form-builder/categories/{formDefinition}/archive', [SuperAdminFormBuilderController::class, 'archiveCategory'])->name('form-builder.categories.archive');
+        Route::patch('/form-builder/categories/{formDefinition}/reactivate', [SuperAdminFormBuilderController::class, 'reactivateCategory'])->name('form-builder.categories.reactivate');
+        Route::patch('/form-builder/categories/reorder', [SuperAdminFormBuilderController::class, 'reorderCategories'])->name('form-builder.categories.reorder');
+
+        Route::get('/form-builder/{category?}', [SuperAdminFormBuilderController::class, 'index'])->name('form-builder.category');
+        Route::post('/form-builder/{category}/sections', [SuperAdminFormBuilderController::class, 'storeSection'])->name('form-builder.sections.store');
+        Route::put('/form-builder/{category}/sections/{formSection}', [SuperAdminFormBuilderController::class, 'updateSection'])->name('form-builder.sections.update');
+        Route::patch('/form-builder/{category}/sections/reorder', [SuperAdminFormBuilderController::class, 'reorderSections'])->name('form-builder.sections.reorder');
+        Route::post('/form-builder/{category}/fields', [SuperAdminFormBuilderController::class, 'storeField'])->name('form-builder.fields.store');
+        Route::put('/form-builder/{category}/fields/{formField}', [SuperAdminFormBuilderController::class, 'updateField'])->name('form-builder.fields.update');
+        Route::patch('/form-builder/{category}/fields/{formField}/toggle', [SuperAdminFormBuilderController::class, 'toggleField'])->name('form-builder.fields.toggle');
+        Route::patch('/form-builder/{category}/fields/reorder', [SuperAdminFormBuilderController::class, 'reorderFields'])->name('form-builder.fields.reorder');
+        Route::delete('/form-builder/{category}/fields/{formField}', [SuperAdminFormBuilderController::class, 'archiveField'])->name('form-builder.fields.archive');
+        Route::post('/form-builder/{category}/fields/{id}/restore', [SuperAdminFormBuilderController::class, 'restoreField'])->name('form-builder.fields.restore');
+    });
 
 Route::middleware(['auth'])->group(function () {
     Route::controller(HomeController::class)->group(function () {
         Route::get('home', 'viewPageHome')->name('home');
+        Route::get('home/export-detail-level', 'exportDetailLevelRekognisi')->name('home.export-detail-level');
     });
 });
 Route::middleware(['auth'])->group(function () {
@@ -125,13 +201,34 @@ Route::middleware(['auth'])->group(function () {
         Route::get('search-dosen', 'searchDataDosen')->name('search.dosen');
         Route::get('download-dosen', 'downloadDataDosen')->name('download.dosen');
         Route::post('read-notifikasi', 'readNotifikasi')->name('read.notifikasi');
+        Route::post('read-all-notifikasi', 'readAllNotifikasi')->name('read.all.notifikasi');
     });
 });
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::controller(DosenController::class)->group(function () {
         Route::post('add-dosen', 'addDataDosen')->name('add.dosen');
-        Route::get('delete-dosen/{dosen_id}', 'deleteDataDosen')->name('delete.dosen');
+        Route::delete('delete-dosen/{dosen_id}', 'deleteDataDosen')->name('delete.dosen');
+    });
+});
+
+// Modul Data Kepegawaian Dosen (Self untuk Dosen/PJ/Tendik, Full View & Edit khusus Admin)
+Route::middleware(['auth'])->group(function () {
+    Route::controller(DataKepegawaianController::class)->group(function () {
+        Route::get('kepegawaian', 'index')->name('kepegawaian.index');
+        Route::post('kepegawaian/saya', 'updateSelf')->name('kepegawaian.self.update');
+        Route::get('kepegawaian/bukti/{dosen}', 'downloadBukti')->name('kepegawaian.bukti.download');
+        Route::delete('kepegawaian/bukti/{dosen}', 'deleteBukti')->name('kepegawaian.bukti.delete');
+        Route::get('kepegawaian/foto/{dosen}', 'showFoto')->name('kepegawaian.foto.show');
+    });
+});
+
+Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::controller(DataKepegawaianController::class)->group(function () {
+        Route::get('kepegawaian/admin/search', 'searchAdmin')->name('kepegawaian.admin.search');
+        Route::get('kepegawaian/admin/dosen/{dosen}', 'showAdmin')->name('kepegawaian.admin.show');
+        Route::post('kepegawaian/admin/dosen/{dosen}', 'updateAdmin')->name('kepegawaian.admin.update');
+        Route::get('kepegawaian/admin/export', 'exportExcel')->name('kepegawaian.admin.export');
     });
 });
 
@@ -170,6 +267,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get ('rekognisi-lainnya/{id}',               'show'           )->name('rekognisi-lainnya.show');
         Route::get ('detail-rekognisi-lainnya/{id}',        'show'           )->name('rekognisi-lainnya.detail');
         Route::post('rekognisi-lainnya/{id}/update',        'update'         )->name('rekognisi-lainnya.update');
+        Route::post('rekognisi-lainnya/{id}/bukti',         'uploadBukti'    )->name('rekognisi-lainnya.bukti.upload');
+        Route::delete('rekognisi-lainnya/{id}/bukti',       'deleteBukti'    )->name('rekognisi-lainnya.bukti.delete');
         Route::get ('rekognisi-lainnya/{id}/hapus',         'destroy'        )->name('rekognisi-lainnya.destroy');
         // Komentar
         Route::post('rekognisi-lainnya/{id}/komentar',      'addKomentar'    )->name('rekognisi-lainnya.komentar.add');
@@ -263,6 +362,44 @@ Route::middleware(['auth'])->group(function () {
         Route::get('delete-kolaborasi-anggota-profesi/{id}',   'deleteKolaborasiAnggotaProfesi')->name('delete.kolaborasi.anggota-profesi');
     });
 });
+
+// Tahap 4A: Dynamic Rekognition Operational Engine (terpisah dari 10 kategori legacy)
+Route::middleware(['auth', 'role:admin,dosen,penanggung_jawab,tendik'])
+    ->prefix('rekognisi-dinamis/{slug}')
+    ->where(['slug' => '[a-z][a-z0-9_-]{1,60}'])
+    ->name('dynamic-rekognisi.')
+    ->group(function () {
+        Route::get('/', [DynamicRekognisiController::class, 'index'])->name('index');
+        Route::get('/export', [DynamicRekognisiController::class, 'export'])->name('export');
+        Route::get('/create', [DynamicRekognisiController::class, 'create'])->name('create');
+        Route::post('/', [DynamicRekognisiController::class, 'store'])->name('store');
+        Route::get('/{submission}', [DynamicRekognisiController::class, 'show'])->whereNumber('submission')->name('show');
+        Route::get('/{submission}/edit', [DynamicRekognisiController::class, 'edit'])->whereNumber('submission')->name('edit');
+        Route::put('/{submission}', [DynamicRekognisiController::class, 'update'])->whereNumber('submission')->name('update');
+        Route::delete('/{submission}', [DynamicRekognisiController::class, 'destroy'])->whereNumber('submission')->name('destroy');
+
+        // Sub-Tahap 4B.2: Workflow Pengajuan & Verifikasi Dynamic Rekognition
+        Route::post('/{submission}/submit', [DynamicRekognisiController::class, 'submit'])->whereNumber('submission')->name('submit');
+        Route::post('/{submission}/approve', [DynamicRekognisiController::class, 'approve'])->whereNumber('submission')->name('approve');
+        Route::post('/{submission}/reject', [DynamicRekognisiController::class, 'reject'])->whereNumber('submission')->name('reject');
+
+        // Sub-Tahap 4B.3: Komentar & Kolaborasi Dynamic Rekognition
+        Route::post('/{submission}/comments', [DynamicRekognisiController::class, 'storeComment'])->whereNumber('submission')->name('comments.store');
+        Route::delete('/{submission}/comments/{comment}', [DynamicRekognisiController::class, 'destroyComment'])->whereNumber(['submission', 'comment'])->name('comments.destroy');
+        Route::post('/{submission}/collaborators', [DynamicRekognisiController::class, 'storeCollaborator'])->whereNumber('submission')->name('collaborators.store');
+        Route::delete('/{submission}/collaborators/{collaborator}', [DynamicRekognisiController::class, 'destroyCollaborator'])->whereNumber(['submission', 'collaborator'])->name('collaborators.destroy');
+
+        // Sub-Tahap 4B.6: Dynamic Evidence Management (disk privat, terotorisasi, form_field_id IS NULL)
+        Route::post('/{submission}/files', [DynamicRekognisiController::class, 'storeFiles'])->whereNumber('submission')->name('files.store');
+        Route::get('/{submission}/files/{file}/preview', [DynamicRekognisiController::class, 'previewFile'])->whereNumber(['submission', 'file'])->name('files.preview');
+        Route::get('/{submission}/files/{file}/download', [DynamicRekognisiController::class, 'downloadFile'])->whereNumber(['submission', 'file'])->name('files.download');
+        Route::delete('/{submission}/files/{file}', [DynamicRekognisiController::class, 'destroyFile'])->whereNumber(['submission', 'file'])->name('files.destroy');
+
+        // Tahap M2 (Opsi A): Custom Field Upload Dokumen khusus Dynamic Rekognition (form_field_id terikat per field)
+        Route::get('/{submission}/field-files/{field}/{file}/preview', [DynamicRekognisiController::class, 'previewFieldFile'])->whereNumber(['submission', 'field', 'file'])->name('field-files.preview');
+        Route::get('/{submission}/field-files/{field}/{file}/download', [DynamicRekognisiController::class, 'downloadFieldFile'])->whereNumber(['submission', 'field', 'file'])->name('field-files.download');
+        Route::delete('/{submission}/field-files/{field}/{file}', [DynamicRekognisiController::class, 'destroyFieldFile'])->whereNumber(['submission', 'field', 'file'])->name('field-files.destroy');
+    });
 
 Route::middleware(['auth'])->group(function () {
     Route::controller(PenelitianController::class)->group(function () {
@@ -364,6 +501,8 @@ Route::middleware(['auth'])->group(function () {
     Route::controller(SumberDayaController::class)->group(function () {
         Route::get('sumber-daya', 'viewPageSumberDaya')->name('sumber.daya');
         Route::get('download-sumber-daya/{file_id}', 'downloadSumberDaya')->name('download.sumber.daya');
+        Route::get('preview-sumber-daya/{file_id}', 'previewSumberDaya')->name('preview.sumber.daya');
+        Route::get('preview-sumber-daya/{file_id}/file', 'streamPreviewSumberDaya')->name('preview.sumber.daya.file');
         Route::get('search-sumber-daya', 'searchSumberDaya')->name('search.sumber.daya');
     });
 });

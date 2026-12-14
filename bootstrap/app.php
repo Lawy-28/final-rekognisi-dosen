@@ -17,12 +17,16 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->append(\App\Http\Middleware\SecurityHeadersMiddleware::class);
+
         $middleware->web(append: [
             \App\Http\Middleware\SingleSessionMiddleware::class,
+            \App\Http\Middleware\EnforceSuperAdminIsolationMiddleware::class,
         ]);
 
         $middleware->alias([
             'role' => \App\Http\Middleware\RoleMiddleware::class,
+            'mode' => \App\Http\Middleware\EnsureActiveModeMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

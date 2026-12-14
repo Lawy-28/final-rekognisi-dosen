@@ -75,9 +75,25 @@ class LdapService
             return false;
         }
 
-        $checkHost = $this->useSsl ? 'ssl://' . $this->host : $this->host;
-        $fp = @fsockopen($checkHost, $this->port, $errno, $errstr, $this->timeout);
-        if (!$fp) {
+        $resolvedIp = filter_var($this->host, FILTER_VALIDATE_IP) ? $this->host : @gethostbyname($this->host);
+        if (!$resolvedIp || ($resolvedIp === $this->host && !filter_var($this->host, FILTER_VALIDATE_IP))) {
+            $this->lastErrorType = self::ERROR_UNAVAILABLE;
+            if ($this->logging) {
+                Log::info("LDAP server {$this->host}:{$this->port} tidak dapat dijangkau: gagal resolve DNS.");
+            }
+            return false;
+        }
+
+        $timeoutSec = max(1, $this->timeout);
+        $socket = @stream_socket_client(
+            "tcp://{$resolvedIp}:{$this->port}",
+            $errno,
+            $errstr,
+            $timeoutSec,
+            STREAM_CLIENT_CONNECT | STREAM_CLIENT_ASYNC_CONNECT
+        );
+
+        if (!$socket) {
             $this->lastErrorType = self::ERROR_UNAVAILABLE;
             if ($this->logging) {
                 Log::info("LDAP server {$this->host}:{$this->port} tidak dapat dijangkau: ({$errno}) {$errstr}");
@@ -85,7 +101,30 @@ class LdapService
             return false;
         }
 
-        fclose($fp);
+        $read = null;
+        $write = [$socket];
+        $except = [$socket];
+        $ready = @stream_select($read, $write, $except, $timeoutSec, 0);
+
+        if ($ready === false || $ready === 0 || !empty($except)) {
+            @fclose($socket);
+            $this->lastErrorType = self::ERROR_UNAVAILABLE;
+            if ($this->logging) {
+                Log::info("LDAP server {$this->host}:{$this->port} tidak dapat dijangkau (timeout {$timeoutSec}s).");
+            }
+            return false;
+        }
+
+        $peer = @stream_socket_get_name($socket, true);
+        @fclose($socket);
+        if ($peer === false) {
+            $this->lastErrorType = self::ERROR_UNAVAILABLE;
+            if ($this->logging) {
+                Log::info("LDAP server {$this->host}:{$this->port} menolak koneksi.");
+            }
+            return false;
+        }
+
         return true;
     }
 

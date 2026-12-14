@@ -14,7 +14,7 @@ class AdminSeeder extends Seeder
             ['id' => 1],
             [
                 'user_id' => 2,
-                'nama_lengkap' => 'Admin Yarsi',
+                'nama_lengkap' => 'Admin FTI',
                 'no_telepon' => '08123123172',
                 'foto_profile' => 'storage/images/profiles/profile.jpeg',
                 'created_at' => Carbon::now(),
