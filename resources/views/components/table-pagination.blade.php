@@ -110,10 +110,14 @@
                 const container = tbody.closest('.bg-white') || document;
                 const searchEl = container.querySelector('#search') || document.getElementById('search');
                 const yearEl = container.querySelector('select[id^="searchTahun"]');
+                const jenisEl = container.querySelector('#filterJenisRekognisiHub') || document.getElementById('filterJenisRekognisiHub');
+                const tingkatEl = container.querySelector('#filterLevelRekognisiHub') || document.getElementById('filterLevelRekognisiHub');
                 const activeStatusEl = container.querySelector('.tab-status.font-semibold');
 
                 const keyword = searchEl ? (searchEl.value || '').trim() : '';
                 const tahun = yearEl ? (yearEl.value || '').trim() : '';
+                const jenis = jenisEl ? (jenisEl.value || '').trim() : '';
+                const tingkat = tingkatEl ? (tingkatEl.value || '').trim() : '';
                 let status = activeStatusEl ? (activeStatusEl.dataset.status || '').trim() : '';
                 if (status.toLowerCase() === 'semua') status = '';
 
@@ -132,6 +136,12 @@
 
                         if (tahun) url.searchParams.set('tahun', tahun);
                         else url.searchParams.delete('tahun');
+
+                        if (jenis) url.searchParams.set('jenis', jenis);
+                        else url.searchParams.delete('jenis');
+
+                        if (tingkat) url.searchParams.set('tingkat', tingkat);
+                        else url.searchParams.delete('tingkat');
 
                         url.searchParams.set('sort', sortParam);
                         link.setAttribute('href', url.pathname + url.search);

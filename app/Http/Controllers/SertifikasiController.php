@@ -127,7 +127,7 @@ class SertifikasiController extends Controller
                 'no_registrasi_pendidik' => 'required|string|max:255',
                 'no_sk'                  => 'required|string|max:255',
                 'tingkat_rekognisi'      => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
-                'tahun_sertifikasi'      => 'required|integer|min:2000|max:2030',
+                'tahun_sertifikasi'      => self::RULE_TAHUN_REQUIRED,
                 'bukti'                  => self::RULE_FILE_BUKTI_OPTIONAL,
                 'bukti_sertifikasi'      => self::RULE_FILE_BUKTI_OPTIONAL,
             ], $messages);
@@ -139,7 +139,7 @@ class SertifikasiController extends Controller
                 'no_registrasi_pendidik' => 'required|string|max:255',
                 'no_sk'                  => 'required|string|max:255',
                 'tingkat_rekognisi'      => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
-                'tahun_sertifikasi'      => 'required|integer|min:2000|max:2030',
+                'tahun_sertifikasi'      => self::RULE_TAHUN_REQUIRED,
                 'bukti'                  => self::RULE_FILE_BUKTI_OPTIONAL,
                 'bukti_sertifikasi'      => self::RULE_FILE_BUKTI_OPTIONAL,
             ], $messages);
@@ -223,7 +223,7 @@ class SertifikasiController extends Controller
                 'max:255',
                 \Illuminate\Validation\Rule::in($allowedTingkat),
             ],
-            'tahun_sertifikasi'      => 'required|integer|min:2000|max:2030',
+            'tahun_sertifikasi'      => self::RULE_TAHUN_REQUIRED,
             'status'                 => 'nullable|string',
         ], [
             'tingkat_rekognisi.required' => 'Tingkat rekognisi wajib dipilih.',

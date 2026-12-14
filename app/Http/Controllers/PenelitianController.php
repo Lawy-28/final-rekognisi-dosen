@@ -92,7 +92,7 @@ class PenelitianController extends Controller
         $request->validate([
             'jabatan' => 'required|string',
             'judul' => 'required|string',
-            'tahun' => 'required|integer',
+            'tahun' => self::RULE_TAHUN_REQUIRED,
             'besaran_dana' => 'nullable|numeric',
             'sumber_dana' => 'nullable|string',
             'status' => 'nullable|string',
@@ -235,7 +235,7 @@ class PenelitianController extends Controller
                 'nama_dosen' => 'required|string',
                 'jabatan' => 'required|string',
                 'judul' => 'required|string',
-                'tahun' => 'required|integer',
+                'tahun' => self::RULE_TAHUN_REQUIRED,
                 'besaran_dana' => 'nullable|numeric',
                 'sumber_dana' => 'nullable|string',
                 'status' => 'nullable|string',
@@ -247,7 +247,7 @@ class PenelitianController extends Controller
             $request->validate([
                 'jabatan' => 'required|string',
                 'judul' => 'required|string',
-                'tahun' => 'required|integer',
+                'tahun' => self::RULE_TAHUN_REQUIRED,
                 'besaran_dana' => 'nullable|numeric',
                 'sumber_dana' => 'nullable|string',
                 'status' => 'nullable|string',
@@ -293,7 +293,7 @@ class PenelitianController extends Controller
         if (in_array($keyword, ['Draft', 'Diajukan', 'Disetujui', 'Ditolak']) && empty($status)) {
             $status  = $keyword;
             $keyword = null;
-        } elseif (is_numeric($keyword) && strlen($keyword) === 4 && (int)$keyword >= 2000 && (int)$keyword <= 2050 && empty($tahun)) {
+        } elseif (\App\Support\YearOptions::isYearKeyword($keyword) && empty($tahun)) {
             $tahun   = $keyword;
             $keyword = null;
         }

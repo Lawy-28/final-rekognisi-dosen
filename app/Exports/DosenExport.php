@@ -4,6 +4,7 @@ namespace App\Exports;
 
 use App\Exports\Concerns\AppliesDashboardExcelTheme;
 use App\Models\Dosen;
+use App\Support\ExcelFormulaSanitizer;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Concerns\WithEvents;
@@ -64,14 +65,14 @@ class DosenExport extends DefaultValueBinder implements FromCollection, WithHead
     {
         $this->rowNumber++;
 
-        return [
+        return ExcelFormulaSanitizer::sanitizeRow([
             $this->rowNumber,
             $row->nama_lengkap ?: '-',
             $row->nip ?: '-',
             $row->fakultas ?: '-',
             $row->prodi ?: '-',
             $row->no_telepon ?: '-',
-        ];
+        ]);
     }
 
     public function bindValue(Cell $cell, $value)

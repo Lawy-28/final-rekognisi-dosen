@@ -219,10 +219,10 @@ class DashboardController extends Controller
                 return $default;
             }
 
-            $defRow = FormDefinition::query()
+            $defRow = FormDefinition::dynamic()
                 ->selectRaw('COUNT(*) as total')
-                ->selectRaw('SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as active')
-                ->selectRaw('SUM(CASE WHEN is_active = 0 THEN 1 ELSE 0 END) as inactive')
+                ->selectRaw('SUM(CASE WHEN is_active = 1 AND archived_at IS NULL THEN 1 ELSE 0 END) as active')
+                ->selectRaw('SUM(CASE WHEN is_active = 0 OR archived_at IS NOT NULL THEN 1 ELSE 0 END) as inactive')
                 ->selectRaw('MAX(updated_at) as last_updated_at')
                 ->first();
 

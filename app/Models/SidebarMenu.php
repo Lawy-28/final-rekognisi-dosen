@@ -102,6 +102,18 @@ class SidebarMenu extends Model
     {
         $patterns = is_array($this->active_patterns) ? $this->active_patterns : [];
 
+        // Gabungkan pola default dari route_name bawaan secara aman agar route baru
+        // (seperti rekognisi-dinamis*) tetap dikenali pada database dengan JSON active_patterns lama.
+        if (!empty($this->route_name)) {
+            $availableRoutes = \App\Services\SidebarMenuService::availableRoutes();
+            if (isset($availableRoutes[$this->route_name]['patterns']) && is_array($availableRoutes[$this->route_name]['patterns'])) {
+                $patterns = array_values(array_unique(array_merge(
+                    $patterns,
+                    $availableRoutes[$this->route_name]['patterns']
+                )));
+            }
+        }
+
         foreach ($patterns as $pattern) {
             if (!is_string($pattern) || $pattern === '') {
                 continue;

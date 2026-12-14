@@ -128,7 +128,7 @@ class PublikasiController extends Controller
                 \Illuminate\Validation\Rule::in($allowedTingkat),
             ],
             'penerbit' => 'required|string',
-            'tahun' => 'required|integer',
+            'tahun' => self::RULE_TAHUN_REQUIRED,
             'link_publikasi' => 'nullable|url|max:500',
             'status' => 'nullable|string',
         ], [
@@ -305,7 +305,7 @@ class PublikasiController extends Controller
                 'jenis' => 'required|string',
                 'tingkat_rekognisi' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
                 'penerbit' => 'required|string',
-                'tahun' => 'required|integer',
+                'tahun' => self::RULE_TAHUN_REQUIRED,
                 'link_publikasi' => $linkRule,
                 'status' => 'nullable|string',
             ], $validationMessages);
@@ -319,7 +319,7 @@ class PublikasiController extends Controller
                 'jenis' => 'required|string',
                 'tingkat_rekognisi' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
                 'penerbit' => 'required|string',
-                'tahun' => 'required|integer',
+                'tahun' => self::RULE_TAHUN_REQUIRED,
                 'link_publikasi' => $linkRule,
                 'status' => 'nullable|string',
             ], $validationMessages);
@@ -368,7 +368,7 @@ class PublikasiController extends Controller
         if (in_array($keyword, ['Draft', 'Diajukan', 'Disetujui', 'Ditolak']) && empty($status)) {
             $status  = $keyword;
             $keyword = null;
-        } elseif (is_numeric($keyword) && strlen($keyword) === 4 && (int)$keyword >= 2000 && (int)$keyword <= 2050 && empty($tahun)) {
+        } elseif (\App\Support\YearOptions::isYearKeyword($keyword) && empty($tahun)) {
             $tahun   = $keyword;
             $keyword = null;
         }

@@ -25,6 +25,7 @@ use App\Models\VisitingLecture;
 use App\Models\Penghargaan;
 use App\Models\Sertifikasi;
 use App\Models\AnggotaProfesi;
+use App\Services\DashboardRekognisiChartService;
 use Illuminate\Support\Facades\DB;
 
 class LandingPageController extends Controller
@@ -35,7 +36,7 @@ class LandingPageController extends Controller
 
         $misi = Misi::all();
 
-        $years = range(2021, 2025);
+        $years = DashboardRekognisiChartService::defaultYears();
 
         $totalPublikasi = Publikasi::count();
         $totalPenelitian = Penelitian::count();
@@ -98,68 +99,17 @@ class LandingPageController extends Controller
         //     ->pluck('total', 'tahun')
         //     ->toArray();
 
-        $publikasiByYear = Publikasi::select(DB::raw('tahun, COUNT(*) as total'))
-            ->whereNotNull('tahun')
-            ->groupBy('tahun')
-            ->pluck('total', 'tahun')
-            ->toArray();
-
-        $penelitianByYear = Penelitian::select(DB::raw('tahun, COUNT(*) as total'))
-            ->whereNotNull('tahun')
-            ->groupBy('tahun')
-            ->pluck('total', 'tahun')
-            ->toArray();
-
-        $pengabdianByYear = Pengabdian::select(DB::raw('tahun, COUNT(*) as total'))
-            ->whereNotNull('tahun')
-            ->groupBy('tahun')
-            ->pluck('total', 'tahun')
-            ->toArray();
-
-        $rekognisiByYear = Rekognisi::select(DB::raw('tahun, COUNT(*) as total'))
-            ->where(function ($q) {
-                $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
-            })
-            ->whereNotNull('tahun')
-            ->groupBy('tahun')
-            ->pluck('total', 'tahun')
-            ->toArray();
-
-        $hkiByYear = Hki::select(DB::raw('tahun, COUNT(*) as total'))
-            ->whereNotNull('tahun')
-            ->groupBy('tahun')
-            ->pluck('total', 'tahun')
-            ->toArray();
-
-        $rekognisiLainnyaByYear = RekognisiLainnya::select(DB::raw('tahun_rekognisi as tahun, COUNT(*) as total'))
-            ->whereNotNull('tahun_rekognisi')
-            ->groupBy('tahun_rekognisi')
-            ->pluck('total', 'tahun')
-            ->toArray();
-
-        $visitingLectureByYear = VisitingLecture::select(DB::raw('tahun_kegiatan as tahun, COUNT(*) as total'))
-            ->whereNotNull('tahun_kegiatan')
-            ->groupBy('tahun_kegiatan')
-            ->pluck('total', 'tahun')
-            ->toArray();
-
-        $penghargaanByYear = Penghargaan::select(DB::raw('tahun, COUNT(*) as total'))
-            ->whereNotNull('tahun')
-            ->groupBy('tahun')
-            ->pluck('total', 'tahun')
-            ->toArray();
-
-        $sertifikasiByYear = Sertifikasi::select(DB::raw('tahun_sertifikasi as tahun, COUNT(*) as total'))
-            ->whereNotNull('tahun_sertifikasi')
-            ->groupBy('tahun_sertifikasi')
-            ->pluck('total', 'tahun')
-            ->toArray();
-
-        $anggotaProfesiByYear = AnggotaProfesi::select(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4) as tahun, COUNT(*) as total'))
-            ->whereNotNull('periode_keanggotaan')
-            ->groupBy(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4)'))
-            ->pluck('total', 'tahun')
-            ->toArray();
+        $chartByYear = DashboardRekognisiChartService::getGlobalByYear();
+        $publikasiByYear = $chartByYear['publikasiByYear'];
+        $penelitianByYear = $chartByYear['penelitianByYear'];
+        $pengabdianByYear = $chartByYear['pengabdianByYear'];
+        $rekognisiByYear = $chartByYear['rekognisiByYear'];
+        $hkiByYear = $chartByYear['hkiByYear'];
+        $rekognisiLainnyaByYear = $chartByYear['rekognisiLainnyaByYear'];
+        $visitingLectureByYear = $chartByYear['visitingLectureByYear'];
+        $penghargaanByYear = $chartByYear['penghargaanByYear'];
+        $sertifikasiByYear = $chartByYear['sertifikasiByYear'];
+        $anggotaProfesiByYear = $chartByYear['anggotaProfesiByYear'];
 
         return view('landing-page.home', [
             'totalPublikasi' => $totalPublikasi,

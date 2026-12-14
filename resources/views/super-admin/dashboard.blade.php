@@ -894,7 +894,7 @@
             <section class="sa-command-bar" aria-label="Ringkasan Sesi Super Admin">
                 <div>
                     <p class="sa-command-eyebrow">Konfigurasi Sistem &middot; Super Admin</p>
-                    <h2 class="sa-command-greeting">Selamat datang, {{ $user->displayName() }}</h2>
+                    <h2 class="sa-command-greeting">Selamat datang, Super Admin</h2>
                     <div class="sa-command-meta">
                         <span>{{ $currentDate }}</span>
                         @if ($lastUpdatedAt)

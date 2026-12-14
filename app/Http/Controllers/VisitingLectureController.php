@@ -123,7 +123,7 @@ class VisitingLectureController extends Controller
                 'institusi_tujuan'  => 'required|string|max:255',
                 'tingkat_rekognisi' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
                 'topik'             => 'required|string',
-                'tahun_kegiatan'    => 'required|integer|min:2000|max:2030',
+                'tahun_kegiatan'    => self::RULE_TAHUN_REQUIRED,
                 'bukti'             => self::RULE_FILE_BUKTI_OPTIONAL,
                 'bukti_kegiatan'    => self::RULE_FILE_BUKTI_OPTIONAL,
             ], $messages);
@@ -135,7 +135,7 @@ class VisitingLectureController extends Controller
                 'institusi_tujuan'  => 'required|string|max:255',
                 'tingkat_rekognisi' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
                 'topik'             => 'required|string',
-                'tahun_kegiatan'    => 'required|integer|min:2000|max:2030',
+                'tahun_kegiatan'    => self::RULE_TAHUN_REQUIRED,
                 'bukti'             => self::RULE_FILE_BUKTI_OPTIONAL,
                 'bukti_kegiatan'    => self::RULE_FILE_BUKTI_OPTIONAL,
             ], $messages);
@@ -203,7 +203,7 @@ class VisitingLectureController extends Controller
             'institusi_tujuan'  => 'required|string|max:255',
             'tingkat_rekognisi' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
             'topik'             => 'required|string',
-            'tahun_kegiatan'    => 'required|integer|min:2000|max:2030',
+            'tahun_kegiatan'    => self::RULE_TAHUN_REQUIRED,
             'status'            => 'required|string',
         ], [
             'tingkat_rekognisi.required' => 'Tingkat rekognisi wajib dipilih.',
@@ -614,7 +614,7 @@ class VisitingLectureController extends Controller
         if (in_array($keyword, ['Draft', 'Diajukan', 'Disetujui', 'Ditolak'])) {
             $status  = $keyword;
             $keyword = null;
-        } elseif (is_numeric($keyword) && strlen($keyword) === 4 && (int)$keyword >= 2000 && (int)$keyword <= 2050) {
+        } elseif (\App\Support\YearOptions::isYearKeyword($keyword)) {
             $tahun   = $keyword;
             $keyword = null;
         }

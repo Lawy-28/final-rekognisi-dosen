@@ -75,9 +75,10 @@ class RekognisiController extends Controller
         ]);
     }
 
-    public static function getConsolidatedRekognisiData(int|array|null $dosenFilter = null)
+    public static function getConsolidatedRekognisiData(int|array|null $dosenFilter = null, ?\App\Models\User $user = null)
     {
         $items = collect();
+        $activeUser = $user ?? Auth::user();
         $dosenIds = is_array($dosenFilter) ? $dosenFilter : ($dosenFilter !== null ? [$dosenFilter] : null);
         $applyFilter = function ($q, string $collabTable, string $fkCol) use ($dosenIds) {
             if ($dosenIds === null) {
@@ -298,6 +299,64 @@ class RekognisiController extends Controller
             ]);
         }
 
+        // 11. Dynamic Rekognition (kategori custom aktif buatan Super Admin; terisolasi dari mode Super Admin)
+        if (! $activeUser || $activeUser->canAccessDynamicRekognisi()) {
+            $submissionService = app(\App\Services\DynamicRekognisiSubmissionService::class);
+            $dynQuery = \App\Models\DynamicRekognisiSubmission::query()
+                ->with('formDefinition')
+                ->whereHas('formDefinition', function ($q) {
+                    $q->where('is_system', false)
+                        ->where('is_active', true)
+                        ->whereNull('archived_at');
+                });
+
+            if ($activeUser) {
+                $submissionService->scopeAccessibleSubmissions($dynQuery, $activeUser);
+            } elseif ($dosenIds !== null) {
+                if (empty($dosenIds)) {
+                    $dynQuery->whereRaw('1 = 0');
+                } else {
+                    $dynQuery->where(function ($sub) use ($dosenIds) {
+                        $sub->whereIn('dosen_id', $dosenIds)
+                            ->orWhereIn('id', function ($c) use ($dosenIds) {
+                                $c->select('submission_id')
+                                    ->from('dynamic_rekognisi_collaborators')
+                                    ->whereIn('dosen_id', $dosenIds);
+                            });
+                    });
+                }
+            }
+
+            foreach ($dynQuery->get() as $sub) {
+                $def = $sub->formDefinition;
+                if (! $def) {
+                    continue;
+                }
+
+                $canDeleteDynamic = $activeUser
+                    ? $submissionService->canDeleteSubmission($activeUser, $def, $sub)
+                    : false;
+
+                $items->push((object)[
+                    'id' => $sub->id,
+                    'dosen_id' => $sub->dosen_id,
+                    'source' => 'dynamic',
+                    'slug' => $def->slug,
+                    'nama_dosen' => $sub->nama_dosen,
+                    'kategori' => $def->name,
+                    'bentuk_rekognisi' => $sub->summary_title ?: $def->name,
+                    'tingkat' => '-',
+                    'tahun' => $sub->event_year !== null ? (int) $sub->event_year : null,
+                    'status' => $sub->status,
+                    'created_at' => $sub->created_at,
+                    'detail_url' => route('dynamic-rekognisi.show', ['slug' => $def->slug, 'submission' => $sub->id]),
+                    'delete_url' => route('dynamic-rekognisi.destroy', ['slug' => $def->slug, 'submission' => $sub->id]),
+                    'delete_method' => 'DELETE',
+                    'can_delete' => $canDeleteDynamic,
+                ]);
+            }
+        }
+
         return $items->sortByDesc('created_at')->values();
     }
 
@@ -309,10 +368,35 @@ class RekognisiController extends Controller
             : ($user->role === 'penanggung_jawab' ? $user->accessibleDosenIds() : ($user->dosen ? [$user->dosen->id] : []));
         $rekognisi = self::getConsolidatedRekognisiData($dosenFilter);
         $dosen = in_array($user->role, ['admin', 'tendik'], true) ? Dosen::all() : [];
+        $dynamicCategories = $user->canAccessDynamicRekognisi()
+            ? \App\Services\DynamicFormService::getDropdownDynamicCategories()
+            : collect();
+
+        $filterDynamicCategories = collect();
+        if ($user->canAccessDynamicRekognisi()) {
+            $presentDynamicSlugs = $rekognisi
+                ->filter(fn ($item) => (($item->source ?? null) === 'dynamic') && !empty($item->slug))
+                ->pluck('slug')
+                ->unique()
+                ->values()
+                ->all();
+
+            $filterDynamicCategories = \App\Models\FormDefinition::dynamic()
+                ->active()
+                ->ordered()
+                ->get(['id', 'name', 'slug', 'show_in_dropdown'])
+                ->filter(function ($cat) use ($presentDynamicSlugs) {
+                    return (bool) $cat->show_in_dropdown || in_array($cat->slug, $presentDynamicSlugs, true);
+                })
+                ->unique('id')
+                ->values();
+        }
 
         return view('dashboard.rekognisi-dosen.rekognisi-dosen', [
             'rekognisi' => $rekognisi,
-            'dosen' => $dosen
+            'dosen' => $dosen,
+            'dynamicCategories' => $dynamicCategories,
+            'filterDynamicCategories' => $filterDynamicCategories,
         ]);
     }
 
@@ -327,7 +411,7 @@ class RekognisiController extends Controller
         if (in_array($keyword, ['Draft', 'Diajukan', 'Disetujui', 'Ditolak']) && empty($status)) {
             $status = $keyword;
             $keyword = null;
-        } elseif (is_numeric($keyword) && strlen($keyword) === 4 && (int)$keyword >= 2000 && (int)$keyword <= 2050 && empty($tahun)) {
+        } elseif (\App\Support\YearOptions::isYearKeyword($keyword) && empty($tahun)) {
             $tahun = $keyword;
             $keyword = null;
         }
@@ -346,7 +430,7 @@ class RekognisiController extends Controller
 
         if ($tahun) {
             $collection = $collection->filter(function ($item) use ($tahun) {
-                return (string) $item->tahun === (string) $tahun;
+                return $item->tahun !== null && (string) $item->tahun === (string) $tahun;
             });
         }
 
@@ -372,7 +456,7 @@ class RekognisiController extends Controller
                     || str_contains(strtolower($item->kategori ?? ''), $kw)
                     || str_contains(strtolower($item->bentuk_rekognisi ?? ''), $kw)
                     || str_contains(strtolower($item->tingkat ?? ''), $kw)
-                    || str_contains(strtolower((string) $item->tahun), $kw)
+                    || str_contains(strtolower((string) ($item->tahun ?? '')), $kw)
                     || str_contains(strtolower($item->status ?? ''), $kw);
             });
         }
@@ -478,7 +562,7 @@ class RekognisiController extends Controller
 
         $request->validate([
             'bentuk_rekognisi' => 'required|string',
-            'tahun' => 'required|integer',
+            'tahun' => self::RULE_TAHUN_REQUIRED,
             'penyelenggara' => 'nullable|string',
             'tingkat' => [
                 ($isStatusVerificationOnly || $isLegacyWithoutTingkat) ? 'nullable' : 'required',
@@ -663,7 +747,7 @@ class RekognisiController extends Controller
                 'dosen_id' => 'required|exists:dosen,id',
                 'nama_dosen' => 'nullable|string',
                 'bentuk_rekognisi' => 'required|string',
-                'tahun' => 'required|integer',
+                'tahun' => self::RULE_TAHUN_REQUIRED,
                 'penyelenggara' => 'nullable|string',
                 'tingkat' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkatCreate)],
             ], $tingkatMessages);
@@ -674,7 +758,7 @@ class RekognisiController extends Controller
         } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'bentuk_rekognisi' => 'required|string',
-                'tahun' => 'required|integer',
+                'tahun' => self::RULE_TAHUN_REQUIRED,
                 'penyelenggara' => 'nullable|string',
                 'tingkat' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkatCreate)],
             ], $tingkatMessages);
@@ -726,7 +810,7 @@ class RekognisiController extends Controller
         if (in_array($keyword, ['Draft', 'Diajukan', 'Disetujui', 'Ditolak'])) {
             $status = $keyword;
             $keyword = null;
-        } elseif (is_numeric($keyword) && strlen($keyword) === 4 && (int)$keyword >= 2000 && (int)$keyword <= 2050) {
+        } elseif (\App\Support\YearOptions::isYearKeyword($keyword)) {
             $tahun = $keyword;
             $keyword = null;
         }

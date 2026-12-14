@@ -102,6 +102,30 @@
                         @endforeach
                     </div>
 
+                @elseif ($field->field_type === 'year')
+                    @php
+                        $enforceHtmlYearBounds = true;
+                        if ($mode === 'edit' && (is_string($rawVal) || is_numeric($rawVal)) && trim((string) $rawVal) !== '') {
+                            $storedYearStr = trim((string) $rawVal);
+                            if (preg_match('/^\d{4}$/', $storedYearStr) && ((int) $storedYearStr < 2000 || (int) $storedYearStr > 2099)) {
+                                $enforceHtmlYearBounds = false;
+                            }
+                        }
+                    @endphp
+                    <input type="number"
+                        inputmode="numeric"
+                        id="{{ $inputId }}"
+                        name="custom_fields[{{ $fieldKey }}]"
+                        data-custom-field="{{ $fieldKey }}"
+                        data-custom-type="year"
+                        @if ($enforceHtmlYearBounds) min="2000" max="2099" @endif
+                        step="1"
+                        value="{{ is_string($rawVal) || is_numeric($rawVal) ? $rawVal : '' }}"
+                        class="{{ $baseClass }}"
+                        placeholder="{{ $field->placeholder ?: '2026' }}"
+                        {{ $field->is_required ? 'required' : '' }}
+                        {{ $disabled ? 'disabled' : '' }} />
+
                 @else
                     @php
                         $htmlType = in_array($field->field_type, ['number', 'date', 'url'], true) ? $field->field_type : 'text';

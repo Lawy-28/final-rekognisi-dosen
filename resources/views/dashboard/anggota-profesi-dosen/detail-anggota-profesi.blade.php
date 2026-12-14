@@ -575,11 +575,11 @@
                                         $tahunSelesai = isset($parts[1]) ? trim($parts[1]) : '';
                                     @endphp
                                     <div class="flex items-center gap-2">
-                                        <input type="number" name="tahun_mulai" id="tahun_mulai" min="1990" max="2099"
+                                        <input type="number" name="tahun_mulai" id="tahun_mulai" min="2000" max="2099"
                                             class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
                                             placeholder="2025" value="{{ $tahunMulai }}" required disabled />
                                         <span class="text-gray-500 font-bold text-base px-1">-</span>
-                                        <input type="number" name="tahun_selesai" id="tahun_selesai" min="1990" max="2099"
+                                        <input type="number" name="tahun_selesai" id="tahun_selesai" min="2000" max="2099"
                                             class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
                                             placeholder="2026" value="{{ $tahunSelesai }}" disabled />
                                     </div>
@@ -739,6 +739,14 @@
 
             <!-- Layout 30% (atas-bawah) -->
             <div class="w-full lg:w-[30%] flex flex-col gap-4 h-full">
+                <x-collapsible-status-pengajuan
+                    :status="$anggotaProfesi->status"
+                    :nama-dosen="$anggotaProfesi->nama_dosen"
+                    kategori="Anggota Profesi"
+                    :tahun="$anggotaProfesi->periode_keanggotaan"
+                    :created-at="$anggotaProfesi->created_at"
+                    :updated-at="$anggotaProfesi->updated_at"
+                    panel-id="legacyStatusPengajuanAnggotaProfesi" />
                 <!-- Card Komentar -->
                 <div class="bg-white w-full p-4 shadow rounded overflow-y-auto h-[50%]">
                     <div class="flex items-center justify-between mb-4">

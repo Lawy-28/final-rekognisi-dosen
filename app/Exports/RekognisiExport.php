@@ -5,6 +5,7 @@ namespace App\Exports;
 use App\Exports\Concerns\AppliesDashboardExcelTheme;
 use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Rekognisi;
+use App\Support\ExcelFormulaSanitizer;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -54,14 +55,14 @@ class RekognisiExport implements FromCollection, WithHeadings, WithMapping, With
 
     public function map($row): array
     {
-        return [
+        return ExcelFormulaSanitizer::sanitizeRow([
             $row->nama_dosen,
             $row->bentuk_rekognisi,
             $row->tahun,
             $row->penyelenggara,
             $row->tingkat,
             $row->status,
-        ];
+        ]);
     }
 
     public function styles(Worksheet $sheet)

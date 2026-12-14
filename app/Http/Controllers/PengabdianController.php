@@ -93,7 +93,7 @@ class PengabdianController extends Controller
     {
         $request->validate([
             'jabatan' => 'required|string',
-            'tahun' => 'required|integer',
+            'tahun' => self::RULE_TAHUN_REQUIRED,
             'besaran_dana' => 'nullable|numeric',
             'sumber_dana' => 'nullable|string',
             'status' => 'nullable|string',
@@ -236,7 +236,7 @@ class PengabdianController extends Controller
                 'dosen_id' => 'required|exists:dosen,id',
                 'nama_dosen' => 'required|string',
                 'jabatan' => 'required|string',
-                'tahun' => 'required|integer',
+                'tahun' => self::RULE_TAHUN_REQUIRED,
                 'besaran_dana' => 'nullable|numeric',
                 'sumber_dana' => 'nullable|string',
                 'status' => 'nullable|string',
@@ -247,7 +247,7 @@ class PengabdianController extends Controller
         } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'jabatan' => 'required|string',
-                'tahun' => 'required|integer',
+                'tahun' => self::RULE_TAHUN_REQUIRED,
                 'besaran_dana' => 'nullable|numeric',
                 'sumber_dana' => 'nullable|string',
                 'status' => 'nullable|string',
@@ -292,7 +292,7 @@ class PengabdianController extends Controller
         if (in_array($keyword, ['Draft', 'Diajukan', 'Disetujui', 'Ditolak']) && empty($status)) {
             $status  = $keyword;
             $keyword = null;
-        } elseif (is_numeric($keyword) && strlen($keyword) === 4 && (int)$keyword >= 2000 && (int)$keyword <= 2050 && empty($tahun)) {
+        } elseif (\App\Support\YearOptions::isYearKeyword($keyword) && empty($tahun)) {
             $tahun   = $keyword;
             $keyword = null;
         }

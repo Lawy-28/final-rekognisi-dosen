@@ -12,6 +12,7 @@ use App\Http\Controllers\SuperAdmin\FormBuilderController as SuperAdminFormBuild
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\DosenController;
 use App\Http\Controllers\DataKepegawaianController;
+use App\Http\Controllers\DynamicRekognisiController;
 use App\Http\Controllers\ProfileAvatarController;
 use App\Http\Controllers\VisiMisiController;
 use App\Http\Controllers\PublikasiController;
@@ -165,9 +166,18 @@ Route::prefix('super-admin')
         Route::delete('/form-builder/publikasi/fields/{formField}', [SuperAdminFormBuilderController::class, 'archiveField'])->defaults('category', 'publikasi')->name('form-builder.publikasi.fields.archive');
         Route::post('/form-builder/publikasi/fields/{id}/restore', [SuperAdminFormBuilderController::class, 'restoreField'])->defaults('category', 'publikasi')->name('form-builder.publikasi.fields.restore');
 
+        // Tahap 2: Manajemen Jenis Rekognisi Dinamis Super Admin (wajib sebelum wildcard {category?})
+        Route::get('/form-builder/categories', [SuperAdminFormBuilderController::class, 'categoriesIndex'])->name('form-builder.categories.index');
+        Route::post('/form-builder/categories', [SuperAdminFormBuilderController::class, 'storeCategory'])->name('form-builder.categories.store');
+        Route::put('/form-builder/categories/{formDefinition}', [SuperAdminFormBuilderController::class, 'updateCategory'])->name('form-builder.categories.update');
+        Route::patch('/form-builder/categories/{formDefinition}/archive', [SuperAdminFormBuilderController::class, 'archiveCategory'])->name('form-builder.categories.archive');
+        Route::patch('/form-builder/categories/{formDefinition}/reactivate', [SuperAdminFormBuilderController::class, 'reactivateCategory'])->name('form-builder.categories.reactivate');
+        Route::patch('/form-builder/categories/reorder', [SuperAdminFormBuilderController::class, 'reorderCategories'])->name('form-builder.categories.reorder');
+
         Route::get('/form-builder/{category?}', [SuperAdminFormBuilderController::class, 'index'])->name('form-builder.category');
         Route::post('/form-builder/{category}/sections', [SuperAdminFormBuilderController::class, 'storeSection'])->name('form-builder.sections.store');
         Route::put('/form-builder/{category}/sections/{formSection}', [SuperAdminFormBuilderController::class, 'updateSection'])->name('form-builder.sections.update');
+        Route::patch('/form-builder/{category}/sections/reorder', [SuperAdminFormBuilderController::class, 'reorderSections'])->name('form-builder.sections.reorder');
         Route::post('/form-builder/{category}/fields', [SuperAdminFormBuilderController::class, 'storeField'])->name('form-builder.fields.store');
         Route::put('/form-builder/{category}/fields/{formField}', [SuperAdminFormBuilderController::class, 'updateField'])->name('form-builder.fields.update');
         Route::patch('/form-builder/{category}/fields/{formField}/toggle', [SuperAdminFormBuilderController::class, 'toggleField'])->name('form-builder.fields.toggle');
@@ -352,6 +362,44 @@ Route::middleware(['auth'])->group(function () {
         Route::get('delete-kolaborasi-anggota-profesi/{id}',   'deleteKolaborasiAnggotaProfesi')->name('delete.kolaborasi.anggota-profesi');
     });
 });
+
+// Tahap 4A: Dynamic Rekognition Operational Engine (terpisah dari 10 kategori legacy)
+Route::middleware(['auth', 'role:admin,dosen,penanggung_jawab,tendik'])
+    ->prefix('rekognisi-dinamis/{slug}')
+    ->where(['slug' => '[a-z][a-z0-9_-]{1,60}'])
+    ->name('dynamic-rekognisi.')
+    ->group(function () {
+        Route::get('/', [DynamicRekognisiController::class, 'index'])->name('index');
+        Route::get('/export', [DynamicRekognisiController::class, 'export'])->name('export');
+        Route::get('/create', [DynamicRekognisiController::class, 'create'])->name('create');
+        Route::post('/', [DynamicRekognisiController::class, 'store'])->name('store');
+        Route::get('/{submission}', [DynamicRekognisiController::class, 'show'])->whereNumber('submission')->name('show');
+        Route::get('/{submission}/edit', [DynamicRekognisiController::class, 'edit'])->whereNumber('submission')->name('edit');
+        Route::put('/{submission}', [DynamicRekognisiController::class, 'update'])->whereNumber('submission')->name('update');
+        Route::delete('/{submission}', [DynamicRekognisiController::class, 'destroy'])->whereNumber('submission')->name('destroy');
+
+        // Sub-Tahap 4B.2: Workflow Pengajuan & Verifikasi Dynamic Rekognition
+        Route::post('/{submission}/submit', [DynamicRekognisiController::class, 'submit'])->whereNumber('submission')->name('submit');
+        Route::post('/{submission}/approve', [DynamicRekognisiController::class, 'approve'])->whereNumber('submission')->name('approve');
+        Route::post('/{submission}/reject', [DynamicRekognisiController::class, 'reject'])->whereNumber('submission')->name('reject');
+
+        // Sub-Tahap 4B.3: Komentar & Kolaborasi Dynamic Rekognition
+        Route::post('/{submission}/comments', [DynamicRekognisiController::class, 'storeComment'])->whereNumber('submission')->name('comments.store');
+        Route::delete('/{submission}/comments/{comment}', [DynamicRekognisiController::class, 'destroyComment'])->whereNumber(['submission', 'comment'])->name('comments.destroy');
+        Route::post('/{submission}/collaborators', [DynamicRekognisiController::class, 'storeCollaborator'])->whereNumber('submission')->name('collaborators.store');
+        Route::delete('/{submission}/collaborators/{collaborator}', [DynamicRekognisiController::class, 'destroyCollaborator'])->whereNumber(['submission', 'collaborator'])->name('collaborators.destroy');
+
+        // Sub-Tahap 4B.6: Dynamic Evidence Management (disk privat, terotorisasi, form_field_id IS NULL)
+        Route::post('/{submission}/files', [DynamicRekognisiController::class, 'storeFiles'])->whereNumber('submission')->name('files.store');
+        Route::get('/{submission}/files/{file}/preview', [DynamicRekognisiController::class, 'previewFile'])->whereNumber(['submission', 'file'])->name('files.preview');
+        Route::get('/{submission}/files/{file}/download', [DynamicRekognisiController::class, 'downloadFile'])->whereNumber(['submission', 'file'])->name('files.download');
+        Route::delete('/{submission}/files/{file}', [DynamicRekognisiController::class, 'destroyFile'])->whereNumber(['submission', 'file'])->name('files.destroy');
+
+        // Tahap M2 (Opsi A): Custom Field Upload Dokumen khusus Dynamic Rekognition (form_field_id terikat per field)
+        Route::get('/{submission}/field-files/{field}/{file}/preview', [DynamicRekognisiController::class, 'previewFieldFile'])->whereNumber(['submission', 'field', 'file'])->name('field-files.preview');
+        Route::get('/{submission}/field-files/{field}/{file}/download', [DynamicRekognisiController::class, 'downloadFieldFile'])->whereNumber(['submission', 'field', 'file'])->name('field-files.download');
+        Route::delete('/{submission}/field-files/{field}/{file}', [DynamicRekognisiController::class, 'destroyFieldFile'])->whereNumber(['submission', 'field', 'file'])->name('field-files.destroy');
+    });
 
 Route::middleware(['auth'])->group(function () {
     Route::controller(PenelitianController::class)->group(function () {

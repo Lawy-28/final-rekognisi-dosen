@@ -620,8 +620,42 @@
             <!-- 2. Ringkasan Metrik Kategori Aktif (Navigasi Kategori melalui Submenu Sidebar Form Builder) -->
             <section class="sa-cat-panel" aria-label="Ringkasan Kategori Formulir">
                 <div class="sa-cat-header" style="margin-bottom: 0;">
-                    <p class="sa-cat-title">Konfigurasi Formulir: {{ $activeCategoryMeta['label'] }}</p>
-                    <span style="font-size: 11.5px; color: #26736B; font-weight: 600;">Kategori Aktif</span>
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <p class="sa-cat-title">Konfigurasi Formulir: {{ $activeCategoryMeta['label'] }}</p>
+                        @if (!empty($isDynamicCategory))
+                            <span style="font-size: 11px; padding: 2px 9px; border-radius: 999px; font-weight: 700; background: {{ $definition->isArchived() ? '#FEF3C7' : '#ECFDF5' }}; color: {{ $definition->isArchived() ? '#92400E' : '#065F46' }};">
+                                {{ $definition->isArchived() ? 'Diarsipkan' : 'Dinamis Aktif' }} &middot; v{{ $definition->schema_version }}
+                            </span>
+                        @endif
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        @if (!empty($isDynamicCategory))
+                            <a href="{{ route('super-admin.form-builder.categories.index') }}" class="sa-act-btn sa-act-neutral">← Semua Jenis Dinamis</a>
+                            <button type="button" id="btnEditDynamicCategoryMeta" onclick="openBuilderCategoryModal()" class="sa-act-btn sa-act-neutral">Edit Kategori</button>
+                            @if ($definition->isArchived())
+                                <form method="POST" action="{{ route('super-admin.form-builder.categories.reactivate', ['formDefinition' => $definition]) }}" style="margin: 0; display: inline;">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="redirect_to" value="builder">
+                                    <button type="submit" class="sa-act-btn sa-act-emerald">Aktifkan Kembali</button>
+                                </form>
+                            @else
+                                <form method="POST" action="{{ route('super-admin.form-builder.categories.archive', ['formDefinition' => $definition]) }}"
+                                    data-sa-confirm="Arsipkan jenis rekognisi {{ $definition->name }}? Konfigurasi dan data historis tetap aman."
+                                    data-sa-confirm-title="Arsipkan Jenis Rekognisi"
+                                    data-sa-confirm-variant="warning"
+                                    data-sa-confirm-ok="Ya, Arsipkan"
+                                    style="margin: 0; display: inline;">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="redirect_to" value="builder">
+                                    <button type="submit" class="sa-act-btn sa-act-amber">Arsipkan Kategori</button>
+                                </form>
+                            @endif
+                        @else
+                            <span style="font-size: 11.5px; color: #26736B; font-weight: 600;">Kategori Bawaan Aktif</span>
+                        @endif
+                    </div>
                 </div>
                 <div class="sa-cat-stats" aria-label="Ringkasan Field Kategori">
                     <span class="sa-cat-stat-item">Total Field Aktif: <strong>{{ $stats['total_fields'] }}</strong></span>
@@ -639,10 +673,18 @@
                             <h2 style="margin: 0; font-size: 15px; font-weight: 700; color: #F8FAFC;">
                                 Pratinjau Formulir {{ $activeCategoryMeta['label'] }}
                             </h2>
-                            <span class="sa-preview-badge">Simulasi Aktif</span>
+                            @if ($definition->isArchived())
+                                <span class="sa-preview-badge" style="background-color: #FEF3C7; color: #92400E;">Pratinjau Arsip — Nonaktif untuk Pengajuan</span>
+                            @else
+                                <span class="sa-preview-badge">Simulasi Aktif</span>
+                            @endif
                         </div>
                         <p style="margin: 3px 0 0 0; font-size: 12px; color: #D8EAE5;">
-                            Menampilkan susunan field berdasarkan konfigurasi aktif secara real-time (read-only).
+                            @if ($definition->isArchived())
+                                Kategori ini sedang diarsipkan dan tidak dapat menerima pengajuan baru. Pratinjau ini khusus untuk peninjauan administrasi Super Admin.
+                            @else
+                                Menampilkan susunan field berdasarkan konfigurasi aktif secara real-time (read-only).
+                            @endif
                         </p>
                     </div>
                     <button type="button" @click="previewOpen = !previewOpen" :aria-expanded="previewOpen ? 'true' : 'false'" class="sa-preview-toggle">
@@ -694,6 +736,21 @@
                                                     </label>
                                                 @endforeach
                                             </div>
+                                        @elseif ($pField->field_type === 'year')
+                                            <input type="number" min="2000" max="2099" step="1" disabled
+                                                placeholder="{{ $pField->placeholder ?: '2026' }}"
+                                                style="width: 100%; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 8px; background: #F8FAFC; font-size: 12px; color: #475569;">
+                                        @elseif ($pField->field_type === 'file')
+                                            @php
+                                                $fileCfg = \App\Services\DynamicCustomFieldFileService::extractFieldConfig($pField);
+                                                $extSummary = strtoupper(implode(', ', $fileCfg['allowed_extensions']));
+                                            @endphp
+                                            <div style="width: 100%; padding: 10px 12px; border: 1px dashed #94A3B8; border-radius: 8px; background: #F8FAFC; font-size: 12px; color: #475569;">
+                                                <div style="font-weight: 600; color: #334155;">Unggah Dokumen (Pratinjau)</div>
+                                                <div style="font-size: 11px; color: #64748B; margin-top: 3px;">
+                                                    Format: {{ $extSummary }} · Maks {{ $fileCfg['max_size_mb'] }} MB · Maks {{ $fileCfg['max_files'] }} file
+                                                </div>
+                                            </div>
                                         @else
                                             <input type="{{ $pField->field_type }}" disabled placeholder="{{ $pField->placeholder ?? '' }}"
                                                 style="width: 100%; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 8px; background: #F8FAFC; font-size: 12px; color: #475569;">
@@ -726,17 +783,31 @@
 
                 <div style="padding: 18px 22px;">
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        @foreach ($sections as $section)
+                        @foreach ($sections as $sIdx => $section)
                             <div class="sa-section-card">
                                 <div style="min-width: 0;">
                                     <div style="font-size: 13.5px; font-weight: 700; color: #0F172A;">
                                         {{ $section->sort_order }}. {{ $section->title }}
                                     </div>
                                     <div style="font-size: 11.5px; color: #64748B; margin-top: 3px;">{{ $section->description ?: 'Tanpa deskripsi' }}</div>
-                                    <div style="margin-top: 8px;">
+                                    <div style="margin-top: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                                         <span class="sa-status-pill {{ $section->is_active ? 'is-active' : 'is-hidden' }}">
                                             {{ $section->is_active ? 'Aktif' : 'Nonaktif' }}
                                         </span>
+                                        <form method="POST" action="{{ route('super-admin.form-builder.sections.reorder', ['category' => $activeSlug]) }}" style="margin: 0; display: inline;">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="section_id" value="{{ $section->id }}">
+                                            <input type="hidden" name="direction" value="up">
+                                            <button type="submit" {{ $sIdx === 0 ? 'disabled' : '' }} class="sa-order-btn" title="Naikkan section">▲</button>
+                                        </form>
+                                        <form method="POST" action="{{ route('super-admin.form-builder.sections.reorder', ['category' => $activeSlug]) }}" style="margin: 0; display: inline;">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="section_id" value="{{ $section->id }}">
+                                            <input type="hidden" name="direction" value="down">
+                                            <button type="submit" {{ $sIdx === $sections->count() - 1 ? 'disabled' : '' }} class="sa-order-btn" title="Turunkan section">▼</button>
+                                        </form>
                                     </div>
                                 </div>
                                 <button type="button" onclick='openEditSectionModal(@json($section))' class="sa-act-btn sa-act-neutral">
@@ -819,10 +890,26 @@
                                         <span class="sa-tag-type">
                                             {{ $supportedTypes[$field->field_type] ?? $field->field_type }}
                                         </span>
-                                        @if (!empty($field->options))
+                                        @if ($field->field_type === 'file')
+                                            @php
+                                                $fileSummaryCfg = \App\Services\DynamicCustomFieldFileService::extractFieldConfig($field);
+                                                $fileSummaryExts = strtoupper(implode(', ', $fileSummaryCfg['allowed_extensions']));
+                                            @endphp
                                             <div style="font-size: 11px; color: #64748B; margin-top: 4px;">
-                                                Opsi: {{ implode(', ', $field->options) }}
+                                                Format: {{ $fileSummaryExts }} &middot; Maks {{ $fileSummaryCfg['max_size_mb'] }} MB &middot; Maks {{ $fileSummaryCfg['max_files'] }} file
                                             </div>
+                                        @elseif (is_array($field->options) && !empty($field->options))
+                                            @php
+                                                $scalarOptions = array_values(array_filter(
+                                                    $field->options,
+                                                    fn ($opt) => is_scalar($opt) && trim((string) $opt) !== ''
+                                                ));
+                                            @endphp
+                                            @if (!empty($scalarOptions))
+                                                <div style="font-size: 11px; color: #64748B; margin-top: 4px;">
+                                                    Opsi: {{ implode(', ', $scalarOptions) }}
+                                                </div>
+                                            @endif
                                         @endif
                                     </td>
                                     <td style="padding: 12px 16px; font-size: 12.5px; color: #334155;">
@@ -836,6 +923,9 @@
                                             <span class="sa-status-pill {{ $field->is_active && $field->is_visible ? 'is-active' : 'is-hidden' }}">
                                                 {{ $field->is_active && $field->is_visible ? 'Tampil' : 'Disembunyikan' }}
                                             </span>
+                                            @if ($field->show_in_table)
+                                                <span class="sa-tag sa-tag-custom">Kolom Tabel</span>
+                                            @endif
                                         </div>
                                     </td>
                                     <td style="padding: 12px 16px; text-align: right; white-space: nowrap;">
@@ -952,6 +1042,10 @@
                                 <option value="{{ $typeKey }}">{{ $typeLabel }}</option>
                             @endforeach
                         </select>
+                        <input type="hidden" name="field_type" id="fTypeHiddenFallback" value="" disabled>
+                        <p id="fTypeLockedHint" style="display: none; margin: 4px 0 0 0; font-size: 11px; color: #B45309; line-height: 1.4;">
+                            Tipe field dikunci karena sudah memiliki data historis. Arsipkan field ini dan buat field baru jika perlu mengganti tipe.
+                        </p>
                     </div>
                     <div>
                         <label for="fSection" class="sa-field-label">Section</label>
@@ -970,6 +1064,36 @@
                         placeholder="Scopus Q1&#10;Scopus Q2&#10;SINTA 1&#10;SINTA 2"
                         oninput="updateLiveFieldPreview()" class="sa-input"></textarea>
                 </div>
+
+                @if ($isDynamicCategory)
+                    <div id="fFileConfigBox" style="display: none; margin-bottom: 12px; padding: 12px 14px; background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 10px;">
+                        <label class="sa-field-label" style="margin-bottom: 8px;">Format File yang Diizinkan <span style="color: #DC2626;">*</span></label>
+                        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px;">
+                            @foreach ($fileExtensionsList as $ext)
+                                <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #334155; cursor: pointer;">
+                                    <input type="checkbox" name="file_allowed_extensions[]" value="{{ $ext }}" class="f-file-ext-checkbox"
+                                        onchange="updateLiveFieldPreview()" style="accent-color: #26736B;">
+                                    <span>{{ strtoupper($ext) }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div>
+                                <label for="fFileMaxSizeMb" class="sa-field-label">Ukuran Maksimum (MB, 1–10) <span style="color: #DC2626;">*</span></label>
+                                <input type="number" name="file_max_size_mb" id="fFileMaxSizeMb" min="1" max="10" step="1" value="5"
+                                    oninput="updateLiveFieldPreview()" class="sa-input">
+                            </div>
+                            <div>
+                                <label for="fFileMaxFiles" class="sa-field-label">Jumlah Maksimum File (1–10) <span style="color: #DC2626;">*</span></label>
+                                <input type="number" name="file_max_files" id="fFileMaxFiles" min="1" max="10" step="1" value="1"
+                                    oninput="updateLiveFieldPreview()" class="sa-input">
+                            </div>
+                        </div>
+                        <p style="margin: 8px 0 0 0; font-size: 11px; color: #64748B;">
+                            Berkas disimpan di penyimpanan privat dengan validasi MIME &amp; signature. Format ZIP/RAR tidak diizinkan.
+                        </p>
+                    </div>
+                @endif
 
                 <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px;">
                     <div>
@@ -1009,6 +1133,12 @@
                         <input type="checkbox" name="is_active" id="fActive" value="1" checked onchange="updateLiveFieldPreview()">
                         <span class="sa-switch-track"></span>
                         <span style="font-size: 12.5px; font-weight: 600; color: #334155;">Aktif</span>
+                    </label>
+                    <label class="sa-switch">
+                        <input type="hidden" name="show_in_table" value="0">
+                        <input type="checkbox" name="show_in_table" id="fShowInTable" value="1">
+                        <span class="sa-switch-track"></span>
+                        <span style="font-size: 12.5px; font-weight: 600; color: #334155;">Tampil di Tabel</span>
                     </label>
                 </div>
 
@@ -1061,6 +1191,68 @@
         </div>
     </div>
 
+    @if (!empty($isDynamicCategory))
+    <!-- Modal Edit Metadata Kategori Dinamis (Reuse endpoint updateCategory) -->
+    <div id="builderCategoryModal" class="sa-modal-backdrop" onclick="if (event.target === this) closeBuilderCategoryModal();">
+        <div class="sa-modal-card" style="max-width: 540px;">
+            <div class="sa-modal-header">
+                <h3>Edit Kategori: {{ $definition->name }}</h3>
+                <button type="button" onclick="closeBuilderCategoryModal()" class="sa-modal-close" aria-label="Tutup modal">&times;</button>
+            </div>
+            <form method="POST" action="{{ route('super-admin.form-builder.categories.update', ['formDefinition' => $definition]) }}" style="padding: 20px 22px;">
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="redirect_to" value="builder">
+
+                <div style="margin-bottom: 12px;">
+                    <label for="bcName" class="sa-field-label">Nama Jenis Rekognisi <span style="color: #DC2626;">*</span></label>
+                    <input type="text" name="name" id="bcName" required maxlength="120" value="{{ $definition->name }}" class="sa-input">
+                </div>
+
+                <div style="margin-bottom: 12px;">
+                    <label for="bcDesc" class="sa-field-label">Deskripsi Singkat</label>
+                    <input type="text" name="description" id="bcDesc" maxlength="255" value="{{ $definition->description }}" class="sa-input">
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                    <div>
+                        <label for="bcIcon" class="sa-field-label">Ikon <span style="color: #DC2626;">*</span></label>
+                        <select name="icon" id="bcIcon" class="sa-input">
+                            @foreach (($availableIcons ?? []) as $iconKey => $iconLabel)
+                                <option value="{{ $iconKey }}" {{ ($definition->icon ?? 'document-badge') === $iconKey ? 'selected' : '' }}>{{ $iconLabel }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="bcColor" class="sa-field-label">Warna Aksen</label>
+                        <input type="color" name="accent_color" id="bcColor" value="{{ $definition->accent_color ?: '#006A71' }}"
+                            style="width: 100%; height: 38px; padding: 3px; border: 1px solid #CBD5E1; border-radius: 9px; background: #ffffff; cursor: pointer;">
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; align-items: center;">
+                    <div>
+                        <label for="bcOrder" class="sa-field-label">Urutan Tampil (min 11)</label>
+                        <input type="number" name="sort_order" id="bcOrder" required min="11" max="999" value="{{ max(11, (int) $definition->sort_order) }}" class="sa-input">
+                    </div>
+                    <label class="sa-switch" style="margin-top: 18px;">
+                        <input type="hidden" name="show_in_dropdown" value="0">
+                        <input type="checkbox" name="show_in_dropdown" id="bcShowDropdown" value="1" {{ $definition->show_in_dropdown ? 'checked' : '' }}>
+                        <span class="sa-switch-track"></span>
+                        <span style="font-size: 12.5px; font-weight: 600; color: #334155;">Tampil di Dropdown</span>
+                    </label>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px; padding-top: 14px; border-top: 1px solid #E2E8F0;">
+                    <button type="button" onclick="closeBuilderCategoryModal()"
+                        style="padding: 9px 15px; border-radius: 9px; border: 1px solid #CBD5E1; background: #ffffff; color: #334155; font-size: 13px; font-weight: 600; cursor: pointer;">Batal</button>
+                    <button type="submit" class="sa-btn-primary">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    @endif
+
     @php
         $previewSectionsJson = $sections->map(function ($s) {
             return [
@@ -1101,9 +1293,15 @@
         const initialFieldsData = @json($previewFieldsJson);
         let editingFieldId = null;
 
+        const defaultFileExtensions = @json($defaultFileExtensions);
+
         function toggleOptionsBox() {
             const t = document.getElementById('fType').value;
             document.getElementById('fOptionsBox').style.display = optionTypes.includes(t) ? 'block' : 'none';
+            const fileBox = document.getElementById('fFileConfigBox');
+            if (fileBox) {
+                fileBox.style.display = t === 'file' ? 'block' : 'none';
+            }
         }
 
         function buildPreviewFieldElement(fieldObj, isDraft) {
@@ -1178,11 +1376,36 @@
                     box.appendChild(itemLabel);
                 });
                 wrapper.appendChild(box);
+            } else if (type === 'file') {
+                const fileCfg = (fieldObj.options && !Array.isArray(fieldObj.options) && typeof fieldObj.options === 'object')
+                    ? fieldObj.options
+                    : { allowed_extensions: defaultFileExtensions, max_size_mb: 5, max_files: 1 };
+                const exts = Array.isArray(fileCfg.allowed_extensions) && fileCfg.allowed_extensions.length > 0
+                    ? fileCfg.allowed_extensions.map(e => String(e).toUpperCase()).join(', ')
+                    : 'PDF, JPG, JPEG, PNG';
+                const maxMb = fileCfg.max_size_mb || 5;
+                const maxFiles = fileCfg.max_files || 1;
+                const box = document.createElement('div');
+                box.style.cssText = 'width:100%;padding:10px 12px;border:1px dashed #94A3B8;border-radius:8px;background:#F8FAFC;font-size:12px;color:#475569;';
+                const title = document.createElement('div');
+                title.style.cssText = 'font-weight:600;color:#334155;';
+                title.textContent = placeholder || 'Unggah Dokumen (Pratinjau)';
+                const meta = document.createElement('div');
+                meta.style.cssText = 'font-size:11px;color:#64748B;margin-top:3px;';
+                meta.textContent = `Format: ${exts} · Maks ${maxMb} MB · Maks ${maxFiles} file`;
+                box.appendChild(title);
+                box.appendChild(meta);
+                wrapper.appendChild(box);
             } else {
                 const inp = document.createElement('input');
-                inp.type = ['number', 'date', 'url', 'email'].includes(type) ? type : 'text';
+                inp.type = type === 'year' ? 'number' : (['number', 'date', 'url', 'email'].includes(type) ? type : 'text');
+                if (type === 'year') {
+                    inp.min = '2000';
+                    inp.max = '2099';
+                    inp.step = '1';
+                }
                 inp.disabled = true;
-                inp.placeholder = placeholder || '';
+                inp.placeholder = placeholder || (type === 'year' ? '2026' : '');
                 inp.style.cssText = 'width:100%;padding:8px 10px;border:1px solid #CBD5E1;border-radius:8px;background:#F8FAFC;font-size:12px;color:#475569;';
                 wrapper.appendChild(inp);
             }
@@ -1276,14 +1499,25 @@
                 .map(s => s.trim())
                 .filter(Boolean);
 
+            const selectedType = document.getElementById('fType').value || 'text';
+            let previewOptions = rawOptions;
+            if (selectedType === 'file') {
+                const checkedExts = Array.from(document.querySelectorAll('.f-file-ext-checkbox:checked')).map(el => el.value);
+                previewOptions = {
+                    allowed_extensions: checkedExts.length > 0 ? checkedExts : defaultFileExtensions,
+                    max_size_mb: Number(document.getElementById('fFileMaxSizeMb')?.value || 5),
+                    max_files: Number(document.getElementById('fFileMaxFiles')?.value || 1),
+                };
+            }
+
             const draftField = {
                 id: editingFieldId,
                 form_section_id: document.getElementById('fSection').value ? Number(document.getElementById('fSection').value) : null,
                 label: document.getElementById('fLabel').value || '',
-                field_type: document.getElementById('fType').value || 'text',
+                field_type: selectedType,
                 placeholder: document.getElementById('fPlaceholder').value || '',
                 help_text: document.getElementById('fHelpText').value || '',
-                options: rawOptions,
+                options: previewOptions,
                 sort_order: Number(document.getElementById('fSortOrder').value || 999),
                 is_required: document.getElementById('fRequired').checked,
                 is_visible: document.getElementById('fVisible').checked,
@@ -1305,15 +1539,28 @@
             document.getElementById('fKey').value = '';
             document.getElementById('fType').value = 'text';
             document.getElementById('fType').disabled = false;
+            const fallback = document.getElementById('fTypeHiddenFallback');
+            if (fallback) {
+                fallback.disabled = true;
+                fallback.value = '';
+            }
+            const lockedHint = document.getElementById('fTypeLockedHint');
+            if (lockedHint) lockedHint.style.display = 'none';
             document.getElementById('fSection').value = '';
             if (window.YarsiAnimatedSelect) window.YarsiAnimatedSelect.syncAll();
             document.getElementById('fOptions').value = '';
+            document.querySelectorAll('.f-file-ext-checkbox').forEach(cb => {
+                cb.checked = defaultFileExtensions.includes(cb.value);
+            });
+            if (document.getElementById('fFileMaxSizeMb')) document.getElementById('fFileMaxSizeMb').value = 5;
+            if (document.getElementById('fFileMaxFiles')) document.getElementById('fFileMaxFiles').value = 1;
             document.getElementById('fPlaceholder').value = '';
             document.getElementById('fHelpText').value = '';
             document.getElementById('fSortOrder').value = {{ ($fields->max('sort_order') ?? 0) + 1 }};
             document.getElementById('fRequired').checked = false;
             document.getElementById('fVisible').checked = true;
             document.getElementById('fActive').checked = true;
+            document.getElementById('fShowInTable').checked = false;
             toggleOptionsBox();
             updateLiveFieldPreview();
             document.getElementById('fieldModal').style.display = 'flex';
@@ -1327,15 +1574,44 @@
             document.getElementById('fKeyWrapper').style.display = 'none';
             document.getElementById('fLabel').value = field.label || '';
             document.getElementById('fType').value = field.field_type || 'text';
+            const isTypeLocked = Boolean(field.values_exists) || Boolean(field.uploaded_files_exists) || Boolean(field.is_core);
+            document.getElementById('fType').disabled = isTypeLocked;
+            const fallback = document.getElementById('fTypeHiddenFallback');
+            if (fallback) {
+                fallback.disabled = !isTypeLocked;
+                fallback.value = isTypeLocked ? (field.field_type || 'text') : '';
+            }
+            const lockedHint = document.getElementById('fTypeLockedHint');
+            if (lockedHint) {
+                lockedHint.style.display = isTypeLocked ? 'block' : 'none';
+                lockedHint.textContent = Boolean(field.is_core)
+                    ? 'Tipe field inti sistem tidak dapat diubah.'
+                    : 'Tipe field dikunci karena sudah memiliki data historis. Arsipkan field ini dan buat field baru jika perlu mengganti tipe.';
+            }
             document.getElementById('fSection').value = field.form_section_id ? String(field.form_section_id) : '';
             if (window.YarsiAnimatedSelect) window.YarsiAnimatedSelect.syncAll();
             document.getElementById('fOptions').value = Array.isArray(field.options) ? field.options.join('\n') : '';
+            if (field.field_type === 'file' && field.options && !Array.isArray(field.options) && typeof field.options === 'object') {
+                const allowed = Array.isArray(field.options.allowed_extensions) ? field.options.allowed_extensions : defaultFileExtensions;
+                document.querySelectorAll('.f-file-ext-checkbox').forEach(cb => {
+                    cb.checked = allowed.includes(cb.value);
+                });
+                if (document.getElementById('fFileMaxSizeMb')) document.getElementById('fFileMaxSizeMb').value = field.options.max_size_mb || 5;
+                if (document.getElementById('fFileMaxFiles')) document.getElementById('fFileMaxFiles').value = field.options.max_files || 1;
+            } else {
+                document.querySelectorAll('.f-file-ext-checkbox').forEach(cb => {
+                    cb.checked = defaultFileExtensions.includes(cb.value);
+                });
+                if (document.getElementById('fFileMaxSizeMb')) document.getElementById('fFileMaxSizeMb').value = 5;
+                if (document.getElementById('fFileMaxFiles')) document.getElementById('fFileMaxFiles').value = 1;
+            }
             document.getElementById('fPlaceholder').value = field.placeholder || '';
             document.getElementById('fHelpText').value = field.help_text || '';
             document.getElementById('fSortOrder').value = field.sort_order ?? 1;
             document.getElementById('fRequired').checked = Boolean(field.is_required);
             document.getElementById('fVisible').checked = Boolean(field.is_visible);
             document.getElementById('fActive').checked = Boolean(field.is_active);
+            document.getElementById('fShowInTable').checked = Boolean(field.show_in_table);
             toggleOptionsBox();
             updateLiveFieldPreview();
             document.getElementById('fieldModal').style.display = 'flex';
@@ -1373,12 +1649,24 @@
             document.getElementById('sectionModal').style.display = 'none';
         }
 
+        function openBuilderCategoryModal() {
+            const modal = document.getElementById('builderCategoryModal');
+            if (modal) modal.style.display = 'flex';
+        }
+
+        function closeBuilderCategoryModal() {
+            const modal = document.getElementById('builderCategoryModal');
+            if (modal) modal.style.display = 'none';
+        }
+
         document.addEventListener('keydown', function (event) {
             if (event.key !== 'Escape') return;
             const fm = document.getElementById('fieldModal');
             const sm = document.getElementById('sectionModal');
+            const bm = document.getElementById('builderCategoryModal');
             if (fm && fm.style.display === 'flex') closeFieldModal();
             if (sm && sm.style.display === 'flex') closeSectionModal();
+            if (bm && bm.style.display === 'flex') closeBuilderCategoryModal();
         });
     </script>
 

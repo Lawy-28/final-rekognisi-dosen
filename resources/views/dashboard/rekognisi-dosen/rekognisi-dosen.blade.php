@@ -158,65 +158,56 @@
                 tbody.empty();
 
                 if (data.length > 0) {
+                    const isAdminOrTendik = {{ in_array(Auth::user()->role, ['admin', 'tendik'], true) ? 'true' : 'false' }};
+                    const currentDosenId = {{ (int) (Auth::user()->dosen?->id ?? 0) }};
+
                     for (let i = 0; i < data.length; i++) {
-                        let statusColor = '';
-                        switch (data[i].status) {
+                        const item = data[i];
+                        let statusColor = '#000000';
+                        switch (item.status) {
                             case 'Draft':      statusColor = '#457B9D'; break;
                             case 'Diajukan':   statusColor = '#F4A261'; break;
                             case 'Ditolak':    statusColor = '#DC2626'; break;
                             case 'Disetujui':  statusColor = '#006A71'; break;
-                            default:           statusColor = '#000000';
                         }
-                        let jenisRekognisi = data[i].kategori || data[i].bentuk_rekognisi || '-';
-                        let tahun = data[i].tahun || '-';
-                        let detailUrl = data[i].detail_url || `/detail-rekognisi/${data[i].id}`;
-                        let isAdmin = {{ in_array(Auth::user()->role, ['admin', 'tendik'], true) ? 'true' : 'false' }};
-                        let currentDosenId = {{ (int) (Auth::user()->dosen?->id ?? 0) }};
-                        let canDelete = isAdmin || (currentDosenId > 0 && Number(data[i].dosen_id) === currentDosenId);
-                        let deleteAction = data[i].delete_url ? `deleteDataRekognisiHub('${data[i].delete_url}')` : `deleteDataRekognisi('${data[i].id}')`;
-                        let deleteBtnHtml = !canDelete ? '' : `
-                            <!-- Button Delete -->
-                            <button class="relative group flex items-center justify-center w-10 h-10" type="button" onclick="${deleteAction}">
-                                <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
-                                    fill="currentColor" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd"
-                                        d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z"
-                                        clip-rule="evenodd" />
-                                </svg>
-                                <span
-                                    class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
-                                    Hapus
-                                </span>
-                            </button>
-                        `;
-                        tbody.append(
-                            `<tr class="bg-white border-b">
-                                <td class="px-4 py-3">${i + 1}</td>
-                                <td class="px-4 py-3 font-medium text-gray-900">${data[i].nama_dosen || '-'}</td>
-                                <td class="px-4 py-3">${jenisRekognisi}</td>
-                                <td class="px-4 py-3">${data[i].tingkat || '-'}</td>
-                                <td class="px-4 py-3">${tahun}</td>
-                                <td class="px-4 py-3" style="color: ${statusColor};">${data[i].status || '-'}</td>
-                                <td class="px-4 py-3">
-                                    <div class="flex items-center justify-start gap-3">
-                                        <!-- Button View -->
-                                        <a href="${detailUrl}" class="relative group flex items-center justify-center w-10 h-10">
-                                            <svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition"
-                                                fill="currentColor" viewBox="0 0 20 20">
-                                                <path
-                                                    d="M10 3C5 3 1 8 1 8s4 5 9 5 9-5 9-5-4-5-9-5zm0 8a3 3 0 110-6 3 3 0 010 6z" />
-                                            </svg>
-                                            <span
-                                                class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200">
-                                                Lihat
-                                            </span>
-                                        </a>
 
-                                        ${deleteBtnHtml}
-                                    </div>
-                                </td>
-                            </tr>`
-                        );
+                        const jenisRekognisi = item.kategori || item.bentuk_rekognisi || '-';
+                        const tahun = (item.tahun !== null && item.tahun !== undefined && item.tahun !== '') ? String(item.tahun) : '-';
+                        const detailUrl = item.detail_url || ('/detail-rekognisi/' + encodeURIComponent(item.id));
+                        const canDelete = typeof item.can_delete === 'boolean'
+                            ? item.can_delete
+                            : (isAdminOrTendik || (currentDosenId > 0 && Number(item.dosen_id) === currentDosenId));
+
+                        // Render aman melalui DOM API / .text() / .attr() untuk mencegah Stored XSS
+                        const $row = $('<tr class="bg-white border-b"></tr>');
+                        $('<td></td>').addClass('px-4 py-3').text(String(i + 1)).appendTo($row);
+                        $('<td></td>').addClass('px-4 py-3 font-medium text-gray-900').text(item.nama_dosen || '-').appendTo($row);
+                        $('<td></td>').addClass('px-4 py-3').text(jenisRekognisi).appendTo($row);
+                        $('<td></td>').addClass('px-4 py-3').text(item.tingkat || '-').appendTo($row);
+                        $('<td></td>').addClass('px-4 py-3').text(tahun).appendTo($row);
+                        $('<td></td>').addClass('px-4 py-3').css('color', statusColor).text(item.status || '-').appendTo($row);
+
+                        const $actions = $('<div class="flex items-center justify-start gap-3"></div>');
+                        const $viewLink = $('<a class="relative group flex items-center justify-center w-10 h-10"></a>')
+                            .attr('href', detailUrl)
+                            .append('<svg class="w-5 h-5 text-[#5F9AB8] group-hover:text-[#457B9D] transition" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3C5 3 1 8 1 8s4 5 9 5 9-5 9-5-4-5-9-5zm0 8a3 3 0 110-6 3 3 0 010 6z" /></svg>')
+                            .append($('<span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Lihat'));
+                        $actions.append($viewLink);
+
+                        if (canDelete) {
+                            const deleteUrl = item.delete_url || ('/delete-rekognisi/' + encodeURIComponent(item.id));
+                            const deleteMethod = item.delete_method || 'GET';
+                            const $deleteBtn = $('<button class="relative group flex items-center justify-center w-10 h-10" type="button"></button>')
+                                .append('<svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H2a1 1 0 100 2h1v11a2 2 0 002 2h10a2 2 0 002-2V6h1a1 1 0 100-2h-3V3a1 1 0 00-1-1H6zm3 5a1 1 0 012 0v7a1 1 0 11-2 0V7zm-4 0a1 1 0 012 0v7a1 1 0 11-2 0V7zm8 0a1 1 0 012 0v7a1 1 0 11-2 0V7z" clip-rule="evenodd" /></svg>')
+                                .append($('<span class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block bg-white border border-gray-300 shadow-lg text-gray-700 text-xs rounded-lg py-2 px-3 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200"></span>').text('Hapus'))
+                                .on('click', function() {
+                                    deleteDataRekognisiHub(deleteUrl, deleteMethod);
+                                });
+                            $actions.append($deleteBtn);
+                        }
+
+                        $('<td></td>').addClass('px-4 py-3').append($actions).appendTo($row);
+                        tbody.append($row);
                     }
                 } else {
                     tbody.append('<tr class="bg-white border-b"><td colspan="7" class="text-center py-6 text-gray-500">Data rekognisi tidak ditemukan.</td></tr>');
@@ -228,7 +219,8 @@
         });
     }
 
-    function deleteDataRekognisiHub(url) {
+    function deleteDataRekognisiHub(url, method = 'GET') {
+        const httpMethod = String(method || 'GET').toUpperCase();
         Swal.fire({
             title: 'Konfirmasi Hapus',
             text: 'Apakah Anda yakin ingin menghapus data ini?',
@@ -240,27 +232,38 @@
             cancelButtonText: 'Batal'
         }).then((result) => {
             if (result.isConfirmed) {
-                $.ajax({
-                    type: "GET",
+                const ajaxConfig = {
+                    type: httpMethod,
                     url: url,
+                    headers: {
+                        'X-CSRF-TOKEN': "{{ csrf_token() }}",
+                        'Accept': 'application/json',
+                    },
                     data: { _token: "{{ csrf_token() }}" },
                     success: function(response) {
+                        const msg = (response && typeof response === 'object' && response.message)
+                            ? response.message
+                            : "Data rekognisi berhasil dihapus!";
                         Swal.fire({
                             title: "Berhasil",
-                            text: "Data rekognisi berhasil dihapus!",
+                            text: msg,
                             icon: "success",
                             confirmButtonText: "Oke",
                         }).then(() => { searchDataRekognisiDosen(); });
                     },
                     error: function(xhr) {
+                        const errMsg = (xhr.responseJSON && xhr.responseJSON.message)
+                            ? xhr.responseJSON.message
+                            : (xhr.responseText || "Gagal menghapus data");
                         Swal.fire({
                             title: "Gagal",
-                            text: xhr.responseText || "Gagal menghapus data",
+                            text: errMsg,
                             icon: "error",
                             confirmButtonText: "Oke",
                         });
                     }
-                });
+                };
+                $.ajax(ajaxConfig);
             }
         });
     }
@@ -511,6 +514,32 @@
                             </div>
                         </a>
 
+                        @if (Auth::check() && Auth::user()->canAccessDynamicRekognisi() && isset($dynamicCategories) && $dynamicCategories->isNotEmpty())
+                            @foreach ($dynamicCategories as $dynCat)
+                                @php
+                                    $dynAccent = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) $dynCat->accent_color)
+                                        ? $dynCat->accent_color
+                                        : '#006A71';
+                                    $dynIcon = $dynCat->icon ?: 'document-badge';
+                                    $dynDesc = trim((string) ($dynCat->description ?? '')) !== ''
+                                        ? $dynCat->description
+                                        : 'Tambah data ' . strtolower($dynCat->name);
+                                @endphp
+                                <a href="{{ route('dynamic-rekognisi.index', ['slug' => $dynCat->slug]) }}"
+                                    data-dynamic-category="{{ $dynCat->slug }}"
+                                    class="jenis-item flex items-center gap-3 px-4 py-3 hover:bg-[#E0F4F5] transition group">
+                                    <div class="shrink-0 flex items-center justify-center w-8 h-8 rounded-lg"
+                                        style="background-color: {{ $dynAccent }}1A; color: {{ $dynAccent }};">
+                                        <x-sidebar-icon :name="$dynIcon" class="w-4 h-4" />
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-semibold text-gray-800 truncate">{{ $dynCat->name }}</p>
+                                        <p class="text-xs text-gray-500 truncate">{{ $dynDesc }}</p>
+                                    </div>
+                                </a>
+                            @endforeach
+                        @endif
+
                         <!-- Empty State Pencarian -->
                         <div id="dropdownJenisEmpty" style="display: none; padding: 20px 16px; text-align: center; font-size: 12px; color: #64748b;">
                             Jenis rekognisi tidak ditemukan.
@@ -597,6 +626,14 @@
                         <option value="Penghargaan" data-has-level="1">★ Penghargaan</option>
                         <option value="Sertifikasi" data-has-level="1">★ Sertifikasi</option>
                         <option value="Anggota Profesi" data-has-level="1">★ Anggota Profesi</option>
+                        @php
+                            $hubFilterDynamicCategories = $filterDynamicCategories ?? $dynamicCategories ?? collect();
+                        @endphp
+                        @if ($hubFilterDynamicCategories->isNotEmpty())
+                            @foreach ($hubFilterDynamicCategories as $dynCat)
+                                <option value="{{ $dynCat->name }}" data-has-level="0">{{ $dynCat->name }}</option>
+                            @endforeach
+                        @endif
                     </select>
 
                     <select id="filterLevelRekognisiHub" name="filterLevelRekognisiHub" autocomplete="off"
@@ -613,9 +650,9 @@
                         style="height: 38px; min-width: 140px;"
                         class="px-3 py-1.5 rounded-lg border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] text-sm bg-white text-gray-700">
                         <option value="">Semua Tahun</option>
-                        @for ($y = 2030; $y >= 2020; $y--)
+                        @foreach (\App\Support\YearOptions::fromItems($rekognisi, 'tahun') as $y)
                             <option value="{{ $y }}">{{ $y }}</option>
-                        @endfor
+                        @endforeach
                     </select>
 
                     <button type="button" id="btnResetFilterRekognisiHub"
@@ -675,8 +712,15 @@
                                         </a>
 
                                         <!-- Button Delete -->
-                                        @if (in_array(Auth::user()->role, ['admin', 'tendik'], true) || (int) ($data->dosen_id ?? 0) === (int) Auth::user()->dosen?->id)
-                                        <button type="button" onclick="{{ isset($data->delete_url) ? "deleteDataRekognisiHub('{$data->delete_url}')" : "deleteDataRekognisi('{$data->id}')" }}"
+                                        @php
+                                            $canDeleteHubRow = isset($data->can_delete)
+                                                ? (bool) $data->can_delete
+                                                : (in_array(Auth::user()->role, ['admin', 'tendik'], true) || (int) ($data->dosen_id ?? 0) === (int) Auth::user()->dosen?->id);
+                                            $deleteHubMethod = $data->delete_method ?? 'GET';
+                                        @endphp
+                                        @if ($canDeleteHubRow)
+                                        <button type="button"
+                                            onclick="{{ isset($data->delete_url) ? "deleteDataRekognisiHub('" . e($data->delete_url) . "', '" . e($deleteHubMethod) . "')" : "deleteDataRekognisi('" . e((string) $data->id) . "')" }}"
                                             class="relative group flex items-center justify-center w-10 h-10">
                                             <svg class="w-5 h-5 text-[#EF4444] group-hover:text-[#DC2626] transition"
                                                 fill="currentColor" viewBox="0 0 20 20">
@@ -695,7 +739,7 @@
                             </tr>
                         @empty
                             <tr class="bg-white border-b">
-                                <td colspan="6" class="text-center py-6 text-gray-500">Tidak ada data ditemukan</td>
+                                <td colspan="7" class="text-center py-6 text-gray-500">Tidak ada data ditemukan</td>
                             </tr>
                         @endforelse
                     </tbody>

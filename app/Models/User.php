@@ -106,6 +106,17 @@ class User extends Authenticatable
         return in_array($this->role, ['dosen', 'penanggung_jawab'], true);
     }
 
+    /**
+     * Hak akses operasional untuk mengakses menu & pengajuan kategori rekognisi dinamis.
+     * Mengikuti hak akses aktual 10 kategori bawaan: admin (mode operasional), dosen,
+     * penanggung_jawab, dan tendik. Mode Super Admin tetap terisolasi.
+     */
+    public function canAccessDynamicRekognisi(): bool
+    {
+        return !$this->isInSuperAdminMode()
+            && in_array($this->role, ['admin', 'dosen', 'penanggung_jawab', 'tendik'], true);
+    }
+
     public function roleLabel(): string
     {
         return match ($this->role) {

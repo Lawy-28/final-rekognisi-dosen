@@ -5,6 +5,7 @@ namespace App\Exports;
 use App\Exports\Concerns\AppliesDashboardExcelTheme;
 use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Sertifikasi;
+use App\Support\ExcelFormulaSanitizer;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -61,7 +62,7 @@ class SertifikasiExport implements FromCollection, WithHeadings, WithMapping, Wi
 
     public function map($row): array
     {
-        return [
+        return ExcelFormulaSanitizer::sanitizeRow([
             $row->nama_dosen,
             $row->jenis_sertifikasi,
             $row->no_registrasi_pendidik,
@@ -69,7 +70,7 @@ class SertifikasiExport implements FromCollection, WithHeadings, WithMapping, Wi
             $row->tingkat_rekognisi ?? '-',
             $row->tahun_sertifikasi,
             $row->status,
-        ];
+        ]);
     }
 
     public function styles(Worksheet $sheet)

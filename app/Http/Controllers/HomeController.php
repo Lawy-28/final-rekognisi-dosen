@@ -14,6 +14,7 @@ use App\Models\Penghargaan;
 use App\Models\Sertifikasi;
 use App\Models\AnggotaProfesi;
 use App\Exports\RekognisiLevelDetailExport;
+use App\Services\DashboardRekognisiChartService;
 use App\Services\RekognisiLevelStatisticsService;
 use App\Services\UiSettingService;
 use Illuminate\Http\Request;
@@ -23,10 +24,30 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class HomeController extends Controller
 {
-    public function viewPageHome()
+    public function viewPageHome(Request $request)
     {
+        $reqStart = $request->filled('tahun_awal') && is_numeric($request->query('tahun_awal'))
+            ? (int) $request->query('tahun_awal')
+            : null;
+        $reqEnd = $request->filled('tahun_akhir') && is_numeric($request->query('tahun_akhir'))
+            ? (int) $request->query('tahun_akhir')
+            : null;
 
-        $years = range(2021, 2025);
+        $years = DashboardRekognisiChartService::resolveYears($reqStart, $reqEnd);
+
+        $chartByYear = DashboardRekognisiChartService::getAllByYearForUser(Auth::user());
+        $dynamicChartSeries = DashboardRekognisiChartService::getDynamicCategoriesByYearForUser(Auth::user());
+        $dynamicCategoryCards = DashboardRekognisiChartService::getDynamicCategoryCardStatsForUser(Auth::user());
+        $publikasiByYear = $chartByYear['publikasiByYear'];
+        $penelitianByYear = $chartByYear['penelitianByYear'];
+        $pengabdianByYear = $chartByYear['pengabdianByYear'];
+        $rekognisiByYear = $chartByYear['rekognisiByYear'];
+        $hkiByYear = $chartByYear['hkiByYear'];
+        $rekognisiLainnyaByYear = $chartByYear['rekognisiLainnyaByYear'];
+        $visitingLectureByYear = $chartByYear['visitingLectureByYear'];
+        $penghargaanByYear = $chartByYear['penghargaanByYear'];
+        $sertifikasiByYear = $chartByYear['sertifikasiByYear'];
+        $anggotaProfesiByYear = $chartByYear['anggotaProfesiByYear'];
 
         if (in_array(Auth::user()->role, ['admin', 'tendik'], true)) {
             $totalPublikasi = Publikasi::count();
@@ -75,69 +96,6 @@ class HomeController extends Controller
 
             $totalAnggotaProfesiAktif = AnggotaProfesi::where('status', 'Disetujui')->count();
             $totalAnggotaProfesiDitolak = AnggotaProfesi::where('status', 'Ditolak')->count();
-
-            $publikasiByYear = Publikasi::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray();
-
-            $penelitianByYear = Penelitian::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray();
-
-            $pengabdianByYear = Pengabdian::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray();
-
-            $rekognisiByYear = Rekognisi::select(DB::raw('tahun, COUNT(*) as total'))
-                ->where(function ($q) {
-                    $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
-                })
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray();
-
-            $hkiByYear = Hki::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray();
-
-            $rekognisiLainnyaByYear = RekognisiLainnya::select(DB::raw('tahun_rekognisi as tahun, COUNT(*) as total'))
-                ->whereNotNull('tahun_rekognisi')
-                ->groupBy('tahun_rekognisi')
-                ->pluck('total', 'tahun')
-                ->toArray();
-
-            $visitingLectureByYear = VisitingLecture::select(DB::raw('tahun_kegiatan as tahun, COUNT(*) as total'))
-                ->whereNotNull('tahun_kegiatan')
-                ->groupBy('tahun_kegiatan')
-                ->pluck('total', 'tahun')
-                ->toArray();
-
-            $penghargaanByYear = Penghargaan::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray();
-
-            $sertifikasiByYear = Sertifikasi::select(DB::raw('tahun_sertifikasi as tahun, COUNT(*) as total'))
-                ->whereNotNull('tahun_sertifikasi')
-                ->groupBy('tahun_sertifikasi')
-                ->pluck('total', 'tahun')
-                ->toArray();
-
-            $anggotaProfesiByYear = AnggotaProfesi::select(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4) as tahun, COUNT(*) as total'))
-                ->whereNotNull('periode_keanggotaan')
-                ->groupBy(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4)'))
-                ->pluck('total', 'tahun')
-                ->toArray();
         } else {
             $user = Auth::user();
             $dosenIds = $user->role === 'penanggung_jawab'
@@ -191,79 +149,6 @@ class HomeController extends Controller
 
             $totalAnggotaProfesiAktif = $hasDosen ? AnggotaProfesi::whereIn('dosen_id', $dosenIds)->where('status', 'Disetujui')->count() : 0;
             $totalAnggotaProfesiDitolak = $hasDosen ? AnggotaProfesi::whereIn('dosen_id', $dosenIds)->where('status', 'Ditolak')->count() : 0;
-
-            $publikasiByYear = $hasDosen ? Publikasi::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
-
-            $penelitianByYear = $hasDosen ? Penelitian::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
-
-            $pengabdianByYear = $hasDosen ? Pengabdian::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
-
-            $rekognisiByYear = $hasDosen ? Rekognisi::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->where(function ($q) {
-                    $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
-                })
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
-
-            $hkiByYear = $hasDosen ? Hki::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
-
-            $rekognisiLainnyaByYear = $hasDosen ? RekognisiLainnya::select(DB::raw('tahun_rekognisi as tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->whereNotNull('tahun_rekognisi')
-                ->groupBy('tahun_rekognisi')
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
-
-            $visitingLectureByYear = $hasDosen ? VisitingLecture::select(DB::raw('tahun_kegiatan as tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->whereNotNull('tahun_kegiatan')
-                ->groupBy('tahun_kegiatan')
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
-
-            $penghargaanByYear = $hasDosen ? Penghargaan::select(DB::raw('tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->whereNotNull('tahun')
-                ->groupBy('tahun')
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
-
-            $sertifikasiByYear = $hasDosen ? Sertifikasi::select(DB::raw('tahun_sertifikasi as tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->whereNotNull('tahun_sertifikasi')
-                ->groupBy('tahun_sertifikasi')
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
-
-            $anggotaProfesiByYear = $hasDosen ? AnggotaProfesi::select(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4) as tahun, COUNT(*) as total'))
-                ->whereIn('dosen_id', $dosenIds)
-                ->whereNotNull('periode_keanggotaan')
-                ->groupBy(DB::raw('SUBSTRING(periode_keanggotaan, 1, 4)'))
-                ->pluck('total', 'tahun')
-                ->toArray() : [];
         }
 
         $persenPublikasiDitolak = $totalPublikasi > 0 ? ($totalPublikasiDitolak / $totalPublikasi) * 100 : 0;
@@ -346,6 +231,8 @@ class HomeController extends Controller
             'penghargaanByYear' => $penghargaanByYear,
             'sertifikasiByYear' => $sertifikasiByYear,
             'anggotaProfesiByYear' => $anggotaProfesiByYear,
+            'dynamicChartSeries' => $dynamicChartSeries,
+            'dynamicCategoryCards' => $dynamicCategoryCards,
         ]);
     }
 

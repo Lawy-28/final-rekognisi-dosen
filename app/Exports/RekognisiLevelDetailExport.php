@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Support\ExcelFormulaSanitizer;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithTitle;
@@ -252,10 +253,6 @@ class RekognisiLevelDetailExport implements FromArray, WithEvents, WithTitle
 
     protected function sanitizeCell(string $value): string
     {
-        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@'], true)) {
-            return "'" . $value;
-        }
-
-        return $value;
+        return (string) ExcelFormulaSanitizer::sanitize($value);
     }
 }

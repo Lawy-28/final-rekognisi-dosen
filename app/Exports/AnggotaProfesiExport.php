@@ -5,6 +5,7 @@ namespace App\Exports;
 use App\Exports\Concerns\AppliesDashboardExcelTheme;
 use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\AnggotaProfesi;
+use App\Support\ExcelFormulaSanitizer;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -61,7 +62,7 @@ class AnggotaProfesiExport implements FromCollection, WithHeadings, WithMapping,
 
     public function map($row): array
     {
-        return [
+        return ExcelFormulaSanitizer::sanitizeRow([
             $row->nama_dosen,
             $row->nama_organisasi,
             $row->jenis_organisasi,
@@ -69,7 +70,7 @@ class AnggotaProfesiExport implements FromCollection, WithHeadings, WithMapping,
             $row->periode_keanggotaan,
             $row->instansi_profesi,
             $row->status,
-        ];
+        ]);
     }
 
     public function styles(Worksheet $sheet)

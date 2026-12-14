@@ -358,9 +358,9 @@
                     <select id="searchTahunAnggotaProfesi" name="searchTahunAnggotaProfesi"
                         class="mt-1 block w-full px-4 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm">
                         <option value="">Pilih Tahun / Periode</option>
-                        @for ($y = 2030; $y >= 2020; $y--)
+                        @foreach (\App\Support\YearOptions::fromItems($anggotaProfesi, 'periode_keanggotaan') as $y)
                             <option value="{{ $y }}">{{ $y }}</option>
-                        @endfor
+                        @endforeach
                     </select>
                 </div>
             </div>
@@ -534,11 +534,11 @@
                         <div>
                             <label class="block mb-2 text-sm font-medium text-gray-900">Periode Keanggotaan</label>
                             <div class="flex items-center gap-2">
-                                <input type="number" name="tahun_mulai" id="tahun_mulai" min="2020" max="2030"
+                                <input type="number" name="tahun_mulai" id="tahun_mulai" min="2000" max="2099"
                                     class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
                                     placeholder="2025" required />
                                 <span class="text-gray-500 font-bold text-base px-1">-</span>
-                                <input type="number" name="tahun_selesai" id="tahun_selesai" min="2020" max="2030"
+                                <input type="number" name="tahun_selesai" id="tahun_selesai" min="2000" max="2099"
                                     class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
                                     placeholder="2026" />
                             </div>

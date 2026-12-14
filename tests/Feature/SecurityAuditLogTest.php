@@ -140,7 +140,7 @@ class SecurityAuditLogTest extends TestCase
             });
 
         $response = $this->actingAs($this->dosenUser)->post('/logout');
-        $response->assertRedirect('/login');
+        $response->assertRedirect(route('landing.page'));
         $this->assertTrue($logged, 'Event logout tidak ditemukan di Log::info');
     }
 

@@ -71,6 +71,8 @@ class SidebarMenuService
                     'detail-anggota-profesi*',
                     'visiting-lecture*',
                     'detail-visiting-lecture*',
+                    'rekognisi-dinamis*',
+                    'dynamic-rekognisi.*',
                 ],
                 'roles' => null,
                 'sort_order' => 3,
@@ -196,6 +198,8 @@ class SidebarMenuService
                     'detail-anggota-profesi*',
                     'visiting-lecture*',
                     'detail-visiting-lecture*',
+                    'rekognisi-dinamis*',
+                    'dynamic-rekognisi.*',
                 ],
             ],
             'rekognisi.dosen' => [

@@ -483,7 +483,7 @@
                                     <input type="number" name="tahun_kegiatan" id="tahun_kegiatan"
                                         class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
                                         value="{{ $visitingLecture->tahun_kegiatan }}" placeholder="Masukkan tahun kegiatan"
-                                        min="2000" max="2030" required disabled />
+                                        min="2000" max="2099" required disabled />
                                 </div>
                             </div>
                         </div>
@@ -636,6 +636,14 @@
 
             <!-- Layout 30% (Kanan: Komentar & Kolaborasi Atas-Bawah Identik Detail Rekognisi) -->
             <div class="w-full lg:w-[30%] flex flex-col gap-4 h-full">
+                <x-collapsible-status-pengajuan
+                    :status="$visitingLecture->status"
+                    :nama-dosen="$visitingLecture->nama_dosen"
+                    kategori="Visiting Lecture"
+                    :tahun="$visitingLecture->tahun_kegiatan"
+                    :created-at="$visitingLecture->created_at"
+                    :updated-at="$visitingLecture->updated_at"
+                    panel-id="legacyStatusPengajuanVisitingLecture" />
 
                 <!-- Kartu Komentar (50% tinggi) -->
                 <div class="bg-white w-full p-4 shadow rounded overflow-y-auto h-[50%]">

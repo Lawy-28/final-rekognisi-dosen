@@ -600,7 +600,7 @@
                                     <input type="number" name="tahun_sertifikasi" id="tahun_sertifikasi"
                                         class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
                                         value="{{ $sertifikasi->tahun_sertifikasi }}" placeholder="Masukkan tahun sertifikasi"
-                                        min="2000" max="2030" required disabled />
+                                        min="2000" max="2099" required disabled />
                                 </div>
                             </div>
                         </div>
@@ -749,6 +749,14 @@
 
             <!-- Layout 30% (atas-bawah) -->
             <div class="w-full lg:w-[30%] flex flex-col gap-4 h-full">
+                <x-collapsible-status-pengajuan
+                    :status="$sertifikasi->status"
+                    :nama-dosen="$sertifikasi->nama_dosen"
+                    kategori="Sertifikasi"
+                    :tahun="$sertifikasi->tahun_sertifikasi"
+                    :created-at="$sertifikasi->created_at"
+                    :updated-at="$sertifikasi->updated_at"
+                    panel-id="legacyStatusPengajuanSertifikasi" />
                 <!-- Card Komentar -->
                 <div class="bg-white w-full p-4 shadow rounded overflow-y-auto h-[50%]">
                     <div class="flex items-center justify-between mb-4">

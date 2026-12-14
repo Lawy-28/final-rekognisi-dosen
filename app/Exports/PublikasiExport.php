@@ -5,6 +5,7 @@ namespace App\Exports;
 use App\Exports\Concerns\AppliesDashboardExcelTheme;
 use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Publikasi;
+use App\Support\ExcelFormulaSanitizer;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -47,7 +48,7 @@ class PublikasiExport implements FromCollection, WithHeadings, WithMapping, With
 
     public function map($row): array
     {
-        return [
+        return ExcelFormulaSanitizer::sanitizeRow([
             $row->nama_dosen,
             $row->kontributor,
             $row->judul,
@@ -57,7 +58,7 @@ class PublikasiExport implements FromCollection, WithHeadings, WithMapping, With
             $row->tahun,
             $row->link_publikasi ?? '-',
             $row->status,
-        ];
+        ]);
     }
 
     public function styles(Worksheet $sheet)

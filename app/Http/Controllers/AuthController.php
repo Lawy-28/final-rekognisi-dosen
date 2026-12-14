@@ -259,6 +259,6 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('msg', 'Anda Telah Berhasil Logout');
+        return redirect()->route('landing.page')->with('msg', 'Anda Telah Berhasil Logout');
     }
 }

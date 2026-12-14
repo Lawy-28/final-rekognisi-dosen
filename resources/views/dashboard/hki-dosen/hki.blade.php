@@ -317,9 +317,9 @@
                     <select id="searchTahunHki" name="searchTahunHki"
                         class="mt-1 block w-full px-4 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm">
                         <option value="">Pilih Tahun Hki</option>
-                        @for ($y = 2030; $y >= 2020; $y--)
+                        @foreach (\App\Support\YearOptions::fromItems($hki, 'tahun') as $y)
                             <option value="{{ $y }}">{{ $y }}</option>
-                        @endfor
+                        @endforeach
                     </select>
                 </div>
 
@@ -540,7 +540,7 @@
                                 Ciptaan</label>
                             <input type="number" name="tahun" id="tahun"
                                 class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                placeholder="Masukkan tahun ciptaan" min="2000" max="2025" required />
+                                placeholder="Masukkan tahun ciptaan" min="2000" max="2099" required />
                             <p id="helpTahun" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
                     @if (isset($customFields) && $customFields->isNotEmpty())

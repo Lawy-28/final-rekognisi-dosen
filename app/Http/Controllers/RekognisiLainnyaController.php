@@ -112,7 +112,7 @@ class RekognisiLainnyaController extends Controller
                 'dosen_id'                => 'required|exists:dosen,id',
                 'nama_dosen'              => 'nullable|string',
                 'judul_rekognisi'         => 'required|string',
-                'tahun_rekognisi'         => 'required|integer|min:2000|max:2030',
+                'tahun_rekognisi'         => self::RULE_TAHUN_REQUIRED,
                 'tingkat_rekognisi'       => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkatCreate)],
                 'penyelenggara_rekognisi' => 'nullable|string|max:255',
                 'bukti_rekognisi'         => self::RULE_FILE_BUKTI_OPTIONAL,
@@ -124,7 +124,7 @@ class RekognisiLainnyaController extends Controller
         } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'judul_rekognisi'         => 'required|string',
-                'tahun_rekognisi'         => 'required|integer|min:2000|max:2030',
+                'tahun_rekognisi'         => self::RULE_TAHUN_REQUIRED,
                 'tingkat_rekognisi'       => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkatCreate)],
                 'penyelenggara_rekognisi' => 'nullable|string|max:255',
                 'bukti_rekognisi'         => self::RULE_FILE_BUKTI_OPTIONAL,
@@ -198,7 +198,7 @@ class RekognisiLainnyaController extends Controller
 
         $request->validate([
             'judul_rekognisi'         => 'required|string',
-            'tahun_rekognisi'         => 'required|integer|min:2000|max:2030',
+            'tahun_rekognisi'         => self::RULE_TAHUN_REQUIRED,
             'tingkat_rekognisi'       => [
                 ($isStatusVerificationOnly || $isLegacyWithoutTingkat) ? 'nullable' : 'required',
                 'string',
@@ -542,7 +542,7 @@ class RekognisiLainnyaController extends Controller
         if (in_array($keyword, ['Draft', 'Diajukan', 'Disetujui', 'Ditolak']) && empty($status)) {
             $status  = $keyword;
             $keyword = null;
-        } elseif (is_numeric($keyword) && strlen($keyword) === 4 && (int)$keyword >= 2000 && (int)$keyword <= 2050 && empty($tahun)) {
+        } elseif (\App\Support\YearOptions::isYearKeyword($keyword) && empty($tahun)) {
             $tahun   = $keyword;
             $keyword = null;
         }

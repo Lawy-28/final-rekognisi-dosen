@@ -103,7 +103,136 @@ class DynamicFormService
 
     public static function isSupportedCategory(string $slug): bool
     {
-        return array_key_exists($slug, self::categories());
+        if (array_key_exists($slug, self::categories())) {
+            return true;
+        }
+
+        try {
+            return FormDefinition::dynamic()->where('slug', $slug)->exists();
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
+     * Slug terlarang untuk kategori dinamis agar tidak bentrok dengan 10 kategori bawaan maupun route.
+     *
+     * @return list<string>
+     */
+    public static function reservedCategorySlugs(): array
+    {
+        return array_values(array_unique(array_merge(
+            array_keys(self::categories()),
+            [
+                'categories',
+                'category',
+                'create',
+                'store',
+                'edit',
+                'update',
+                'delete',
+                'archive',
+                'archived',
+                'reactivate',
+                'restore',
+                'reorder',
+                'sections',
+                'fields',
+                'export',
+                'dynamic',
+                'all',
+                'system',
+            ]
+        )));
+    }
+
+    /**
+     * Validasi format slug kategori dinamis (huruf kecil, angka, strip, underscore).
+     */
+    public static function isValidCategorySlug(string $slug): bool
+    {
+        if (!preg_match('/^[a-z][a-z0-9_-]{1,60}$/', $slug)) {
+            return false;
+        }
+
+        return !in_array($slug, self::reservedCategorySlugs(), true);
+    }
+
+    /**
+     * Ambil daftar kategori dinamis buatan Super Admin.
+     *
+     * @return Collection<int, FormDefinition>
+     */
+    public static function getDynamicCategories(bool $includeArchived = false): Collection
+    {
+        try {
+            $query = FormDefinition::dynamic()->ordered();
+            if (!$includeArchived) {
+                $query->active();
+            }
+
+            return $query->get();
+        } catch (\Throwable $e) {
+            return collect();
+        }
+    }
+
+    /**
+     * Ambil kategori dinamis yang aktif, tidak diarsipkan, dan diizinkan tampil
+     * pada dropdown internal "+ Rekognisi Dosen", terurut sesuai sort_order.
+     *
+     * @return Collection<int, FormDefinition>
+     */
+    public static function getDropdownDynamicCategories(): Collection
+    {
+        try {
+            return FormDefinition::dynamic()
+                ->visibleInDropdown()
+                ->ordered()
+                ->get();
+        } catch (\Throwable $e) {
+            return collect();
+        }
+    }
+
+    /**
+     * Resolusi metadata tampilan kategori (baik 10 kategori sistem maupun kategori dinamis).
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function resolveCategoryMeta(string $slug, ?FormDefinition $definition = null): ?array
+    {
+        $systemCategories = self::categories();
+        if (isset($systemCategories[$slug])) {
+            return array_merge($systemCategories[$slug], [
+                'is_system' => true,
+                'icon' => $definition?->icon ?? 'document-badge',
+                'accent_color' => $definition?->accent_color ?? '#006A71',
+                'is_archived' => false,
+                'schema_version' => (int) ($definition?->schema_version ?? 1),
+            ]);
+        }
+
+        $def = $definition ?? FormDefinition::dynamic()->where('slug', $slug)->first();
+        if (!$def) {
+            return null;
+        }
+
+        return [
+            'label' => $def->name,
+            'name' => $def->name,
+            'description' => $def->description ?: 'Konfigurasi struktur section dan field untuk jenis rekognisi dinamis.',
+            'model' => \App\Models\DynamicRekognisiSubmission::class,
+            'core_keys' => [],
+            'is_system' => false,
+            'icon' => $def->icon ?? 'document-badge',
+            'accent_color' => $def->accent_color ?? '#006A71',
+            'sort_order' => (int) ($def->sort_order ?? 100),
+            'is_active' => (bool) $def->is_active,
+            'is_archived' => $def->isArchived(),
+            'show_in_dropdown' => (bool) $def->show_in_dropdown,
+            'schema_version' => (int) ($def->schema_version ?? 1),
+        ];
     }
 
     /**
@@ -117,12 +246,30 @@ class DynamicFormService
             'text' => 'Text (Satu Baris)',
             'textarea' => 'Textarea (Paragraf)',
             'number' => 'Number (Angka)',
+            'year' => 'Tahun',
             'date' => 'Date (Tanggal)',
             'select' => 'Select (Dropdown)',
             'radio' => 'Radio (Pilihan Tunggal)',
             'checkbox' => 'Checkbox (Pilihan Ganda)',
             'url' => 'URL (Tautan)',
         ];
+    }
+
+    /**
+     * Daftar tipe field berdasarkan jenis kategori.
+     * M2 (Opsi A): Tipe `file` (Upload Dokumen) hanya tersedia untuk kategori custom Dynamic Rekognition (`is_system = false`).
+     *
+     * @return array<string, string>
+     */
+    public static function supportedFieldTypesForCategory(bool $isDynamicCategory = false): array
+    {
+        $types = self::supportedFieldTypes();
+
+        if ($isDynamicCategory) {
+            $types['file'] = 'Upload Dokumen';
+        }
+
+        return $types;
     }
 
     /**
@@ -160,8 +307,21 @@ class DynamicFormService
         ];
 
         $categories = self::categories();
-        if ($slug !== null && isset($categories[$slug])) {
-            return array_values(array_unique(array_merge($base, $categories[$slug]['core_keys'])));
+        if ($slug !== null) {
+            if (isset($categories[$slug])) {
+                return array_values(array_unique(array_merge($base, $categories[$slug]['core_keys'])));
+            }
+
+            // Kategori dinamis: hanya lindungi kolom metadata internal submission,
+            // TIDAK memaksakan atau memblokir field form seperti judul/tahun/tingkat.
+            return array_values(array_unique(array_merge($base, [
+                'form_definition_id',
+                'event_year',
+                'summary_title',
+                'search_text',
+                'schema_version',
+                'schema_snapshot',
+            ])));
         }
 
         // Default (kompatibel dengan Unit Test Phase 4A): sertakan core keys publikasi
@@ -376,6 +536,7 @@ class DynamicFormService
                 return FormDefinition::query()
                     ->where('slug', $slug)
                     ->where('is_active', true)
+                    ->whereNull('archived_at')
                     ->with([
                         'sections' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')->orderBy('id'),
                         'fields' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')->orderBy('id'),
@@ -544,6 +705,27 @@ class DynamicFormService
             switch ($field->field_type) {
                 case 'number':
                     $fieldRules[] = 'numeric';
+                    break;
+                case 'year':
+                    $fieldRules[] = 'integer';
+                    $fieldRules[] = 'digits:4';
+                    $rawStored = $existingValuesByFieldId[$field->id] ?? null;
+                    $submittedYear = isset($input[$field->field_key]) && (is_string($input[$field->field_key]) || is_numeric($input[$field->field_key]))
+                        ? trim((string) $input[$field->field_key])
+                        : '';
+                    $isUnchangedHistoricalYear = $existingEntity !== null
+                        && $rawStored !== null
+                        && trim((string) $rawStored) !== ''
+                        && $submittedYear === trim((string) $rawStored);
+
+                    if (!$isUnchangedHistoricalYear) {
+                        $fieldRules[] = 'min:2000';
+                        $fieldRules[] = 'max:2099';
+                        $messages[$attrKey . '.min'] = $field->label . ' harus berada pada rentang tahun 2000 sampai 2099.';
+                        $messages[$attrKey . '.max'] = $field->label . ' harus berada pada rentang tahun 2000 sampai 2099.';
+                    }
+                    $messages[$attrKey . '.integer'] = $field->label . ' harus berupa tahun 4 digit angka (2000–2099).';
+                    $messages[$attrKey . '.digits'] = $field->label . ' harus berupa tahun 4 digit angka (2000–2099).';
                     break;
                 case 'date':
                     $fieldRules[] = 'date';

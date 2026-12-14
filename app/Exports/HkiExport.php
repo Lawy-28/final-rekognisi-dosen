@@ -5,6 +5,7 @@ namespace App\Exports;
 use App\Exports\Concerns\AppliesDashboardExcelTheme;
 use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Hki;
+use App\Support\ExcelFormulaSanitizer;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -51,14 +52,14 @@ class HkiExport implements FromCollection, WithHeadings, WithMapping, WithStyles
 
     public function map($row): array
     {
-        return [
+        return ExcelFormulaSanitizer::sanitizeRow([
             $row->nama_dosen,
             $row->hak_cipta,
             $row->judul,
             $row->jenis,
             $row->tahun,
             $row->status,
-        ];
+        ]);
     }
 
     public function styles(Worksheet $sheet)

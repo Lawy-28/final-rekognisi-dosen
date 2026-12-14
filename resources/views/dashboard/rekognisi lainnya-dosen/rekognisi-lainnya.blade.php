@@ -441,9 +441,9 @@
                         style="min-width: 165px;"
                         class="mt-1 block px-3 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm bg-white">
                         <option value="">Semua Tahun</option>
-                        @for ($y = 2030; $y >= 2020; $y--)
+                        @foreach (\App\Support\YearOptions::fromItems($rekognisiLainnya, 'tahun_rekognisi') as $y)
                             <option value="{{ $y }}">{{ $y }}</option>
-                        @endfor
+                        @endforeach
                     </select>
 
                     <button type="button" id="btnResetFilterRekognisiLainnya" style="display: none; padding: 8px 14px; font-size: 13px; font-weight: 600; color: #b91c1c; background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; cursor: pointer;"
@@ -607,7 +607,7 @@
                             </label>
                             <input type="number" id="tahun_rekognisi" name="tahun_rekognisi"
                                 class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                placeholder="Masukkan Tahun Rekognisi" min="2000" max="2030" required />
+                                placeholder="Masukkan Tahun Rekognisi" min="2000" max="2099" required />
                         </div>
 
                         {{-- Tingkat Rekognisi (Dropdown) --}}

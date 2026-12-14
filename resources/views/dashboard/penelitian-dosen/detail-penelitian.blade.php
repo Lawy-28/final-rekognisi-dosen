@@ -461,7 +461,7 @@
                                     <input type="number" name="tahun" id="tahun"
                                         class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
                                         value="{{ $penelitian->tahun }}" placeholder="Masukkan tahun penelitian"
-                                        min="2000" max="2025" required disabled />
+                                        min="2000" max="2099" required disabled />
                                 </div>
 
                                 <!-- Besaran Dana -->
@@ -650,6 +650,14 @@
 
             <!-- Layout 30% (atas-bawah) -->
             <div class="w-full lg:w-[30%] flex flex-col gap-4 h-full">
+                <x-collapsible-status-pengajuan
+                    :status="$penelitian->status"
+                    :nama-dosen="$penelitian->nama_dosen"
+                    kategori="Penelitian"
+                    :tahun="$penelitian->tahun"
+                    :created-at="$penelitian->created_at"
+                    :updated-at="$penelitian->updated_at"
+                    panel-id="legacyStatusPengajuanPenelitian" />
                 <div class="bg-white w-full p-4 shadow rounded overflow-y-auto h-[50%]">
                     <div class="flex items-center justify-between mb-4">
                         <p class="text-gray-900 font-semibold">Komentar</p>

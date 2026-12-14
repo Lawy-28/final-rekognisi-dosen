@@ -93,7 +93,7 @@ class HkiController extends Controller
         $request->validate([
             'judul' => 'required|string',
             'jenis' => 'required|string',
-            'tahun' => 'required|integer',
+            'tahun' => self::RULE_TAHUN_REQUIRED,
             'status' => 'nullable|string',
         ]);
 
@@ -238,7 +238,7 @@ class HkiController extends Controller
                 'nama_dosen' => 'required|string',
                 'judul' => 'required|string',
                 'jenis' => 'required|string',
-                'tahun' => 'required|integer',
+                'tahun' => self::RULE_TAHUN_REQUIRED,
                 'status' => 'nullable|string',
             ]);
 
@@ -248,7 +248,7 @@ class HkiController extends Controller
             $request->validate([
                 'judul' => 'required|string',
                 'jenis' => 'required|string',
-                'tahun' => 'required|integer',
+                'tahun' => self::RULE_TAHUN_REQUIRED,
                 'status' => 'nullable|string',
             ]);
 
@@ -291,7 +291,7 @@ class HkiController extends Controller
         if (in_array($keyword, ['Draft', 'Diajukan', 'Disetujui', 'Ditolak']) && empty($status)) {
             $status  = $keyword;
             $keyword = null;
-        } elseif (is_numeric($keyword) && strlen($keyword) === 4 && (int)$keyword >= 2000 && (int)$keyword <= 2050 && empty($tahun)) {
+        } elseif (\App\Support\YearOptions::isYearKeyword($keyword) && empty($tahun)) {
             $tahun   = $keyword;
             $keyword = null;
         }

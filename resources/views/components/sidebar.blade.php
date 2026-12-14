@@ -1,7 +1,13 @@
 <style>
     .w-56 { width: 14rem !important; }
+    #separator-sidebar {
+        transition: width 300ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
     @media (min-width: 640px) {
         .sm\:ml-56 { margin-left: 14rem !important; }
+        #separator-sidebar:not(.w-56) {
+            width: 4rem !important;
+        }
     }
     @media (max-width: 639.98px) {
         #separator-sidebar:not(.w-56) {
@@ -258,7 +264,7 @@
 <aside id="separator-sidebar"
     x-init="if (window.innerWidth < 640) { sidebarOpen = false; }"
     :class="sidebarOpen ? 'w-56' : 'w-0 md:w-16'"
-    class="fixed top-0 left-0 z-40 h-screen transition-all duration-300 bg-white sm:translate-x-0 overflow-hidden {{ (Auth::check() && Auth::user()->isInSuperAdminMode()) ? 'sa-sidebar-theme' : '' }}"
+    class="fixed top-0 left-0 z-40 h-screen bg-white sm:translate-x-0 overflow-hidden {{ (Auth::check() && Auth::user()->isInSuperAdminMode()) ? 'sa-sidebar-theme' : '' }}"
     aria-label="Sidebar">
 
     <!-- Header & tombol toggle sidebar -->
@@ -325,7 +331,8 @@
                 </li>
                 @php
                     $isFormBuilderRoute = request()->routeIs('super-admin.form-builder.*');
-                    $currentFbCategory = $isFormBuilderRoute
+                    $isCategoriesManagerRoute = request()->routeIs('super-admin.form-builder.categories.*');
+                    $currentFbCategory = ($isFormBuilderRoute && !$isCategoriesManagerRoute)
                         ? (request()->routeIs('super-admin.form-builder.publikasi*') ? 'publikasi' : (string) request()->route('category', ''))
                         : '';
                     $formBuilderSubmenus = [
@@ -340,6 +347,7 @@
                         ['slug' => 'pengabdian', 'label' => 'Pengabdian kepada Masyarakat', 'url' => route('super-admin.form-builder.category', ['category' => 'pengabdian'])],
                         ['slug' => 'anggota_profesi', 'label' => 'Anggota Profesi', 'url' => route('super-admin.form-builder.category', ['category' => 'anggota_profesi'])],
                     ];
+                    $dynamicFormBuilderSubmenus = \App\Services\DynamicFormService::getDynamicCategories(false);
                 @endphp
                 <li x-data="{ fbOpen: {{ $isFormBuilderRoute ? 'true' : 'false' }} }">
                     <button type="button"
@@ -362,7 +370,7 @@
                         </svg>
                     </button>
 
-                    <ul id="saFormBuilderSubmenu" x-show="fbOpen && sidebarOpen" x-transition class="sa-fb-sub-rail">
+                    <ul id="saFormBuilderSubmenu" x-cloak x-show="fbOpen && sidebarOpen" x-transition class="sa-fb-sub-rail">
                         @foreach ($formBuilderSubmenus as $fbSub)
                             @php $isSubActive = $isFormBuilderRoute && $currentFbCategory === $fbSub['slug']; @endphp
                             <li>
@@ -373,6 +381,25 @@
                                 </a>
                             </li>
                         @endforeach
+                        @foreach ($dynamicFormBuilderSubmenus as $dynSub)
+                            @php $isDynSubActive = $isFormBuilderRoute && $currentFbCategory === $dynSub->slug; @endphp
+                            <li>
+                                <a href="{{ route('super-admin.form-builder.category', ['category' => $dynSub->slug]) }}"
+                                    title="{{ $dynSub->name }} (Dinamis)"
+                                    class="sidebar-link sa-fb-sub-link {{ $isDynSubActive ? 'sidebar-active' : '' }}">
+                                    <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $dynSub->name }}</span>
+                                </a>
+                            </li>
+                        @endforeach
+                        <li style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(255, 255, 255, 0.22);">
+                            <a href="{{ route('super-admin.form-builder.categories.index') }}"
+                                id="saAddDynamicCategoryLink"
+                                title="Kelola & Tambah Jenis Rekognisi Dinamis"
+                                class="sidebar-link sa-fb-sub-link {{ $isCategoriesManagerRoute ? 'sidebar-active' : '' }}"
+                                style="font-weight: 700;">
+                                <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">+ Tambah Jenis Rekognisi</span>
+                            </a>
+                        </li>
                     </ul>
                 </li>
             </ul>
@@ -427,7 +454,7 @@
                     @foreach ($topSections as $secIndex => $section)
                         @if ($secIndex > 0)
                             <div class="nav-section-divider" x-show="sidebarOpen"></div>
-                            <div class="nav-collapsed-divider" x-show="!sidebarOpen"></div>
+                            <div class="nav-collapsed-divider" x-cloak x-show="!sidebarOpen"></div>
                         @endif
 
                         <div class="nav-section-title" x-show="sidebarOpen" x-transition>
@@ -484,7 +511,7 @@
                                             @endif
                                         </div>
 
-                                        <ul x-show="subOpen && sidebarOpen" x-transition
+                                        <ul x-cloak x-show="subOpen && sidebarOpen" x-transition
                                             class="sidebar-sub-rail"
                                             style="display: flex; flex-direction: column; gap: 2px;">
                                             @foreach ($children as $child)

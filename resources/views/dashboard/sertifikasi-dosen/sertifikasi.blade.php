@@ -363,9 +363,9 @@
                     <select id="searchTahunSertifikasi" name="searchTahunSertifikasi"
                         class="mt-1 block w-full px-4 py-2 rounded-md border-2 border-[#48A6A7] focus:border-[#006A71] focus:ring-[#006A71] sm:text-sm">
                         <option value="">Pilih Tahun Sertifikasi</option>
-                        @for ($y = 2030; $y >= 2020; $y--)
+                        @foreach (\App\Support\YearOptions::fromItems($sertifikasi, 'tahun_sertifikasi') as $y)
                             <option value="{{ $y }}">{{ $y }}</option>
-                        @endfor
+                        @endforeach
                     </select>
                 </div>
             </div>
@@ -566,7 +566,7 @@
                             <label for="tahun_sertifikasi" class="block mb-2 text-sm font-medium text-gray-900">Tahun Sertifikasi</label>
                             <input type="number" name="tahun_sertifikasi" id="tahun_sertifikasi"
                                 class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
-                                placeholder="Masukkan tahun sertifikasi" min="2000" max="2030" value="" required />
+                                placeholder="Masukkan tahun sertifikasi" min="2000" max="2099" value="" required />
                             <p id="helpTahunSertifikasi" class="help is-hidden text-xs mt-2 text-red-400"></p>
                         </div>
 

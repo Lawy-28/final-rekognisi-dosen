@@ -123,7 +123,7 @@ class PenghargaanController extends Controller
                 'jenis_penghargaan'   => 'required|string|max:255',
                 'instansi_pemberi'    => 'required|string|max:255',
                 'tingkat_penghargaan' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
-                'tahun'               => 'required|integer|min:2000|max:2030',
+                'tahun'               => self::RULE_TAHUN_REQUIRED,
                 'bukti'               => self::RULE_FILE_BUKTI_OPTIONAL,
                 'bukti_penghargaan'   => self::RULE_FILE_BUKTI_OPTIONAL,
             ], $messages);
@@ -135,7 +135,7 @@ class PenghargaanController extends Controller
                 'jenis_penghargaan'   => 'required|string|max:255',
                 'instansi_pemberi'    => 'required|string|max:255',
                 'tingkat_penghargaan' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
-                'tahun'               => 'required|integer|min:2000|max:2030',
+                'tahun'               => self::RULE_TAHUN_REQUIRED,
                 'bukti'               => self::RULE_FILE_BUKTI_OPTIONAL,
                 'bukti_penghargaan'   => self::RULE_FILE_BUKTI_OPTIONAL,
             ], $messages);
@@ -203,7 +203,7 @@ class PenghargaanController extends Controller
             'jenis_penghargaan'   => 'required|string|max:255',
             'instansi_pemberi'    => 'required|string|max:255',
             'tingkat_penghargaan' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkat)],
-            'tahun'               => 'required|integer|min:2000|max:2030',
+            'tahun'               => self::RULE_TAHUN_REQUIRED,
             'status'              => 'nullable|string',
         ], [
             'tingkat_penghargaan.required' => 'Tingkat penghargaan wajib dipilih.',

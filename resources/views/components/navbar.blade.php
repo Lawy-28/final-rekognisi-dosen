@@ -178,7 +178,17 @@
                 $navProfil = Auth::user()->getTableDatabase();
                 $navFoto = $navProfil?->foto_profile;
                 $navHasFoto = !empty($navFoto) && file_exists(public_path($navFoto));
-                $navInitials = Auth::user()->initials();
+                $navCanSuperAdmin = Auth::user()->canAccessSuperAdmin();
+                $navIsSuperAdminMode = Auth::user()->isInSuperAdminMode();
+                $rawNavDisplayName = trim((string) Auth::user()->displayName());
+                if ($navIsSuperAdminMode) {
+                    $navDisplayName = 'Super Admin';
+                } elseif (Auth::user()->role === 'admin' && preg_match('/^admin\s+yarsi$/i', $rawNavDisplayName)) {
+                    $navDisplayName = 'Admin FTI';
+                } else {
+                    $navDisplayName = $rawNavDisplayName;
+                }
+                $navInitials = \App\Models\User::initialsFromName($navDisplayName);
             @endphp
             <button class="nav-profile-trigger flex items-center space-x-2 peer shrink-0" style="flex-shrink: 0;">
                 @if ($navHasFoto)
@@ -200,10 +210,6 @@
             </button>
 
             <!-- Dropdown Menu -->
-            @php
-                $navCanSuperAdmin = Auth::user()->canAccessSuperAdmin();
-                $navIsSuperAdminMode = Auth::user()->isInSuperAdminMode();
-            @endphp
             <div style="width: 17rem; min-width: 17rem;"
                 class="absolute right-0 bg-white rounded-xl shadow-lg border border-gray-100 opacity-0 scale-95 peer-focus:opacity-100 peer-focus:scale-100 transition-all duration-300 origin-top-right z-50 invisible peer-focus:visible">
                 <!-- Account Info Header -->
@@ -219,7 +225,7 @@
                     <div style="min-width: 0; flex: 1;">
                         <p class="text-sm font-semibold text-gray-800"
                             style="margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                            {{ Auth::user()->displayName() }}
+                            {{ $navDisplayName }}
                         </p>
                         <p style="margin: 2px 0 0 0; font-size: 12px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                             Universitas YARSI
@@ -309,27 +315,159 @@
                             <span>Logout</span>
                         </button>
                     </li>
+                    <style>
+                        @keyframes logoutSwalEnter {
+                            from {
+                                opacity: 0;
+                                transform: scale(0.94) translateY(6px);
+                            }
+                            to {
+                                opacity: 1;
+                                transform: scale(1) translateY(0);
+                            }
+                        }
+                        @keyframes logoutSwalLeave {
+                            from {
+                                opacity: 1;
+                                transform: scale(1);
+                            }
+                            to {
+                                opacity: 0;
+                                transform: scale(0.97);
+                            }
+                        }
+                        @keyframes logoutIconPop {
+                            0% {
+                                opacity: 0;
+                                transform: scale(0.75);
+                            }
+                            70% {
+                                opacity: 1;
+                                transform: scale(1.06);
+                            }
+                            100% {
+                                opacity: 1;
+                                transform: scale(1);
+                            }
+                        }
+                        .logout-success-swal-popup {
+                            border-radius: 20px !important;
+                            padding: 28px 24px 24px 24px !important;
+                            background: #ffffff !important;
+                            box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.24) !important;
+                            border: 1px solid #f1f5f9 !important;
+                            overflow: hidden !important;
+                        }
+                        .logout-success-swal-show {
+                            animation: logoutSwalEnter 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+                        }
+                        .logout-success-swal-hide {
+                            animation: logoutSwalLeave 0.18s ease-in forwards !important;
+                        }
+                        .logout-success-icon-wrap {
+                            width: 68px;
+                            height: 68px;
+                            margin: 0 auto 16px auto;
+                            border-radius: 9999px;
+                            background-color: #ECFDF5;
+                            box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.1);
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            animation: logoutIconPop 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+                        }
+                        .logout-success-title {
+                            font-size: 20px;
+                            font-weight: 700;
+                            color: #0f172a;
+                            margin: 0 0 8px 0;
+                            line-height: 1.3;
+                            letter-spacing: -0.01em;
+                        }
+                        .logout-success-message {
+                            font-size: 14px;
+                            color: #64748b;
+                            margin: 0;
+                            line-height: 1.55;
+                        }
+                        .logout-success-swal-progress {
+                            height: 4px !important;
+                            background: linear-gradient(90deg, #006A71 0%, #48A6A7 100%) !important;
+                        }
+                        @media (prefers-reduced-motion: reduce) {
+                            .logout-success-swal-show,
+                            .logout-success-swal-hide,
+                            .logout-success-icon-wrap {
+                                animation: none !important;
+                            }
+                        }
+                    </style>
                     <script>
                         window.logout = function () {
+                            if (window._logoutInProgress) {
+                                return;
+                            }
+                            window._logoutInProgress = true;
                             window._isLoggingOut = true;
+
                             $.ajax({
                                 url: "{{ route('logout') }}",
                                 type: "POST",
                                 data: {
                                     _token: "{{ csrf_token() }}",
                                 },
-                                success: function (response) {
+                                success: function () {
+                                    let hasRedirected = false;
+                                    const landingPageUrl = "{{ route('landing.page') }}";
+
                                     Swal.fire({
-                                        icon: "success",
-                                        title: "Berhasil",
-                                        text: "Anda berhasil logout!",
-                                        confirmButtonText: "Oke",
+                                        html: `
+                                            <div style="text-align: center; padding: 4px 4px 6px 4px;">
+                                                <div class="logout-success-icon-wrap" aria-hidden="true">
+                                                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                                        <path d="M15.75 9V5.25A2.25 2.25 0 0013.5 3H6.75A2.25 2.25 0 004.5 5.25v13.5A2.25 2.25 0 006.75 21H13.5a2.25 2.25 0 002.25-2.25V15" />
+                                                        <path d="M12 12h9m0 0l-3-3m3 3l-3 3" />
+                                                    </svg>
+                                                </div>
+                                                <h2 class="logout-success-title">Logout Berhasil!</h2>
+                                                <p class="logout-success-message">Anda telah berhasil keluar dari sistem. Sampai jumpa kembali!</p>
+                                            </div>
+                                        `,
+                                        width: "min(92vw, 400px)",
+                                        backdrop: "rgba(15, 23, 42, 0.48)",
+                                        showConfirmButton: false,
+                                        showCancelButton: false,
+                                        allowOutsideClick: false,
+                                        allowEscapeKey: false,
+                                        timer: 1000,
+                                        timerProgressBar: true,
+                                        customClass: {
+                                            popup: "logout-success-swal-popup",
+                                            timerProgressBar: "logout-success-swal-progress",
+                                        },
+                                        showClass: {
+                                            popup: "logout-success-swal-show",
+                                        },
+                                        hideClass: {
+                                            popup: "logout-success-swal-hide",
+                                        },
                                     }).then(() => {
-                                        window.location.href = "/";
+                                        if (!hasRedirected) {
+                                            hasRedirected = true;
+                                            window.location.replace(landingPageUrl);
+                                        }
                                     });
                                 },
-                                error: function (xhr, status, error) {
-                                    console.log("Terjadi kesalahan saat logout. Silakan coba lagi.")
+                                error: function () {
+                                    window._logoutInProgress = false;
+                                    window._isLoggingOut = false;
+                                    Swal.fire({
+                                        icon: "error",
+                                        title: "Logout Gagal",
+                                        text: "Terjadi kesalahan saat keluar dari sistem. Silakan coba lagi.",
+                                        confirmButtonText: "Tutup",
+                                        confirmButtonColor: "#48A6A7",
+                                    });
                                 }
                             });
                         };

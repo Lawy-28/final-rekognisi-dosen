@@ -5,6 +5,7 @@ namespace App\Exports;
 use App\Exports\Concerns\AppliesDashboardExcelTheme;
 use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\VisitingLecture;
+use App\Support\ExcelFormulaSanitizer;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -55,7 +56,7 @@ class VisitingLectureExport implements FromCollection, WithHeadings, WithMapping
 
     public function map($row): array
     {
-        return [
+        return ExcelFormulaSanitizer::sanitizeRow([
             $row->nama_dosen,
             $row->judul_kegiatan,
             $row->institusi_tujuan,
@@ -63,7 +64,7 @@ class VisitingLectureExport implements FromCollection, WithHeadings, WithMapping
             $row->topik,
             $row->tahun_kegiatan,
             $row->status,
-        ];
+        ]);
     }
 
     public function styles(Worksheet $sheet)

@@ -5,6 +5,7 @@ namespace App\Exports;
 use App\Exports\Concerns\AppliesDashboardExcelTheme;
 use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Penelitian;
+use App\Support\ExcelFormulaSanitizer;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -44,7 +45,7 @@ class PenelitianExport implements FromCollection, WithHeadings, WithMapping, Wit
 
     public function map($row): array
     {
-        return [
+        return ExcelFormulaSanitizer::sanitizeRow([
             $row->nama_dosen,
             $row->jabadan,
             $row->judul,
@@ -52,7 +53,7 @@ class PenelitianExport implements FromCollection, WithHeadings, WithMapping, Wit
             $row->besaran_dana,
             $row->sumber_dana,
             $row->status,
-        ];
+        ]);
     }
 
     public function styles(Worksheet $sheet)

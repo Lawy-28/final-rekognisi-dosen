@@ -104,19 +104,62 @@ class SuperAdminDashboardTest extends TestCase
             'is_active' => false,
         ]);
 
-        // Seed Form Definitions, Sections, Core Fields, and Custom Fields (active, inactive, archived)
-        $defPublikasi = FormDefinition::create([
+        // Seed 2 Kategori Bawaan Sistem (HARUS dikecualikan dari statistik kategori custom)
+        $defPublikasi = new FormDefinition();
+        $defPublikasi->forceFill([
             'slug' => 'publikasi',
             'name' => 'Publikasi',
             'category' => 'publikasi',
+            'is_system' => true,
             'is_active' => true,
+            'archived_at' => null,
         ]);
-        $defHki = FormDefinition::create([
+        $defPublikasi->save();
+
+        $defHki = new FormDefinition();
+        $defHki->forceFill([
             'slug' => 'hki',
             'name' => 'HKI',
             'category' => 'hki',
-            'is_active' => false,
+            'is_system' => true,
+            'is_active' => true,
+            'archived_at' => null,
         ]);
+        $defHki->save();
+
+        // Seed 3 Kategori Custom Super Admin: 1 aktif, 1 nonaktif, 1 arsip
+        $customActiveCat = new FormDefinition();
+        $customActiveCat->forceFill([
+            'slug' => 'custom-aktif',
+            'name' => 'Kategori Custom Aktif',
+            'category' => 'dynamic',
+            'is_system' => false,
+            'is_active' => true,
+            'archived_at' => null,
+        ]);
+        $customActiveCat->save();
+
+        $customInactiveCat = new FormDefinition();
+        $customInactiveCat->forceFill([
+            'slug' => 'custom-nonaktif',
+            'name' => 'Kategori Custom Nonaktif',
+            'category' => 'dynamic',
+            'is_system' => false,
+            'is_active' => false,
+            'archived_at' => null,
+        ]);
+        $customInactiveCat->save();
+
+        $customArchivedCat = new FormDefinition();
+        $customArchivedCat->forceFill([
+            'slug' => 'custom-arsip',
+            'name' => 'Kategori Custom Arsip',
+            'category' => 'dynamic',
+            'is_system' => false,
+            'is_active' => false,
+            'archived_at' => now(),
+        ]);
+        $customArchivedCat->save();
 
         $sec1 = FormSection::create([
             'form_definition_id' => $defPublikasi->id,
@@ -227,8 +270,9 @@ class SuperAdminDashboardTest extends TestCase
                 && $summary['groups_count'] === 2;
         });
         $response->assertViewHas('formSummary', function (array $summary) {
-            return $summary['categories_total'] === 2
+            return $summary['categories_total'] === 3
                 && $summary['categories_active'] === 1
+                && $summary['categories_inactive'] === 2
                 && $summary['sections_total'] === 2
                 && $summary['sections_active'] === 1
                 && $summary['core_fields_total'] === 2
@@ -267,5 +311,116 @@ class SuperAdminDashboardTest extends TestCase
         $response->assertViewHas('sidebarSummary', fn (array $s) => $s['total'] === 0);
         $response->assertViewHas('formSummary', fn (array $f) => $f['categories_total'] === 0 && $f['custom_fields_total'] === 0);
         $response->assertViewHas('uiSummary', fn (array $u) => $u['total'] === 0);
+    }
+
+    public function test_dashboard_excludes_system_categories_and_tracks_custom_category_status_changes_automatically(): void
+    {
+        $admin = $this->createPrimarySuperAdminUser();
+
+        FormField::withTrashed()->forceDelete();
+        FormSection::query()->delete();
+        FormDefinition::query()->delete();
+
+        // 1. Hanya 10 kategori bawaan sistem (is_system = true) -> statistik kategori custom wajib 0
+        for ($i = 1; $i <= 10; $i++) {
+            $sys = new FormDefinition();
+            $sys->forceFill([
+                'slug' => 'sys-cat-' . $i,
+                'name' => 'Kategori Bawaan ' . $i,
+                'category' => 'system',
+                'is_system' => true,
+                'is_active' => true,
+                'archived_at' => null,
+            ]);
+            $sys->save();
+        }
+
+        $resSystemOnly = $this->actingAs($admin)
+            ->withSession(['active_mode' => 'super_admin'])
+            ->get(route('super-admin.dashboard'));
+
+        $resSystemOnly->assertStatus(200);
+        $resSystemOnly->assertViewHas('formSummary', function (array $summary) {
+            return $summary['categories_total'] === 0
+                && $summary['categories_active'] === 0
+                && $summary['categories_inactive'] === 0;
+        });
+
+        // 2. Tambah 1 kategori custom aktif -> total 1, aktif 1
+        $custom = new FormDefinition();
+        $custom->forceFill([
+            'slug' => 'custom-uji-m1',
+            'name' => 'Custom Uji M1',
+            'category' => 'dynamic',
+            'is_system' => false,
+            'is_active' => true,
+            'archived_at' => null,
+        ]);
+        $custom->save();
+
+        $resAfterAdd = $this->actingAs($admin)
+            ->withSession(['active_mode' => 'super_admin'])
+            ->get(route('super-admin.dashboard'));
+
+        $resAfterAdd->assertStatus(200);
+        $resAfterAdd->assertViewHas('formSummary', function (array $summary) {
+            return $summary['categories_total'] === 1
+                && $summary['categories_active'] === 1
+                && $summary['categories_inactive'] === 0;
+        });
+
+        // 3. Arsipkan kategori custom -> tetap masuk total (1), keluar dari aktif (0), masuk inactive (1)
+        $custom->archive();
+
+        $resAfterArchive = $this->actingAs($admin)
+            ->withSession(['active_mode' => 'super_admin'])
+            ->get(route('super-admin.dashboard'));
+
+        $resAfterArchive->assertStatus(200);
+        $resAfterArchive->assertViewHas('formSummary', function (array $summary) {
+            return $summary['categories_total'] === 1
+                && $summary['categories_active'] === 0
+                && $summary['categories_inactive'] === 1;
+        });
+
+        // 4. Aktifkan kembali kategori custom -> total 1, aktif 1
+        $custom->reactivate();
+
+        $resAfterReactivate = $this->actingAs($admin)
+            ->withSession(['active_mode' => 'super_admin'])
+            ->get(route('super-admin.dashboard'));
+
+        $resAfterReactivate->assertStatus(200);
+        $resAfterReactivate->assertViewHas('formSummary', function (array $summary) {
+            return $summary['categories_total'] === 1
+                && $summary['categories_active'] === 1
+                && $summary['categories_inactive'] === 0;
+        });
+    }
+
+    public function test_naming_consistency_displays_super_admin_greeting_and_admin_fti_instead_of_legacy_admin_yarsi(): void
+    {
+        $admin = $this->createPrimarySuperAdminUser();
+        $admin->admin()->update(['nama_lengkap' => 'Admin Yarsi']);
+
+        // 1. Mode Super Admin: sapaan dan profil menampilkan Super Admin, afiliasi tetap Universitas YARSI, tidak ada "Admin Yarsi"
+        $saResponse = $this->actingAs($admin->fresh())
+            ->withSession(['active_mode' => 'super_admin'])
+            ->get(route('super-admin.dashboard'));
+
+        $saResponse->assertStatus(200)
+            ->assertSee('Selamat datang, Super Admin')
+            ->assertSee('Universitas YARSI')
+            ->assertDontSee('Admin Yarsi');
+
+        // 2. Mode Admin: dropdown profil menormalisasi label lama "Admin Yarsi" menjadi "Admin FTI", afiliasi tetap Universitas YARSI
+        $adminResponse = $this->actingAs($admin->fresh())
+            ->withSession(['active_mode' => 'admin'])
+            ->get(route('home'));
+
+        $adminResponse->assertStatus(200)
+            ->assertSee('Admin FTI')
+            ->assertSee('Universitas YARSI')
+            ->assertDontSee('Admin Yarsi');
     }
 }

@@ -5,6 +5,7 @@ namespace App\Exports;
 use App\Exports\Concerns\AppliesDashboardExcelTheme;
 use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Pengabdian;
+use App\Support\ExcelFormulaSanitizer;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -43,14 +44,14 @@ class PengabdianExport implements FromCollection, WithHeadings, WithMapping, Wit
 
     public function map($row): array
     {
-        return [
+        return ExcelFormulaSanitizer::sanitizeRow([
             $row->nama_dosen,
             $row->jabatan,
             $row->tahun,
             $row->besaran_dana,
             $row->sumber_dana,
             $row->status,
-        ];
+        ]);
     }
 
     public function styles(Worksheet $sheet)

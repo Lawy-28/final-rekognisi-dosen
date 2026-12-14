@@ -5,6 +5,7 @@ namespace App\Exports;
 use App\Exports\Concerns\AppliesDashboardExcelTheme;
 use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Rekognisi;
+use App\Support\ExcelFormulaSanitizer;
 use App\Http\Controllers\RekognisiController;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -22,10 +23,32 @@ class RekognisiDosenExport implements FromCollection, WithHeadings, WithMapping,
     public function collection()
     {
         $user = Auth::user();
-        $dosenFilter = $user->role === 'admin'
+        $dosenFilter = in_array($user->role, ['admin', 'tendik'], true)
             ? null
             : ($user->role === 'penanggung_jawab' ? $user->accessibleDosenIds() : ($user->dosen ? [$user->dosen->id] : []));
-        $rows = RekognisiController::getConsolidatedRekognisiData($dosenFilter);
+        $rows = RekognisiController::getConsolidatedRekognisiData($dosenFilter, $user);
+
+        $jenis = trim((string) request()->query('jenis', ''));
+        if ($jenis !== '' && strcasecmp($jenis, 'Semua') !== 0) {
+            $rows = $rows->filter(function ($item) use ($jenis) {
+                return strcasecmp((string) ($item->kategori ?? ''), $jenis) === 0;
+            })->values();
+        }
+
+        $tingkat = trim((string) (request()->query('tingkat') ?? request()->query('level') ?? ''));
+        if ($tingkat !== '' && strcasecmp($tingkat, 'Semua') !== 0) {
+            $rows = $rows->filter(function ($item) use ($tingkat) {
+                $itemTingkat = trim((string) ($item->tingkat ?? ''));
+                if ($itemTingkat === '' || $itemTingkat === '-') {
+                    return false;
+                }
+                if (strcasecmp($tingkat, 'Regional') === 0) {
+                    return strcasecmp($itemTingkat, 'Regional') === 0
+                        || strcasecmp($itemTingkat, 'Wilayah') === 0;
+                }
+                return strcasecmp($itemTingkat, $tingkat) === 0;
+            })->values();
+        }
 
         return $this->applyExportFilters($rows, 'tahun', [
             'nama_dosen',
@@ -43,12 +66,12 @@ class RekognisiDosenExport implements FromCollection, WithHeadings, WithMapping,
 
     public function map($row): array
     {
-        return [
+        return ExcelFormulaSanitizer::sanitizeRow([
             $row->nama_dosen ?? '-',
             $row->kategori ?? $row->bentuk_rekognisi ?? '-',
             $row->tahun ?? '-',
             $row->status ?? '-',
-        ];
+        ]);
     }
 
     public function styles(Worksheet $sheet)

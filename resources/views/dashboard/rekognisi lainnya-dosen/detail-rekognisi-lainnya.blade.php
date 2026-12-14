@@ -326,7 +326,7 @@
                                     <input type="number" id="tahun_rekognisi" name="tahun_rekognisi"
                                            class="cursor-not-allowed opacity-50 bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg focus:ring-[#48A6A7] focus:border-[#48A6A7] block w-full p-2.5"
                                            value="{{ $rekognisiLainnya->tahun_rekognisi }}"
-                                           min="2000" max="2030" required disabled/>
+                                           min="2000" max="2099" required disabled/>
                                 </div>
 
                                 {{-- Tingkat Rekognisi (Dropdown) --}}
@@ -490,6 +490,14 @@
 
             {{-- ════════════ PANEL KANAN 30% ════════════ --}}
             <div class="w-full lg:w-[30%] flex flex-col gap-4 h-full">
+                <x-collapsible-status-pengajuan
+                    :status="$rekognisiLainnya->status"
+                    :nama-dosen="$rekognisiLainnya->nama_dosen"
+                    kategori="Rekognisi Lainnya"
+                    :tahun="$rekognisiLainnya->tahun_rekognisi"
+                    :created-at="$rekognisiLainnya->created_at"
+                    :updated-at="$rekognisiLainnya->updated_at"
+                    panel-id="legacyStatusPengajuanRekognisiLainnya" />
 
                 {{-- ── KOMENTAR ── --}}
                 <div class="bg-white w-full p-4 shadow rounded overflow-y-auto h-[50%]">
