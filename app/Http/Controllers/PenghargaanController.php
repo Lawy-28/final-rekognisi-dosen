@@ -40,7 +40,8 @@ class PenghargaanController extends Controller
                     ->orWhereIn('id', function ($query) use ($dosenIds) {
                         $query->select('penghargaan_id')
                             ->from('kolaborator_penghargaans')
-                            ->whereIn('dosen_id', $dosenIds);
+                            ->whereIn('dosen_id', $dosenIds)
+                            ->where('claim_status', '!=', 'rejected');
                     })
                     ->orderByDesc('created_at')
                     ->get()
@@ -52,7 +53,8 @@ class PenghargaanController extends Controller
                     ->orWhereIn('id', function ($query) use ($dosenId) {
                         $query->select('penghargaan_id')
                             ->from('kolaborator_penghargaans')
-                            ->where('dosen_id', $dosenId);
+                            ->where('dosen_id', $dosenId)
+                            ->where('claim_status', '!=', 'rejected');
                     })
                     ->orderByDesc('created_at')
                     ->get()
@@ -619,21 +621,12 @@ class PenghargaanController extends Controller
         $kolaborator = KolaboratorPenghargaan::create([
             'penghargaan_id' => $request->penghargaan_id,
             'dosen_id'       => $request->dosen_id,
+            'claim_status'   => \App\Services\KolaboratorClaimService::STATUS_PENDING,
         ]);
 
-        $dosen       = Dosen::find($request->dosen_id);
-        $senderName  = $auth->displayName();
-        $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
-
-        if ($dosen && $dosen->user) {
-            Notifikasi::create([
-                'nama_pengirim'    => $senderName,
-                'profile_pengirim' => $senderProfile,
-                'user_id'          => $dosen->user->id,
-                'komentar'         => 'Anda ditambahkan sebagai kolaborator pada penghargaan: ' . $penghargaan->nama_penghargaan,
-                'created_at'       => now(),
-                'url'              => 'detail-penghargaan/' . $penghargaan->id,
-            ]);
+        $dosen = Dosen::find($request->dosen_id);
+        if ($dosen) {
+            \App\Services\KolaboratorClaimService::notifyInvited($auth, $dosen, 'penghargaan', $penghargaan);
         }
 
         return response()->json(['message' => 'Kolaborator berhasil ditambahkan!'], 200);
@@ -677,7 +670,8 @@ class PenghargaanController extends Controller
                   ->orWhereIn('id', function ($sub) use ($dosenIds) {
                       $sub->select('penghargaan_id')
                           ->from('kolaborator_penghargaans')
-                          ->whereIn('dosen_id', $dosenIds);
+                          ->whereIn('dosen_id', $dosenIds)
+                          ->where('claim_status', '!=', 'rejected');
                   });
             });
         } elseif (!in_array($user->role, ['admin', 'tendik'], true)) {
@@ -687,7 +681,8 @@ class PenghargaanController extends Controller
                   ->orWhereIn('id', function ($sub) use ($dosenId) {
                       $sub->select('penghargaan_id')
                           ->from('kolaborator_penghargaans')
-                          ->where('dosen_id', $dosenId);
+                          ->where('dosen_id', $dosenId)
+                          ->where('claim_status', '!=', 'rejected');
                   });
             });
         }

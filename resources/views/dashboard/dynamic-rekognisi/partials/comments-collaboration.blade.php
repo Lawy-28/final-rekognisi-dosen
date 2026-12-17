@@ -165,14 +165,19 @@
         </div>
     @endif
 
+    <x-kolaborator-claim-banner module="dynamic" :kolaborator="$collaborators" :owner-name="$submission->nama_dosen ?? '-'" />
+
     <div class="space-y-2.5 max-h-80 overflow-y-auto pr-1" id="dynamicCollaboratorsList">
         @forelse ($collaborators as $collab)
             <div class="flex items-center justify-between gap-3 rounded-xl bg-gray-50 border border-gray-200 p-3" data-collaborator-id="{{ (int) $collab->id }}">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <x-comment-avatar :foto="$collab->dosen?->foto_profile" :nama="$collab->dosen?->nama_lengkap ?? 'Pengguna'" />
-                    <p class="text-sm font-medium text-gray-800 truncate">
-                        {{ $collab->dosen?->nama_lengkap ?? '-' }}
-                    </p>
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0;">
+                        <p class="text-sm font-medium text-gray-800 truncate" style="margin: 0;">
+                            {{ $collab->dosen?->nama_lengkap ?? '-' }}
+                        </p>
+                        <x-kolaborator-claim-badge :status="$collab->claim_status ?? 'claimed'" :note="$collab->claim_note ?? null" />
+                    </div>
                 </div>
 
                 @if ($canManageCollaborators)

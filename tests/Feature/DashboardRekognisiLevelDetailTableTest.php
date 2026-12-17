@@ -304,15 +304,16 @@ class DashboardRekognisiLevelDetailTableTest extends TestCase
         $this->assertSame(route('penghargaan.index'), $rows[2]['action_url']);
         $this->assertSame(route('rekognisi.dosen'), $rows[5]['action_url']);
 
-        // Pastikan urutan kolom No, Nama Lengkap, Jenis Rekognisi, Level, Jumlah, Persentase, Aksi tampil
+        // Pastikan urutan kolom No, Nama Lengkap, Jenis Rekognisi, Level, Tahun, Jumlah, Persentase, Aksi tampil
         $response->assertSeeInOrder([
-            '>No</th>',
-            '>Nama Lengkap</th>',
-            '>Jenis Rekognisi</th>',
-            '>Level</th>',
-            '>Jumlah</th>',
-            '>Persentase</th>',
-            '>Aksi</th>',
+            'No</th>',
+            'Nama Lengkap</th>',
+            'Jenis Rekognisi</th>',
+            'Level</th>',
+            'Tahun</th>',
+            'Jumlah</th>',
+            'Persentase</th>',
+            'Aksi</th>',
         ], false);
         $response->assertSee($this->dosenA->nama_lengkap);
         $response->assertSee($rows[1]['action_url'], false);
@@ -505,5 +506,193 @@ class DashboardRekognisiLevelDetailTableTest extends TestCase
             'auth_provider' => 'local',
         ]);
         $this->actingAs($tendik)->get(route('home.export-detail-level'))->assertStatus(403);
+    }
+
+    public function test_detail_table_has_jenis_and_level_dropdown_filters_and_filtered_excel_export(): void
+    {
+        Rekognisi::create([
+            'dosen_id' => $this->dosenA->id,
+            'nama_dosen' => $this->dosenA->nama_lengkap,
+            'kategori' => 'Rekognisi',
+            'bentuk_rekognisi' => 'Keynote Speaker',
+            'tahun' => 2025,
+            'penyelenggara' => 'IEEE',
+            'tingkat' => 'Internasional',
+            'status' => 'Disetujui',
+        ]);
+        Penghargaan::create([
+            'dosen_id' => $this->dosenA->id,
+            'nama_dosen' => $this->dosenA->nama_lengkap,
+            'nama_penghargaan' => 'Dosen Berprestasi',
+            'jenis_penghargaan' => 'Akademik',
+            'instansi_pemberi' => 'YARSI',
+            'tingkat_penghargaan' => 'Nasional',
+            'tahun' => 2025,
+            'status' => 'Disetujui',
+        ]);
+
+        // 1. Pastikan dropdown filter Jenis Rekognisi, Level, dan tombol Reset Filter tampil sejajar di atas diagram
+        $home = $this->actingAs($this->dosenUserA)->get(route('home'));
+        $home->assertStatus(200)
+            ->assertSee('id="detailLevelFilterToolbar"', false)
+            ->assertSee('id="filterJenisDetailLevel"', false)
+            ->assertSee('id="filterLevelDetailLevel"', false)
+            ->assertSee('id="btnResetDetailLevelFilter"', false)
+            ->assertSee('Semua Jenis Rekognisi')
+            ->assertSee('Semua Level')
+            ->assertSeeInOrder([
+                'Detail Persentase Level Rekognisi',
+                'id="detailLevelFilterToolbar"',
+                'id="filterJenisDetailLevel"',
+                'id="filterLevelDetailLevel"',
+                'id="rekognisiLevelDetailChart"',
+                'id="detailLevelTableWrapper"',
+            ], false);
+
+        // 2. Pastikan endpoint Export Excel menerima filter jenis, level, dan kombinasi keduanya
+        $this->actingAs($this->dosenUserA)
+            ->get(route('home.export-detail-level', ['jenis' => 'penghargaan']))
+            ->assertStatus(200);
+
+        $this->actingAs($this->dosenUserA)
+            ->get(route('home.export-detail-level', ['level' => 'internasional']))
+            ->assertStatus(200);
+
+        $this->actingAs($this->dosenUserA)
+            ->get(route('home.export-detail-level', ['jenis' => 'rekognisi', 'level' => 'internasional']))
+            ->assertStatus(200);
+
+        // 3. Pastikan subtitle RekognisiLevelDetailExport menyertakan label filter Jenis & Level
+        $export = new \App\Exports\RekognisiLevelDetailExport(
+            $this->dosenA->nama_lengkap,
+            [['jenis_label' => 'Rekognisi', 'level_label' => 'Internasional', 'tahun' => 2025, 'count' => 1, 'percentage_formatted' => '50%']],
+            1,
+            50.0,
+            '',
+            'Rekognisi',
+            'Internasional'
+        );
+        $sheetRows = $export->array();
+        $this->assertStringContainsString('Jenis: Rekognisi', $sheetRows[1][0]);
+        $this->assertStringContainsString('Level: Internasional', $sheetRows[1][0]);
+    }
+
+    public function test_persentase_level_has_per_year_filter_and_tahun_column_in_table_and_excel(): void
+    {
+        // 2025: 1 Internasional (Rekognisi) + 1 Nasional (Penghargaan)
+        Rekognisi::create([
+            'dosen_id' => $this->dosenA->id,
+            'nama_dosen' => $this->dosenA->nama_lengkap,
+            'kategori' => 'Rekognisi',
+            'bentuk_rekognisi' => 'Keynote 2025',
+            'tahun' => 2025,
+            'penyelenggara' => 'IEEE',
+            'tingkat' => 'Internasional',
+            'status' => 'Disetujui',
+        ]);
+        Penghargaan::create([
+            'dosen_id' => $this->dosenA->id,
+            'nama_dosen' => $this->dosenA->nama_lengkap,
+            'nama_penghargaan' => 'Award Nasional 2025',
+            'jenis_penghargaan' => 'Akademik',
+            'instansi_pemberi' => 'Dikti',
+            'tingkat_penghargaan' => 'Nasional',
+            'tahun' => 2025,
+            'status' => 'Disetujui',
+        ]);
+
+        // 2024: 1 Internasional (Rekognisi) + 1 Regional (Visiting Lecture)
+        Rekognisi::create([
+            'dosen_id' => $this->dosenA->id,
+            'nama_dosen' => $this->dosenA->nama_lengkap,
+            'kategori' => 'Rekognisi',
+            'bentuk_rekognisi' => 'Reviewer 2024',
+            'tahun' => 2024,
+            'penyelenggara' => 'ACM',
+            'tingkat' => 'Internasional',
+            'status' => 'Disetujui',
+        ]);
+        VisitingLecture::create([
+            'dosen_id' => $this->dosenA->id,
+            'nama_dosen' => $this->dosenA->nama_lengkap,
+            'judul_kegiatan' => 'Guest Lecture Regional 2024',
+            'institusi_tujuan' => 'Univ Regional',
+            'tingkat_rekognisi' => 'Regional',
+            'topik' => 'Topik 2024',
+            'tahun_kegiatan' => 2024,
+            'status' => 'Disetujui',
+        ]);
+
+        // 1. Verifikasi statistik service per tahun (available_years & by_year)
+        $stats = RekognisiLevelStatisticsService::getForDosen($this->dosenA->id);
+        $this->assertSame(4, $stats['total']);
+        $this->assertSame([2025, 2024], $stats['available_years']);
+        $this->assertArrayHasKey('2025', $stats['by_year']);
+        $this->assertArrayHasKey('2024', $stats['by_year']);
+        $this->assertSame(2, $stats['by_year']['2025']['total']);
+        $this->assertSame(2, $stats['by_year']['2024']['total']);
+
+        $stats2024 = RekognisiLevelStatisticsService::getForDosen($this->dosenA->id, 2024);
+        $this->assertSame(2, $stats2024['total']);
+        $levels2024 = collect($stats2024['levels'])->keyBy('key');
+        $this->assertSame(1, $levels2024['internasional']['count']);
+        $this->assertSame(50.0, $levels2024['internasional']['percentage']);
+        $this->assertSame(1, $levels2024['regional']['count']);
+        $this->assertSame(50.0, $levels2024['regional']['percentage']);
+
+        // 2. Verifikasi rincian detail memisahkan baris per tahun & menyertakan kolom tahun
+        $detail = RekognisiLevelStatisticsService::getDetailBreakdownForDosen($this->dosenA->id);
+        $this->assertSame([2025, 2024], $detail['available_years']);
+        $this->assertCount(4, $detail['rows']);
+        $this->assertSame(2025, $detail['rows'][0]['tahun']);
+        $this->assertSame('internasional', $detail['rows'][0]['level_key']);
+        $this->assertSame(2024, $detail['rows'][1]['tahun']);
+        $this->assertSame('internasional', $detail['rows'][1]['level_key']);
+
+        // 3. Verifikasi UI dashboard menampilkan dropdown Filter Tahun di panel kompak & panel detail, serta kolom Tahun di tabel
+        $home = $this->actingAs($this->dosenUserA)->get(route('home'));
+        $home->assertStatus(200)
+            ->assertSee('id="filterTahunPersentaseLevel"', false)
+            ->assertSee('id="filterTahunDetailLevel"', false)
+            ->assertSee('Semua Tahun')
+            ->assertSee('<option value="2099">2099</option>', false)
+            ->assertSee('<option value="2000">2000</option>', false)
+            ->assertSeeInOrder([
+                'id="detailLevelFilterToolbar"',
+                'id="filterJenisDetailLevel"',
+                'id="filterLevelDetailLevel"',
+                'id="filterTahunDetailLevel"',
+                'id="rekognisiLevelDetailChart"',
+                'No</th>',
+                'Nama Lengkap</th>',
+                'Jenis Rekognisi</th>',
+                'Level</th>',
+                'Tahun</th>',
+                'Jumlah</th>',
+                'Persentase</th>',
+                'Aksi</th>',
+            ], false);
+
+        // 4. Verifikasi ekspor Excel dengan filter tahun & kolom TAHUN
+        $this->actingAs($this->dosenUserA)
+            ->get(route('home.export-detail-level', ['tahun' => '2024']))
+            ->assertStatus(200);
+
+        $export = new \App\Exports\RekognisiLevelDetailExport(
+            $this->dosenA->nama_lengkap,
+            [['jenis_label' => 'Rekognisi', 'level_label' => 'Internasional', 'level_key' => 'internasional', 'tahun' => 2024, 'count' => 1, 'percentage_formatted' => '50%']],
+            1,
+            100.0,
+            '',
+            '',
+            '',
+            '2024'
+        );
+        $sheetRows = $export->array();
+        $this->assertStringContainsString('Tahun: 2024', $sheetRows[1][0]);
+        $this->assertSame(['NO', 'NAMA LENGKAP', 'JENIS REKOGNISI', 'LEVEL', 'TAHUN', 'JUMLAH', 'PERSENTASE'], $sheetRows[3]);
+        $this->assertSame(2024, $sheetRows[4][4]);
+        $this->assertSame(1, $sheetRows[4][5]);
+        $this->assertSame('50%', $sheetRows[4][6]);
     }
 }

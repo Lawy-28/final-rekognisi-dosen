@@ -13,6 +13,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\DosenController;
 use App\Http\Controllers\DataKepegawaianController;
 use App\Http\Controllers\DynamicRekognisiController;
+use App\Http\Controllers\KolaboratorClaimController;
 use App\Http\Controllers\ProfileAvatarController;
 use App\Http\Controllers\VisiMisiController;
 use App\Http\Controllers\PublikasiController;
@@ -191,6 +192,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('home', 'viewPageHome')->name('home');
         Route::get('home/export-detail-level', 'exportDetailLevelRekognisi')->name('home.export-detail-level');
     });
+
+    Route::post('kolaborator/claim/{module}/{id}', [KolaboratorClaimController::class, 'respond'])
+        ->name('kolaborator.claim.respond');
 });
 Route::middleware(['auth'])->group(function () {
     Route::controller(DosenController::class)->group(function () {

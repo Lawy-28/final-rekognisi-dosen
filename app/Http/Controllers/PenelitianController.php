@@ -36,7 +36,8 @@ class PenelitianController extends Controller
                 ->orWhereIn('id', function ($query) use ($dosenIds) {
                     $query->select('penelitian_id')
                         ->from('kolaborator_penelitian')
-                        ->whereIn('dosen_id', $dosenIds);
+                        ->whereIn('dosen_id', $dosenIds)
+                        ->where('claim_status', '!=', 'rejected');
                 })
                 ->get() : collect();
         } else {
@@ -45,7 +46,8 @@ class PenelitianController extends Controller
                 ->orWhereIn('id', function ($query) use ($dosenId) {
                     $query->select('penelitian_id')
                         ->from('kolaborator_penelitian')
-                        ->where('dosen_id', $dosenId);
+                        ->where('dosen_id', $dosenId)
+                        ->where('claim_status', '!=', 'rejected');
                 })
                 ->get() : collect();
         }
@@ -309,7 +311,7 @@ class PenelitianController extends Controller
             $query->where(function ($q) use ($dosenIds) {
                 $q->whereIn('dosen_id', $dosenIds)
                   ->orWhereIn('id', function ($sub) use ($dosenIds) {
-                      $sub->select('penelitian_id')->from('kolaborator_penelitian')->whereIn('dosen_id', $dosenIds);
+                      $sub->select('penelitian_id')->from('kolaborator_penelitian')->whereIn('dosen_id', $dosenIds)->where('claim_status', '!=', 'rejected');
                   });
             });
         } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
@@ -320,7 +322,7 @@ class PenelitianController extends Controller
             $query->where(function ($q) use ($dosenId) {
                 $q->where('dosen_id', $dosenId)
                   ->orWhereIn('id', function ($sub) use ($dosenId) {
-                      $sub->select('penelitian_id')->from('kolaborator_penelitian')->where('dosen_id', $dosenId);
+                      $sub->select('penelitian_id')->from('kolaborator_penelitian')->where('dosen_id', $dosenId)->where('claim_status', '!=', 'rejected');
                   });
             });
         }
@@ -564,6 +566,7 @@ class PenelitianController extends Controller
         $kolaborator = new KolaboratorPenelitian();
         $kolaborator->dosen_id = $dosen_id;
         $kolaborator->penelitian_id = $penelitian_id;
+        $kolaborator->claim_status = \App\Services\KolaboratorClaimService::STATUS_PENDING;
         $kolaborator->save();
 
         $dosen = Dosen::find($request->dosen_id);
@@ -571,20 +574,7 @@ class PenelitianController extends Controller
             return response()->json(['error' => 'Data dosen tidak ditemukan'], 404);
         }
 
-        $user = $dosen->user;
-        $senderName = $auth->displayName();
-        $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
-
-        if ($user) {
-            Notifikasi::create([
-                'nama_pengirim' => $senderName,
-                'profile_pengirim' => $senderProfile,
-                'user_id' => $user->id,
-                'komentar' => "Anda telah ditambahkan sebagai kolaborator penelitian \"" . $penelitian->judul . "\" silahkan cek detail penelitian.",
-                'created_at' => now(),
-                'url' => 'detail-penelitian/' . $penelitian_id,
-            ]);
-        }
+        \App\Services\KolaboratorClaimService::notifyInvited($auth, $dosen, 'penelitian', $penelitian);
 
         return response()->json(['message' => 'Kolaborasi berhasil ditambahkan!'], 200);
     }

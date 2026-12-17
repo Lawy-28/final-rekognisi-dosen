@@ -36,7 +36,8 @@ class PengabdianController extends Controller
                 ->orWhereIn('id', function ($query) use ($dosenIds) {
                     $query->select('pengabdian_id')
                         ->from('kolaborator_pengabdian')
-                        ->whereIn('dosen_id', $dosenIds);
+                        ->whereIn('dosen_id', $dosenIds)
+                        ->where('claim_status', '!=', 'rejected');
                 })
                 ->get() : collect();
         } else {
@@ -46,7 +47,8 @@ class PengabdianController extends Controller
                 ->orWhereIn('id', function ($query) use ($dosenId) {
                     $query->select('pengabdian_id')
                         ->from('kolaborator_pengabdian')
-                        ->where('dosen_id', $dosenId);
+                        ->where('dosen_id', $dosenId)
+                        ->where('claim_status', '!=', 'rejected');
                 })
                 ->get() : collect();
         }
@@ -308,7 +310,7 @@ class PengabdianController extends Controller
             $query->where(function ($q) use ($dosenIds) {
                 $q->whereIn('dosen_id', $dosenIds)
                   ->orWhereIn('id', function ($sub) use ($dosenIds) {
-                      $sub->select('pengabdian_id')->from('kolaborator_pengabdian')->whereIn('dosen_id', $dosenIds);
+                      $sub->select('pengabdian_id')->from('kolaborator_pengabdian')->whereIn('dosen_id', $dosenIds)->where('claim_status', '!=', 'rejected');
                   });
             });
         } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
@@ -319,7 +321,7 @@ class PengabdianController extends Controller
             $query->where(function ($q) use ($dosenId) {
                 $q->where('dosen_id', $dosenId)
                   ->orWhereIn('id', function ($sub) use ($dosenId) {
-                      $sub->select('pengabdian_id')->from('kolaborator_pengabdian')->where('dosen_id', $dosenId);
+                      $sub->select('pengabdian_id')->from('kolaborator_pengabdian')->where('dosen_id', $dosenId)->where('claim_status', '!=', 'rejected');
                   });
             });
         }
@@ -562,6 +564,7 @@ class PengabdianController extends Controller
         $kolaborator = new KolaboratorPengabdian();
         $kolaborator->dosen_id = $dosen_id;
         $kolaborator->pengabdian_id = $pengabdian_id;
+        $kolaborator->claim_status = \App\Services\KolaboratorClaimService::STATUS_PENDING;
         $kolaborator->save();
 
         $dosen = Dosen::find($request->dosen_id);
@@ -569,20 +572,7 @@ class PengabdianController extends Controller
             return response()->json(['error' => 'Data dosen tidak ditemukan'], 404);
         }
 
-        $user = $dosen->user;
-        $senderName = $auth->displayName();
-        $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
-
-        if ($user) {
-            Notifikasi::create([
-                'nama_pengirim' => $senderName,
-                'profile_pengirim' => $senderProfile,
-                'user_id' => $user->id,
-                'komentar' => "Anda telah ditambahkan sebagai kolaborator pengabdian silahkan cek detail pengabdian.",
-                'created_at' => now(),
-                'url' => 'detail-pengabdian/' . $pengabdian_id,
-            ]);
-        }
+        \App\Services\KolaboratorClaimService::notifyInvited($auth, $dosen, 'pengabdian', $pengabdian);
 
         return response()->json(['message' => 'Kolaborasi berhasil ditambahkan!'], 200);
     }

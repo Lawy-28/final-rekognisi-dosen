@@ -23,6 +23,9 @@ class RekognisiLevelDetailExport implements FromArray, WithEvents, WithTitle
         protected int $totalCount,
         protected float $totalPercentage,
         protected string $keyword = '',
+        protected string $jenisFilter = '',
+        protected string $levelFilter = '',
+        protected string $tahunFilter = '',
     ) {}
 
     public function title(): string
@@ -34,23 +37,37 @@ class RekognisiLevelDetailExport implements FromArray, WithEvents, WithTitle
     {
         $exportedAt = now()->format('d/m/Y H:i');
         $subtitle = "Nama Dosen: {$this->sanitizeCell($this->namaDosen)}  |  Status: Disetujui  |  Diekspor: {$exportedAt}";
+        if ($this->jenisFilter !== '') {
+            $subtitle .= '  |  Jenis: ' . $this->sanitizeCell($this->jenisFilter);
+        }
+        if ($this->levelFilter !== '') {
+            $subtitle .= '  |  Level: ' . $this->sanitizeCell($this->levelFilter);
+        }
+        if ($this->tahunFilter !== '') {
+            $subtitle .= '  |  Tahun: ' . $this->sanitizeCell($this->tahunFilter);
+        }
         if ($this->keyword !== '') {
             $subtitle .= '  |  Filter: "' . $this->sanitizeCell($this->keyword) . '"';
         }
 
         $sheetRows = [
-            ['DETAIL PERSENTASE LEVEL REKOGNISI DOSEN', '', '', '', '', ''],
-            [$subtitle, '', '', '', '', ''],
-            ['', '', '', '', '', ''],
-            ['NO', 'NAMA LENGKAP', 'JENIS REKOGNISI', 'LEVEL', 'JUMLAH', 'PERSENTASE'],
+            ['DETAIL PERSENTASE LEVEL REKOGNISI DOSEN', '', '', '', '', '', ''],
+            [$subtitle, '', '', '', '', '', ''],
+            ['', '', '', '', '', '', ''],
+            ['NO', 'NAMA LENGKAP', 'JENIS REKOGNISI', 'LEVEL', 'TAHUN', 'JUMLAH', 'PERSENTASE'],
         ];
 
         foreach ($this->rows as $index => $row) {
+            $tahunVal = (isset($row['tahun']) && $row['tahun'] !== null && $row['tahun'] !== '')
+                ? (int) $row['tahun']
+                : '-';
+
             $sheetRows[] = [
                 $index + 1,
                 $this->sanitizeCell($this->namaDosen),
                 $this->sanitizeCell((string) ($row['jenis_label'] ?? '-')),
                 $this->sanitizeCell((string) ($row['level_label'] ?? '-')),
+                $tahunVal,
                 (int) ($row['count'] ?? 0),
                 (string) ($row['percentage_formatted'] ?? '0%'),
             ];
@@ -61,6 +78,7 @@ class RekognisiLevelDetailExport implements FromArray, WithEvents, WithTitle
 
         $sheetRows[] = [
             'Total',
+            '',
             '',
             '',
             '',
@@ -83,17 +101,18 @@ class RekognisiLevelDetailExport implements FromArray, WithEvents, WithTitle
                 $totalRow = $firstDataRow + $dataCount;
 
                 // Merge banner & subtitle & total label
-                $sheet->mergeCells('A1:F1');
-                $sheet->mergeCells('A2:F2');
-                $sheet->mergeCells("A{$totalRow}:D{$totalRow}");
+                $sheet->mergeCells('A1:G1');
+                $sheet->mergeCells('A2:G2');
+                $sheet->mergeCells("A{$totalRow}:E{$totalRow}");
 
                 // Column widths
                 $sheet->getColumnDimension('A')->setWidth(7);
                 $sheet->getColumnDimension('B')->setWidth(32);
                 $sheet->getColumnDimension('C')->setWidth(24);
                 $sheet->getColumnDimension('D')->setWidth(22);
-                $sheet->getColumnDimension('E')->setWidth(13);
-                $sheet->getColumnDimension('F')->setWidth(16);
+                $sheet->getColumnDimension('E')->setWidth(11);
+                $sheet->getColumnDimension('F')->setWidth(13);
+                $sheet->getColumnDimension('G')->setWidth(16);
 
                 // Row heights
                 $sheet->getRowDimension(1)->setRowHeight(30);
@@ -102,7 +121,7 @@ class RekognisiLevelDetailExport implements FromArray, WithEvents, WithTitle
                 $sheet->getRowDimension($headerRow)->setRowHeight(24);
 
                 // Title banner styling (Deep Teal #006A71)
-                $sheet->getStyle('A1:F1')->applyFromArray([
+                $sheet->getStyle('A1:G1')->applyFromArray([
                     'font' => [
                         'name' => 'Calibri',
                         'bold' => true,
@@ -120,7 +139,7 @@ class RekognisiLevelDetailExport implements FromArray, WithEvents, WithTitle
                 ]);
 
                 // Subtitle styling (Soft Teal #E0F4F5)
-                $sheet->getStyle('A2:F2')->applyFromArray([
+                $sheet->getStyle('A2:G2')->applyFromArray([
                     'font' => [
                         'name' => 'Calibri',
                         'italic' => true,
@@ -138,7 +157,7 @@ class RekognisiLevelDetailExport implements FromArray, WithEvents, WithTitle
                 ]);
 
                 // Table header styling (#9ACBD0 matching Rekognisi Dosen table)
-                $sheet->getStyle("A{$headerRow}:F{$headerRow}")->applyFromArray([
+                $sheet->getStyle("A{$headerRow}:G{$headerRow}")->applyFromArray([
                     'font' => [
                         'name' => 'Calibri',
                         'bold' => true,
@@ -171,7 +190,7 @@ class RekognisiLevelDetailExport implements FromArray, WithEvents, WithTitle
 
                 // Data rows styling
                 if ($dataCount > 0) {
-                    $sheet->getStyle("A{$firstDataRow}:F{$lastDataRow}")->applyFromArray([
+                    $sheet->getStyle("A{$firstDataRow}:G{$lastDataRow}")->applyFromArray([
                         'font' => [
                             'name' => 'Calibri',
                             'size' => 11,
@@ -193,7 +212,7 @@ class RekognisiLevelDetailExport implements FromArray, WithEvents, WithTitle
                         $sheet->getRowDimension($r)->setRowHeight(21);
 
                         if ($i % 2 === 1) {
-                            $sheet->getStyle("A{$r}:F{$r}")->getFill()
+                            $sheet->getStyle("A{$r}:G{$r}")->getFill()
                                 ->setFillType(Fill::FILL_SOLID)
                                 ->getStartColor()->setRGB('F8FAFC');
                         }
@@ -201,18 +220,19 @@ class RekognisiLevelDetailExport implements FromArray, WithEvents, WithTitle
                         $levelKey = (string) ($this->rows[$i]['level_key'] ?? '');
                         $levelRgb = $levelTextColors[$levelKey] ?? '1F2937';
                         $sheet->getStyle("D{$r}")->getFont()->setBold(true)->getColor()->setRGB($levelRgb);
-                        $sheet->getStyle("F{$r}")->getFont()->setBold(true)->getColor()->setRGB('006A71');
+                        $sheet->getStyle("G{$r}")->getFont()->setBold(true)->getColor()->setRGB('006A71');
                     }
 
                     $sheet->getStyle("A{$firstDataRow}:A{$lastDataRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
                     $sheet->getStyle("B{$firstDataRow}:D{$lastDataRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
-                    $sheet->getStyle("E{$firstDataRow}:F{$lastDataRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-                    $sheet->getStyle("E{$firstDataRow}:E{$lastDataRow}")->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_NUMBER);
+                    $sheet->getStyle("E{$firstDataRow}:E{$lastDataRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                    $sheet->getStyle("F{$firstDataRow}:G{$lastDataRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+                    $sheet->getStyle("F{$firstDataRow}:F{$lastDataRow}")->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_NUMBER);
                 }
 
                 // Total row styling
                 $sheet->getRowDimension($totalRow)->setRowHeight(24);
-                $sheet->getStyle("A{$totalRow}:F{$totalRow}")->applyFromArray([
+                $sheet->getStyle("A{$totalRow}:G{$totalRow}")->applyFromArray([
                     'font' => [
                         'name' => 'Calibri',
                         'bold' => true,
@@ -238,9 +258,9 @@ class RekognisiLevelDetailExport implements FromArray, WithEvents, WithTitle
                     ],
                 ]);
                 $sheet->getStyle("A{$totalRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
-                $sheet->getStyle("E{$totalRow}:F{$totalRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-                $sheet->getStyle("E{$totalRow}")->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_NUMBER);
-                $sheet->getStyle("F{$totalRow}")->getFont()->getColor()->setRGB('006A71');
+                $sheet->getStyle("F{$totalRow}:G{$totalRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+                $sheet->getStyle("F{$totalRow}")->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_NUMBER);
+                $sheet->getStyle("G{$totalRow}")->getFont()->getColor()->setRGB('006A71');
 
                 // Freeze header & print setup
                 $sheet->freezePane('A5');

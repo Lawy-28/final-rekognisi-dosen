@@ -114,21 +114,14 @@ class DynamicRekognisiCollaboratorService
             throw $e;
         }
 
-        $targetUser = $targetDosen->user;
-        if ($targetUser && (int) $targetUser->id !== (int) $actor->id) {
-            $label = $submission->summary_title
-                ? $definition->name . ' "' . $submission->summary_title . '"'
-                : $definition->name;
-
-            Notifikasi::create([
-                'nama_pengirim' => $this->resolveActorName($actor),
-                'profile_pengirim' => $this->resolveActorProfile($actor),
-                'user_id' => $targetUser->id,
-                'komentar' => 'Anda telah ditambahkan sebagai kolaborator pada ' . $label . ', silakan cek detail pengajuan.',
-                'created_at' => now(),
-                'url' => $this->buildDetailNotificationUrl($definition, $submission),
-            ]);
-        }
+        KolaboratorClaimService::notifyInvited(
+            $actor,
+            $targetDosen,
+            'dynamic',
+            $submission,
+            $this->buildDetailNotificationUrl($definition, $submission),
+            $definition->name
+        );
 
         return $collaborator;
     }
@@ -185,6 +178,7 @@ class DynamicRekognisiCollaboratorService
         $collaborator->user_id = $targetDosen->user->id;
         $collaborator->dosen_id = $targetDosen->id;
         $collaborator->added_by = $actor->id;
+        $collaborator->claim_status = KolaboratorClaimService::STATUS_PENDING;
         $collaborator->save();
 
         return $collaborator;

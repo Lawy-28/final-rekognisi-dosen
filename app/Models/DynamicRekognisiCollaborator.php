@@ -22,6 +22,7 @@ class DynamicRekognisiCollaborator extends Model
             'user_id' => 'integer',
             'dosen_id' => 'integer',
             'added_by' => 'integer',
+            'claimed_at' => 'datetime',
         ];
     }
 

@@ -37,14 +37,19 @@ class RekognisiLainnyaController extends Controller
                 ? RekognisiLainnya::where(function ($q) use ($dosenIds) {
                     $q->whereIn('dosen_id', $dosenIds)
                       ->orWhereIn('id', function ($sub) use ($dosenIds) {
-                          $sub->select('rekognisi_lainnya_id')->from('kolaborator_rekognisi_lainnyas')->whereIn('dosen_id', $dosenIds);
+                          $sub->select('rekognisi_lainnya_id')->from('kolaborator_rekognisi_lainnyas')->whereIn('dosen_id', $dosenIds)->where('claim_status', '!=', 'rejected');
                       });
                 })->orderByDesc('created_at')->get()
                 : collect();
         } else {
             $dosenId          = Auth::user()->dosen?->id;
             $rekognisiLainnya = $dosenId
-                ? RekognisiLainnya::where('dosen_id', $dosenId)->orderByDesc('created_at')->get()
+                ? RekognisiLainnya::where(function ($q) use ($dosenId) {
+                    $q->where('dosen_id', $dosenId)
+                      ->orWhereIn('id', function ($sub) use ($dosenId) {
+                          $sub->select('rekognisi_lainnya_id')->from('kolaborator_rekognisi_lainnyas')->where('dosen_id', $dosenId)->where('claim_status', '!=', 'rejected');
+                      });
+                })->orderByDesc('created_at')->get()
                 : collect();
         }
 
@@ -553,7 +558,7 @@ class RekognisiLainnyaController extends Controller
             $query->where(function ($q) use ($dosenIds) {
                 $q->whereIn('dosen_id', $dosenIds)
                   ->orWhereIn('id', function ($sub) use ($dosenIds) {
-                      $sub->select('rekognisi_lainnya_id')->from('kolaborator_rekognisi_lainnyas')->whereIn('dosen_id', $dosenIds);
+                      $sub->select('rekognisi_lainnya_id')->from('kolaborator_rekognisi_lainnyas')->whereIn('dosen_id', $dosenIds)->where('claim_status', '!=', 'rejected');
                   });
             });
         } elseif (!in_array($user->role, ['admin', 'tendik'], true)) {
@@ -562,7 +567,7 @@ class RekognisiLainnyaController extends Controller
             $query->where(function ($q) use ($dosenId) {
                 $q->where('dosen_id', $dosenId)
                   ->orWhereIn('id', function ($sub) use ($dosenId) {
-                      $sub->select('rekognisi_lainnya_id')->from('kolaborator_rekognisi_lainnyas')->where('dosen_id', $dosenId);
+                      $sub->select('rekognisi_lainnya_id')->from('kolaborator_rekognisi_lainnyas')->where('dosen_id', $dosenId)->where('claim_status', '!=', 'rejected');
                   });
             });
         }
@@ -685,7 +690,13 @@ class RekognisiLainnyaController extends Controller
         KolaboratorRekognisiLainnya::create([
             'rekognisi_lainnya_id' => $id,
             'dosen_id'             => $request->dosen_id,
+            'claim_status'         => \App\Services\KolaboratorClaimService::STATUS_PENDING,
         ]);
+
+        $dosenTarget = Dosen::find($request->dosen_id);
+        if ($dosenTarget) {
+            \App\Services\KolaboratorClaimService::notifyInvited($auth, $dosenTarget, 'rekognisi_lainnya', $rekognisiLainnya);
+        }
 
         return response()->json(['message' => 'Kolaborator berhasil ditambahkan!'], 200);
     }

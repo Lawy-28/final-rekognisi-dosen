@@ -48,7 +48,8 @@ class RekognisiController extends Controller
                         ->orWhereIn('id', function ($sub) use ($dosenIds) {
                             $sub->select('rekognisi_id')
                                 ->from('kolaborator_rekognisi')
-                                ->whereIn('dosen_id', $dosenIds);
+                                ->whereIn('dosen_id', $dosenIds)
+                                ->where('claim_status', '!=', 'rejected');
                         });
                 })
                 ->get() : collect();
@@ -61,7 +62,8 @@ class RekognisiController extends Controller
                         ->orWhereIn('id', function ($sub) use ($dosenId) {
                             $sub->select('rekognisi_id')
                                 ->from('kolaborator_rekognisi')
-                                ->where('dosen_id', $dosenId);
+                                ->where('dosen_id', $dosenId)
+                                ->where('claim_status', '!=', 'rejected');
                         });
                 })
                 ->get() : collect();
@@ -833,7 +835,7 @@ class RekognisiController extends Controller
             $query->where(function ($q) use ($dosenIds) {
                 $q->whereIn('dosen_id', $dosenIds)
                   ->orWhereIn('id', function ($sub) use ($dosenIds) {
-                      $sub->select('rekognisi_id')->from('kolaborator_rekognisi')->whereIn('dosen_id', $dosenIds);
+                      $sub->select('rekognisi_id')->from('kolaborator_rekognisi')->whereIn('dosen_id', $dosenIds)->where('claim_status', '!=', 'rejected');
                   });
             });
         } elseif ($user->role === 'dosen') {
@@ -844,7 +846,7 @@ class RekognisiController extends Controller
             $query->where(function ($q) use ($dosenId) {
                 $q->where('dosen_id', $dosenId)
                   ->orWhereIn('id', function ($sub) use ($dosenId) {
-                      $sub->select('rekognisi_id')->from('kolaborator_rekognisi')->where('dosen_id', $dosenId);
+                      $sub->select('rekognisi_id')->from('kolaborator_rekognisi')->where('dosen_id', $dosenId)->where('claim_status', '!=', 'rejected');
                   });
             });
         }
@@ -1137,6 +1139,7 @@ class RekognisiController extends Controller
         $kolaborator = new KolaboratorRekognisi();
         $kolaborator->dosen_id = $dosen_id;
         $kolaborator->rekognisi_id = $rekognisi_id;
+        $kolaborator->claim_status = \App\Services\KolaboratorClaimService::STATUS_PENDING;
         $kolaborator->save();
 
         $dosen = Dosen::find($request->dosen_id);
@@ -1144,20 +1147,7 @@ class RekognisiController extends Controller
             return response()->json(['error' => 'Data dosen tidak ditemukan'], 404);
         }
 
-        $user = $dosen->user;
-        $senderName = $auth->displayName();
-        $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
-
-        if ($user) {
-            Notifikasi::create([
-                'nama_pengirim' => $senderName,
-                'profile_pengirim' => $senderProfile,
-                'user_id' => $user->id,
-                'komentar' => "Anda telah ditambahkan sebagai kolaborator rekognisi silahkan cek detail rekognisi.",
-                'created_at' => now(),
-                'url' => 'detail-rekognisi/' . $rekognisi_id,
-            ]);
-        }
+        \App\Services\KolaboratorClaimService::notifyInvited($auth, $dosen, 'rekognisi', $rekognisi);
 
         return response()->json(['message' => 'Kolaborasi berhasil ditambahkan!'], 200);
     }

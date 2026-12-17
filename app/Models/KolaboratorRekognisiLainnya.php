@@ -14,6 +14,13 @@ class KolaboratorRekognisiLainnya extends Model
     protected $fillable = [
         'rekognisi_lainnya_id',
         'dosen_id',
+        'claim_status',
+        'claimed_at',
+        'claim_note',
+    ];
+
+    protected $casts = [
+        'claimed_at' => 'datetime',
     ];
 
     public function rekognisiLainnya()

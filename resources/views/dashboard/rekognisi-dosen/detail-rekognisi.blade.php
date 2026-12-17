@@ -960,6 +960,8 @@
                         @endif
                     </div>
 
+                    <x-kolaborator-claim-banner module="rekognisi" :kolaborator="$kolaborator" :owner-name="$rekognisi->nama_dosen ?? '-'" />
+
                     <div class="space-y-2">
                         <!-- User Kolaborasi -->
                         @if ($kolaborator->isEmpty())
@@ -971,9 +973,11 @@
                                 <div class="flex items-center gap-4 w-full p-4 bg-gray-100 rounded-lg shadow-lg">
                                     <!-- Foto Profil -->
                                     <x-comment-avatar :foto="$data->dosen?->foto_profile" :nama="$data->dosen?->nama_lengkap ?? 'Pengguna'" />
-                                    <div class="flex justify-between w-full items-center">
-                                        <p class="text-gray-900 font-medium text-sm">{{ $data->dosen?->nama_lengkap ?? '-' }}
-                                        </p>
+                                    <div class="flex justify-between w-full items-center gap-2">
+                                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px;">
+                                            <p class="text-gray-900 font-medium text-sm" style="margin: 0;">{{ $data->dosen?->nama_lengkap ?? '-' }}</p>
+                                            <x-kolaborator-claim-badge :status="$data->claim_status ?? 'claimed'" :note="$data->claim_note ?? null" />
+                                        </div>
                                         <!-- Button Delete -->
                                         @if (Auth::user()->role === 'admin' || (int) $rekognisi->dosen_id === (int) Auth::user()->dosen?->id)
                                         <button type="button" onclick="deleteKolaborasi('{{ $data->id }}')"

@@ -40,7 +40,8 @@ class SertifikasiController extends Controller
                     ->orWhereIn('id', function ($query) use ($dosenIds) {
                         $query->select('sertifikasi_id')
                             ->from('kolaborator_sertifikasis')
-                            ->whereIn('dosen_id', $dosenIds);
+                            ->whereIn('dosen_id', $dosenIds)
+                            ->where('claim_status', '!=', 'rejected');
                     })
                     ->orderByDesc('created_at')
                     ->get()
@@ -52,7 +53,8 @@ class SertifikasiController extends Controller
                     ->orWhereIn('id', function ($query) use ($dosenId) {
                         $query->select('sertifikasi_id')
                             ->from('kolaborator_sertifikasis')
-                            ->where('dosen_id', $dosenId);
+                            ->where('dosen_id', $dosenId)
+                            ->where('claim_status', '!=', 'rejected');
                     })
                     ->orderByDesc('created_at')
                     ->get()
@@ -647,21 +649,12 @@ class SertifikasiController extends Controller
         $kolaborator = KolaboratorSertifikasi::create([
             'sertifikasi_id' => $request->sertifikasi_id,
             'dosen_id'       => $request->dosen_id,
+            'claim_status'   => \App\Services\KolaboratorClaimService::STATUS_PENDING,
         ]);
 
-        $dosen       = Dosen::find($request->dosen_id);
-        $senderName  = $auth->displayName();
-        $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
-
-        if ($dosen && $dosen->user) {
-            Notifikasi::create([
-                'nama_pengirim'    => $senderName,
-                'profile_pengirim' => $senderProfile,
-                'user_id'          => $dosen->user->id,
-                'komentar'         => 'Anda ditambahkan sebagai kolaborator pada sertifikasi: ' . $sertifikasi->jenis_sertifikasi,
-                'created_at'       => now(),
-                'url'              => 'detail-sertifikasi/' . $sertifikasi->id,
-            ]);
+        $dosen = Dosen::find($request->dosen_id);
+        if ($dosen) {
+            \App\Services\KolaboratorClaimService::notifyInvited($auth, $dosen, 'sertifikasi', $sertifikasi);
         }
 
         return response()->json(['message' => 'Kolaborator berhasil ditambahkan!'], 200);
@@ -704,7 +697,8 @@ class SertifikasiController extends Controller
                   ->orWhereIn('id', function ($sub) use ($dosenIds) {
                       $sub->select('sertifikasi_id')
                           ->from('kolaborator_sertifikasis')
-                          ->whereIn('dosen_id', $dosenIds);
+                          ->whereIn('dosen_id', $dosenIds)
+                          ->where('claim_status', '!=', 'rejected');
                   });
             });
         } elseif ($user->role !== 'admin') {
@@ -714,7 +708,8 @@ class SertifikasiController extends Controller
                   ->orWhereIn('id', function ($sub) use ($dosenId) {
                       $sub->select('sertifikasi_id')
                           ->from('kolaborator_sertifikasis')
-                          ->where('dosen_id', $dosenId);
+                          ->where('dosen_id', $dosenId)
+                          ->where('claim_status', '!=', 'rejected');
                   });
             });
         }

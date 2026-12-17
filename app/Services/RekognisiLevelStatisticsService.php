@@ -138,93 +138,23 @@ class RekognisiLevelStatisticsService
     }
 
     /**
-     * Mengambil statistik persentase level rekognisi berstatus "Disetujui"
-     * untuk dosen tertentu dari 4 modul yang memiliki kolom tingkatan:
-     * Rekognisi, Rekognisi Lainnya, Visiting Lecture, dan Penghargaan.
+     * Format array statistik 4 level dari map hitungan per kunci level.
      *
+     * @param  array<string, int>  $counts
      * @return array<string, mixed>
      */
-    public static function getForDosen(?int $dosenId): array
+    protected static function buildLevelStatsPayload(array $counts): array
     {
-        $counts = [
-            'internasional' => 0,
-            'nasional' => 0,
-            'regional' => 0,
-            'lokal' => 0,
-        ];
-
-        if ($dosenId !== null) {
-            // 1. Rekognisi (kolom: tingkat)
-            $rekognisiRows = Rekognisi::select('tingkat as level', DB::raw('COUNT(*) as total'))
-                ->where('dosen_id', $dosenId)
-                ->where('status', 'Disetujui')
-                ->where(function ($q) {
-                    $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
-                })
-                ->whereNotNull('tingkat')
-                ->groupBy('tingkat')
-                ->get();
-
-            // 2. Rekognisi Lainnya (kolom: tingkat_rekognisi)
-            $rekognisiLainnyaRows = RekognisiLainnya::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'))
-                ->where('dosen_id', $dosenId)
-                ->where('status', 'Disetujui')
-                ->whereNotNull('tingkat_rekognisi')
-                ->groupBy('tingkat_rekognisi')
-                ->get();
-
-            // 3. Visiting Lecture (kolom: tingkat_rekognisi)
-            $visitingLectureRows = VisitingLecture::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'))
-                ->where('dosen_id', $dosenId)
-                ->where('status', 'Disetujui')
-                ->whereNotNull('tingkat_rekognisi')
-                ->groupBy('tingkat_rekognisi')
-                ->get();
-
-            // 4. Penghargaan (kolom: tingkat_penghargaan)
-            $penghargaanRows = Penghargaan::select('tingkat_penghargaan as level', DB::raw('COUNT(*) as total'))
-                ->where('dosen_id', $dosenId)
-                ->where('status', 'Disetujui')
-                ->whereNotNull('tingkat_penghargaan')
-                ->groupBy('tingkat_penghargaan')
-                ->get();
-
-            // 5. Sertifikasi (kolom: tingkat_rekognisi)
-            $sertifikasiRows = Sertifikasi::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'))
-                ->where('dosen_id', $dosenId)
-                ->where('status', 'Disetujui')
-                ->whereNotNull('tingkat_rekognisi')
-                ->groupBy('tingkat_rekognisi')
-                ->get();
-
-            // 6. Publikasi (kolom: tingkat_rekognisi)
-            $publikasiRows = Publikasi::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'))
-                ->where('dosen_id', $dosenId)
-                ->where('status', 'Disetujui')
-                ->whereNotNull('tingkat_rekognisi')
-                ->groupBy('tingkat_rekognisi')
-                ->get();
-
-            foreach ([$rekognisiRows, $rekognisiLainnyaRows, $visitingLectureRows, $penghargaanRows, $sertifikasiRows, $publikasiRows] as $rows) {
-                foreach ($rows as $row) {
-                    $key = self::normalizeLevel($row->level);
-                    if ($key !== null) {
-                        $counts[$key] += (int) $row->total;
-                    }
-                }
-            }
-        }
-
         $total = array_sum($counts);
         $percentages = self::calculatePercentages($counts, 1);
 
         $levels = [];
         foreach (self::LEVEL_DEFINITIONS as $key => $meta) {
-            $pct = $percentages[$key];
+            $pct = $percentages[$key] ?? 0.0;
             $levels[] = [
                 'key' => $key,
                 'label' => $meta['label'],
-                'count' => $counts[$key],
+                'count' => (int) ($counts[$key] ?? 0),
                 'percentage' => $pct,
                 'percentage_formatted' => self::formatPercentage($pct),
                 'color' => $meta['color'],
@@ -241,13 +171,147 @@ class RekognisiLevelStatisticsService
     }
 
     /**
-     * Mengambil rincian jumlah dan persentase per kombinasi (Level x Jenis Rekognisi)
-     * berstatus "Disetujui" untuk dosen tertentu dari 4 modul yang memiliki kolom tingkatan.
-     * Metode terpisah ini tidak mengubah hasil maupun perilaku getForDosen().
+     * Mengambil statistik persentase level rekognisi berstatus "Disetujui"
+     * untuk dosen tertentu dari 6 modul yang memiliki kolom tingkatan,
+     * beserta breakdown per tahun (by_year & available_years) untuk filter tahun.
      *
      * @return array<string, mixed>
      */
-    public static function getDetailBreakdownForDosen(?int $dosenId): array
+    public static function getForDosen(?int $dosenId, ?int $tahun = null): array
+    {
+        $emptyCounts = [
+            'internasional' => 0,
+            'nasional' => 0,
+            'regional' => 0,
+            'lokal' => 0,
+        ];
+
+        $counts = $emptyCounts;
+        $countsByYear = [];
+
+        if ($dosenId !== null) {
+            $ownedOrClaimed = function ($query, string $collabTable, string $collabFk) use ($dosenId) {
+                return $query->where(function ($q) use ($dosenId, $collabTable, $collabFk) {
+                    $q->where('dosen_id', $dosenId)
+                        ->orWhereIn('id', function ($sub) use ($dosenId, $collabTable, $collabFk) {
+                            $sub->select($collabFk)
+                                ->from($collabTable)
+                                ->where('dosen_id', $dosenId)
+                                ->where('claim_status', KolaboratorClaimService::STATUS_CLAIMED);
+                        });
+                });
+            };
+
+            $sources = [
+                $ownedOrClaimed(
+                    Rekognisi::select('tingkat as level', 'tahun as tahun', DB::raw('COUNT(*) as total')),
+                    'kolaborator_rekognisi',
+                    'rekognisi_id'
+                )
+                    ->where('status', 'Disetujui')
+                    ->where(function ($q) {
+                        $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
+                    })
+                    ->whereNotNull('tingkat')
+                    ->when($tahun !== null, fn ($q) => $q->where('tahun', $tahun))
+                    ->groupBy('tingkat', 'tahun')
+                    ->get(),
+
+                $ownedOrClaimed(
+                    RekognisiLainnya::select('tingkat_rekognisi as level', 'tahun_rekognisi as tahun', DB::raw('COUNT(*) as total')),
+                    'kolaborator_rekognisi_lainnyas',
+                    'rekognisi_lainnya_id'
+                )
+                    ->where('status', 'Disetujui')
+                    ->whereNotNull('tingkat_rekognisi')
+                    ->when($tahun !== null, fn ($q) => $q->where('tahun_rekognisi', $tahun))
+                    ->groupBy('tingkat_rekognisi', 'tahun_rekognisi')
+                    ->get(),
+
+                $ownedOrClaimed(
+                    VisitingLecture::select('tingkat_rekognisi as level', 'tahun_kegiatan as tahun', DB::raw('COUNT(*) as total')),
+                    'kolaborator_visiting_lectures',
+                    'visiting_lecture_id'
+                )
+                    ->where('status', 'Disetujui')
+                    ->whereNotNull('tingkat_rekognisi')
+                    ->when($tahun !== null, fn ($q) => $q->where('tahun_kegiatan', $tahun))
+                    ->groupBy('tingkat_rekognisi', 'tahun_kegiatan')
+                    ->get(),
+
+                $ownedOrClaimed(
+                    Penghargaan::select('tingkat_penghargaan as level', 'tahun as tahun', DB::raw('COUNT(*) as total')),
+                    'kolaborator_penghargaans',
+                    'penghargaan_id'
+                )
+                    ->where('status', 'Disetujui')
+                    ->whereNotNull('tingkat_penghargaan')
+                    ->when($tahun !== null, fn ($q) => $q->where('tahun', $tahun))
+                    ->groupBy('tingkat_penghargaan', 'tahun')
+                    ->get(),
+
+                $ownedOrClaimed(
+                    Sertifikasi::select('tingkat_rekognisi as level', 'tahun_sertifikasi as tahun', DB::raw('COUNT(*) as total')),
+                    'kolaborator_sertifikasis',
+                    'sertifikasi_id'
+                )
+                    ->where('status', 'Disetujui')
+                    ->whereNotNull('tingkat_rekognisi')
+                    ->when($tahun !== null, fn ($q) => $q->where('tahun_sertifikasi', $tahun))
+                    ->groupBy('tingkat_rekognisi', 'tahun_sertifikasi')
+                    ->get(),
+
+                $ownedOrClaimed(
+                    Publikasi::select('tingkat_rekognisi as level', 'tahun as tahun', DB::raw('COUNT(*) as total')),
+                    'kolaborator_publikasi',
+                    'publikasi_id'
+                )
+                    ->where('status', 'Disetujui')
+                    ->whereNotNull('tingkat_rekognisi')
+                    ->when($tahun !== null, fn ($q) => $q->where('tahun', $tahun))
+                    ->groupBy('tingkat_rekognisi', 'tahun')
+                    ->get(),
+            ];
+
+            foreach ($sources as $rows) {
+                foreach ($rows as $row) {
+                    $key = self::normalizeLevel($row->level);
+                    if ($key !== null) {
+                        $cnt = (int) $row->total;
+                        $counts[$key] += $cnt;
+
+                        $yearInt = is_numeric($row->tahun) && (int) $row->tahun > 0 ? (int) $row->tahun : null;
+                        if ($yearInt !== null) {
+                            if (!isset($countsByYear[$yearInt])) {
+                                $countsByYear[$yearInt] = $emptyCounts;
+                            }
+                            $countsByYear[$yearInt][$key] += $cnt;
+                        }
+                    }
+                }
+            }
+        }
+
+        krsort($countsByYear, SORT_NUMERIC);
+        $availableYears = array_map('intval', array_keys($countsByYear));
+        $byYearPayload = [];
+        foreach ($countsByYear as $yearKey => $yearCounts) {
+            $byYearPayload[(string) $yearKey] = self::buildLevelStatsPayload($yearCounts);
+        }
+
+        return array_merge(self::buildLevelStatsPayload($counts), [
+            'available_years' => $availableYears,
+            'by_year' => $byYearPayload,
+        ]);
+    }
+
+    /**
+     * Mengambil rincian jumlah dan persentase per kombinasi (Level x Jenis Rekognisi x Tahun)
+     * berstatus "Disetujui" untuk dosen tertentu dari 6 modul yang memiliki kolom tingkatan.
+     *
+     * @return array<string, mixed>
+     */
+    public static function getDetailBreakdownForDosen(?int $dosenId, ?int $tahun = null): array
     {
         $jenisDefinitions = [
             'rekognisi' => 'Rekognisi',
@@ -260,58 +324,89 @@ class RekognisiLevelStatisticsService
 
         $matrix = [];
         $latestIds = [];
-        foreach (array_keys(self::LEVEL_DEFINITIONS) as $levelKey) {
-            foreach (array_keys($jenisDefinitions) as $jenisKey) {
-                $matrix[$levelKey][$jenisKey] = 0;
-                $latestIds[$levelKey][$jenisKey] = null;
-            }
-        }
+        $yearSet = [];
 
         if ($dosenId !== null) {
+            $ownedOrClaimed = function ($query, string $collabTable, string $collabFk) use ($dosenId) {
+                return $query->where(function ($q) use ($dosenId, $collabTable, $collabFk) {
+                    $q->where('dosen_id', $dosenId)
+                        ->orWhereIn('id', function ($sub) use ($dosenId, $collabTable, $collabFk) {
+                            $sub->select($collabFk)
+                                ->from($collabTable)
+                                ->where('dosen_id', $dosenId)
+                                ->where('claim_status', KolaboratorClaimService::STATUS_CLAIMED);
+                        });
+                });
+            };
+
             $sources = [
-                'rekognisi' => Rekognisi::select('tingkat as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
-                    ->where('dosen_id', $dosenId)
+                'rekognisi' => $ownedOrClaimed(
+                    Rekognisi::select('tingkat as level', 'tahun as tahun', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id')),
+                    'kolaborator_rekognisi',
+                    'rekognisi_id'
+                )
                     ->where('status', 'Disetujui')
                     ->where(function ($q) {
                         $q->where('kategori', 'Rekognisi')->orWhereNull('kategori');
                     })
                     ->whereNotNull('tingkat')
-                    ->groupBy('tingkat')
+                    ->when($tahun !== null, fn ($q) => $q->where('tahun', $tahun))
+                    ->groupBy('tingkat', 'tahun')
                     ->get(),
 
-                'rekognisi_lainnya' => RekognisiLainnya::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
-                    ->where('dosen_id', $dosenId)
+                'rekognisi_lainnya' => $ownedOrClaimed(
+                    RekognisiLainnya::select('tingkat_rekognisi as level', 'tahun_rekognisi as tahun', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id')),
+                    'kolaborator_rekognisi_lainnyas',
+                    'rekognisi_lainnya_id'
+                )
                     ->where('status', 'Disetujui')
                     ->whereNotNull('tingkat_rekognisi')
-                    ->groupBy('tingkat_rekognisi')
+                    ->when($tahun !== null, fn ($q) => $q->where('tahun_rekognisi', $tahun))
+                    ->groupBy('tingkat_rekognisi', 'tahun_rekognisi')
                     ->get(),
 
-                'visiting_lecture' => VisitingLecture::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
-                    ->where('dosen_id', $dosenId)
+                'visiting_lecture' => $ownedOrClaimed(
+                    VisitingLecture::select('tingkat_rekognisi as level', 'tahun_kegiatan as tahun', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id')),
+                    'kolaborator_visiting_lectures',
+                    'visiting_lecture_id'
+                )
                     ->where('status', 'Disetujui')
                     ->whereNotNull('tingkat_rekognisi')
-                    ->groupBy('tingkat_rekognisi')
+                    ->when($tahun !== null, fn ($q) => $q->where('tahun_kegiatan', $tahun))
+                    ->groupBy('tingkat_rekognisi', 'tahun_kegiatan')
                     ->get(),
 
-                'penghargaan' => Penghargaan::select('tingkat_penghargaan as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
-                    ->where('dosen_id', $dosenId)
+                'penghargaan' => $ownedOrClaimed(
+                    Penghargaan::select('tingkat_penghargaan as level', 'tahun as tahun', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id')),
+                    'kolaborator_penghargaans',
+                    'penghargaan_id'
+                )
                     ->where('status', 'Disetujui')
                     ->whereNotNull('tingkat_penghargaan')
-                    ->groupBy('tingkat_penghargaan')
+                    ->when($tahun !== null, fn ($q) => $q->where('tahun', $tahun))
+                    ->groupBy('tingkat_penghargaan', 'tahun')
                     ->get(),
 
-                'sertifikasi' => Sertifikasi::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
-                    ->where('dosen_id', $dosenId)
+                'sertifikasi' => $ownedOrClaimed(
+                    Sertifikasi::select('tingkat_rekognisi as level', 'tahun_sertifikasi as tahun', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id')),
+                    'kolaborator_sertifikasis',
+                    'sertifikasi_id'
+                )
                     ->where('status', 'Disetujui')
                     ->whereNotNull('tingkat_rekognisi')
-                    ->groupBy('tingkat_rekognisi')
+                    ->when($tahun !== null, fn ($q) => $q->where('tahun_sertifikasi', $tahun))
+                    ->groupBy('tingkat_rekognisi', 'tahun_sertifikasi')
                     ->get(),
 
-                'publikasi' => Publikasi::select('tingkat_rekognisi as level', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id'))
-                    ->where('dosen_id', $dosenId)
+                'publikasi' => $ownedOrClaimed(
+                    Publikasi::select('tingkat_rekognisi as level', 'tahun as tahun', DB::raw('COUNT(*) as total'), DB::raw('MAX(id) as latest_id')),
+                    'kolaborator_publikasi',
+                    'publikasi_id'
+                )
                     ->where('status', 'Disetujui')
                     ->whereNotNull('tingkat_rekognisi')
-                    ->groupBy('tingkat_rekognisi')
+                    ->when($tahun !== null, fn ($q) => $q->where('tahun', $tahun))
+                    ->groupBy('tingkat_rekognisi', 'tahun')
                     ->get(),
             ];
 
@@ -319,46 +414,63 @@ class RekognisiLevelStatisticsService
                 foreach ($rows as $row) {
                     $levelKey = self::normalizeLevel($row->level);
                     if ($levelKey !== null) {
-                        $matrix[$levelKey][$jenisKey] += (int) $row->total;
+                        $yearInt = is_numeric($row->tahun) && (int) $row->tahun > 0 ? (int) $row->tahun : 0;
+                        if ($yearInt > 0) {
+                            $yearSet[$yearInt] = true;
+                        }
+
+                        $matrix[$levelKey][$jenisKey][$yearInt] = ($matrix[$levelKey][$jenisKey][$yearInt] ?? 0) + (int) $row->total;
                         $candidateId = (int) $row->latest_id;
                         if ($candidateId > 0) {
-                            $currentId = $latestIds[$levelKey][$jenisKey] ?? 0;
-                            $latestIds[$levelKey][$jenisKey] = max($currentId, $candidateId);
+                            $currentId = $latestIds[$levelKey][$jenisKey][$yearInt] ?? 0;
+                            $latestIds[$levelKey][$jenisKey][$yearInt] = max($currentId, $candidateId);
                         }
                     }
                 }
             }
         }
 
-        // Kumpulkan hanya kombinasi (level, jenis) yang memiliki data > 0 sesuai urutan standar level
+        // Kumpulkan hanya kombinasi (level, jenis, tahun) yang memiliki data > 0 sesuai urutan standar level & tahun terbaru
         $nonZeroCounts = [];
         $rowMeta = [];
         foreach (self::LEVEL_DEFINITIONS as $levelKey => $levelMeta) {
             foreach ($jenisDefinitions as $jenisKey => $jenisLabel) {
-                $count = $matrix[$levelKey][$jenisKey];
-                if ($count > 0) {
-                    $compositeKey = $levelKey . '|' . $jenisKey;
-                    $latestId = $latestIds[$levelKey][$jenisKey];
-                    $actionUrl = self::resolveDetailActionUrl($jenisKey, $count, $latestId);
-                    $actionTitle = $count === 1
-                        ? 'Buka Detail ' . $jenisLabel
-                        : 'Buka Daftar ' . $jenisLabel . ' (' . $count . ' data)';
+                $yearBuckets = $matrix[$levelKey][$jenisKey] ?? [];
+                if (empty($yearBuckets)) {
+                    continue;
+                }
+                krsort($yearBuckets, SORT_NUMERIC);
 
-                    $nonZeroCounts[$compositeKey] = $count;
-                    $rowMeta[$compositeKey] = [
-                        'level_key' => $levelKey,
-                        'level_label' => $levelMeta['label'],
-                        'level_color' => $levelMeta['color'],
-                        'level_bg_soft' => $levelMeta['bg_soft'],
-                        'jenis_key' => $jenisKey,
-                        'jenis_label' => $jenisLabel,
-                        'count' => $count,
-                        'action_url' => $actionUrl,
-                        'action_title' => $actionTitle,
-                    ];
+                foreach ($yearBuckets as $yearKey => $count) {
+                    if ($count > 0) {
+                        $yearVal = $yearKey > 0 ? (int) $yearKey : null;
+                        $compositeKey = $levelKey . '|' . $jenisKey . '|' . $yearKey;
+                        $latestId = $latestIds[$levelKey][$jenisKey][$yearKey] ?? null;
+                        $actionUrl = self::resolveDetailActionUrl($jenisKey, $count, $latestId);
+                        $actionTitle = $count === 1
+                            ? 'Buka Detail ' . $jenisLabel
+                            : 'Buka Daftar ' . $jenisLabel . ' (' . $count . ' data)';
+
+                        $nonZeroCounts[$compositeKey] = $count;
+                        $rowMeta[$compositeKey] = [
+                            'level_key' => $levelKey,
+                            'level_label' => $levelMeta['label'],
+                            'level_color' => $levelMeta['color'],
+                            'level_bg_soft' => $levelMeta['bg_soft'],
+                            'jenis_key' => $jenisKey,
+                            'jenis_label' => $jenisLabel,
+                            'tahun' => $yearVal,
+                            'count' => $count,
+                            'action_url' => $actionUrl,
+                            'action_title' => $actionTitle,
+                        ];
+                    }
                 }
             }
         }
+
+        krsort($yearSet, SORT_NUMERIC);
+        $availableYears = array_map('intval', array_keys($yearSet));
 
         $total = array_sum($nonZeroCounts);
         $percentages = self::calculatePercentages($nonZeroCounts, 1);
@@ -376,6 +488,7 @@ class RekognisiLevelStatisticsService
             'is_empty' => $total === 0,
             'total' => $total,
             'total_percentage' => $total > 0 ? round(array_sum($percentages), 1) : 0.0,
+            'available_years' => $availableYears,
             'rows' => $detailRows,
         ];
     }

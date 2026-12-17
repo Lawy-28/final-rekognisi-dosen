@@ -40,7 +40,8 @@ class VisitingLectureController extends Controller
                     ->orWhereIn('id', function ($query) use ($dosenIds) {
                         $query->select('visiting_lecture_id')
                             ->from('kolaborator_visiting_lectures')
-                            ->whereIn('dosen_id', $dosenIds);
+                            ->whereIn('dosen_id', $dosenIds)
+                            ->where('claim_status', '!=', 'rejected');
                     })
                     ->orderByDesc('created_at')
                     ->get()
@@ -52,7 +53,8 @@ class VisitingLectureController extends Controller
                     ->orWhereIn('id', function ($query) use ($dosenId) {
                         $query->select('visiting_lecture_id')
                             ->from('kolaborator_visiting_lectures')
-                            ->where('dosen_id', $dosenId);
+                            ->where('dosen_id', $dosenId)
+                            ->where('claim_status', '!=', 'rejected');
                     })
                     ->orderByDesc('created_at')
                     ->get()
@@ -562,21 +564,12 @@ class VisitingLectureController extends Controller
         KolaboratorVisitingLecture::create([
             'visiting_lecture_id' => $request->visiting_lecture_id,
             'dosen_id'            => $request->dosen_id,
+            'claim_status'        => \App\Services\KolaboratorClaimService::STATUS_PENDING,
         ]);
 
         $dosenTarget = Dosen::find($request->dosen_id);
-        if ($dosenTarget && $dosenTarget->user) {
-            $senderName = $auth->displayName();
-            $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
-
-            Notifikasi::create([
-                'nama_pengirim'    => $senderName,
-                'profile_pengirim' => $senderProfile,
-                'user_id'          => $dosenTarget->user->id,
-                'komentar'         => 'Anda telah ditambahkan sebagai kolaborator visiting lecture.',
-                'created_at'       => now(),
-                'url'              => 'detail-visiting-lecture/' . $request->visiting_lecture_id,
-            ]);
+        if ($dosenTarget) {
+            \App\Services\KolaboratorClaimService::notifyInvited($auth, $dosenTarget, 'visiting_lecture', $visitingLecture);
         }
 
         return response()->json(['message' => 'Kolaborator berhasil ditambahkan!'], 200);
@@ -625,7 +618,7 @@ class VisitingLectureController extends Controller
             $query->where(function ($q) use ($dosenIds) {
                 $q->whereIn('dosen_id', $dosenIds)
                   ->orWhereIn('id', function ($sub) use ($dosenIds) {
-                      $sub->select('visiting_lecture_id')->from('kolaborator_visiting_lectures')->whereIn('dosen_id', $dosenIds);
+                      $sub->select('visiting_lecture_id')->from('kolaborator_visiting_lectures')->whereIn('dosen_id', $dosenIds)->where('claim_status', '!=', 'rejected');
                   });
             });
         } elseif (!in_array($user->role, ['admin', 'tendik'], true)) {
@@ -634,7 +627,7 @@ class VisitingLectureController extends Controller
             $query->where(function ($q) use ($dosenId) {
                 $q->where('dosen_id', $dosenId)
                   ->orWhereIn('id', function ($sub) use ($dosenId) {
-                      $sub->select('visiting_lecture_id')->from('kolaborator_visiting_lectures')->where('dosen_id', $dosenId);
+                      $sub->select('visiting_lecture_id')->from('kolaborator_visiting_lectures')->where('dosen_id', $dosenId)->where('claim_status', '!=', 'rejected');
                   });
             });
         }

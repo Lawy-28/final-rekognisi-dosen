@@ -315,13 +315,17 @@ class DashboardRekognisiChartService
                         ->orWhereIn('id', function ($sub) use ($dosenIds, $user) {
                             $sub->select('submission_id')
                                 ->from('dynamic_rekognisi_collaborators')
-                                ->where('user_id', $user->id)
-                                ->orWhereIn('dosen_id', $dosenIds);
+                                ->where('claim_status', KolaboratorClaimService::STATUS_CLAIMED)
+                                ->where(function ($inner) use ($dosenIds, $user) {
+                                    $inner->where('user_id', $user->id)
+                                        ->orWhereIn('dosen_id', $dosenIds);
+                                });
                         });
                 } else {
                     $q->whereIn('id', function ($sub) use ($user) {
                         $sub->select('submission_id')
                             ->from('dynamic_rekognisi_collaborators')
+                            ->where('claim_status', KolaboratorClaimService::STATUS_CLAIMED)
                             ->where('user_id', $user->id);
                     });
                 }
@@ -412,13 +416,17 @@ class DashboardRekognisiChartService
                         ->orWhereIn('id', function ($sub) use ($dosenIds, $user) {
                             $sub->select('submission_id')
                                 ->from('dynamic_rekognisi_collaborators')
-                                ->where('user_id', $user->id)
-                                ->orWhereIn('dosen_id', $dosenIds);
+                                ->where('claim_status', KolaboratorClaimService::STATUS_CLAIMED)
+                                ->where(function ($inner) use ($dosenIds, $user) {
+                                    $inner->where('user_id', $user->id)
+                                        ->orWhereIn('dosen_id', $dosenIds);
+                                });
                         });
                 } else {
                     $q->whereIn('id', function ($sub) use ($user) {
                         $sub->select('submission_id')
                             ->from('dynamic_rekognisi_collaborators')
+                            ->where('claim_status', KolaboratorClaimService::STATUS_CLAIMED)
                             ->where('user_id', $user->id);
                     });
                 }
@@ -650,7 +658,8 @@ class DashboardRekognisiChartService
                     ->orWhereIn('id', function ($sub) use ($dosenIds, $collabTable, $collabFk) {
                         $sub->select($collabFk)
                             ->from($collabTable)
-                            ->whereIn('dosen_id', $dosenIds);
+                            ->whereIn('dosen_id', $dosenIds)
+                            ->where('claim_status', KolaboratorClaimService::STATUS_CLAIMED);
                     });
             });
         }
@@ -694,7 +703,8 @@ class DashboardRekognisiChartService
                     ->orWhereIn('id', function ($sub) use ($dosenIds) {
                         $sub->select('anggota_profesi_id')
                             ->from('kolaborator_anggota_profesis')
-                            ->whereIn('dosen_id', $dosenIds);
+                            ->whereIn('dosen_id', $dosenIds)
+                            ->where('claim_status', KolaboratorClaimService::STATUS_CLAIMED);
                     });
             });
         }

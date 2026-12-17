@@ -36,7 +36,8 @@ class HkiController extends Controller
                 ->orWhereIn('id', function ($query) use ($dosenIds) {
                     $query->select('hki_id')
                         ->from('kolaborator_hki')
-                        ->whereIn('dosen_id', $dosenIds);
+                        ->whereIn('dosen_id', $dosenIds)
+                        ->where('claim_status', '!=', 'rejected');
                 })
                 ->get() : collect();
         } else {
@@ -45,7 +46,8 @@ class HkiController extends Controller
                 ->orWhereIn('id', function ($query) use ($dosenId) {
                     $query->select('hki_id')
                         ->from('kolaborator_hki')
-                        ->where('dosen_id', $dosenId);
+                        ->where('dosen_id', $dosenId)
+                        ->where('claim_status', '!=', 'rejected');
                 })
                 ->get() : collect();
         }
@@ -307,7 +309,7 @@ class HkiController extends Controller
             $query->where(function ($q) use ($dosenIds) {
                 $q->whereIn('dosen_id', $dosenIds)
                   ->orWhereIn('id', function ($sub) use ($dosenIds) {
-                      $sub->select('hki_id')->from('kolaborator_hki')->whereIn('dosen_id', $dosenIds);
+                      $sub->select('hki_id')->from('kolaborator_hki')->whereIn('dosen_id', $dosenIds)->where('claim_status', '!=', 'rejected');
                   });
             });
         } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
@@ -318,7 +320,7 @@ class HkiController extends Controller
             $query->where(function ($q) use ($dosenId) {
                 $q->where('dosen_id', $dosenId)
                   ->orWhereIn('id', function ($sub) use ($dosenId) {
-                      $sub->select('hki_id')->from('kolaborator_hki')->where('dosen_id', $dosenId);
+                      $sub->select('hki_id')->from('kolaborator_hki')->where('dosen_id', $dosenId)->where('claim_status', '!=', 'rejected');
                   });
             });
         }
@@ -561,6 +563,7 @@ class HkiController extends Controller
         $kolaborator = new KolaboratorHki();
         $kolaborator->dosen_id = $dosen_id;
         $kolaborator->hki_id = $hki_id;
+        $kolaborator->claim_status = \App\Services\KolaboratorClaimService::STATUS_PENDING;
         $kolaborator->save();
 
         $dosen = Dosen::find($request->dosen_id);
@@ -568,20 +571,7 @@ class HkiController extends Controller
             return response()->json(['error' => 'Data dosen tidak ditemukan'], 404);
         }
 
-        $user = $dosen->user;
-        $senderName = $auth->displayName();
-        $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
-
-        if ($user) {
-            Notifikasi::create([
-                'nama_pengirim' => $senderName,
-                'profile_pengirim' => $senderProfile,
-                'user_id' => $user->id,
-                'komentar' => "Anda telah ditambahkan sebagai kolaborator hki \"" . $hki->judul . "\" silahkan cek detail hki.",
-                'created_at' => now(),
-                'url' => 'detail-hki/' . $hki_id,
-            ]);
-        }
+        \App\Services\KolaboratorClaimService::notifyInvited($auth, $dosen, 'hki', $hki);
 
         return response()->json(['message' => 'Kolaborasi berhasil ditambahkan!'], 200);
     }

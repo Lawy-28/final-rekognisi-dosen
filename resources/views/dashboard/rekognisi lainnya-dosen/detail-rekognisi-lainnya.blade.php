@@ -622,6 +622,8 @@
                         @endif
                     </div>
 
+                    <x-kolaborator-claim-banner module="rekognisi_lainnya" :kolaborator="$kolaborator" :owner-name="$rekognisiLainnya->nama_dosen ?? '-'" />
+
                     {{-- Daftar Kolaborator --}}
                     <div class="space-y-4">
                         @if ($kolaborator->isEmpty())
@@ -632,8 +634,11 @@
                             @foreach ($kolaborator as $kol)
                                 <div class="flex items-center gap-4 w-full p-4 bg-gray-100 rounded-lg shadow-lg">
                                     <x-comment-avatar :foto="$kol->foto_profile" :nama="$kol->nama_lengkap ?? 'Pengguna'" />
-                                    <div class="flex justify-between w-full items-center">
-                                        <p class="text-gray-900 font-medium text-sm">{{ $kol->nama_lengkap }}</p>
+                                    <div class="flex justify-between w-full items-center gap-2">
+                                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px;">
+                                            <p class="text-gray-900 font-medium text-sm" style="margin: 0;">{{ $kol->nama_lengkap }}</p>
+                                            <x-kolaborator-claim-badge :status="$kol->claim_status ?? 'claimed'" :note="$kol->claim_note ?? null" />
+                                        </div>
                                         @if (Auth::user()->role === 'admin' || (int) $rekognisiLainnya->dosen_id === (int) Auth::user()->dosen?->id)
                                         <button type="button"
                                                 onclick="hapusKolaborasiRekognisiLainnya('{{ $kol->id }}')"

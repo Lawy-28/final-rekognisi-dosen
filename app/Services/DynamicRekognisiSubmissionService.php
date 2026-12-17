@@ -113,25 +113,32 @@ class DynamicRekognisiSubmissionService
             return $query->where(function (Builder $q) use ($dosenIds, $user) {
                 $q->whereIn('dosen_id', $dosenIds)
                     ->orWhereHas('collaborators', function (Builder $sub) use ($dosenIds, $user) {
-                        $sub->whereIn('dosen_id', $dosenIds)
-                            ->orWhere('user_id', $user->id);
+                        $sub->where('claim_status', '!=', KolaboratorClaimService::STATUS_REJECTED)
+                            ->where(function (Builder $inner) use ($dosenIds, $user) {
+                                $inner->whereIn('dosen_id', $dosenIds)
+                                    ->orWhere('user_id', $user->id);
+                            });
                     });
             });
         }
 
-        // Role dosen: hanya milik sendiri atau kolaborator
+        // Role dosen: hanya milik sendiri atau kolaborator (kecuali yang sudah ditolak)
         $dosenId = $user->dosen?->id;
         if (!$dosenId) {
             return $query->whereHas('collaborators', function (Builder $sub) use ($user) {
-                $sub->where('user_id', $user->id);
+                $sub->where('claim_status', '!=', KolaboratorClaimService::STATUS_REJECTED)
+                    ->where('user_id', $user->id);
             });
         }
 
         return $query->where(function (Builder $q) use ($dosenId, $user) {
             $q->where('dosen_id', $dosenId)
                 ->orWhereHas('collaborators', function (Builder $sub) use ($dosenId, $user) {
-                    $sub->where('dosen_id', $dosenId)
-                        ->orWhere('user_id', $user->id);
+                    $sub->where('claim_status', '!=', KolaboratorClaimService::STATUS_REJECTED)
+                        ->where(function (Builder $inner) use ($dosenId, $user) {
+                            $inner->where('dosen_id', $dosenId)
+                                ->orWhere('user_id', $user->id);
+                        });
                 });
         });
     }
