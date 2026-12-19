@@ -42,177 +42,454 @@
         `;
     }
 
-    let currentPanduanStep = 0;
-    const panduanSteps = [
-        {
-            badge: "Langkah 1 dari 6 • Pengenalan",
-            title: "Selamat Datang di Web Rekognisi Dosen",
-            description: "Panduan ringkas penggunaan sistem untuk mempermudah pencatatan, pemantauan, dan pengelolaan capaian tridharma dosen.",
-            iconSvg: `<svg style="width: 28px; height: 28px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-5.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M12 14v7"></path></svg>`,
-            items: [
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>`,
-                    title: "Dashboard Terpadu",
-                    desc: "Pantau grafik statistik dan total capaian dari 10 jenis rekognisi secara real-time."
-                },
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>`,
-                    title: "Pusat Rekapitulasi",
-                    desc: "Dokumentasikan capaian rekognisi, karya ilmiah, penelitian, dan pengabdian Anda."
-                },
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>`,
-                    title: "Arsip Bukti Digital",
-                    desc: "Simpan dokumen pendukung (SK, sertifikat, surat tugas) secara aman dalam satu tempat."
-                },
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 4h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>`,
-                    title: "Siap Pelaporan BKD",
-                    desc: "Ekspor seluruh rekapan data ke format Excel (.xlsx) dengan sekali klik untuk akreditasi."
-                }
-            ]
-        },
-        {
-            badge: "Langkah 2 dari 6 • Profil Akun",
-            title: "Kelola & Perbarui Profil Dosen",
-            description: "Pastikan informasi kontak dan foto profil Anda selalu terisi dengan data terbaru agar portofolio akurat.",
-            iconSvg: `<svg style="width: 28px; height: 28px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>`,
-            items: [
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`,
-                    title: "Buka Menu Profil",
-                    desc: "Klik foto/avatar di pojok kanan atas navbar untuk membuka halaman Profil Dosen."
-                },
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>`,
-                    title: "Tombol Edit Dosen",
-                    desc: "Klik tombol 'Edit Dosen' di kanan atas form untuk mengaktifkan pengeditan nomor telepon dan foto."
-                },
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>`,
-                    title: "Unggah Foto Formal",
-                    desc: "Pilih foto resmi berformat JPG atau PNG (maks. 2MB) agar akun profil Anda terlihat profesional."
-                },
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>`,
-                    title: "Keamanan Data Master",
-                    desc: "Nama lengkap, NIP, fakultas, dan peran dikunci otomatis oleh sistem untuk integritas data kepegawaian."
-                }
-            ]
-        },
-        {
-            badge: "Langkah 3 dari 6 • Rekognisi Dosen",
-            title: "Menambahkan Rekognisi Dosen",
-            description: "Catat setiap pengakuan, keahlian, atau aktivitas rekognisi akademik yang Anda peroleh.",
-            iconSvg: `<svg style="width: 28px; height: 28px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>`,
-            items: [
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>`,
-                    title: "Pilih Menu Rekognisi",
-                    desc: "Akses menu 'Rekognisi Dosen' melalui bilah navigasi sidebar di sebelah kiri."
-                },
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`,
-                    title: "Form Tambah Baru",
-                    desc: "Klik tombol '+ Tambah Rekognisi' berwarna toska untuk membuka jendela formulir isian."
-                },
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>`,
-                    title: "Lengkapi Rincian",
-                    desc: "Isi nama kegiatan rekognisi, tanggal pelaksanaan, serta deskripsi singkat capaian Anda."
-                },
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`,
-                    title: "Pilih Tingkat Capaian",
-                    desc: "Tentukan cakupan rekognisi apakah tingkat Wilayah/Lokal, Nasional, atau Internasional."
-                }
-            ]
-        },
-        {
-            badge: "Langkah 4 dari 6 • Ragam Kategori",
-            title: "Kategori Tridharma & Rekognisi Lainnya",
-            description: "Selain rekognisi umum, sistem menyediakan pencatatan terstruktur untuk seluruh rumpun kegiatan tridharma.",
-            iconSvg: `<svg style="width: 28px; height: 28px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>`,
-            items: [
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>`,
-                    title: "Publikasi & HKI",
-                    desc: "Catat artikel jurnal, prosiding seminar, serta perolehan Hak Cipta dan Paten (HKI)."
-                },
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>`,
-                    title: "Penelitian & Pengabdian",
-                    desc: "Dokumentasikan pelaksanaan riset pendanaan dan pengabdian kepada masyarakat."
-                },
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>`,
-                    title: "Visiting & Penghargaan",
-                    desc: "Input data sebagai Visiting Lecturer, narasumber ahli, dan penghargaan akademik."
-                },
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>`,
-                    title: "Pencarian Pintar",
-                    desc: "Gunakan fitur pencarian dan filter untuk menemukan riwayat kegiatan berdasarkan tahun."
-                }
-            ]
-        },
-        {
-            badge: "Langkah 5 dari 6 • Dokumen & Tim",
-            title: "Unggah Berkas Bukti & Kolaborasi",
-            description: "Kelengkapan dokumen fisik sangat penting untuk proses audit mutu, akreditasi, dan verifikasi.",
-            iconSvg: `<svg style="width: 28px; height: 28px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>`,
-            items: [
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>`,
-                    title: "Buka Halaman Detail",
-                    desc: "Klik icon 'mata' pada baris rekognisi yang ingin Anda lengkapi berkas buktinya."
-                },
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>`,
-                    title: "Unggah Dokumen Bukti",
-                    desc: "Lampirkan berkas bukti seperti SK, surat tugas, atau sertifikat dalam format PDF atau Gambar."
-                },
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>`,
-                    title: "Kolaborasi Dosen",
-                    desc: "Tambahkan rekan dosen jika rekognisi/kegiatan dilakukan bersama tim dosen lain."
-                },
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>`,
-                    title: "Kolom Komentar",
-                    desc: "Pantau masukan dari admin jika berkas bukti rekognisi yang diajukan belum lengkap atau butuh perbaikan."
-                }
-            ]
-        },
-        {
-            badge: "Langkah 6 dari 6 • Selesai",
-            title: "Unduh Template & Ekspor Laporan",
-            description: "Manfaatkan berkas resmi fakultas dan unduh rekapitulasi capaian Anda kapan saja.",
-            iconSvg: `<svg style="width: 28px; height: 28px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`,
-            items: [
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>`,
-                    title: "Unduh Template Resmi",
-                    desc: "Di halaman Sumber Daya ini, unduh template surat tugas dan format berkas resmi fakultas."
-                },
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>`,
-                    title: "Ekspor ke Excel",
-                    desc: "Klik tombol download pada menu Rekognisi untuk mencetak seluruh rekap data ke Excel (.xlsx)."
-                },
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>`,
-                    title: "Akses Fleksibel",
-                    desc: "Website dapat diakses secara fleksibel baik melalui laptop, komputer kantor, maupun ponsel."
-                },
-                {
-                    icon: `<svg style="width: 20px; height: 20px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`,
-                    title: "Siap Digunakan!",
-                    desc: "Anda telah memahami alur sistem. Klik 'Selesai' di bawah untuk mulai mengelola rekognisi."
-                }
-            ]
+    @php
+        $panduanUser = Auth::user();
+        $panduanRole = $panduanUser?->role ?? 'dosen';
+
+        $panduanByRole = [
+            'admin' => [
+                'card_desc' => 'Ringkasan 8 langkah pengelolaan dosen & role, data kepegawaian, 10+ kategori rekognisi, verifikasi lintas prodi, sumber daya, hingga ekspor laporan.',
+                'steps' => [
+                    [
+                        'tag' => 'Pengenalan',
+                        'title' => 'Selamat Datang di Web Rekognisi Dosen (Admin)',
+                        'description' => 'Panduan ringkas pengelolaan sistem rekognisi, data dosen, verifikasi lintas program studi, dan pelaporan capaian.',
+                        'icon' => 'academic',
+                        'items' => [
+                            ['icon' => 'chart', 'title' => 'Dashboard & Statistik Level', 'desc' => 'Pantau grafik statistik 10+ kategori rekognisi, filter Jenis, Level, dan Tahun, serta tabel persentase capaian.'],
+                            ['icon' => 'users', 'title' => 'Kontrol Penuh Operasional', 'desc' => 'Kelola data master dosen, penetapan role pengguna, data kepegawaian, serta pengajuan lintas prodi.'],
+                            ['icon' => 'shield', 'title' => 'Verifikasi & Arsip Terpadu', 'desc' => 'Periksa bukti pendukung, setujui atau tolak pengajuan dengan alasan penolakan, dan kelola dokumen resmi.'],
+                            ['icon' => 'table', 'title' => 'Ekspor Laporan Excel', 'desc' => 'Unduh rekap data dosen, rekognisi per kategori, detail persentase level, dan kepegawaian (.xlsx).'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Dosen & Role',
+                        'title' => 'Kelola Data Dosen, Role, & Visi Misi',
+                        'description' => 'Atur data master dosen, penetapan kewenangan role pengguna, serta informasi Visi Misi pada sidebar.',
+                        'icon' => 'user',
+                        'items' => [
+                            ['icon' => 'users', 'title' => 'Menu Dosen', 'desc' => 'Tambah, ubah, cari, hapus, dan ekspor data master dosen termasuk NIP, fakultas, prodi, dan kontak.'],
+                            ['icon' => 'key', 'title' => 'Penetapan Role Pengguna', 'desc' => 'Atur atau ubah role akun dosen menjadi Dosen, Penanggung Jawab (PJ), atau Tenaga Kependidikan (Tendik).'],
+                            ['icon' => 'building', 'title' => 'Menu Visi Misi', 'desc' => 'Tambahkan, perbarui, atau hapus poin Visi dan Misi fakultas yang tampil pada halaman publik.'],
+                            ['icon' => 'bell', 'title' => 'Notifikasi Sistem', 'desc' => 'Pantau lonceng notifikasi di navbar untuk setiap pengajuan baru yang menunggu pemeriksaan.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Kepegawaian',
+                        'title' => 'Pengelolaan Data Kepegawaian Dosen',
+                        'description' => 'Pantau kelengkapan administrasi dan kelola berkas kepegawaian seluruh dosen secara terpusat.',
+                        'icon' => 'briefcase',
+                        'items' => [
+                            ['icon' => 'clipboard', 'title' => 'Pantau Status Kelengkapan', 'desc' => 'Filter daftar dosen berdasarkan status Lengkap atau Belum Lengkap serta pencarian cepat data kepegawaian.'],
+                            ['icon' => 'edit', 'title' => 'Lihat & Perbarui Data', 'desc' => 'Buka detail kepegawaian dosen untuk memperbarui informasi kepegawaian, nomor serdos, JFA, dan keterangan.'],
+                            ['icon' => 'paperclip', 'title' => 'Dokumen & Pas Foto', 'desc' => 'Unggah, unduh, atau hapus dokumen bukti kepegawaian (PDF, Word, Excel) serta pas foto khusus kepegawaian.'],
+                            ['icon' => 'document-report', 'title' => 'Ekspor Excel Kepegawaian', 'desc' => 'Cetak rekap data kepegawaian seluruh dosen ke format Excel (.xlsx) langsung dari halaman Data Kepegawaian.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Rekognisi & Bukti',
+                        'title' => 'Kelola 10+ Kategori Rekognisi & Bukti',
+                        'description' => 'Catat dan kelola seluruh kategori rekognisi dosen beserta berkas bukti pendukung dan kolaborator.',
+                        'icon' => 'sparkles',
+                        'items' => [
+                            ['icon' => 'collection', 'title' => '10 Kategori & Kategori Dinamis', 'desc' => 'Akses Rekognisi, Visiting Lecture, Sertifikasi, Anggota Profesi, Publikasi, HKI, Penelitian, Pengabdian, Penghargaan, Rekognisi Lainnya, serta kategori dinamis.'],
+                            ['icon' => 'globe', 'title' => 'Tingkat & Filter Data', 'desc' => 'Tentukan tingkat Wilayah/Regional, Nasional, atau Internasional dan gunakan filter status, tahun, serta tingkat.'],
+                            ['icon' => 'upload', 'title' => 'Unggah, Unduh, & Hapus Bukti', 'desc' => 'Format bukti rekognisi: PDF, JPG, JPEG, atau PNG (maks. 5 MB), lengkap dengan isi Nama File otomatis & ukuran file (KB/MB).'],
+                            ['icon' => 'user-group', 'title' => 'Kolaborator & Status Klaim', 'desc' => 'Tambahkan rekan dosen sebagai kolaborator dan pantau status klaim kolaborasi pada halaman Detail.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Verifikasi',
+                        'title' => 'Verifikasi Pengajuan, Komentar, & Penolakan',
+                        'description' => 'Lakukan verifikasi pengajuan lintas prodi dengan catatan masukan dan alasan penolakan yang transparan.',
+                        'icon' => 'check-badge',
+                        'items' => [
+                            ['icon' => 'eye', 'title' => 'Periksa Halaman Detail', 'desc' => 'Buka detail pengajuan berstatus Diajukan untuk meninjau rincian data, custom field, dan berkas bukti.'],
+                            ['icon' => 'check-circle', 'title' => 'Setujui Rekognisi', 'desc' => 'Klik Setujui Rekognisi untuk mengubah status menjadi Disetujui dan mengirim notifikasi otomatis ke dosen.'],
+                            ['icon' => 'exclamation', 'title' => 'Tolak dengan Alasan Wajib', 'desc' => 'Saat menolak pengajuan, isi kolom Alasan Penolakan pada pop-up; alasan otomatis tampil ber-badge merah di panel Komentar.'],
+                            ['icon' => 'chat', 'title' => 'Komentar Masukan', 'desc' => 'Tambahkan komentar biasa kapan saja untuk berdiskusi atau memberi catatan perbaikan tanpa mengubah status.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Sumber Daya',
+                        'title' => 'Kelola Dokumen & Template Sumber Daya',
+                        'description' => 'Sediakan template surat tugas, pedoman, dan berkas resmi fakultas yang dapat diakses seluruh pengguna.',
+                        'icon' => 'folder',
+                        'items' => [
+                            ['icon' => 'upload', 'title' => 'Unggah Sumber Daya', 'desc' => 'Unggah dokumen berformat PDF, DOC, DOCX, JPG, JPEG, PNG, atau WEBP (maks. 5 MB) melalui tombol Unggah Sumber Daya.'],
+                            ['icon' => 'eye', 'title' => 'Pratinjau Dokumen Langsung', 'desc' => 'Klik Preview pada kartu dokumen untuk meninjau file PDF, Word (DOCX), dan gambar langsung di modal.'],
+                            ['icon' => 'download', 'title' => 'Unduh & Hapus Dokumen', 'desc' => 'Unduh berkas kapan saja atau hapus dokumen yang sudah tidak berlaku dengan konfirmasi keamanan.'],
+                            ['icon' => 'search', 'title' => 'Pencarian Cepat', 'desc' => 'Gunakan kolom Cari Sumber Daya untuk menyaring dokumen berdasarkan nama file secara cepat.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Ekspor & Sistem',
+                        'title' => 'Ekspor Laporan & Mode Super Admin',
+                        'description' => 'Manfaatkan fitur ekspor menyeluruh dan pengaturan tampilan sistem khusus bagi Admin berwenang.',
+                        'icon' => 'cog',
+                        'items' => [
+                            ['icon' => 'document-report', 'title' => 'Ekspor Excel Lengkap', 'desc' => 'Ekspor data per kategori rekognisi, rekap Rekognisi Dosen, serta tabel detail level persentase dari Dashboard.'],
+                            ['icon' => 'adjustments', 'title' => 'Mode Super Admin (Jika Berwenang)', 'desc' => 'Akun Admin dengan izin Super Admin dapat beralih mode untuk mengatur Sidebar Dinamis, Pengaturan UI, dan Warna Background.'],
+                            ['icon' => 'collection', 'title' => 'Form Builder & Kategori Dinamis', 'desc' => 'Melalui Mode Super Admin, atur custom field form dan kelola kategori rekognisi dinamis sesuai kebutuhan fakultas.'],
+                            ['icon' => 'lock', 'title' => 'Isolasi Mode & Keamanan Sesi', 'desc' => 'Mode Super Admin terisolasi dari operasional harian; sistem juga menerapkan batas satu sesi aktif per akun.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Selesai',
+                        'title' => 'Siap Mengelola Website Rekognisi Dosen',
+                        'description' => 'Seluruh fitur utama untuk peran Admin telah dirangkum dan siap digunakan untuk operasional harian.',
+                        'icon' => 'check-circle',
+                        'items' => [
+                            ['icon' => 'clipboard', 'title' => 'Alur Verifikasi Terstruktur', 'desc' => 'Draft → Diajukan → Disetujui / Ditolak (dengan Alasan Penolakan) memastikan data tervalidasi rapi.'],
+                            ['icon' => 'book', 'title' => 'Buka Panduan Kapan Saja', 'desc' => 'Anda dapat kembali membuka Informasi Panduan maupun Panduan Pengguna Interaktif melalui menu Sumber Daya.'],
+                            ['icon' => 'device', 'title' => 'Akses Multi-Perangkat', 'desc' => 'Antarmuka responsif dapat digunakan dengan nyaman melalui desktop, laptop, maupun perangkat mobile.'],
+                            ['icon' => 'check-circle', 'title' => 'Mulai Sekarang', 'desc' => 'Klik tombol Selesai di bawah untuk menutup panduan dan mulai mengelola data sistem.'],
+                        ],
+                    ],
+                ],
+            ],
+            'penanggung_jawab' => [
+                'card_desc' => 'Ringkasan 8 langkah peran Penanggung Jawab: dashboard prodi, profil & kepegawaian, rekognisi pribadi, verifikasi prodi, komentar, sumber daya, hingga ekspor.',
+                'steps' => [
+                    [
+                        'tag' => 'Pengenalan',
+                        'title' => 'Selamat Datang di Web Rekognisi Dosen (Penanggung Jawab)',
+                        'description' => 'Panduan ringkas tugas verifikasi pengajuan dosen pada program studi kewenangan Anda sekaligus pengelolaan portofolio pribadi.',
+                        'icon' => 'academic',
+                        'items' => [
+                            ['icon' => 'shield', 'title' => 'Peran Ganda Verifikator & Dosen', 'desc' => 'Anda dapat memverifikasi pengajuan dosen dalam program studi Anda sekaligus mencatat rekognisi milik sendiri.'],
+                            ['icon' => 'chart', 'title' => 'Dashboard & Statistik Level', 'desc' => 'Pantau grafik 10+ jenis rekognisi, filter Jenis, Level, dan Tahun, serta tabel persentase capaian.'],
+                            ['icon' => 'users', 'title' => 'Pemantauan Daftar Dosen', 'desc' => 'Lihat daftar dan detail dosen untuk memantau progres pengajuan rekognisi pada prodi Anda.'],
+                            ['icon' => 'table', 'title' => 'Siap Pelaporan & Ekspor', 'desc' => 'Ekspor rekap data rekognisi dan detail persentase level ke Excel (.xlsx) untuk kebutuhan prodi.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Profil & Kepegawaian',
+                        'title' => 'Profil Akun & Data Kepegawaian Pribadi',
+                        'description' => 'Pastikan profil akun dan kelengkapan data kepegawaian pribadi Anda selalu mutakhir.',
+                        'icon' => 'user',
+                        'items' => [
+                            ['icon' => 'user-circle', 'title' => 'Profil & Avatar Picker', 'desc' => 'Klik avatar di pojok kanan atas untuk membuka Profil, ubah nomor telepon, dan pilih/unggah foto (JPG, PNG, WEBP; tersimpan hingga 6 foto terakhir).'],
+                            ['icon' => 'briefcase', 'title' => 'Data Kepegawaian Sendiri', 'desc' => 'Buka menu Data Kepegawaian untuk melengkapi data kepegawaian pribadi Anda secara mandiri.'],
+                            ['icon' => 'paperclip', 'title' => 'Bukti & Pas Foto Kepegawaian', 'desc' => 'Unggah dokumen bukti kepegawaian (PDF, Word, Excel) dan pas foto khusus kepegawaian yang terpisah dari avatar profil.'],
+                            ['icon' => 'lock', 'title' => 'Keamanan Data Master', 'desc' => 'Nama lengkap, NIP, fakultas, prodi, dan role dijaga oleh sistem dan hanya dapat diubah oleh Admin.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Rekognisi Pribadi',
+                        'title' => 'Mengelola Rekognisi Milik Sendiri',
+                        'description' => 'Catat capaian akademik pribadi Anda pada seluruh kategori rekognisi yang tersedia.',
+                        'icon' => 'sparkles',
+                        'items' => [
+                            ['icon' => 'collection', 'title' => '10 Kategori & Kategori Dinamis', 'desc' => 'Akses Rekognisi, Visiting Lecture, Sertifikasi, Anggota Profesi, Publikasi, HKI, Penelitian, Pengabdian, Penghargaan, Rekognisi Lainnya, serta kategori dinamis.'],
+                            ['icon' => 'globe', 'title' => 'Tentukan Tingkat Capaian', 'desc' => 'Pilih tingkat Wilayah/Regional, Nasional, atau Internasional saat menambah maupun mengubah data.'],
+                            ['icon' => 'clipboard', 'title' => 'Simpan Draft & Ajukan', 'desc' => 'Data baru tersimpan sebagai Draft; setelah lengkap, klik Ajukan Rekognisi pada halaman Detail agar berstatus Diajukan.'],
+                            ['icon' => 'user-group', 'title' => 'Kolaborator & Klaim', 'desc' => 'Tambahkan rekan dosen sebagai kolaborator atau klaim/tolak undangan kolaborasi melalui banner di halaman Detail.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Bukti Pendukung',
+                        'title' => 'Unggah, Periksa, & Kelola Bukti Pendukung',
+                        'description' => 'Kelengkapan dokumen bukti memastikan keabsahan data sebelum pengajuan disetujui.',
+                        'icon' => 'upload',
+                        'items' => [
+                            ['icon' => 'paperclip', 'title' => 'Format & Batas Ukuran', 'desc' => 'Unggah bukti dalam format PDF, JPG, JPEG, atau PNG (maks. 5 MB per file); unggah bukti bersifat opsional saat tambah data.'],
+                            ['icon' => 'edit', 'title' => 'Isi Nama File Otomatis', 'desc' => 'Saat memilih atau drag-and-drop file, kolom Nama File otomatis terisi tanpa ekstensi dan tetap dapat diedit manual.'],
+                            ['icon' => 'eye', 'title' => 'Ukuran File & Unduh', 'desc' => 'Setiap kartu bukti menampilkan ukuran file (KB/MB), nama lengkap lewat tooltip, serta tombol Unduh untuk pemeriksaan berkas.'],
+                            ['icon' => 'trash', 'title' => 'Hapus Bukti dengan Konfirmasi', 'desc' => 'Gunakan ikon hapus merah pada kartu bukti jika perlu mengganti berkas; penghapusan bukti tidak menghapus data rekognisi utama.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Verifikasi Prodi',
+                        'title' => 'Verifikasi Pengajuan Dosen Satu Prodi',
+                        'description' => 'Tinjau dan berikan keputusan verifikasi pada pengajuan rekognisi dosen dalam program studi Anda.',
+                        'icon' => 'check-badge',
+                        'items' => [
+                            ['icon' => 'shield', 'title' => 'Cakupan Program Studi', 'desc' => 'Anda berwenang memeriksa dan memverifikasi pengajuan dosen yang berada pada program studi kewenangan Anda.'],
+                            ['icon' => 'check-circle', 'title' => 'Setujui Pengajuan', 'desc' => 'Jika data dan bukti sudah sesuai, klik Setujui pada halaman Detail agar status berubah menjadi Disetujui.'],
+                            ['icon' => 'exclamation', 'title' => 'Tolak dengan Alasan Wajib', 'desc' => 'Saat menekan Tolak, pop-up mewajibkan pengisian Alasan Penolakan agar dosen mengetahui bagian yang perlu diperbaiki.'],
+                            ['icon' => 'refresh', 'title' => 'Pantau Pengajuan Ulang', 'desc' => 'Pengajuan berstatus Ditolak dapat diperbaiki dan diajukan kembali oleh dosen untuk diverifikasi ulang.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Komentar & Notifikasi',
+                        'title' => 'Komentar Verifikasi & Notifikasi',
+                        'description' => 'Berikan masukan terarah melalui panel Komentar dan pantau pengajuan masuk secara real-time.',
+                        'icon' => 'chat',
+                        'items' => [
+                            ['icon' => 'chat', 'title' => 'Komentar Masukan Biasa', 'desc' => 'Gunakan tombol tambah pada panel Komentar untuk menulis catatan atau saran perbaikan tanpa mengubah status rekognisi.'],
+                            ['icon' => 'exclamation', 'title' => 'Badge Alasan Penolakan', 'desc' => 'Alasan penolakan otomatis tersimpan di panel Komentar dengan penanda khusus "Alasan Penolakan" agar mudah dikenali dosen.'],
+                            ['icon' => 'bell', 'title' => 'Notifikasi Pengajuan Baru', 'desc' => 'Ikon lonceng di navbar memberi tahu setiap pengajuan baru dari dosen prodi Anda dan undangan kolaborasi.'],
+                            ['icon' => 'search', 'title' => 'Pencarian & Filter Cepat', 'desc' => 'Saring daftar pengajuan berdasarkan status (Draft, Diajukan, Disetujui, Ditolak), tahun, tingkat, atau kata kunci.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Sumber Daya',
+                        'title' => 'Dokumen & Template Sumber Daya',
+                        'description' => 'Akses pedoman, template surat tugas, dan berkas resmi fakultas langsung dari menu Sumber Daya.',
+                        'icon' => 'folder',
+                        'items' => [
+                            ['icon' => 'eye', 'title' => 'Pratinjau Dokumen Langsung', 'desc' => 'Klik Preview pada kartu dokumen untuk membaca file PDF, Word (DOCX), atau gambar tanpa harus mengunduh dulu.'],
+                            ['icon' => 'download', 'title' => 'Unduh Template Resmi', 'desc' => 'Unduh template surat tugas dan format dokumen resmi yang telah disediakan oleh Admin fakultas.'],
+                            ['icon' => 'search', 'title' => 'Cari Dokumen Sumber Daya', 'desc' => 'Ketik nama berkas pada kolom Cari Sumber Daya untuk menemukan dokumen yang dibutuhkan dengan cepat.'],
+                            ['icon' => 'lock', 'title' => 'Hak Akses Lihat & Unduh', 'desc' => 'Penanggung Jawab dapat melihat, meninjau, dan mengunduh dokumen; pengunggahan dan penghapusan dikelola oleh Admin.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Laporan & Selesai',
+                        'title' => 'Ekspor Laporan & Siap Digunakan',
+                        'description' => 'Unduh rekap capaian untuk pelaporan prodi dan mulai jalankan tugas verifikasi Anda.',
+                        'icon' => 'check-circle',
+                        'items' => [
+                            ['icon' => 'document-report', 'title' => 'Ekspor ke Excel (.xlsx)', 'desc' => 'Gunakan tombol ekspor pada menu Rekognisi maupun tabel detail level Dashboard untuk mencetak laporan Excel.'],
+                            ['icon' => 'book', 'title' => 'Akses Panduan Kapan Saja', 'desc' => 'Buka kembali Informasi Panduan atau Panduan Pengguna Interaktif melalui tombol Lihat Panduan di Sumber Daya.'],
+                            ['icon' => 'device', 'title' => 'Responsif di Semua Perangkat', 'desc' => 'Lakukan peninjauan dan verifikasi dengan nyaman melalui komputer kantor, laptop, maupun ponsel.'],
+                            ['icon' => 'check-circle', 'title' => 'Siap Memverifikasi!', 'desc' => 'Klik Selesai di bawah untuk menutup panduan dan mulai memantau pengajuan prodi Anda.'],
+                        ],
+                    ],
+                ],
+            ],
+            'tendik' => [
+                'card_desc' => 'Ringkasan 7 langkah peran Tendik: dashboard, profil & kepegawaian, input & pengajuan atas nama dosen, bukti & kolaborasi, sumber daya, hingga ekspor.',
+                'steps' => [
+                    [
+                        'tag' => 'Pengenalan',
+                        'title' => 'Selamat Datang di Web Rekognisi Dosen (Tendik)',
+                        'description' => 'Panduan ringkas pendampingan input, pembaruan draft, pengajuan, dan rekapitulasi data rekognisi atas nama dosen.',
+                        'icon' => 'academic',
+                        'items' => [
+                            ['icon' => 'users', 'title' => 'Pendampingan Input Data Dosen', 'desc' => 'Tendik dapat membantu mencatat, melengkapi bukti, mengedit draft, mengajukan, dan menghapus data rekognisi atas nama dosen.'],
+                            ['icon' => 'chart', 'title' => 'Dashboard & Statistik Level', 'desc' => 'Pantau grafik capaian 10+ jenis rekognisi dengan filter Jenis, Level, dan Tahun serta tabel persentase level.'],
+                            ['icon' => 'eye', 'title' => 'Daftar Dosen (Mode Lihat)', 'desc' => 'Akses menu Dosen untuk melihat daftar dan detail profil dosen secara read-only tanpa mengubah data master.'],
+                            ['icon' => 'table', 'title' => 'Siap Pelaporan Excel', 'desc' => 'Unduh rekap data rekognisi dan detail persentase level ke format Excel (.xlsx) untuk administrasi fakultas.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Profil & Kepegawaian',
+                        'title' => 'Profil Akun & Data Kepegawaian Pribadi',
+                        'description' => 'Kelola informasi profil pribadi serta lengkapi data kepegawaian milik Anda sendiri.',
+                        'icon' => 'user',
+                        'items' => [
+                            ['icon' => 'user-circle', 'title' => 'Profil & Avatar Picker', 'desc' => 'Klik avatar di pojok kanan atas untuk membuka Profil, ubah nomor telepon, dan unggah/pilih foto profil (JPG, PNG, WEBP; 6 foto terakhir).'],
+                            ['icon' => 'briefcase', 'title' => 'Data Kepegawaian Sendiri', 'desc' => 'Akses menu Data Kepegawaian untuk melihat dan memperbarui data kepegawaian milik Anda sendiri.'],
+                            ['icon' => 'paperclip', 'title' => 'Bukti & Pas Foto Kepegawaian', 'desc' => 'Unggah dokumen bukti kepegawaian (PDF, Word, Excel) serta pas foto khusus kepegawaian Anda.'],
+                            ['icon' => 'lock', 'title' => 'Batas Akses Data Master', 'desc' => 'Penambahan, pengubahan, dan penghapusan data master dosen serta menu Visi Misi hanya dapat dilakukan oleh Admin.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Input Data Dosen',
+                        'title' => 'Menambahkan Rekognisi Atas Nama Dosen',
+                        'description' => 'Catat berbagai capaian akademik dosen melalui menu Rekognisi Dosen dan Rekognisi Lainnya.',
+                        'icon' => 'sparkles',
+                        'items' => [
+                            ['icon' => 'user', 'title' => 'Pilih Dosen Target', 'desc' => 'Saat membuka form Tambah data, pilih nama dosen yang bersangkutan agar rekognisi tercatat tepat pada portofolionya.'],
+                            ['icon' => 'collection', 'title' => '10 Kategori & Kategori Dinamis', 'desc' => 'Tersedia Rekognisi, Visiting Lecture, Sertifikasi, Anggota Profesi, Publikasi, HKI, Penelitian, Pengabdian, Penghargaan, Rekognisi Lainnya, dan kategori dinamis.'],
+                            ['icon' => 'globe', 'title' => 'Tingkat & Rincian Kegiatan', 'desc' => 'Lengkapi judul/bentuk kegiatan, tahun, penyelenggara, serta tingkat capaian (Wilayah/Regional, Nasional, atau Internasional).'],
+                            ['icon' => 'search', 'title' => 'Pencarian & Filter Lintas Dosen', 'desc' => 'Gunakan pencarian dan filter status, tahun, serta tingkat untuk menemukan data dosen dengan cepat.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Draft & Pengajuan',
+                        'title' => 'Mengelola Draft, Pengajuan, & Penghapusan',
+                        'description' => 'Pahami alur status data yang dapat diedit, diajukan, dan dihapus oleh Tendik.',
+                        'icon' => 'clipboard',
+                        'items' => [
+                            ['icon' => 'edit', 'title' => 'Edit Status Draft & Ditolak', 'desc' => 'Data berstatus Draft atau Ditolak dapat diperbaiki kembali melalui tombol Edit pada halaman Detail.'],
+                            ['icon' => 'refresh', 'title' => 'Ajukan Atas Nama Dosen', 'desc' => 'Setelah data dan bukti lengkap, klik Ajukan Rekognisi untuk mengubah status dari Draft menjadi Diajukan.'],
+                            ['icon' => 'trash', 'title' => 'Hapus Data Rekognisi', 'desc' => 'Tendik dapat menghapus data rekognisi yang keliru atau duplikat sesuai kewenangan pengelolaan data.'],
+                            ['icon' => 'shield', 'title' => 'Batas Kewenangan Verifikasi', 'desc' => 'Persetujuan (Disetujui) dan penolakan (Ditolak) pengajuan hanya dilakukan oleh Admin atau Penanggung Jawab prodi.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Bukti & Kolaborasi',
+                        'title' => 'Bukti Pendukung, Kolaborator, & Komentar',
+                        'description' => 'Lengkapi berkas bukti pendukung, atur daftar kolaborator, dan pantau catatan perbaikan verifikator.',
+                        'icon' => 'upload',
+                        'items' => [
+                            ['icon' => 'paperclip', 'title' => 'Unggah & Kelola Bukti', 'desc' => 'Unggah, unduh, atau hapus file bukti berformat PDF, JPG, JPEG, atau PNG (maks. 5 MB); Nama File terisi otomatis tanpa ekstensi.'],
+                            ['icon' => 'user-group', 'title' => 'Kolaborator Dosen', 'desc' => 'Tambahkan rekan dosen sebagai kolaborator pada halaman Detail dan pantau status klaim kolaborasinya.'],
+                            ['icon' => 'chat', 'title' => 'Pantau Komentar & Alasan Penolakan', 'desc' => 'Jika pengajuan ditolak, lihat badge "Alasan Penolakan" di panel Komentar sebagai acuan perbaikan data sebelum diajukan ulang.'],
+                            ['icon' => 'bell', 'title' => 'Notifikasi Sistem', 'desc' => 'Pantau ikon lonceng di navbar untuk mengetahui pembaruan terkait pengajuan atau kolaborasi.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Sumber Daya',
+                        'title' => 'Akses Dokumen & Template Sumber Daya',
+                        'description' => 'Tinjau dan unduh berkas template resmi fakultas pada halaman Sumber Daya.',
+                        'icon' => 'folder',
+                        'items' => [
+                            ['icon' => 'eye', 'title' => 'Pratinjau Dokumen Langsung', 'desc' => 'Klik tombol Preview pada kartu dokumen untuk melihat isi PDF, Word (DOCX), dan gambar langsung di layar.'],
+                            ['icon' => 'download', 'title' => 'Unduh Template Resmi', 'desc' => 'Unduh surat tugas, pedoman, atau template resmi fakultas untuk mendukung pemberkasan dosen.'],
+                            ['icon' => 'search', 'title' => 'Pencarian Dokumen', 'desc' => 'Gunakan kolom Cari Sumber Daya untuk menyaring dokumen berdasarkan nama file.'],
+                            ['icon' => 'lock', 'title' => 'Akses Lihat & Unduh', 'desc' => 'Tendik dapat melihat dan mengunduh dokumen; penambahan dan penghapusan file Sumber Daya dikelola oleh Admin.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Ekspor & Selesai',
+                        'title' => 'Ekspor Laporan & Siap Digunakan',
+                        'description' => 'Unduh rekap data untuk kebutuhan administrasi dan mulai bantu pengelolaan rekognisi dosen.',
+                        'icon' => 'check-circle',
+                        'items' => [
+                            ['icon' => 'document-report', 'title' => 'Ekspor Rekap ke Excel', 'desc' => 'Klik tombol ekspor pada menu Rekognisi maupun tabel detail level Dashboard untuk mengunduh laporan Excel (.xlsx).'],
+                            ['icon' => 'book', 'title' => 'Panduan Tersedia Kapan Saja', 'desc' => 'Buka kembali Informasi Panduan atau Panduan Pengguna Interaktif melalui menu Sumber Daya kapan pun dibutuhkan.'],
+                            ['icon' => 'device', 'title' => 'Akses Fleksibel', 'desc' => 'Website dapat diakses dengan rapi melalui komputer kantor, laptop, maupun perangkat mobile.'],
+                            ['icon' => 'check-circle', 'title' => 'Siap Bertugas!', 'desc' => 'Klik Selesai di bawah untuk menutup panduan dan mulai mengelola data rekognisi dosen.'],
+                        ],
+                    ],
+                ],
+            ],
+            'dosen' => [
+                'card_desc' => 'Ringkasan 7 langkah bagi Dosen: dashboard, profil & kepegawaian, 10+ kategori rekognisi, bukti pendukung, pengajuan & alasan penolakan, kolaborasi, hingga ekspor.',
+                'steps' => [
+                    [
+                        'tag' => 'Pengenalan',
+                        'title' => 'Selamat Datang di Web Rekognisi Dosen',
+                        'description' => 'Panduan ringkas penggunaan sistem untuk mencatat, memantau, mengajukan, dan melaporkan capaian rekognisi serta tridharma Anda.',
+                        'icon' => 'academic',
+                        'items' => [
+                            ['icon' => 'chart', 'title' => 'Dashboard & Filter Statistik', 'desc' => 'Pantau grafik capaian pribadi dari 10+ jenis rekognisi lengkap dengan filter Jenis, Level, Tahun, dan kolom tahun.'],
+                            ['icon' => 'collection', 'title' => 'Pusat 10+ Kategori Rekognisi', 'desc' => 'Dokumentasikan rekognisi, publikasi, HKI, penelitian, pengabdian, visiting lecture, sertifikasi, penghargaan, hingga kategori dinamis.'],
+                            ['icon' => 'shield', 'title' => 'Arsip Bukti Digital', 'desc' => 'Simpan dokumen pendukung (SK, sertifikat, surat tugas) secara terstruktur dengan tampilan ukuran file yang jelas.'],
+                            ['icon' => 'table', 'title' => 'Siap Pelaporan BKD & Excel', 'desc' => 'Ekspor seluruh rekapan data dan detail persentase level ke format Excel (.xlsx) untuk kebutuhan pelaporan.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Profil & Kepegawaian',
+                        'title' => 'Profil Dosen & Data Kepegawaian Pribadi',
+                        'description' => 'Pastikan profil akun, foto profil, dan data kepegawaian pribadi Anda selalu terisi dengan data terbaru.',
+                        'icon' => 'user',
+                        'items' => [
+                            ['icon' => 'user-circle', 'title' => 'Buka Profil & Avatar Picker', 'desc' => 'Klik foto/avatar di pojok kanan atas untuk membuka Profil, edit nomor telepon, dan unggah atau pilih ulang hingga 6 foto terakhir (JPG, PNG, WEBP).'],
+                            ['icon' => 'briefcase', 'title' => 'Menu Data Kepegawaian', 'desc' => 'Lengkapi data kepegawaian pribadi Anda (tempat/tanggal lahir, alamat, serdos, JFA, keterangan) melalui menu Data Kepegawaian.'],
+                            ['icon' => 'paperclip', 'title' => 'Bukti & Pas Foto Kepegawaian', 'desc' => 'Unggah dokumen bukti kepegawaian (PDF, Word, Excel) serta pas foto resmi kepegawaian yang terpisah dari avatar profil.'],
+                            ['icon' => 'lock', 'title' => 'Keamanan Data Master', 'desc' => 'Nama lengkap, NIP, fakultas, prodi, dan role dikunci otomatis oleh sistem; hubungi Admin jika perlu pembaruan data master.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Kategori Rekognisi',
+                        'title' => 'Menambah Data & Memilih Kategori Rekognisi',
+                        'description' => 'Catat setiap capaian akademik pada menu Rekognisi Dosen dan Rekognisi Lainnya secara terstruktur.',
+                        'icon' => 'sparkles',
+                        'items' => [
+                            ['icon' => 'collection', 'title' => '10 Kategori & Kategori Dinamis', 'desc' => 'Pilih kategori Rekognisi, Visiting Lecture, Sertifikasi, Anggota Profesi, Publikasi, HKI, Penelitian, Pengabdian, Penghargaan, Rekognisi Lainnya, atau kategori dinamis.'],
+                            ['icon' => 'plus-circle', 'title' => 'Form Tambah Data Baru', 'desc' => 'Klik tombol Tambah pada kategori yang sesuai, lalu isi rincian kegiatan, tahun pelaksanaan, dan penyelenggara.'],
+                            ['icon' => 'globe', 'title' => 'Pilih Tingkat / Level', 'desc' => 'Tentukan tingkat capaian (Wilayah/Regional, Nasional, atau Internasional) agar tercatat akurat pada grafik persentase Dashboard.'],
+                            ['icon' => 'search', 'title' => 'Pencarian & Filter Data', 'desc' => 'Gunakan pencarian dan filter berdasarkan status, tahun, jenis, atau tingkat untuk menelusuri riwayat kegiatan Anda.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Bukti Pendukung',
+                        'title' => 'Unggah, Unduh, & Hapus Bukti Pendukung',
+                        'description' => 'Lampirkan berkas bukti pendukung yang sah pada halaman Detail untuk mempermudah proses verifikasi.',
+                        'icon' => 'upload',
+                        'items' => [
+                            ['icon' => 'paperclip', 'title' => 'Format PDF, JPG, JPEG, PNG', 'desc' => 'Unggah bukti pendukung berformat PDF, JPG, JPEG, atau PNG dengan ukuran maksimal 5 MB per file (opsional saat tambah data).'],
+                            ['icon' => 'edit', 'title' => 'Isi Nama File Otomatis', 'desc' => 'Saat memilih atau drag-and-drop file di pop-up Unggah Bukti, kolom Nama File otomatis terisi tanpa ekstensi dan bisa disesuaikan manual.'],
+                            ['icon' => 'eye', 'title' => 'Ukuran File & Tooltip Nama', 'desc' => 'Setiap kartu bukti menampilkan ukuran file sebenarnya (KB/MB), nama lengkap melalui tooltip saat diarahkan kursor, dan tombol Unduh.'],
+                            ['icon' => 'trash', 'title' => 'Hapus Bukti dengan Konfirmasi', 'desc' => 'Klik ikon tempat sampah merah untuk menghapus bukti yang keliru tanpa menghapus data rekognisi utamanya.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Alur Pengajuan',
+                        'title' => 'Status Draft, Pengajuan, & Alasan Penolakan',
+                        'description' => 'Ikuti alur status pengajuan dari Draft hingga Disetujui serta cara menindaklanjuti pengajuan yang ditolak.',
+                        'icon' => 'clipboard',
+                        'items' => [
+                            ['icon' => 'edit', 'title' => 'Simpan sebagai Draft', 'desc' => 'Data yang baru ditambahkan otomatis berstatus Draft sehingga Anda dapat melengkapi rincian dan bukti sebelum diajukan.'],
+                            ['icon' => 'check-badge', 'title' => 'Ajukan untuk Verifikasi', 'desc' => 'Buka halaman Detail lalu klik Ajukan Rekognisi agar status berubah menjadi Diajukan dan diperiksa oleh Admin atau Penanggung Jawab prodi.'],
+                            ['icon' => 'exclamation', 'title' => 'Baca Alasan Penolakan', 'desc' => 'Jika status menjadi Ditolak, buka panel Komentar pada halaman Detail untuk melihat catatan bertanda badge "Alasan Penolakan".'],
+                            ['icon' => 'refresh', 'title' => 'Perbaiki & Ajukan Ulang', 'desc' => 'Lakukan perbaikan data atau bukti pada pengajuan yang ditolak, simpan perubahan, lalu ajukan kembali untuk diverifikasi.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Kolaborasi & Notifikasi',
+                        'title' => 'Kolaborator, Klaim Kolaborasi, & Notifikasi',
+                        'description' => 'Kelola kerja sama kegiatan bersama rekan dosen dan pantau setiap pemberitahuan terbaru.',
+                        'icon' => 'user-group',
+                        'items' => [
+                            ['icon' => 'user-group', 'title' => 'Tambah Kolaborator Dosen', 'desc' => 'Pada panel Kolaborasi di halaman Detail, tambahkan rekan dosen yang terlibat dalam kegiatan atau publikasi bersama.'],
+                            ['icon' => 'check-circle', 'title' => 'Klaim / Tolak Kolaborasi', 'desc' => 'Jika Anda ditambahkan sebagai kolaborator, buka halaman Detail dan klik Klaim atau Tolak pada banner konfirmasi kolaborasi.'],
+                            ['icon' => 'chat', 'title' => 'Panel Komentar', 'desc' => 'Pantau komentar masukan dari Admin atau Penanggung Jawab prodi secara langsung di sisi kanan halaman Detail.'],
+                            ['icon' => 'bell', 'title' => 'Notifikasi Lonceng Navbar', 'desc' => 'Cek ikon lonceng di kanan atas untuk pemberitahuan persetujuan, penolakan, komentar baru, dan undangan klaim kolaborasi.'],
+                        ],
+                    ],
+                    [
+                        'tag' => 'Sumber Daya & Laporan',
+                        'title' => 'Sumber Daya, Preview Dokumen, & Ekspor Excel',
+                        'description' => 'Manfaatkan dokumen resmi fakultas dan unduh rekapitulasi capaian Anda kapan saja.',
+                        'icon' => 'check-circle',
+                        'items' => [
+                            ['icon' => 'eye', 'title' => 'Pratinjau Dokumen Sumber Daya', 'desc' => 'Di menu Sumber Daya, klik Preview untuk meninjau file PDF, Word (DOCX), atau gambar secara langsung di modal.'],
+                            ['icon' => 'download', 'title' => 'Unduh Template Resmi', 'desc' => 'Unduh template surat tugas dan format berkas resmi fakultas yang disediakan Admin untuk kelengkapan dokumen Anda.'],
+                            ['icon' => 'document-report', 'title' => 'Ekspor Rekap ke Excel', 'desc' => 'Klik tombol ekspor pada menu Rekognisi maupun tabel detail level Dashboard untuk mengunduh laporan Excel (.xlsx).'],
+                            ['icon' => 'check-circle', 'title' => 'Siap Digunakan!', 'desc' => 'Anda telah memahami seluruh alur utama. Klik Selesai di bawah untuk mulai mengelola portofolio rekognisi Anda.'],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        $panduanActive = $panduanByRole[$panduanRole] ?? $panduanByRole['dosen'];
+        $panduanStepsData = [];
+        $panduanTotalSteps = count($panduanActive['steps']);
+        foreach ($panduanActive['steps'] as $idx => $s) {
+            $panduanStepsData[] = [
+                'badge' => 'Langkah ' . ($idx + 1) . ' dari ' . $panduanTotalSteps . ' • ' . $s['tag'],
+                'title' => $s['title'],
+                'description' => $s['description'],
+                'icon' => $s['icon'],
+                'items' => $s['items'],
+            ];
         }
-    ];
+        $panduanCardDesc = $panduanActive['card_desc'];
+    @endphp
+
+    let currentPanduanStep = 0;
+    const panduanIconPaths = {
+        'academic': '<path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-5.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M12 14v7"></path>',
+        'chart': '<path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>',
+        'shield': '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>',
+        'table': '<path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 4h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>',
+        'user': '<path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>',
+        'user-circle': '<path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>',
+        'users': '<path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>',
+        'user-group': '<path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>',
+        'briefcase': '<path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>',
+        'sparkles': '<path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>',
+        'collection': '<path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>',
+        'plus-circle': '<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/>',
+        'edit': '<path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>',
+        'globe': '<path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>',
+        'search': '<path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>',
+        'upload': '<path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>',
+        'download': '<path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>',
+        'paperclip': '<path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>',
+        'eye': '<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>',
+        'trash': '<path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>',
+        'clipboard': '<path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>',
+        'check-badge': '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>',
+        'check-circle': '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>',
+        'exclamation': '<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>',
+        'chat': '<path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>',
+        'bell': '<path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>',
+        'refresh': '<path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>',
+        'folder': '<path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>',
+        'document-report': '<path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>',
+        'lock': '<path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>',
+        'key': '<path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>',
+        'building': '<path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>',
+        'cog': '<path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>',
+        'adjustments': '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>',
+        'book': '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>',
+        'device': '<path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>'
+    };
+
+    function getPanduanIconSvg(name, sizePx) {
+        const path = panduanIconPaths[name] || panduanIconPaths['book'];
+        return `<svg style="width: ${sizePx}px; height: ${sizePx}px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${path}</svg>`;
+    }
+
+    const panduanSteps = @json($panduanStepsData);
 
     function renderPanduanStep(index) {
         currentPanduanStep = Math.max(0, Math.min(index, panduanSteps.length - 1));
@@ -224,7 +501,7 @@
                 <div style="display: flex; align-items: flex-start; gap: 18px; padding: 18px 20px; background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 16px; margin-bottom: 18px; min-height: 106px;">
                     <!-- Icon Utama Langkah -->
                     <div style="width: 54px; height: 54px; min-width: 54px; min-height: 54px; background: linear-gradient(135deg, #48A6A7 0%, #006A71 100%); border-radius: 14px; display: flex; align-items: center; justify-content: center; color: #ffffff; box-shadow: 0 4px 12px rgba(0, 106, 113, 0.25); flex-shrink: 0;">
-                        ${step.iconSvg}
+                        ${getPanduanIconSvg(step.icon, 28)}
                     </div>
                     <!-- Teks Informasi Langkah -->
                     <div style="flex: 1; min-width: 0;">
@@ -240,8 +517,8 @@
                     </div>
                 </div>
 
-                <!-- 4 Kotak Fitur / Poin Panduan (Grid 2 Kolom dengan Tinggi Terkunci Stabil) -->
-                <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;">
+                <!-- 4 Kotak Fitur / Poin Panduan (Grid Responsif 2 Kolom Desktop, 1 Kolom Mobile) -->
+                <div class="panduan-items-grid">
                     ${step.items.map(item => `
                         <div style="display: flex; flex-direction: row; align-items: flex-start; gap: 14px; padding: 16px 18px; background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 14px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03); min-height: 88px; transition: all 0.2s ease;"
                             onmouseover="this.style.borderColor='#48A6A7'; this.style.backgroundColor='#FAFCFD'; this.style.boxShadow='0 4px 12px rgba(72,166,167,0.12)'; this.style.transform='translateY(-2px)';"
@@ -249,7 +526,7 @@
                         >
                             <!-- Icon Box Fitur -->
                             <div style="width: 42px; height: 42px; min-width: 42px; min-height: 42px; max-width: 42px; max-height: 42px; background-color: #EBF6F6; border: 1px solid #C2E5E6; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #006A71; flex-shrink: 0; margin-top: 2px;">
-                                ${item.icon}
+                                ${getPanduanIconSvg(item.icon, 20)}
                             </div>
                             <!-- Konten: Judul & Subjudul -->
                             <div style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
@@ -273,14 +550,12 @@
         let dotsHtml = '';
         for (let i = 0; i < panduanSteps.length; i++) {
             if (i === currentPanduanStep) {
-                // Langkah Aktif: Lingkaran Toska Elegan dengan bayangan dan nomor
                 dotsHtml += `
                     <button type="button" onclick="goToPanduanStep(${i})" title="Langkah ${i+1}"
                         style="width: 28px; height: 28px; min-width: 28px; border-radius: 9999px; background: linear-gradient(135deg, #48A6A7 0%, #006A71 100%); color: #FFFFFF; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0, 106, 113, 0.4); border: 2px solid #FFFFFF; outline: 2px solid #006A71; cursor: pointer; transition: all 0.2s ease;"
                     >${i+1}</button>
                 `;
             } else if (i < currentPanduanStep) {
-                // Langkah Selesai: Toska Muda dengan nomor langkah
                 dotsHtml += `
                     <button type="button" onclick="goToPanduanStep(${i})" title="Langkah ${i+1}"
                         style="width: 24px; height: 24px; min-width: 24px; border-radius: 9999px; background-color: #E6F4F4; color: #006A71; font-family: 'Inter', sans-serif; font-weight: 600; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid #A2D5D6; cursor: pointer; transition: all 0.15s ease;"
@@ -289,7 +564,6 @@
                     >${i+1}</button>
                 `;
             } else {
-                // Langkah Berikutnya: Abu-abu Bersih dengan nomor langkah
                 dotsHtml += `
                     <button type="button" onclick="goToPanduanStep(${i})" title="Langkah ${i+1}"
                         style="width: 24px; height: 24px; min-width: 24px; border-radius: 9999px; background-color: #F1F5F9; color: #94A3B8; font-family: 'Inter', sans-serif; font-weight: 600; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid #E2E8F0; cursor: pointer; transition: all 0.15s ease;"
@@ -299,7 +573,6 @@
                 `;
             }
 
-            // Garis penghubung antar nomor langkah
             if (i < panduanSteps.length - 1) {
                 let lineColor = (i < currentPanduanStep) ? '#48A6A7' : '#E2E8F0';
                 dotsHtml += `<span style="width: 8px; height: 2px; background-color: ${lineColor}; border-radius: 2px; display: inline-block;"></span>`;
@@ -307,21 +580,18 @@
         }
         $('#panduanDots').html(dotsHtml);
 
-        // Tombol Sebelumnya
         if (currentPanduanStep > 0) {
             $('#btnPrevPanduan').css('display', 'inline-flex');
         } else {
             $('#btnPrevPanduan').css('display', 'none');
         }
 
-        // Tombol Lewati (sembunyikan pada langkah terakhir)
         if (currentPanduanStep === panduanSteps.length - 1) {
             $('#btnSkipPanduan').css('display', 'none');
         } else {
             $('#btnSkipPanduan').css('display', 'inline-flex');
         }
 
-        // Tombol Selanjutnya / Selesai (Selesai tanpa tanda centang)
         if (currentPanduanStep === panduanSteps.length - 1) {
             $('#btnNextPanduanText').text('Selesai');
             $('#btnNextPanduanIcon').hide().empty();
@@ -338,41 +608,6 @@
                 'padding': '9.5px 22px',
                 'font-weight': '600'
             });
-        }
-    }
-
-    function nextPanduanStep() {
-        if (currentPanduanStep < panduanSteps.length - 1) {
-            renderPanduanStep(currentPanduanStep + 1);
-        } else {
-            closePanduanModal();
-        }
-    }
-
-    function prevPanduanStep() {
-        if (currentPanduanStep > 0) {
-            renderPanduanStep(currentPanduanStep - 1);
-        }
-    }
-
-    function goToPanduanStep(idx) {
-        renderPanduanStep(idx);
-    }
-
-    function openPanduanModal() {
-        const modal = document.getElementById('panduanPenggunaModal');
-        if (modal) {
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            renderPanduanStep(0);
-        }
-    }
-
-    function closePanduanModal() {
-        const modal = document.getElementById('panduanPenggunaModal');
-        if (modal) {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
         }
     }
 
@@ -1256,11 +1491,11 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
                                     </svg>
                                 </span>
-                                <span class="pc-pill is-teal">6 Langkah</span>
+                                <span class="pc-pill is-teal">{{ $panduanTotalSteps }} Langkah</span>
                             </div>
                             <h4 class="pc-choice-title">Informasi Panduan</h4>
                             <p class="pc-choice-desc">
-                                Ringkasan 6 langkah pengenalan sistem, profil dosen, kategori tridharma, unggah bukti, hingga ekspor laporan.
+                                {{ $panduanCardDesc }}
                             </p>
                         </div>
                         <span class="pc-choice-cta">
@@ -1392,6 +1627,18 @@
     </script>
 
     <!-- Modal Detail Panduan Pengguna (Hanya bisa ditutup lewat tombol Lewati/Selesai) -->
+    <style>
+        .panduan-items-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+        @media (max-width: 640px) {
+            .panduan-items-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+    </style>
     <div id="panduanPenggunaModal" tabindex="-1" aria-hidden="true"
         style="background-color: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px);"
         class="hidden fixed inset-0 z-50 justify-center items-center w-full h-full p-3 sm:p-6 overflow-y-auto">
@@ -1406,12 +1653,12 @@
                 <!-- Footer Modal (Indikator Dots & Tombol Sebelumnya - Lewati - Selanjutnya) -->
                 <div class="bg-[#F8FAFC] border-t border-gray-200/80 px-6 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
                     <!-- Dots Indikator -->
-                    <div class="flex items-center gap-2.5">
-                        <div id="panduanDots" class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <div id="panduanDots" class="flex items-center gap-1.5 flex-wrap">
                             <!-- Dots digenerate via JS -->
                         </div>
                         <span id="panduanStepIndicator" class="text-xs font-semibold text-gray-600 ml-2">
-                            Langkah 1 dari 6
+                            Langkah 1 dari {{ $panduanTotalSteps }}
                         </span>
                     </div>
 

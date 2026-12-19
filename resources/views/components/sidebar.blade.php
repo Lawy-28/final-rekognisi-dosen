@@ -208,6 +208,11 @@
         padding: 0 10px;
         margin-bottom: 6px;
     }
+    #separator-sidebar.sa-sidebar-theme .sa-sidebar-section-divider {
+        height: 1px;
+        background-color: rgba(216, 234, 229, 0.16);
+        margin: 16px 8px 4px 8px;
+    }
     #separator-sidebar.sa-sidebar-theme .sa-fb-sub-rail {
         margin-top: 6px;
         margin-left: 18px;
@@ -401,6 +406,21 @@
                             </a>
                         </li>
                     </ul>
+                </li>
+                <li role="separator" aria-hidden="true" class="sa-sidebar-section-divider"></li>
+                <li x-show="sidebarOpen" x-transition class="sa-sidebar-section-label">Informasi &amp; Bantuan</li>
+                <li>
+                    <a href="{{ route('super-admin.panduan.index') }}"
+                        id="saSidebarPanduanLink"
+                        title="Panduan Super Admin"
+                        class="sidebar-link relative group flex items-center p-2 text-gray-900 rounded-lg font-semibold text-sm hover:bg-white hover:text-gray-900 hover:shadow-xl {{ request()->routeIs('super-admin.panduan.*') ? 'sidebar-active' : '' }}">
+                        <div class="sa-sidebar-icon-box shrink-0 flex items-center justify-center w-8 h-8 bg-white rounded-lg shadow-lg group-hover:bg-[#006A71]">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                            </svg>
+                        </div>
+                        <span class="ms-3" x-show="sidebarOpen" x-transition>Panduan</span>
+                    </a>
                 </li>
             </ul>
         @else

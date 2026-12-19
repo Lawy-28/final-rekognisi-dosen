@@ -106,6 +106,7 @@
 
     @include('components.upload-helper')
     @include('components.guided-tutorial')
+    @include('components.super-admin-guided-tutorial')
     @include('components.animated-select')
 
     @php

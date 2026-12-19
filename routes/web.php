@@ -9,6 +9,7 @@ use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardCo
 use App\Http\Controllers\SuperAdmin\SidebarMenuController as SuperAdminSidebarMenuController;
 use App\Http\Controllers\SuperAdmin\UiSettingController as SuperAdminUiSettingController;
 use App\Http\Controllers\SuperAdmin\FormBuilderController as SuperAdminFormBuilderController;
+use App\Http\Controllers\SuperAdmin\PanduanController as SuperAdminPanduanController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\DosenController;
 use App\Http\Controllers\DataKepegawaianController;
@@ -185,6 +186,9 @@ Route::prefix('super-admin')
         Route::patch('/form-builder/{category}/fields/reorder', [SuperAdminFormBuilderController::class, 'reorderFields'])->name('form-builder.fields.reorder');
         Route::delete('/form-builder/{category}/fields/{formField}', [SuperAdminFormBuilderController::class, 'archiveField'])->name('form-builder.fields.archive');
         Route::post('/form-builder/{category}/fields/{id}/restore', [SuperAdminFormBuilderController::class, 'restoreField'])->name('form-builder.fields.restore');
+
+        // Panduan Khusus Mode Super Admin
+        Route::get('/panduan', [SuperAdminPanduanController::class, 'index'])->name('panduan.index');
     });
 
 Route::middleware(['auth'])->group(function () {
