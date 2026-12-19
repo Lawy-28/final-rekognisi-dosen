@@ -43,4 +43,9 @@ class AnggotaProfesi extends Model
     {
         return $this->hasMany(KolaboratorAnggotaProfesi::class, 'anggota_profesi_id');
     }
+
+    public function dynamicFieldValues()
+    {
+        return $this->morphMany(DynamicFieldValue::class, 'entity');
+    }
 }

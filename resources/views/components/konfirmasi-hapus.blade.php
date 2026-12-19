@@ -13,3 +13,4 @@
         }).then(function (result) { return result.isConfirmed; });
     }
 </script>
+@include('components.konfirmasi-tolak')

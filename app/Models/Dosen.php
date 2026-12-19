@@ -25,6 +25,11 @@ class Dosen extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function dataKepegawaian()
+    {
+        return $this->hasOne(DataKepegawaian::class, 'dosen_id');
+    }
+
     public function penelitian()
     {
         return $this->hasMany(Penelitian::class);

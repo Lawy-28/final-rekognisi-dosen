@@ -16,6 +16,11 @@ class KomentarRekognisiLainnya extends Model
         'komentar',
         'nama_lengkap',
         'foto_profile',
+        'is_alasan_penolakan',
+    ];
+
+    protected $casts = [
+        'is_alasan_penolakan' => 'boolean',
     ];
 
     public function rekognisiLainnya()

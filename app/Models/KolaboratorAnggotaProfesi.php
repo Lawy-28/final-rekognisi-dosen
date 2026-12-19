@@ -14,6 +14,13 @@ class KolaboratorAnggotaProfesi extends Model
     protected $fillable = [
         'anggota_profesi_id',
         'dosen_id',
+        'claim_status',
+        'claimed_at',
+        'claim_note',
+    ];
+
+    protected $casts = [
+        'claimed_at' => 'datetime',
     ];
 
     public function anggotaProfesi()

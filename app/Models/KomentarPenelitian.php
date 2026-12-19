@@ -16,6 +16,13 @@ class KomentarPenelitian extends Model
         'komentar',
         'nama_lengkap',
         'foto_profile',
+        'is_alasan_penolakan',
+        'created_at',
+        'updated_at',
+    ];
+
+    protected $casts = [
+        'is_alasan_penolakan' => 'boolean',
     ];
 
     public function penelitian()

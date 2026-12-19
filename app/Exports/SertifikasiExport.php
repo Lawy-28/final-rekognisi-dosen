@@ -2,7 +2,10 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\AppliesDashboardExcelTheme;
+use App\Exports\Concerns\AppliesExportFilters;
 use App\Models\Sertifikasi;
+use App\Support\ExcelFormulaSanitizer;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -14,13 +17,15 @@ use Maatwebsite\Excel\Events\AfterSheet;
 
 class SertifikasiExport implements FromCollection, WithHeadings, WithMapping, WithStyles, WithEvents
 {
+    use AppliesExportFilters, AppliesDashboardExcelTheme;
+
     public function collection()
     {
         if (Auth::user()->role === 'admin') {
-            return Sertifikasi::all();
+            $rows = Sertifikasi::all();
         } else {
             $dosenId = Auth::user()->dosen?->id;
-            return $dosenId
+            $rows = $dosenId
                 ? Sertifikasi::where('dosen_id', $dosenId)
                     ->orWhereIn('id', function ($query) use ($dosenId) {
                         $query->select('sertifikasi_id')
@@ -30,6 +35,16 @@ class SertifikasiExport implements FromCollection, WithHeadings, WithMapping, Wi
                     ->get()
                 : collect();
         }
+
+        return $this->applyExportFilters($rows, 'tahun_sertifikasi', [
+            'nama_dosen',
+            'jenis_sertifikasi',
+            'no_registrasi_pendidik',
+            'no_sk',
+            'tingkat_rekognisi',
+            'tahun_sertifikasi',
+            'status',
+        ]);
     }
 
     public function headings(): array
@@ -39,6 +54,7 @@ class SertifikasiExport implements FromCollection, WithHeadings, WithMapping, Wi
             'Jenis Sertifikasi',
             'No. Registrasi Pendidik',
             'No. SK',
+            'Tingkat Rekognisi',
             'Tahun Sertifikasi',
             'Status',
         ];
@@ -46,14 +62,15 @@ class SertifikasiExport implements FromCollection, WithHeadings, WithMapping, Wi
 
     public function map($row): array
     {
-        return [
+        return ExcelFormulaSanitizer::sanitizeRow([
             $row->nama_dosen,
             $row->jenis_sertifikasi,
             $row->no_registrasi_pendidik,
             $row->no_sk,
+            $row->tingkat_rekognisi ?? '-',
             $row->tahun_sertifikasi,
             $row->status,
-        ];
+        ]);
     }
 
     public function styles(Worksheet $sheet)
@@ -70,29 +87,12 @@ class SertifikasiExport implements FromCollection, WithHeadings, WithMapping, Wi
     {
         return [
             AfterSheet::class => function (AfterSheet $event) {
-                $sheet = $event->sheet;
-                $highestColumn = $sheet->getHighestColumn();
-                $highestRow    = $sheet->getHighestRow();
-
-                for ($col = 'A'; $col <= $highestColumn; $col++) {
-                    $sheet->getColumnDimension($col)->setAutoSize(true);
-                }
-
-                $sheet->getStyle("A1:{$highestColumn}1")->applyFromArray([
-                    'fill' => [
-                        'fillType'   => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
-                        'startColor' => ['rgb' => '9ACBD0'],
-                    ],
-                ]);
-
-                $sheet->getStyle("A1:{$highestColumn}{$highestRow}")->applyFromArray([
-                    'borders' => [
-                        'allBorders' => [
-                            'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
-                            'color'       => ['rgb' => '000000'],
-                        ],
-                    ],
-                ]);
+                $this->applyDashboardExcelTheme(
+                    $event->sheet->getDelegate(),
+                    'DATA SERTIFIKASI DOSEN',
+                    'Rekapitulasi Sertifikasi',
+                    ['center_columns' => ['E', 'F', 'G']]
+                );
             },
         ];
     }

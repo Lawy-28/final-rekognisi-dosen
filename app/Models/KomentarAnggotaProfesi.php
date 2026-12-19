@@ -16,6 +16,11 @@ class KomentarAnggotaProfesi extends Model
         'foto_profile',
         'nama_lengkap',
         'komentar',
+        'is_alasan_penolakan',
+    ];
+
+    protected $casts = [
+        'is_alasan_penolakan' => 'boolean',
     ];
 
     public function anggotaProfesi()

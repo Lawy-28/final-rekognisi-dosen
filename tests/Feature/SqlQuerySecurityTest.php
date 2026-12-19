@@ -25,14 +25,14 @@ class SqlQuerySecurityTest extends TestCase
     {
         parent::setUp();
 
-        $this->admin = User::create([
+        $this->admin = User::forceCreate([
             'email' => 'admin@gmail.com',
             'password' => Hash::make('password'),
             'role' => 'admin',
             'auth_provider' => 'local',
         ]);
 
-        $this->dosenUser1 = User::create([
+        $this->dosenUser1 = User::forceCreate([
             'email' => 'dosen1@example.test',
             'password' => Hash::make('password'),
             'role' => 'dosen',
@@ -49,7 +49,7 @@ class SqlQuerySecurityTest extends TestCase
             'foto_profile' => 'storage/images/profiles/profile.jpeg',
         ]);
 
-        $this->dosenUser2 = User::create([
+        $this->dosenUser2 = User::forceCreate([
             'email' => 'dosen2@example.test',
             'password' => Hash::make('password'),
             'role' => 'dosen',
@@ -209,7 +209,7 @@ class SqlQuerySecurityTest extends TestCase
      */
     public function test_whereraw_dan_parameter_binding_pada_model_user_kebal_sqli(): void
     {
-        $pjUser = User::create([
+        $pjUser = User::forceCreate([
             'email' => 'pj.sqli@example.test',
             'password' => Hash::make('password'),
             'role' => 'penanggung_jawab',

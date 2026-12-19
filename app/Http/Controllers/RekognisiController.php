@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\Dosen;
 use App\Models\Rekognisi;
+use App\Services\DynamicFormService;
 use App\Services\SecurityAuditService;
 use App\Models\VisitingLecture;
 use App\Models\Notifikasi;
@@ -47,7 +48,8 @@ class RekognisiController extends Controller
                         ->orWhereIn('id', function ($sub) use ($dosenIds) {
                             $sub->select('rekognisi_id')
                                 ->from('kolaborator_rekognisi')
-                                ->whereIn('dosen_id', $dosenIds);
+                                ->whereIn('dosen_id', $dosenIds)
+                                ->where('claim_status', '!=', 'rejected');
                         });
                 })
                 ->get() : collect();
@@ -60,7 +62,8 @@ class RekognisiController extends Controller
                         ->orWhereIn('id', function ($sub) use ($dosenId) {
                             $sub->select('rekognisi_id')
                                 ->from('kolaborator_rekognisi')
-                                ->where('dosen_id', $dosenId);
+                                ->where('dosen_id', $dosenId)
+                                ->where('claim_status', '!=', 'rejected');
                         });
                 })
                 ->get() : collect();
@@ -68,13 +71,16 @@ class RekognisiController extends Controller
 
         return view('dashboard.rekognisi-dosen.rekognisi', [
             'rekognisi' => $rekognisi,
-            'dosen' => $dosen ?? []
+            'dosen' => $dosen ?? [],
+            'coreFields' => DynamicFormService::getCoreFieldsMap('rekognisi'),
+            'customFields' => DynamicFormService::getActiveCustomFields('rekognisi'),
         ]);
     }
 
-    public static function getConsolidatedRekognisiData(int|array|null $dosenFilter = null)
+    public static function getConsolidatedRekognisiData(int|array|null $dosenFilter = null, ?\App\Models\User $user = null)
     {
         $items = collect();
+        $activeUser = $user ?? Auth::user();
         $dosenIds = is_array($dosenFilter) ? $dosenFilter : ($dosenFilter !== null ? [$dosenFilter] : null);
         $applyFilter = function ($q, string $collabTable, string $fkCol) use ($dosenIds) {
             if ($dosenIds === null) {
@@ -100,10 +106,12 @@ class RekognisiController extends Controller
         foreach ($q->get() as $r) {
             $items->push((object)[
                 'id' => $r->id,
+                'dosen_id' => $r->dosen_id,
                 'source' => 'rekognisi',
                 'nama_dosen' => $r->nama_dosen,
                 'kategori' => 'Rekognisi',
                 'bentuk_rekognisi' => $r->bentuk_rekognisi,
+                'tingkat' => $r->tingkat,
                 'tahun' => (int) $r->tahun,
                 'status' => $r->status,
                 'created_at' => $r->created_at,
@@ -118,10 +126,12 @@ class RekognisiController extends Controller
         foreach ($q->get() as $r) {
             $items->push((object)[
                 'id' => $r->id,
+                'dosen_id' => $r->dosen_id,
                 'source' => 'publikasi',
                 'nama_dosen' => $r->nama_dosen,
                 'kategori' => 'Publikasi',
                 'bentuk_rekognisi' => $r->judul,
+                'tingkat' => $r->tingkat_rekognisi,
                 'tahun' => (int) $r->tahun,
                 'status' => $r->status,
                 'created_at' => $r->created_at,
@@ -136,6 +146,7 @@ class RekognisiController extends Controller
         foreach ($q->get() as $r) {
             $items->push((object)[
                 'id' => $r->id,
+                'dosen_id' => $r->dosen_id,
                 'source' => 'hki',
                 'nama_dosen' => $r->nama_dosen,
                 'kategori' => 'Hak Kekayaan Intelektual',
@@ -154,6 +165,7 @@ class RekognisiController extends Controller
         foreach ($q->get() as $r) {
             $items->push((object)[
                 'id' => $r->id,
+                'dosen_id' => $r->dosen_id,
                 'source' => 'penelitian',
                 'nama_dosen' => $r->nama_dosen,
                 'kategori' => 'Penelitian',
@@ -172,6 +184,7 @@ class RekognisiController extends Controller
         foreach ($q->get() as $r) {
             $items->push((object)[
                 'id' => $r->id,
+                'dosen_id' => $r->dosen_id,
                 'source' => 'pengabdian',
                 'nama_dosen' => $r->nama_dosen,
                 'kategori' => 'Pengabdian',
@@ -190,10 +203,12 @@ class RekognisiController extends Controller
         foreach ($q->get() as $r) {
             $items->push((object)[
                 'id' => $r->id,
+                'dosen_id' => $r->dosen_id,
                 'source' => 'visiting_lecture',
                 'nama_dosen' => $r->nama_dosen,
                 'kategori' => 'Visiting Lecture',
                 'bentuk_rekognisi' => $r->judul_kegiatan,
+                'tingkat' => $r->tingkat_rekognisi,
                 'tahun' => (int) $r->tahun_kegiatan,
                 'status' => $r->status,
                 'created_at' => $r->created_at,
@@ -208,10 +223,12 @@ class RekognisiController extends Controller
         foreach ($q->get() as $r) {
             $items->push((object)[
                 'id' => $r->id,
+                'dosen_id' => $r->dosen_id,
                 'source' => 'rekognisi_lainnya',
                 'nama_dosen' => $r->nama_dosen,
                 'kategori' => 'Rekognisi Lainnya',
                 'bentuk_rekognisi' => $r->judul_rekognisi,
+                'tingkat' => $r->tingkat_rekognisi,
                 'tahun' => (int) $r->tahun_rekognisi,
                 'status' => $r->status,
                 'created_at' => $r->created_at,
@@ -226,10 +243,12 @@ class RekognisiController extends Controller
         foreach ($q->get() as $r) {
             $items->push((object)[
                 'id' => $r->id,
+                'dosen_id' => $r->dosen_id,
                 'source' => 'penghargaan',
                 'nama_dosen' => $r->nama_dosen,
                 'kategori' => 'Penghargaan',
                 'bentuk_rekognisi' => $r->nama_penghargaan,
+                'tingkat' => $r->tingkat_penghargaan,
                 'tahun' => (int) $r->tahun,
                 'status' => $r->status,
                 'created_at' => $r->created_at,
@@ -244,10 +263,12 @@ class RekognisiController extends Controller
         foreach ($q->get() as $r) {
             $items->push((object)[
                 'id' => $r->id,
+                'dosen_id' => $r->dosen_id,
                 'source' => 'sertifikasi',
                 'nama_dosen' => $r->nama_dosen,
                 'kategori' => 'Sertifikasi',
                 'bentuk_rekognisi' => $r->jenis_sertifikasi . ($r->no_sk ? ' (SK: ' . $r->no_sk . ')' : ''),
+                'tingkat' => $r->tingkat_rekognisi,
                 'tahun' => (int) $r->tahun_sertifikasi,
                 'status' => $r->status,
                 'created_at' => $r->created_at,
@@ -266,16 +287,76 @@ class RekognisiController extends Controller
             }
             $items->push((object)[
                 'id' => $r->id,
+                'dosen_id' => $r->dosen_id,
                 'source' => 'anggota_profesi',
                 'nama_dosen' => $r->nama_dosen,
                 'kategori' => 'Anggota Profesi',
                 'bentuk_rekognisi' => $r->nama_organisasi . ($r->peran_jabatan ? ' (' . $r->peran_jabatan . ')' : ''),
+                'tingkat' => $r->jenis_organisasi,
                 'tahun' => $th,
                 'status' => $r->status,
                 'created_at' => $r->created_at,
                 'detail_url' => url('/detail-anggota-profesi/' . $r->id),
                 'delete_url' => url('/delete-anggota-profesi/' . $r->id),
             ]);
+        }
+
+        // 11. Dynamic Rekognition (kategori custom aktif buatan Super Admin; terisolasi dari mode Super Admin)
+        if (! $activeUser || $activeUser->canAccessDynamicRekognisi()) {
+            $submissionService = app(\App\Services\DynamicRekognisiSubmissionService::class);
+            $dynQuery = \App\Models\DynamicRekognisiSubmission::query()
+                ->with('formDefinition')
+                ->whereHas('formDefinition', function ($q) {
+                    $q->where('is_system', false)
+                        ->where('is_active', true)
+                        ->whereNull('archived_at');
+                });
+
+            if ($activeUser) {
+                $submissionService->scopeAccessibleSubmissions($dynQuery, $activeUser);
+            } elseif ($dosenIds !== null) {
+                if (empty($dosenIds)) {
+                    $dynQuery->whereRaw('1 = 0');
+                } else {
+                    $dynQuery->where(function ($sub) use ($dosenIds) {
+                        $sub->whereIn('dosen_id', $dosenIds)
+                            ->orWhereIn('id', function ($c) use ($dosenIds) {
+                                $c->select('submission_id')
+                                    ->from('dynamic_rekognisi_collaborators')
+                                    ->whereIn('dosen_id', $dosenIds);
+                            });
+                    });
+                }
+            }
+
+            foreach ($dynQuery->get() as $sub) {
+                $def = $sub->formDefinition;
+                if (! $def) {
+                    continue;
+                }
+
+                $canDeleteDynamic = $activeUser
+                    ? $submissionService->canDeleteSubmission($activeUser, $def, $sub)
+                    : false;
+
+                $items->push((object)[
+                    'id' => $sub->id,
+                    'dosen_id' => $sub->dosen_id,
+                    'source' => 'dynamic',
+                    'slug' => $def->slug,
+                    'nama_dosen' => $sub->nama_dosen,
+                    'kategori' => $def->name,
+                    'bentuk_rekognisi' => $sub->summary_title ?: $def->name,
+                    'tingkat' => '-',
+                    'tahun' => $sub->event_year !== null ? (int) $sub->event_year : null,
+                    'status' => $sub->status,
+                    'created_at' => $sub->created_at,
+                    'detail_url' => route('dynamic-rekognisi.show', ['slug' => $def->slug, 'submission' => $sub->id]),
+                    'delete_url' => route('dynamic-rekognisi.destroy', ['slug' => $def->slug, 'submission' => $sub->id]),
+                    'delete_method' => 'DELETE',
+                    'can_delete' => $canDeleteDynamic,
+                ]);
+            }
         }
 
         return $items->sortByDesc('created_at')->values();
@@ -289,10 +370,35 @@ class RekognisiController extends Controller
             : ($user->role === 'penanggung_jawab' ? $user->accessibleDosenIds() : ($user->dosen ? [$user->dosen->id] : []));
         $rekognisi = self::getConsolidatedRekognisiData($dosenFilter);
         $dosen = in_array($user->role, ['admin', 'tendik'], true) ? Dosen::all() : [];
+        $dynamicCategories = $user->canAccessDynamicRekognisi()
+            ? \App\Services\DynamicFormService::getDropdownDynamicCategories()
+            : collect();
+
+        $filterDynamicCategories = collect();
+        if ($user->canAccessDynamicRekognisi()) {
+            $presentDynamicSlugs = $rekognisi
+                ->filter(fn ($item) => (($item->source ?? null) === 'dynamic') && !empty($item->slug))
+                ->pluck('slug')
+                ->unique()
+                ->values()
+                ->all();
+
+            $filterDynamicCategories = \App\Models\FormDefinition::dynamic()
+                ->active()
+                ->ordered()
+                ->get(['id', 'name', 'slug', 'show_in_dropdown'])
+                ->filter(function ($cat) use ($presentDynamicSlugs) {
+                    return (bool) $cat->show_in_dropdown || in_array($cat->slug, $presentDynamicSlugs, true);
+                })
+                ->unique('id')
+                ->values();
+        }
 
         return view('dashboard.rekognisi-dosen.rekognisi-dosen', [
             'rekognisi' => $rekognisi,
-            'dosen' => $dosen
+            'dosen' => $dosen,
+            'dynamicCategories' => $dynamicCategories,
+            'filterDynamicCategories' => $filterDynamicCategories,
         ]);
     }
 
@@ -301,11 +407,13 @@ class RekognisiController extends Controller
         $keyword = $request->get('keyword');
         $status  = $request->get('status');
         $tahun   = $request->get('tahun');
+        $jenis   = trim((string) $request->get('jenis', ''));
+        $tingkat = trim((string) ($request->get('tingkat') ?? $request->get('level') ?? ''));
 
         if (in_array($keyword, ['Draft', 'Diajukan', 'Disetujui', 'Ditolak']) && empty($status)) {
             $status = $keyword;
             $keyword = null;
-        } elseif (is_numeric($keyword) && strlen($keyword) === 4 && (int)$keyword >= 2000 && (int)$keyword <= 2050 && empty($tahun)) {
+        } elseif (\App\Support\YearOptions::isYearKeyword($keyword) && empty($tahun)) {
             $tahun = $keyword;
             $keyword = null;
         }
@@ -324,7 +432,22 @@ class RekognisiController extends Controller
 
         if ($tahun) {
             $collection = $collection->filter(function ($item) use ($tahun) {
-                return (string) $item->tahun === (string) $tahun;
+                return $item->tahun !== null && (string) $item->tahun === (string) $tahun;
+            });
+        }
+
+        if ($jenis !== '' && strcasecmp($jenis, 'Semua') !== 0) {
+            $collection = $collection->filter(function ($item) use ($jenis) {
+                return strcasecmp((string) ($item->kategori ?? ''), $jenis) === 0;
+            });
+        }
+
+        if ($tingkat !== '' && strcasecmp($tingkat, 'Semua') !== 0) {
+            $targetNormalized = \App\Services\RekognisiLevelStatisticsService::normalizeLevel($tingkat) ?? strtolower($tingkat);
+            $collection = $collection->filter(function ($item) use ($targetNormalized) {
+                $itemLevel = \App\Services\RekognisiLevelStatisticsService::normalizeLevel($item->tingkat ?? null)
+                    ?? strtolower(trim((string) ($item->tingkat ?? '')));
+                return $itemLevel !== '' && $itemLevel === $targetNormalized;
             });
         }
 
@@ -334,7 +457,8 @@ class RekognisiController extends Controller
                 return str_contains(strtolower($item->nama_dosen ?? ''), $kw)
                     || str_contains(strtolower($item->kategori ?? ''), $kw)
                     || str_contains(strtolower($item->bentuk_rekognisi ?? ''), $kw)
-                    || str_contains(strtolower((string) $item->tahun), $kw)
+                    || str_contains(strtolower($item->tingkat ?? ''), $kw)
+                    || str_contains(strtolower((string) ($item->tahun ?? '')), $kw)
                     || str_contains(strtolower($item->status ?? ''), $kw);
             });
         }
@@ -408,26 +532,51 @@ class RekognisiController extends Controller
             abort(403, 'Anda tidak memiliki kewenangan untuk mengakses pengajuan dari program studi lain.');
         }
 
+        $customFields = DynamicFormService::getActiveCustomFields('rekognisi');
+
         return view('dashboard.rekognisi-dosen.detail-rekognisi', [
             'rekognisi' => $rekognisi,
             'fileRekognisi' => $fileRekognisi,
             'komentarRekognisi' => $komentarRekognisi,
             'dosen' => $dosen,
             'kolaborator' => $kolaborator,
+            'coreFields' => DynamicFormService::getCoreFieldsMap('rekognisi'),
+            'customFields' => $customFields,
+            'customValues' => DynamicFormService::getValuesForEntity($rekognisi),
+            'archivedCustomValues' => DynamicFormService::getArchivedValuesForEntity($rekognisi, $customFields),
         ]);
     }
 
     public function updateDataRekognisi(Request $request)
     {
+        $auth = Auth::user();
+        $rekognisi = $request->filled('id') ? Rekognisi::find($request->id) : null;
+
+        $isStatusVerificationOnly = in_array($request->status, ['Disetujui', 'Ditolak'], true)
+            || ($auth->role === 'tendik' && $request->status === 'Diajukan');
+        $isLegacyWithoutTingkat = $rekognisi !== null
+            && ($rekognisi->tingkat === null || trim((string) $rekognisi->tingkat) === '');
+
+        $allowedTingkat = ['Internasional', 'Nasional', 'Regional', 'Lokal', 'Wilayah'];
+        if ($rekognisi && !empty($rekognisi->tingkat) && !in_array($rekognisi->tingkat, $allowedTingkat, true)) {
+            $allowedTingkat[] = $rekognisi->tingkat;
+        }
+
         $request->validate([
             'bentuk_rekognisi' => 'required|string',
-            'tahun' => 'required|integer',
+            'tahun' => self::RULE_TAHUN_REQUIRED,
             'penyelenggara' => 'nullable|string',
-            'tingkat' => 'nullable|string',
+            'tingkat' => [
+                ($isStatusVerificationOnly || $isLegacyWithoutTingkat) ? 'nullable' : 'required',
+                'string',
+                'max:255',
+                \Illuminate\Validation\Rule::in($allowedTingkat),
+            ],
             'status' => 'nullable|string',
+        ], [
+            'tingkat.required' => 'Tingkat rekognisi wajib dipilih.',
+            'tingkat.in' => 'Pilihan tingkat rekognisi tidak valid.',
         ]);
-
-        $auth = Auth::user();
 
         if ($auth->role === 'dosen') {
             $dosen = $auth->dosen;
@@ -441,10 +590,11 @@ class RekognisiController extends Controller
             $userSend = $auth->dosen;
         }
 
-        $rekognisi = Rekognisi::find($request->id);
         if (!$rekognisi) {
             return response()->json(['error' => 'Data rekognisi tidak ditemukan'], 404);
         }
+
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'rekognisi', $rekognisi, $isStatusVerificationOnly);
 
         // Pembatasan hak akses role Tendik: Tendik hanya boleh mengajukan (status Draft -> Diajukan), tidak boleh mengedit data atau verifikasi
         if ($auth->role === 'tendik') {
@@ -456,8 +606,8 @@ class RekognisiController extends Controller
                 $rekognisi->update();
                 User::notifyVerifiers(
                     $rekognisi->dosen_id,
-                    'Tenaga Kependidikan',
-                    'storage/images/profiles/profile.jpeg',
+                    Auth::user()->displayName(),
+                    Auth::user()->dosen?->foto_profile ?? 'storage/images/profiles/profile.jpeg',
                     "Data rekognisi telah diajukan untuk diperiksa.",
                     'detail-rekognisi/' . $rekognisi->id
                 );
@@ -476,8 +626,11 @@ class RekognisiController extends Controller
             $rekognisi->bentuk_rekognisi = $request->bentuk_rekognisi;
             $rekognisi->tahun            = $request->tahun;
             $rekognisi->penyelenggara    = $request->penyelenggara;
-            $rekognisi->tingkat          = $request->tingkat;
+            if ($request->filled('tingkat')) {
+                $rekognisi->tingkat      = $request->tingkat;
+            }
             $rekognisi->update();
+            DynamicFormService::saveCustomValues($rekognisi, $validatedCustom, 'rekognisi');
 
             return response()->json(['message' => 'Data Rekognisi berhasil diperbarui!'], 200);
         }
@@ -490,14 +643,28 @@ class RekognisiController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki hak akses untuk mengubah pengajuan ini.'], 403);
         }
 
-        $rekognisi->bentuk_rekognisi = $request->bentuk_rekognisi;
-        $rekognisi->tahun = $request->tahun;
-        $rekognisi->penyelenggara = $request->penyelenggara;
-        $rekognisi->tingkat = $request->tingkat;
-        if ($request->status) {
-            $rekognisi->status = $request->status;
+        $alasanPenolakan = null;
+        if ($request->status === 'Ditolak') {
+            $alasanPenolakan = $this->validasiAlasanPenolakan($request);
         }
-        $rekognisi->update();
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($rekognisi, $request, $validatedCustom, $alasanPenolakan, $auth) {
+            $rekognisi->bentuk_rekognisi = $request->bentuk_rekognisi;
+            $rekognisi->tahun = $request->tahun;
+            $rekognisi->penyelenggara = $request->penyelenggara;
+            if ($request->filled('tingkat')) {
+                $rekognisi->tingkat = $request->tingkat;
+            }
+            if ($request->status) {
+                $rekognisi->status = $request->status;
+            }
+            $rekognisi->update();
+            DynamicFormService::saveCustomValues($rekognisi, $validatedCustom, 'rekognisi');
+
+            if ($alasanPenolakan !== null) {
+                $this->simpanKomentarAlasanPenolakan(KomentarRekognisi::class, 'rekognisi_id', $rekognisi->id, $alasanPenolakan, $auth);
+            }
+        });
 
         $user = $rekognisi->dosen->user;
 
@@ -571,30 +738,32 @@ class RekognisiController extends Controller
         $this->validasiBukti($request);
         $user = Auth::user();
 
-        if ($user->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Penanggung Jawab tidak memiliki izin untuk menambah data rekognisi.'], 403);
-        }
+        $allowedTingkatCreate = ['Internasional', 'Nasional', 'Regional', 'Lokal'];
+        $tingkatMessages = [
+            'tingkat.required' => 'Tingkat rekognisi wajib dipilih.',
+            'tingkat.in' => 'Pilihan tingkat rekognisi tidak valid.',
+        ];
 
         if ($user->role === 'admin' || $user->role === 'tendik') {
             $request->validate([
                 'dosen_id' => 'required|exists:dosen,id',
                 'nama_dosen' => 'nullable|string',
                 'bentuk_rekognisi' => 'required|string',
-                'tahun' => 'required|integer',
+                'tahun' => self::RULE_TAHUN_REQUIRED,
                 'penyelenggara' => 'nullable|string',
-                'tingkat' => 'nullable|string',
-            ]);
+                'tingkat' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkatCreate)],
+            ], $tingkatMessages);
 
             $dosen = Dosen::findOrFail($request->dosen_id);
             $dosenId = $dosen->id;
             $namaDosen = $dosen->nama_lengkap;
-        } elseif ($user->role === 'dosen') {
+        } elseif (in_array($user->role, ['dosen', 'penanggung_jawab'], true)) {
             $request->validate([
                 'bentuk_rekognisi' => 'required|string',
-                'tahun' => 'required|integer',
+                'tahun' => self::RULE_TAHUN_REQUIRED,
                 'penyelenggara' => 'nullable|string',
-                'tingkat' => 'nullable|string',
-            ]);
+                'tingkat' => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::in($allowedTingkatCreate)],
+            ], $tingkatMessages);
 
             $dosen = $user->dosen;
 
@@ -608,6 +777,8 @@ class RekognisiController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
+        $validatedCustom = DynamicFormService::validateCustomSubmission($request, 'rekognisi', null, false);
+
         $rekognisi = new Rekognisi();
         $rekognisi->dosen_id = $dosenId;
         $rekognisi->nama_dosen = $namaDosen;
@@ -619,6 +790,7 @@ class RekognisiController extends Controller
         $rekognisi->status = ($user->role === 'admin' && $request->filled('status')) ? $request->status : 'Draft';
         $rekognisi->created_by = $user->id;
         $rekognisi->save();
+        DynamicFormService::saveCustomValues($rekognisi, $validatedCustom, 'rekognisi');
         $this->simpanBukti($request, \App\Models\FileRekognisi::class, 'rekognisi_id', $rekognisi->id, 'file-rekognisi');
 
         if ($user->role === 'tendik') {
@@ -634,12 +806,13 @@ class RekognisiController extends Controller
         $keyword = $request->get('keyword');
         $status  = $request->get('status');
         $tahun   = $request->get('tahun');
+        $tingkat = trim((string) ($request->get('tingkat') ?? $request->get('level') ?? ''));
 
         // Jika keyword berupa nama status tab atau angka tahun
         if (in_array($keyword, ['Draft', 'Diajukan', 'Disetujui', 'Ditolak'])) {
             $status = $keyword;
             $keyword = null;
-        } elseif (is_numeric($keyword) && strlen($keyword) === 4 && (int)$keyword >= 2000 && (int)$keyword <= 2050) {
+        } elseif (\App\Support\YearOptions::isYearKeyword($keyword)) {
             $tahun = $keyword;
             $keyword = null;
         }
@@ -662,7 +835,7 @@ class RekognisiController extends Controller
             $query->where(function ($q) use ($dosenIds) {
                 $q->whereIn('dosen_id', $dosenIds)
                   ->orWhereIn('id', function ($sub) use ($dosenIds) {
-                      $sub->select('rekognisi_id')->from('kolaborator_rekognisi')->whereIn('dosen_id', $dosenIds);
+                      $sub->select('rekognisi_id')->from('kolaborator_rekognisi')->whereIn('dosen_id', $dosenIds)->where('claim_status', '!=', 'rejected');
                   });
             });
         } elseif ($user->role === 'dosen') {
@@ -673,7 +846,7 @@ class RekognisiController extends Controller
             $query->where(function ($q) use ($dosenId) {
                 $q->where('dosen_id', $dosenId)
                   ->orWhereIn('id', function ($sub) use ($dosenId) {
-                      $sub->select('rekognisi_id')->from('kolaborator_rekognisi')->where('dosen_id', $dosenId);
+                      $sub->select('rekognisi_id')->from('kolaborator_rekognisi')->where('dosen_id', $dosenId)->where('claim_status', '!=', 'rejected');
                   });
             });
         }
@@ -684,6 +857,15 @@ class RekognisiController extends Controller
 
         if ($tahun) {
             $query->where('tahun', $tahun);
+        }
+
+        if ($tingkat !== '' && strcasecmp($tingkat, 'Semua') !== 0) {
+            $lowerTingkat = strtolower($tingkat);
+            if (in_array($lowerTingkat, ['regional', 'wilayah'], true)) {
+                $query->whereIn(DB::raw('LOWER(TRIM(tingkat))'), ['regional', 'wilayah']);
+            } else {
+                $query->whereRaw('LOWER(TRIM(tingkat)) = ?', [$lowerTingkat]);
+            }
         }
 
         if ($keyword !== null && $keyword !== '') {
@@ -718,10 +900,6 @@ class RekognisiController extends Controller
     public function deleteDataRekognisi($id)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            SecurityAuditService::logAccessDenied(request(), $auth, ['admin', 'dosen', 'tendik']);
-            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data rekognisi.'], 403);
-        }
 
         try {
             DB::beginTransaction();
@@ -732,12 +910,10 @@ class RekognisiController extends Controller
                 return response()->json(['message' => 'Data rekognisi tidak ditemukan.'], 404);
             }
 
-            if ($auth->role === 'dosen') {
-                if ((int)$rekognisi->dosen_id !== (int)($auth->dosen?->id)) {
-                    DB::rollBack();
-                    SecurityAuditService::logAccessDenied(request(), $auth, ['owner']);
-                    return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data rekognisi ini.'], 403);
-                }
+            if (!in_array($auth->role, ['admin', 'tendik'], true) && (int)$rekognisi->dosen_id !== (int)($auth->dosen?->id)) {
+                DB::rollBack();
+                SecurityAuditService::logAccessDenied(request(), $auth, ['owner']);
+                return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data rekognisi ini.'], 403);
             }
             if ($rekognisi && $rekognisi->kategori === 'Visiting Lecture') {
                 $vl = VisitingLecture::where('dosen_id', $rekognisi->dosen_id)
@@ -789,7 +965,7 @@ class RekognisiController extends Controller
     {
         $request->validate([
             'namaFile' => 'required|string|max:255',
-            'file' => 'required|file|mimes:pdf,docx,ppt,xlsx,xls,jpg,jpeg,png|max:5120',
+            'file' => self::RULE_FILE_BUKTI_REQUIRED,
         ], $this->pesanValidasiBukti());
 
         $file = $request->file('file');
@@ -913,24 +1089,32 @@ class RekognisiController extends Controller
 
     public function deleteKomentarRekognisi($id)
     {
-        $deleted = KomentarRekognisi::where('id', $id)->delete();
-        if ($deleted) {
-            return response()->json(['success' => 'Data komentar rekognisi berhasil dihapus.'], 200);
-        } else {
+        $auth = Auth::user();
+        if (!$auth || !$auth->isVerifier()) {
+            return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus komentar ini.'], 403);
+        }
+
+        $komentar = KomentarRekognisi::find($id);
+        if (!$komentar) {
             return response()->json(['error' => 'Data tidak ditemukan atau gagal dihapus.'], 404);
         }
+
+        $parent = Rekognisi::find($komentar->rekognisi_id);
+        if ($parent && !$auth->canVerifyDosenId($parent->dosen_id)) {
+            return response()->json(['message' => 'Anda tidak memiliki kewenangan untuk menghapus komentar dari program studi ini.'], 403);
+        }
+
+        $komentar->delete();
+        return response()->json(['success' => 'Data komentar rekognisi berhasil dihapus.'], 200);
     }
 
     public function addKolaborasiRekognisi(Request $request)
     {
         $auth = Auth::user();
-        if ($auth->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi.'], 403);
-        }
 
         $request->validate([
-            'dosen_id' => 'required|string',
-            'rekognisi_id' => 'required|string',
+            'dosen_id' => 'required|exists:dosen,id',
+            'rekognisi_id' => 'required|exists:rekognisi,id',
         ]);
 
         $dosen_id = $request->dosen_id;
@@ -941,9 +1125,21 @@ class RekognisiController extends Controller
             return response()->json(['error' => 'Data rekognisi tidak ditemukan'], 404);
         }
 
+        if ($auth->role !== 'admin' && (int) $rekognisi->dosen_id !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah kolaborasi pada pengajuan ini.'], 403);
+        }
+
+        $exists = KolaboratorRekognisi::where('rekognisi_id', $rekognisi_id)
+            ->where('dosen_id', $dosen_id)
+            ->exists();
+        if ($exists) {
+            return response()->json(['error' => 'Dosen sudah menjadi kolaborator.'], 422);
+        }
+
         $kolaborator = new KolaboratorRekognisi();
         $kolaborator->dosen_id = $dosen_id;
         $kolaborator->rekognisi_id = $rekognisi_id;
+        $kolaborator->claim_status = \App\Services\KolaboratorClaimService::STATUS_PENDING;
         $kolaborator->save();
 
         $dosen = Dosen::find($request->dosen_id);
@@ -951,35 +1147,25 @@ class RekognisiController extends Controller
             return response()->json(['error' => 'Data dosen tidak ditemukan'], 404);
         }
 
-        $user = $dosen->user;
-        $senderName = ($auth->role === 'admin' ? $auth->admin?->nama_lengkap : $auth->dosen?->nama_lengkap) ?? ($auth->name ?? 'Pengguna');
-        $senderProfile = ($auth->role === 'admin' ? $auth->admin?->foto_profile : $auth->dosen?->foto_profile) ?? 'storage/images/profiles/profile.jpeg';
-
-        if ($user) {
-            Notifikasi::create([
-                'nama_pengirim' => $senderName,
-                'profile_pengirim' => $senderProfile,
-                'user_id' => $user->id,
-                'komentar' => "Anda telah ditambahkan sebagai kolaborator rekognisi silahkan cek detail rekognisi.",
-                'created_at' => now(),
-                'url' => 'detail-rekognisi/' . $rekognisi_id,
-            ]);
-        }
+        \App\Services\KolaboratorClaimService::notifyInvited($auth, $dosen, 'rekognisi', $rekognisi);
 
         return response()->json(['message' => 'Kolaborasi berhasil ditambahkan!'], 200);
     }
 
     public function deleteKolaborasiRekognisi($id)
     {
-        if (Auth::user()->role === 'penanggung_jawab') {
-            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi.'], 403);
-        }
-
-        $deleted = KolaboratorRekognisi::where('id', operator: $id)->delete();
-        if ($deleted) {
-            return response()->json(['success' => 'Data kolaborator rekognisi berhasil dihapus.'], 200);
-        } else {
+        $auth = Auth::user();
+        $kolaborator = KolaboratorRekognisi::find($id);
+        if (!$kolaborator) {
             return response()->json(['error' => 'Data tidak ditemukan atau gagal dihapus.'], 404);
         }
+
+        $rekognisi = Rekognisi::find($kolaborator->rekognisi_id);
+        if ($auth->role !== 'admin' && (int) ($rekognisi?->dosen_id) !== (int) ($auth->dosen?->id)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus kolaborasi pada pengajuan ini.'], 403);
+        }
+
+        $kolaborator->delete();
+        return response()->json(['success' => 'Data kolaborator rekognisi berhasil dihapus.'], 200);
     }
 }

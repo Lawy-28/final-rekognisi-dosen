@@ -7,6 +7,7 @@
 
         const MAKS_MB = 5;
         const FORMAT_DEFAULT = ['pdf', 'jpg', 'jpeg', 'png'];
+        const MIME_ALLOWED = ['application/pdf', 'image/jpeg', 'image/png'];
 
         /* Mengembalikan {title, text} bila berkas tidak valid, atau null bila valid. */
         window.validasiBerkasBukti = function (file, customFormats) {
@@ -17,16 +18,17 @@
                 : FORMAT_DEFAULT;
 
             const ext = (file.name.split('.').pop() || '').toLowerCase();
-            if (!formats.includes(ext)) {
+            const mime = (file.type || '').toLowerCase();
+            if (!formats.includes(ext) || (mime && !MIME_ALLOWED.includes(mime))) {
                 return {
-                    title: 'Format Berkas Tidak Didukung',
-                    text: 'Format berkas tidak didukung. Gunakan format ' + formats.map(function (f) { return f.toUpperCase(); }).join(', ') + '.'
+                    title: 'Format File Tidak Didukung',
+                    text: 'Format file tidak didukung. Gunakan file PDF, JPG, JPEG, atau PNG.'
                 };
             }
             if (file.size > MAKS_MB * 1024 * 1024) {
                 return {
-                    title: 'Ukuran Berkas Terlalu Besar',
-                    text: 'Ukuran berkas melebihi batas maksimal ' + MAKS_MB + ' MB.'
+                    title: 'Ukuran File Terlalu Besar',
+                    text: 'Ukuran file maksimal 5 MB.'
                 };
             }
             return null;

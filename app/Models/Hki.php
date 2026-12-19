@@ -40,4 +40,9 @@ class Hki extends Model
     {
         return $this->belongsToMany(Dosen::class, 'kolaborator_hki');
     }
+
+    public function dynamicFieldValues()
+    {
+        return $this->morphMany(DynamicFieldValue::class, 'entity');
+    }
 }

@@ -135,7 +135,7 @@
                             Semua Tahun
                         </a>
                     </li>
-                    @foreach ([2025, 2024, 2023, 2022, 2021] as $year)
+                    @foreach (\App\Support\YearOptions::fromItems($pengabdian, 'tahun') as $year)
                         <li class="me-2">
                             <a href="#" data-tahun="{{ $year }}"
                                 class="tab-tahun inline-block p-4 border-b-2 border-transparent rounded-t-lg hover:text-[#457B9D] hover:border-b-3 hover:border-[#457B9D]">

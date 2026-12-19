@@ -40,4 +40,9 @@ class Pengabdian extends Model
     {
         return $this->belongsToMany(Dosen::class, 'kolaborator_pengabdian');
     }
+
+    public function dynamicFieldValues()
+    {
+        return $this->morphMany(DynamicFieldValue::class, 'entity');
+    }
 }

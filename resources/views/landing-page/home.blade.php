@@ -1,4 +1,4 @@
-<x-header></x-header>
+<x-header :with-chart="true"></x-header>
 
 <body>
     {{-- Navbar --}}
@@ -48,17 +48,37 @@
                 </p>
 
                 <ul class="space-y-3">
-                    <li class="flex items-center">
-                        <span class="text-green-600 text-lg mr-2">✅</span> Integrasi Data
+                    <li class="flex items-center gap-3">
+                        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#E6F4F4] text-[#006A71] flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </span>
+                        <span>Integrasi Data</span>
                     </li>
-                    <li class="flex items-center">
-                        <span class="text-green-600 text-lg mr-2">✅</span> Validasi Otomatis
+                    <li class="flex items-center gap-3">
+                        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#E6F4F4] text-[#006A71] flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </span>
+                        <span>Validasi Otomatis</span>
                     </li>
-                    <li class="flex items-center">
-                        <span class="text-green-600 text-lg mr-2">✅</span> Laporan Cepat
+                    <li class="flex items-center gap-3">
+                        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#E6F4F4] text-[#006A71] flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </span>
+                        <span>Laporan Cepat</span>
                     </li>
-                    <li class="flex items-center">
-                        <span class="text-green-600 text-lg mr-2">✅</span> User Friendly
+                    <li class="flex items-center gap-3">
+                        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#E6F4F4] text-[#006A71] flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </span>
+                        <span>User Friendly</span>
                     </li>
                 </ul>
             </div>
@@ -237,17 +257,32 @@
 
     {{-- Grafik Rekognisi --}}
     @php
-        $countRekognisi = array_sum($rekognisiByYear);
-        $countPublikasi = array_sum($publikasiByYear);
-        $countHki = array_sum($hkiByYear);
-        $countPenelitian = array_sum($penelitianByYear);
-        $countPengabdian = array_sum($pengabdianByYear);
-        $countRekognisiLainnya = array_sum($rekognisiLainnyaByYear);
-        $countVisitingLecture = array_sum($visitingLectureByYear);
-        $countPenghargaan = array_sum($penghargaanByYear);
-        $countSertifikasi = array_sum($sertifikasiByYear);
-        $countAnggotaProfesi = array_sum($anggotaProfesiByYear);
-        $totalSemuaRekognisi = $countRekognisi + $countPublikasi + $countHki + $countPenelitian + $countPengabdian + $countRekognisiLainnya + $countVisitingLecture + $countPenghargaan + $countSertifikasi + $countAnggotaProfesi;
+        $countRekognisi = array_sum(array_intersect_key($rekognisiByYear, array_flip($years)));
+        $countPublikasi = array_sum(array_intersect_key($publikasiByYear, array_flip($years)));
+        $countHki = array_sum(array_intersect_key($hkiByYear, array_flip($years)));
+        $countPenelitian = array_sum(array_intersect_key($penelitianByYear, array_flip($years)));
+        $countPengabdian = array_sum(array_intersect_key($pengabdianByYear, array_flip($years)));
+        $countRekognisiLainnya = array_sum(array_intersect_key($rekognisiLainnyaByYear, array_flip($years)));
+        $countVisitingLecture = array_sum(array_intersect_key($visitingLectureByYear, array_flip($years)));
+        $countPenghargaan = array_sum(array_intersect_key($penghargaanByYear, array_flip($years)));
+        $countSertifikasi = array_sum(array_intersect_key($sertifikasiByYear, array_flip($years)));
+        $countAnggotaProfesi = array_sum(array_intersect_key($anggotaProfesiByYear, array_flip($years)));
+
+        $legendItems = [
+            ['index' => 0, 'name' => 'Rekognisi', 'color' => '#6C5B7B', 'count' => $countRekognisi],
+            ['index' => 1, 'name' => 'Publikasi', 'color' => '#2A9D8F', 'count' => $countPublikasi],
+            ['index' => 2, 'name' => 'HKI', 'color' => '#E76F51', 'count' => $countHki],
+            ['index' => 3, 'name' => 'Penelitian', 'color' => '#E9C46A', 'count' => $countPenelitian],
+            ['index' => 4, 'name' => 'Pengabdian', 'color' => '#5F9AB8', 'count' => $countPengabdian],
+            ['index' => 5, 'name' => 'Rekognisi Lainnya', 'color' => '#9D4EDD', 'count' => $countRekognisiLainnya],
+            ['index' => 6, 'name' => 'Visiting Lecture', 'color' => '#0284C7', 'count' => $countVisitingLecture],
+            ['index' => 7, 'name' => 'Penghargaan', 'color' => '#F59E0B', 'count' => $countPenghargaan],
+            ['index' => 8, 'name' => 'Sertifikasi', 'color' => '#10B981', 'count' => $countSertifikasi],
+            ['index' => 9, 'name' => 'Anggota Profesi', 'color' => '#006A71', 'count' => $countAnggotaProfesi],
+        ];
+
+        $totalSemuaRekognisi = array_sum(array_column($legendItems, 'count'));
+        $initialActiveCategories = count(array_filter($legendItems, fn ($item) => ($item['count'] ?? 0) > 0));
     @endphp
     <section data-aos="fade-down" data-aos-easing="linear" data-aos-duration="1500" id="grafik-statistik"
         class="bg-[#F8FAFC] py-16 px-6 scroll-mt-[80px]">
@@ -261,14 +296,21 @@
 
             <!-- Card Grafik seperti di dalam Dashboard -->
             <div class="bg-white max-w-5xl mx-auto p-6 md:p-8 rounded-2xl shadow-lg border border-gray-100">
-                <!-- Tombol Detail di Pojok Kanan Atas Card -->
+                <!-- Tombol Perbesar Grafik (Icon Only, sama seperti Dashboard Admin) -->
                 <div class="flex items-center justify-end mb-4">
-                    <button type="button" onclick="openModalDetailGrafik()"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#006A71] bg-[#E0F4F5] hover:bg-[#9ACBD0] hover:text-[#004f55] rounded-lg transition-colors border border-[#006A71]/30 cursor-pointer shadow-xs">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                    <button type="button" id="btnToggleExpandGrafik"
+                        onclick="toggleExpandGrafik()"
+                        aria-expanded="false"
+                        aria-controls="detailGrafikModal"
+                        aria-label="Perbesar Grafik Rekognisi"
+                        title="Perbesar Grafik Rekognisi"
+                        class="grafik-expand-btn shadow-xs">
+                        <svg id="iconExpandGrafik" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
                         </svg>
-                        <span>Detail</span>
+                        <svg id="iconCollapseGrafik" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+                        </svg>
                     </button>
                 </div>
 
@@ -301,189 +343,298 @@
 
         let activeYears = @json($years);
 
-        function getDataForYears(data, yearsList) {
-            return yearsList.map(year => data[year] ?? 0);
+        function getDataByYear(data, yearsList) {
+            return yearsList.map(year => {
+                const rawCount = Number(data[year] ?? 0);
+                return rawCount > 0 ? rawCount : null;
+            });
         }
 
-        const rekognisiData = getDataForYears(allRekognisiByYear, activeYears);
-        const publikasiData = getDataForYears(allPublikasiByYear, activeYears);
-        const hkiData = getDataForYears(allHkiByYear, activeYears);
-        const penelitianData = getDataForYears(allPenelitianByYear, activeYears);
-        const pengabdianData = getDataForYears(allPengabdianByYear, activeYears);
-        const rekognisiLainnyaData = getDataForYears(allRekognisiLainnyaByYear, activeYears);
-        const visitingLectureData = getDataForYears(allVisitingLectureByYear, activeYears);
-        const penghargaanData = getDataForYears(allPenghargaanByYear, activeYears);
-        const sertifikasiData = getDataForYears(allSertifikasiByYear, activeYears);
-        const anggotaProfesiData = getDataForYears(allAnggotaProfesiByYear, activeYears);
+        const chartBaseTitle = 'Grafik Rekognisi';
+        const allYearDataSources = [
+            allRekognisiByYear,
+            allPublikasiByYear,
+            allHkiByYear,
+            allPenelitianByYear,
+            allPengabdianByYear,
+            allRekognisiLainnyaByYear,
+            allVisitingLectureByYear,
+            allPenghargaanByYear,
+            allSertifikasiByYear,
+            allAnggotaProfesiByYear
+        ];
+        const chartDatasetMeta = [
+            { label: 'Rekognisi', backgroundColor: 'rgba(108, 91, 123, 0.85)' },
+            { label: 'Publikasi', backgroundColor: 'rgba(42, 157, 143, 0.85)' },
+            { label: 'HKI', backgroundColor: 'rgba(231, 111, 81, 0.85)' },
+            { label: 'Penelitian', backgroundColor: 'rgba(233, 196, 106, 0.85)' },
+            { label: 'Pengabdian', backgroundColor: 'rgba(95, 154, 184, 0.85)' },
+            { label: 'Rekognisi Lainnya', backgroundColor: 'rgba(157, 78, 221, 0.85)' },
+            { label: 'Visiting Lecture', backgroundColor: 'rgba(2, 132, 199, 0.85)' },
+            { label: 'Penghargaan', backgroundColor: 'rgba(245, 158, 11, 0.85)' },
+            { label: 'Sertifikasi', backgroundColor: 'rgba(16, 185, 129, 0.85)' },
+            { label: 'Anggota Profesi', backgroundColor: 'rgba(0, 106, 113, 0.85)' }
+        ];
+        const legendCounts = [
+            {{ $countRekognisi ?? 0 }},
+            {{ $countPublikasi ?? 0 }},
+            {{ $countHki ?? 0 }},
+            {{ $countPenelitian ?? 0 }},
+            {{ $countPengabdian ?? 0 }},
+            {{ $countRekognisiLainnya ?? 0 }},
+            {{ $countVisitingLecture ?? 0 }},
+            {{ $countPenghargaan ?? 0 }},
+            {{ $countSertifikasi ?? 0 }},
+            {{ $countAnggotaProfesi ?? 0 }}
+        ];
+        // Kategori dengan data > 0 otomatis menyala (ON); data 0 otomatis mati (OFF)
+        const datasetVisibility = legendCounts.map(count => count > 0);
+        let appliedStartYear = {{ min($years) }};
+        let appliedEndYear = {{ max($years) }};
+        let isGrafikExpanded = false;
+        let isDetailKategoriOpen = false;
 
-        const ctx = document.getElementById('rekognisiChart').getContext('2d');
-        window.rekognisiBarChart = new Chart(ctx, {
-            type: 'bar',
-            data: {
-                labels: activeYears,
-                datasets: [
-                    {
-                        label: 'Rekognisi',
-                        data: rekognisiData,
-                        backgroundColor: 'rgba(108, 91, 123, 0.85)',
-                        borderRadius: 8,
-                        barPercentage: 0.8,
-                        categoryPercentage: 0.8,
-                    },
-                    {
-                        label: 'Publikasi',
-                        data: publikasiData,
-                        backgroundColor: 'rgba(42, 157, 143, 0.85)',
-                        borderRadius: 8,
-                        barPercentage: 0.8,
-                        categoryPercentage: 0.8,
-                    },
-                    {
-                        label: 'HKI',
-                        data: hkiData,
-                        backgroundColor: 'rgba(231, 111, 81, 0.85)',
-                        borderRadius: 8,
-                        barPercentage: 0.8,
-                        categoryPercentage: 0.8,
-                    },
-                    {
-                        label: 'Penelitian',
-                        data: penelitianData,
-                        backgroundColor: 'rgba(233, 196, 106, 0.85)',
-                        borderRadius: 8,
-                        barPercentage: 0.8,
-                        categoryPercentage: 0.8,
-                    },
-                    {
-                        label: 'Pengabdian',
-                        data: pengabdianData,
-                        backgroundColor: 'rgba(95, 154, 184, 0.85)',
-                        borderRadius: 8,
-                        barPercentage: 0.8,
-                        categoryPercentage: 0.8,
-                    },
-                    {
-                        label: 'Rekognisi Lainnya',
-                        data: rekognisiLainnyaData,
-                        backgroundColor: 'rgba(157, 78, 221, 0.85)',
-                        borderRadius: 8,
-                        barPercentage: 0.8,
-                        categoryPercentage: 0.8,
-                    },
-                    {
-                        label: 'Visiting Lecture',
-                        data: visitingLectureData,
-                        backgroundColor: 'rgba(2, 132, 199, 0.85)',
-                        borderRadius: 8,
-                        barPercentage: 0.8,
-                        categoryPercentage: 0.8,
-                    },
-                    {
-                        label: 'Penghargaan',
-                        data: penghargaanData,
-                        backgroundColor: 'rgba(245, 158, 11, 0.85)',
-                        borderRadius: 8,
-                        barPercentage: 0.8,
-                        categoryPercentage: 0.8,
-                    },
-                    {
-                        label: 'Sertifikasi',
-                        data: sertifikasiData,
-                        backgroundColor: 'rgba(16, 185, 129, 0.85)',
-                        borderRadius: 8,
-                        barPercentage: 0.8,
-                        categoryPercentage: 0.8,
-                    },
-                    {
-                        label: 'Anggota Profesi',
-                        data: anggotaProfesiData,
-                        backgroundColor: 'rgba(0, 106, 113, 0.85)',
-                        borderRadius: 8,
-                        barPercentage: 0.8,
-                        categoryPercentage: 0.8,
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        display: false // Legenda di atas grafik disembunyikan
-                    },
-                    tooltip: {
-                        backgroundColor: '#006A71',
-                        titleColor: '#fff',
-                        bodyColor: '#fff',
-                        borderColor: '#e5e7eb',
-                        borderWidth: 1
-                    }
+        function computeSuggestedMax(datasets) {
+            let maxVal = 0;
+            datasets.forEach(ds => {
+                ds.data.forEach(v => {
+                    if (typeof v === 'number' && v > maxVal) maxVal = v;
+                });
+            });
+            return Math.max(5, Math.ceil(maxVal * 1.15));
+        }
+
+        function buildRekognisiDatasets(yearsList, isExpanded = false) {
+            return chartDatasetMeta.map((meta, idx) => ({
+                label: meta.label,
+                data: getDataByYear(allYearDataSources[idx], yearsList),
+                backgroundColor: meta.backgroundColor,
+                borderRadius: 8,
+                barPercentage: 0.85,
+                categoryPercentage: 0.78,
+                maxBarThickness: isExpanded ? 24 : 18,
+                skipNull: true,
+                hidden: !datasetVisibility[idx]
+            }));
+        }
+
+        function buildRekognisiChartConfig(yearsList, isExpanded = false) {
+            const datasets = buildRekognisiDatasets(yearsList, isExpanded);
+            return {
+                type: 'bar',
+                data: {
+                    labels: [...yearsList],
+                    datasets: datasets
                 },
-                scales: {
-                    x: {
-                        offset: true,
-                        ticks: {
-                            color: '#4B5563',
-                            font: {
-                                size: 13
-                            }
-                        },
-                        grid: {
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
                             display: false
+                        },
+                        tooltip: {
+                            backgroundColor: '#006A71',
+                            titleColor: '#fff',
+                            bodyColor: '#fff',
+                            borderColor: '#e5e7eb',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: function(context) {
+                                    const actualValue = Number(context.raw ?? 0);
+                                    return `${context.dataset.label}: ${actualValue}`;
+                                }
+                            }
                         }
                     },
-                    y: {
-                        beginAtZero: true,
-                        min: 0,
-                        max: 14,
-                        ticks: {
-                            stepSize: 2,
-                            precision: 0,
-                            color: '#4B5563',
-                            font: {
-                                size: 13
+                    scales: {
+                        x: {
+                            offset: true,
+                            ticks: {
+                                color: '#4B5563',
+                                font: {
+                                    size: 13
+                                }
+                            },
+                            grid: {
+                                display: false
                             }
                         },
-                        grid: {
-                            color: '#E5E7EB'
+                        y: {
+                            beginAtZero: true,
+                            min: 0,
+                            suggestedMax: computeSuggestedMax(datasets),
+                            ticks: {
+                                precision: 0,
+                                callback: function(value) {
+                                    return Number.isInteger(value) ? String(value) : '';
+                                },
+                                color: '#4B5563',
+                                font: {
+                                    size: 13
+                                }
+                            },
+                            grid: {
+                                color: '#E5E7EB'
+                            }
                         }
                     }
                 }
+            };
+        }
+
+        const ctx = document.getElementById('rekognisiChart').getContext('2d');
+        window.rekognisiBarChart = new Chart(ctx, buildRekognisiChartConfig(activeYears));
+        window.rekognisiBarChartExpanded = null;
+
+        function syncChartInstance(chartInstance) {
+            if (!chartInstance) return;
+            chartInstance.data.labels = [...activeYears];
+            allYearDataSources.forEach((src, idx) => {
+                chartInstance.data.datasets[idx].data = getDataByYear(src, activeYears);
+                chartInstance.setDatasetVisibility(idx, datasetVisibility[idx]);
+            });
+            chartInstance.options.scales.y.suggestedMax = computeSuggestedMax(chartInstance.data.datasets);
+            chartInstance.update();
+        }
+
+        function updateExpandButtonUI(expanded) {
+            const btn = document.getElementById('btnToggleExpandGrafik');
+            const iconExpand = document.getElementById('iconExpandGrafik');
+            const iconCollapse = document.getElementById('iconCollapseGrafik');
+
+            if (btn) {
+                btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+                const labelText = expanded ? 'Perkecil Grafik Rekognisi' : 'Perbesar Grafik Rekognisi';
+                btn.title = labelText;
+                btn.setAttribute('aria-label', labelText);
             }
-        });
+            if (iconExpand) iconExpand.classList.toggle('hidden', expanded);
+            if (iconCollapse) iconCollapse.classList.toggle('hidden', !expanded);
+        }
+
+        function toggleExpandGrafik() {
+            if (isGrafikExpanded) {
+                closeModalDetailGrafik();
+            } else {
+                openModalDetailGrafik();
+            }
+        }
+
+        let lockedScrollY = 0;
+
+        function keepWindowScrollLocked() {
+            if (!isGrafikExpanded) return;
+            if (window.scrollY !== lockedScrollY) {
+                window.scrollTo({ top: lockedScrollY, behavior: 'instant' });
+            }
+        }
+
+        function lockLandingPageScroll() {
+            lockedScrollY = window.scrollY || window.pageYOffset || 0;
+            window.addEventListener('scroll', keepWindowScrollLocked, { passive: true });
+        }
+
+        function unlockLandingPageScroll() {
+            window.removeEventListener('scroll', keepWindowScrollLocked);
+        }
 
         function openModalDetailGrafik() {
             const modal = document.getElementById('detailGrafikModal');
-            if (modal) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                
-                // Cegah scroll background tanpa mereset posisi scroll layar
-                window.addEventListener('wheel', preventBackgroundScroll, { passive: false });
-                window.addEventListener('touchmove', preventBackgroundScroll, { passive: false });
-                window.addEventListener('keydown', preventBackgroundKeyScroll, { passive: false });
+            if (!modal) return;
+
+            const inputAwal = document.getElementById('tahunAwal');
+            const inputAkhir = document.getElementById('tahunAkhir');
+            if (inputAwal) inputAwal.value = appliedStartYear;
+            if (inputAkhir) {
+                inputAkhir.min = appliedStartYear;
+                inputAkhir.max = 2099;
+                inputAkhir.value = appliedEndYear;
             }
+            setPeriodeValidation('');
+
+            isGrafikExpanded = true;
+            updateExpandButtonUI(true);
+            lockLandingPageScroll();
+
+            modal.classList.remove('hidden');
+            modal.setAttribute('aria-hidden', 'false');
+            requestAnimationFrame(() => {
+                modal.classList.add('is-open');
+                const expandedCanvas = document.getElementById('rekognisiChartExpanded');
+                if (expandedCanvas) {
+                    if (!window.rekognisiBarChartExpanded) {
+                        window.rekognisiBarChartExpanded = new Chart(
+                            expandedCanvas.getContext('2d'),
+                            buildRekognisiChartConfig(activeYears, true)
+                        );
+                    } else {
+                        syncChartInstance(window.rekognisiBarChartExpanded);
+                        window.rekognisiBarChartExpanded.resize();
+                    }
+                }
+            });
+
+            window.addEventListener('wheel', preventBackgroundScroll, { passive: false });
+            window.addEventListener('touchmove', preventBackgroundScroll, { passive: false });
+            window.addEventListener('keydown', preventBackgroundKeyScroll, { passive: false });
         }
 
         function closeModalDetailGrafik() {
             const modal = document.getElementById('detailGrafikModal');
-            if (modal) {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-                
-                // Kembalikan scroll background
-                window.removeEventListener('wheel', preventBackgroundScroll);
-                window.removeEventListener('touchmove', preventBackgroundScroll);
-                window.removeEventListener('keydown', preventBackgroundKeyScroll);
+            if (!modal) return;
+
+            isGrafikExpanded = false;
+            updateExpandButtonUI(false);
+
+            modal.classList.remove('is-open');
+            modal.classList.add('hidden');
+            modal.setAttribute('aria-hidden', 'true');
+            unlockLandingPageScroll();
+
+            window.removeEventListener('wheel', preventBackgroundScroll);
+            window.removeEventListener('touchmove', preventBackgroundScroll);
+            window.removeEventListener('keydown', preventBackgroundKeyScroll);
+
+            requestAnimationFrame(() => {
+                if (window.rekognisiBarChart) {
+                    window.rekognisiBarChart.resize();
+                }
+            });
+        }
+
+        function toggleDetailKategoriPanel() {
+            isDetailKategoriOpen = !isDetailKategoriOpen;
+            const trigger = document.getElementById('btnToggleDetailKategori');
+            const content = document.getElementById('panelDetailKategoriContent');
+            if (trigger) {
+                trigger.setAttribute('aria-expanded', isDetailKategoriOpen ? 'true' : 'false');
+            }
+            if (content) {
+                content.classList.toggle('is-open', isDetailKategoriOpen);
             }
         }
 
         function preventBackgroundScroll(e) {
             const scrollArea = document.getElementById('detailGrafikScrollArea');
-            if (scrollArea && scrollArea.contains(e.target)) {
-                return; // Izinkan scroll di dalam daftar modal jika ada
+            if (!scrollArea || !scrollArea.contains(e.target)) {
+                e.preventDefault();
+                return;
             }
-            e.preventDefault();
+
+            const maxScrollTop = scrollArea.scrollHeight - scrollArea.clientHeight;
+            if (maxScrollTop <= 0) {
+                e.preventDefault();
+                return;
+            }
+
+            if (e.type === 'wheel') {
+                const scrollingUpAtTop = e.deltaY < 0 && scrollArea.scrollTop <= 0;
+                const scrollingDownAtBottom = e.deltaY > 0 && scrollArea.scrollTop >= maxScrollTop - 1;
+                if (scrollingUpAtTop || scrollingDownAtBottom) {
+                    e.preventDefault();
+                }
+            }
         }
 
         const keysToPrevent = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
@@ -501,17 +652,10 @@
             }
         }
 
-        function toggleDataset(index) {
-            if (!window.rekognisiBarChart) return;
+        function syncLegendItemUI(index) {
+            const isVisible = Boolean(datasetVisibility[index]);
+            const hasData = (legendCounts[index] ?? 0) > 0;
 
-            const isVisible = window.rekognisiBarChart.isDatasetVisible(index);
-            const newVisible = !isVisible;
-
-            // Toggle dataset di grafik
-            window.rekognisiBarChart.setDatasetVisibility(index, newVisible);
-            window.rekognisiBarChart.update();
-
-            // Update UI di pop up modal (coret jika dinonaktifkan & toggle switch)
             const textEl = document.getElementById(`legend-text-${index}`);
             const colorEl = document.getElementById(`legend-color-${index}`);
             const countEl = document.getElementById(`legend-count-${index}`);
@@ -519,75 +663,92 @@
             const knobEl = document.getElementById(`legend-knob-${index}`);
             const btnEl = document.getElementById(`legend-btn-${index}`);
 
-            if (newVisible) {
-                if (textEl) {
-                    textEl.style.textDecoration = 'none';
-                    textEl.style.color = '#1f2937';
-                }
-                if (colorEl) {
+            if (btnEl) {
+                btnEl.setAttribute('aria-pressed', isVisible ? 'true' : 'false');
+                btnEl.classList.toggle('is-hidden', hasData && !isVisible);
+            }
+
+            if (colorEl) {
+                if (hasData && !isVisible) {
+                    colorEl.style.opacity = '0.35';
+                    colorEl.style.filter = 'grayscale(100%)';
+                } else {
                     colorEl.style.opacity = '1';
                     colorEl.style.filter = 'none';
                 }
-                if (countEl) {
-                    countEl.style.opacity = '1';
-                }
-                if (switchEl) {
-                    switchEl.style.backgroundColor = '#006A71';
-                }
-                if (knobEl) {
-                    knobEl.style.transform = 'translateX(20px)';
-                }
-                if (btnEl) {
-                    btnEl.style.opacity = '1';
-                }
-            } else {
-                if (textEl) {
+            }
+
+            if (textEl) {
+                if (hasData && !isVisible) {
                     textEl.style.textDecoration = 'line-through';
                     textEl.style.color = '#9ca3af';
-                }
-                if (colorEl) {
-                    colorEl.style.opacity = '0.3';
-                    colorEl.style.filter = 'grayscale(100%)';
-                }
-                if (countEl) {
-                    countEl.style.opacity = '0.4';
-                }
-                if (switchEl) {
-                    switchEl.style.backgroundColor = '#cbd5e1';
-                }
-                if (knobEl) {
-                    knobEl.style.transform = 'translateX(0px)';
-                }
-                if (btnEl) {
-                    btnEl.style.opacity = '0.65';
+                } else {
+                    textEl.style.textDecoration = 'none';
+                    textEl.style.color = '#1e293b';
                 }
             }
 
+            if (countEl) {
+                countEl.style.opacity = (hasData && !isVisible) ? '0.65' : '1';
+            }
+
+            if (switchEl) {
+                switchEl.style.backgroundColor = isVisible ? '#006A71' : '#cbd5e1';
+            }
+            if (knobEl) {
+                knobEl.style.transform = isVisible ? 'translateX(18px)' : 'translateX(0px)';
+            }
+        }
+
+        function toggleDataset(index) {
+            if (index < 0 || index >= datasetVisibility.length) return;
+
+            const newVisible = !datasetVisibility[index];
+            datasetVisibility[index] = newVisible;
+
+            if (window.rekognisiBarChart) {
+                window.rekognisiBarChart.setDatasetVisibility(index, newVisible);
+                window.rekognisiBarChart.update();
+            }
+            if (window.rekognisiBarChartExpanded) {
+                window.rekognisiBarChartExpanded.setDatasetVisibility(index, newVisible);
+                window.rekognisiBarChartExpanded.update();
+            }
+
+            syncLegendItemUI(index);
             updateModalTotal();
         }
 
-        const legendCounts = [
-            {{ $countRekognisi ?? 0 }},
-            {{ $countPublikasi ?? 0 }},
-            {{ $countHki ?? 0 }},
-            {{ $countPenelitian ?? 0 }},
-            {{ $countPengabdian ?? 0 }},
-            {{ $countRekognisiLainnya ?? 0 }},
-            {{ $countVisitingLecture ?? 0 }},
-            {{ $countPenghargaan ?? 0 }},
-            {{ $countSertifikasi ?? 0 }},
-            {{ $countAnggotaProfesi ?? 0 }}
-        ];
-
         function updateModalTotal() {
-            let sum = 0;
+            let sumVisible = 0;
+            let visibleCategories = 0;
             legendCounts.forEach((count, i) => {
-                if (window.rekognisiBarChart && window.rekognisiBarChart.isDatasetVisible(i)) {
-                    sum += count;
+                if (datasetVisibility[i]) {
+                    sumVisible += count;
+                    visibleCategories++;
                 }
             });
             const totalEl = document.getElementById('modal-total-count');
-            if (totalEl) totalEl.textContent = sum;
+            if (totalEl) totalEl.textContent = sumVisible;
+
+            const activeCountEl = document.getElementById('detailKategoriActiveCount');
+            if (activeCountEl) {
+                activeCountEl.textContent = `${visibleCategories} / ${datasetVisibility.length} kategori tampil`;
+            }
+        }
+
+        function setPeriodeValidation(message) {
+            const msgEl = document.getElementById('periodeValidationMsg');
+            const fieldAwal = document.getElementById('fieldTahunAwal');
+            const fieldAkhir = document.getElementById('fieldTahunAkhir');
+            const hasError = Boolean(message);
+
+            if (msgEl) {
+                msgEl.textContent = message || '';
+                msgEl.classList.toggle('hidden', !hasError);
+            }
+            if (fieldAwal) fieldAwal.classList.toggle('is-invalid', hasError);
+            if (fieldAkhir) fieldAkhir.classList.toggle('is-invalid', hasError);
         }
 
         function handleTahunAwalChange() {
@@ -596,25 +757,21 @@
             if (!inputTahunAwal || !inputTahunAkhir) return;
 
             const rawVal = String(inputTahunAwal.value || '').trim();
-            // Hanya proses jika sudah berupa tahun 4 digit lengkap (misal 2026)
             if (rawVal.length < 4) return;
 
-            let start = parseInt(rawVal);
-            if (isNaN(start) || start < 1900 || start > 2100) return;
+            let start = parseInt(rawVal, 10);
+            if (isNaN(start) || start < 2000 || start > 2099) {
+                setPeriodeValidation('Tahun mulai harus berada di antara 2000 hingga 2099.');
+                return;
+            }
 
-            // Otomatis langsung mengisi tahun akhir rentang 5 tahun akreditasi:
-            // Jika kiri diisi 2026 -> kanan langsung otomatis 2030 (5 tahun: 26, 27, 28, 29, 30)
-            // Jika kiri diisi 2025 -> kanan langsung otomatis 2030
-            // Jika kiri diisi 2021 -> kanan langsung otomatis 2025
-            let end = (start === 2025) ? 2030 : (start + 4);
+            let end = Math.min(2099, start + 4);
 
-            const minEnd = start;
-            const maxEnd = Math.max(start + 5, end);
-
-            inputTahunAkhir.min = minEnd;
-            inputTahunAkhir.max = maxEnd;
+            inputTahunAkhir.min = start;
+            inputTahunAkhir.max = 2099;
             inputTahunAkhir.value = end;
 
+            setPeriodeValidation('');
             applyYearRange(start, end);
         }
 
@@ -626,73 +783,65 @@
             const rawVal = String(inputTahunAkhir.value || '').trim();
             if (rawVal.length < 4) return;
 
-            let start = parseInt(inputTahunAwal.value);
-            let end = parseInt(rawVal);
+            let start = parseInt(inputTahunAwal.value, 10);
+            let end = parseInt(rawVal, 10);
             if (isNaN(start) || isNaN(end)) return;
 
-            const minEnd = start;
-            const maxEnd = Math.max(start + 5, (start === 2025 ? 2030 : start + 4));
-
-            if (end > maxEnd) {
-                inputTahunAkhir.value = maxEnd;
-                end = maxEnd;
-            } else if (end < minEnd) {
-                inputTahunAkhir.value = minEnd;
-                end = minEnd;
+            if (end < start) {
+                setPeriodeValidation(`Tahun akhir tidak boleh lebih kecil dari tahun mulai (${start}).`);
+                return;
+            }
+            if (end > 2099) {
+                inputTahunAkhir.value = 2099;
+                end = 2099;
+                setPeriodeValidation('Tahun akhir maksimal adalah 2099.');
+            } else {
+                setPeriodeValidation('');
             }
 
             applyYearRange(start, end);
         }
 
         function applyYearRange(start, end) {
+            if (start > end) {
+                setPeriodeValidation(`Tahun mulai (${start}) tidak boleh melebihi tahun akhir (${end}).`);
+                return;
+            }
+
+            appliedStartYear = start;
+            appliedEndYear = end;
+
             const newYears = [];
             for (let y = start; y <= end; y++) {
                 newYears.push(y);
             }
             activeYears = newYears;
 
-            if (window.rekognisiBarChart) {
-                window.rekognisiBarChart.data.labels = activeYears;
-                window.rekognisiBarChart.data.datasets[0].data = getDataForYears(allRekognisiByYear, activeYears);
-                window.rekognisiBarChart.data.datasets[1].data = getDataForYears(allPublikasiByYear, activeYears);
-                window.rekognisiBarChart.data.datasets[2].data = getDataForYears(allHkiByYear, activeYears);
-                window.rekognisiBarChart.data.datasets[3].data = getDataForYears(allPenelitianByYear, activeYears);
-                window.rekognisiBarChart.data.datasets[4].data = getDataForYears(allPengabdianByYear, activeYears);
-                window.rekognisiBarChart.data.datasets[5].data = getDataForYears(allRekognisiLainnyaByYear, activeYears);
-                window.rekognisiBarChart.data.datasets[6].data = getDataForYears(allVisitingLectureByYear, activeYears);
-                window.rekognisiBarChart.data.datasets[7].data = getDataForYears(allPenghargaanByYear, activeYears);
-                window.rekognisiBarChart.data.datasets[8].data = getDataForYears(allSertifikasiByYear, activeYears);
-                window.rekognisiBarChart.data.datasets[9].data = getDataForYears(allAnggotaProfesiByYear, activeYears);
+            allYearDataSources.forEach((ds, i) => {
+                const prevCount = legendCounts[i] ?? 0;
+                const count = activeYears.reduce((sum, y) => sum + (ds[y] ?? 0), 0);
+                legendCounts[i] = count;
 
-                let maxVal = 0;
-                window.rekognisiBarChart.data.datasets.forEach(ds => {
-                    ds.data.forEach(v => { if (v > maxVal) maxVal = v; });
-                });
-                window.rekognisiBarChart.options.scales.y.max = Math.max(14, Math.ceil((maxVal + 2) / 2) * 2);
+                if (count === 0) {
+                    datasetVisibility[i] = false;
+                } else if (prevCount === 0 && count > 0) {
+                    datasetVisibility[i] = true;
+                }
 
-                window.rekognisiBarChart.update();
-            }
+                const countEl = document.getElementById(`legend-count-${i}`);
+                if (countEl) countEl.textContent = count;
+                syncLegendItemUI(i);
+            });
 
-            // Update teks rentang tahun di header
+            syncChartInstance(window.rekognisiBarChart);
+            syncChartInstance(window.rekognisiBarChartExpanded);
+
             const rangeStr = `${start}–${end}`;
             const headerRangeEl = document.getElementById('headerTahunRange');
             if (headerRangeEl) headerRangeEl.textContent = rangeStr;
 
             const modalTitleEl = document.getElementById('modalGrafikTitle');
-            if (modalTitleEl) modalTitleEl.textContent = `Grafik Rekognisi (${rangeStr})`;
-
-            // Update jumlah data di tiap legenda pada modal detail
-            const allDatasets = [
-                allRekognisiByYear, allPublikasiByYear, allHkiByYear, allPenelitianByYear, allPengabdianByYear,
-                allRekognisiLainnyaByYear, allVisitingLectureByYear, allPenghargaanByYear, allSertifikasiByYear, allAnggotaProfesiByYear
-            ];
-
-            allDatasets.forEach((ds, i) => {
-                const count = activeYears.reduce((sum, y) => sum + (ds[y] ?? 0), 0);
-                legendCounts[i] = count;
-                const countEl = document.getElementById(`legend-count-${i}`);
-                if (countEl) countEl.textContent = count;
-            });
+            if (modalTitleEl) modalTitleEl.textContent = `${chartBaseTitle} (${rangeStr})`;
 
             updateModalTotal();
         }
@@ -703,20 +852,33 @@
             if (inputTahunAwal) {
                 inputTahunAwal.addEventListener('input', handleTahunAwalChange);
                 inputTahunAwal.addEventListener('change', handleTahunAwalChange);
-                inputTahunAwal.addEventListener('keyup', handleTahunAwalChange);
                 inputTahunAwal.addEventListener('blur', function() {
-                    let start = parseInt(inputTahunAwal.value);
-                    if (isNaN(start) || start < 1900) {
-                        inputTahunAwal.value = 2021;
-                        handleTahunAwalChange();
+                    let start = parseInt(inputTahunAwal.value, 10);
+                    if (isNaN(start) || start < 2000 || start > 2099) {
+                        inputTahunAwal.value = appliedStartYear;
+                        setPeriodeValidation('');
                     }
                 });
             }
             if (inputTahunAkhir) {
                 inputTahunAkhir.addEventListener('input', handleTahunAkhirChange);
                 inputTahunAkhir.addEventListener('change', handleTahunAkhirChange);
-                inputTahunAkhir.addEventListener('keyup', handleTahunAkhirChange);
+                inputTahunAkhir.addEventListener('blur', function() {
+                    const start = parseInt(inputTahunAwal ? inputTahunAwal.value : String(appliedStartYear), 10);
+                    const end = parseInt(inputTahunAkhir.value, 10);
+                    if (isNaN(end) || end < start) {
+                        inputTahunAkhir.value = start;
+                        setPeriodeValidation('');
+                        applyYearRange(start, start);
+                    }
+                });
             }
+
+            window.addEventListener('resize', function() {
+                if (isGrafikExpanded && window.rekognisiBarChartExpanded) {
+                    window.rekognisiBarChartExpanded.resize();
+                }
+            });
         });
     </script>
 
@@ -746,122 +908,386 @@
         #detailGrafikScrollArea::-webkit-scrollbar-thumb:hover {
             background-color: #94a3b8;
         }
+
+        /* Grafik Rekognisi: Compact Expand Button & Expanded Landscape Popup (sinkron dengan Dashboard Admin) */
+        .grafik-expand-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            color: #006A71;
+            background-color: #E0F4F5;
+            border: 1px solid rgba(0, 106, 113, 0.3);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+        .grafik-expand-btn:hover {
+            background-color: #9ACBD0;
+            color: #004f55;
+            border-color: rgba(0, 106, 113, 0.45);
+        }
+        .grafik-modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background-color: rgba(15, 23, 42, 0.52);
+            backdrop-filter: blur(3px);
+            overscroll-behavior: contain;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        .grafik-modal-overlay.hidden {
+            display: none !important;
+        }
+        .grafik-modal-overlay.is-open {
+            opacity: 1;
+        }
+        .grafik-modal-dialog {
+            width: min(90vw, 1240px);
+            height: min(86vh, 840px);
+            max-width: 92vw;
+            max-height: 88vh;
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.28);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transform: scale(0.98);
+            transition: transform 0.2s ease;
+        }
+        .grafik-modal-overlay.is-open .grafik-modal-dialog {
+            transform: scale(1);
+        }
+        .grafik-modal-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            overscroll-behavior: contain;
+            padding: 20px 24px 24px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .grafik-expanded-chart-box {
+            position: relative;
+            width: 100%;
+            height: clamp(270px, 43vh, 430px);
+            flex-shrink: 0;
+            background-color: #ffffff;
+            border: 1px solid #e5eff0;
+            border-radius: 16px;
+            padding: 16px 18px;
+        }
+        .grafik-period-wrap {
+            flex-shrink: 0;
+        }
+        .grafik-period-bar {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 14px 16px;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+        }
+        .grafik-period-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+        }
+        .grafik-period-field {
+            display: inline-flex;
+            align-items: center;
+            flex: 1 1 200px;
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            overflow: hidden;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .grafik-period-field:focus-within {
+            border-color: #006A71;
+            box-shadow: 0 0 0 3px rgba(0, 106, 113, 0.14);
+        }
+        .grafik-period-field.is-invalid {
+            border-color: #dc2626;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+        }
+        .grafik-period-label {
+            padding: 9px 12px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #475569;
+            background-color: #f1f5f9;
+            border-right: 1px solid #e2e8f0;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .grafik-period-input {
+            width: 100%;
+            min-width: 72px;
+            padding: 8px 10px;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #1e293b;
+            background-color: transparent;
+            border: none;
+            outline: none;
+        }
+        .grafik-collapsible-card {
+            flex-shrink: 0;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            background-color: #ffffff;
+            overflow: hidden;
+        }
+        .grafik-collapsible-trigger {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 13px 16px;
+            background-color: #ffffff;
+            border: none;
+            cursor: pointer;
+            text-align: left;
+            transition: background-color 0.15s ease;
+        }
+        .grafik-collapsible-trigger:hover {
+            background-color: #f8fafc;
+        }
+        .grafik-collapsible-chevron {
+            width: 18px;
+            height: 18px;
+            color: #006A71;
+            flex-shrink: 0;
+            transition: transform 0.22s ease;
+        }
+        .grafik-collapsible-trigger[aria-expanded="true"] .grafik-collapsible-chevron {
+            transform: rotate(90deg);
+        }
+        .grafik-collapsible-content {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.24s ease;
+        }
+        .grafik-collapsible-content.is-open {
+            grid-template-rows: 1fr;
+        }
+        .grafik-collapsible-inner {
+            overflow: hidden;
+        }
+        .grafik-legend-columns {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 14px;
+            padding: 4px 16px 16px 16px;
+        }
+        .grafik-legend-col {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .grafik-legend-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 9px 14px;
+            background-color: #f8fafc;
+            border: 1px solid #eef2f6;
+            border-radius: 11px;
+            cursor: pointer;
+            text-align: left;
+            transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+        }
+        .grafik-legend-item:hover {
+            background-color: #f1f5f9;
+            border-color: #dbe4ee;
+        }
+        .grafik-legend-item.is-hidden {
+            opacity: 0.65;
+            background-color: #fafafa;
+        }
+        @media (max-width: 768px) {
+            .grafik-modal-overlay {
+                padding: 10px;
+            }
+            .grafik-modal-dialog {
+                width: 95vw;
+                height: 90vh;
+                max-width: 95vw;
+                max-height: 90vh;
+                border-radius: 16px;
+            }
+            .grafik-modal-body {
+                padding: 14px 14px 18px 14px;
+            }
+            .grafik-expanded-chart-box {
+                height: clamp(230px, 38vh, 320px);
+                padding: 12px;
+            }
+            .grafik-legend-columns {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .grafik-modal-overlay,
+            .grafik-modal-dialog,
+            .grafik-collapsible-chevron,
+            .grafik-collapsible-content,
+            .grafik-expand-btn,
+            .grafik-legend-item {
+                transition: none !important;
+            }
+        }
     </style>
 
-    <!-- Modal Detail & Filter Legenda Grafik -->
-    <div id="detailGrafikModal" tabindex="-1" aria-hidden="true"
+    <!-- Expanded Popup Grafik Rekognisi (Landscape View — sinkron dengan Dashboard Admin) -->
+    <div id="detailGrafikModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="modalGrafikTitle" aria-hidden="true"
         onclick="if(event.target === this) closeModalDetailGrafik()"
-        class="hidden fixed inset-0 z-50 justify-center items-center w-full h-full p-4"
-        style="background-color: rgba(0, 0, 0, 0.4); backdrop-filter: blur(2px);">
-        <div class="relative flex flex-col"
-            style="width: 420px; max-width: 92vw; border-radius: 24px; background-color: #ffffff; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); border: 1px solid #f1f5f9; overflow: hidden; margin: auto;">
-            
-            <!-- Modal header -->
-            <div style="display: flex; align-items: flex-start; justify-content: space-between; padding: 22px 24px 16px 24px; border-bottom: 1px solid #f1f5f9;">
-                <div style="padding-right: 8px;">
-                    <h3 id="modalGrafikTitle" style="font-size: 18px; font-weight: 700; color: #006A71; line-height: 1.3; margin: 0;">
+        class="hidden grafik-modal-overlay">
+        <div class="grafik-modal-dialog" onclick="event.stopPropagation()">
+            <!-- A. Header Popup -->
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; border-bottom: 1px solid #e2e8f0; background-color: #ffffff; flex-shrink: 0;">
+                <div style="min-width: 0;">
+                    <h3 id="modalGrafikTitle" style="font-size: 19px; font-weight: 700; color: #006A71; line-height: 1.3; margin: 0;">
                         Grafik Rekognisi ({{ min($years) }}–{{ max($years) }})
                     </h3>
-                    <p style="font-size: 12px; color: #64748b; margin-top: 4px; margin-bottom: 0; line-height: 1.4;">
-                        Klik jenis rekognisi untuk sembunyi / tampilkan pada grafik
+                    <p style="font-size: 12px; color: #64748b; margin: 3px 0 0 0;">
+                        Tampilan diperbesar — atur periode tahun atau sembunyikan/tampilkan kategori di bawah grafik
                     </p>
                 </div>
-                <!-- Tombol X Close -->
-                <button type="button" onclick="closeModalDetailGrafik()"
-                    style="width: 36px; height: 36px; min-width: 36px; border-radius: 50%; background-color: #f1f5f9; color: #64748b; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; transition: all 0.2s ease; margin-left: 12px; flex-shrink: 0;"
-                    onmouseover="this.style.backgroundColor='#e2e8f0'; this.style.color='#1e293b';"
-                    onmouseout="this.style.backgroundColor='#f1f5f9'; this.style.color='#64748b';"
-                    title="Tutup">
-                    <svg style="width: 18px; height: 18px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
+                <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                    <button type="button" id="btnMinimizeGrafikModal" onclick="closeModalDetailGrafik()"
+                        class="grafik-expand-btn"
+                        aria-label="Perkecil Grafik"
+                        title="Perkecil Grafik (Esc)">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+                        </svg>
+                    </button>
+                </div>
             </div>
 
-            <!-- Modal body (List 10 Rekognisi) -->
-            <div id="detailGrafikScrollArea" style="padding: 16px 20px; max-height: 350px; overflow-y: auto;">
-                @php
-                    $legendItems = [
-                        ['index' => 0, 'name' => 'Rekognisi', 'color' => '#6C5B7B', 'count' => $countRekognisi],
-                        ['index' => 1, 'name' => 'Publikasi', 'color' => '#2A9D8F', 'count' => $countPublikasi],
-                        ['index' => 2, 'name' => 'HKI', 'color' => '#E76F51', 'count' => $countHki],
-                        ['index' => 3, 'name' => 'Penelitian', 'color' => '#E9C46A', 'count' => $countPenelitian],
-                        ['index' => 4, 'name' => 'Pengabdian', 'color' => '#5F9AB8', 'count' => $countPengabdian],
-                        ['index' => 5, 'name' => 'Rekognisi Lainnya', 'color' => '#9D4EDD', 'count' => $countRekognisiLainnya],
-                        ['index' => 6, 'name' => 'Visiting Lecture', 'color' => '#0284C7', 'count' => $countVisitingLecture],
-                        ['index' => 7, 'name' => 'Penghargaan', 'color' => '#F59E0B', 'count' => $countPenghargaan],
-                        ['index' => 8, 'name' => 'Sertifikasi', 'color' => '#10B981', 'count' => $countSertifikasi],
-                        ['index' => 9, 'name' => 'Anggota Profesi', 'color' => '#006A71', 'count' => $countAnggotaProfesi],
-                    ];
-                @endphp
-
-                <!-- Pilihan Periode Tahun (di atas Rekognisi) -->
-                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background-color: #f8fafc; border-radius: 14px; border: 1px solid #e2e8f0; margin-bottom: 12px;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <svg style="width: 16px; height: 16px; color: #006A71;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                        </svg>
-                        <span style="font-size: 13px; font-weight: 600; color: #1e293b;">Periode Tahun:</span>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <div style="display: flex; align-items: center; gap: 4px;">
-                            <label for="tahunAwal" style="font-size: 11px; color: #64748b; font-weight: 500;">Dari</label>
-                            <input type="number" id="tahunAwal" min="2000" max="2099" value="{{ min($years) }}"
-                                oninput="handleTahunAwalChange()" onchange="handleTahunAwalChange()" onkeyup="handleTahunAwalChange()"
-                                style="width: 66px; padding: 4px 6px; font-size: 13px; font-weight: 700; color: #1e293b; background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; text-align: center; outline: none;" />
+            <!-- Konten Scrollable Popup -->
+            <div id="detailGrafikScrollArea" class="grafik-modal-body">
+                <!-- 1. Filter Periode Tahun (Atas — Tepat di Bawah Header) -->
+                <div class="grafik-period-wrap">
+                    <div class="grafik-period-bar">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <svg style="width: 17px; height: 17px; color: #006A71; flex-shrink: 0;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            <span style="font-size: 13.5px; font-weight: 700; color: #0f172a;">Filter Periode Tahun</span>
                         </div>
-                        <span style="color: #94a3b8; font-weight: 700;">-</span>
-                        <div style="display: flex; align-items: center; gap: 4px;">
-                            <label for="tahunAkhir" style="font-size: 11px; color: #64748b; font-weight: 500;">Sampai</label>
-                            <input type="number" id="tahunAkhir" min="{{ min($years) }}" max="{{ min($years) + 5 }}" value="{{ max($years) }}"
-                                oninput="handleTahunAkhirChange()" onchange="handleTahunAkhirChange()" onkeyup="handleTahunAkhirChange()"
-                                style="width: 66px; padding: 4px 6px; font-size: 13px; font-weight: 700; color: #1e293b; background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; text-align: center; outline: none;" />
-                        </div>
-                    </div>
-                </div>
-
-                @foreach ($legendItems as $item)
-                    <button type="button" onclick="toggleDataset({{ $item['index'] }})" id="legend-btn-{{ $item['index'] }}"
-                        style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background-color: #f8fafc; border-radius: 16px; border: 1px solid transparent; cursor: pointer; transition: all 0.2s ease; outline: none; margin-bottom: 10px;"
-                        onmouseover="this.style.backgroundColor='#f1f5f9';"
-                        onmouseout="this.style.backgroundColor='#f8fafc';">
-                        
-                        <div style="display: flex; align-items: center; gap: 12px; min-width: 0; padding-right: 8px;">
-                            <span id="legend-color-{{ $item['index'] }}"
-                                style="width: 14px; height: 14px; min-width: 14px; border-radius: 4px; background-color: {{ $item['color'] }}; transition: all 0.2s ease; display: inline-block; flex-shrink: 0;"></span>
-                            <span style="font-size: 14px; font-weight: 500; color: #1e293b; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: all 0.2s ease;" id="legend-text-{{ $item['index'] }}">
-                                {{ $item['name'] }}
-                            </span>
-                        </div>
-
-                        <div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0;">
-                            <!-- Badge jumlah data -->
-                            <span id="legend-count-{{ $item['index'] }}"
-                                style="display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 26px; padding: 0 8px; font-size: 12px; font-weight: 600; color: #475569; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); transition: all 0.2s ease;">
-                                {{ $item['count'] }}
-                            </span>
-                            <!-- Modern Switch Toggle -->
-                            <div id="legend-switch-{{ $item['index'] }}"
-                                style="width: 44px; height: 24px; min-width: 44px; border-radius: 9999px; background-color: #006A71; padding: 2px; display: flex; align-items: center; cursor: pointer; transition: background-color 0.2s ease;">
-                                <div id="legend-knob-{{ $item['index'] }}"
-                                    style="width: 20px; height: 20px; border-radius: 9999px; background-color: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.25); transform: translateX(20px); transition: transform 0.2s ease;"></div>
+                        <div class="grafik-period-controls">
+                            <div id="fieldTahunAwal" class="grafik-period-field">
+                                <label for="tahunAwal" class="grafik-period-label">Tahun Mulai</label>
+                                <input type="number" id="tahunAwal" min="2000" max="2099" value="{{ min($years) }}"
+                                    class="grafik-period-input" />
+                                <svg style="width: 16px; height: 16px; color: #94a3b8; margin-right: 10px; flex-shrink: 0;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
+                            </div>
+                            <div id="fieldTahunAkhir" class="grafik-period-field">
+                                <label for="tahunAkhir" class="grafik-period-label">Tahun Akhir</label>
+                                <input type="number" id="tahunAkhir" min="{{ min($years) }}" max="2099" value="{{ max($years) }}"
+                                    class="grafik-period-input" />
+                                <svg style="width: 16px; height: 16px; color: #94a3b8; margin-right: 10px; flex-shrink: 0;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
                             </div>
                         </div>
-                    </button>
-                @endforeach
-            </div>
-
-            <!-- Modal footer -->
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-top: 1px solid #f1f5f9; background-color: #ffffff;">
-                <div style="font-size: 14px; font-weight: 500; color: #475569;">
-                    Total Rekognisi: <span id="modal-total-count" style="font-size: 18px; font-weight: 700; color: #006A71; margin-left: 4px;">{{ $totalSemuaRekognisi }}</span>
+                    </div>
+                    <p id="periodeValidationMsg" class="hidden" role="alert" style="font-size: 12px; font-weight: 600; color: #dc2626; margin: 6px 4px 0 4px;"></p>
                 </div>
-                <button type="button" onclick="closeModalDetailGrafik()"
-                    style="padding: 10px 26px; font-size: 14px; font-weight: 700; color: #ffffff; background-color: #006A71; border-radius: 12px; border: none; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.1);"
-                    onmouseover="this.style.backgroundColor='#004f55';"
-                    onmouseout="this.style.backgroundColor='#006A71';">
-                    Tutup
-                </button>
+
+                <!-- 2. Grafik Utama (Tengah) -->
+                <div class="grafik-expanded-chart-box">
+                    <canvas id="rekognisiChartExpanded"></canvas>
+                </div>
+
+                <!-- 3. Keterangan Warna / Jenis Rekognisi (Bawah — Collapsible) -->
+                <div class="grafik-collapsible-card">
+                    <button type="button" id="btnToggleDetailKategori"
+                        onclick="toggleDetailKategoriPanel()"
+                        aria-expanded="false"
+                        aria-controls="panelDetailKategoriContent"
+                        class="grafik-collapsible-trigger">
+                        <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                            <svg style="width: 20px; height: 20px; color: #006A71; flex-shrink: 0;" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 2C6.49 2 2 6.03 2 11c0 2.79 1.69 5.28 4.31 6.72.77.42 1.19 1.24 1.07 2.11-.14 1.05.68 2.17 1.87 2.17h1.25c1.1 0 2-.9 2-2 0-.55.45-1 1-1h.5c4.42 0 8-3.58 8-8 0-4.97-4.49-9-10-9zm-4.5 9c-.83 0-1.5-.67-1.5-1.5S6.67 8 7.5 8 9 8.67 9 9.5 8.33 11 7.5 11zm3-3C9.67 8 9 7.33 9 6.5S9.67 5 10.5 5 12 5.67 12 6.5 11.33 8 10.5 8zm4 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 3c-.83 0-1.5-.67-1.5-1.5S16.67 8 17.5 8s1.5.67 1.5 1.5S18.33 11 17.5 11z"/>
+                            </svg>
+                            <span style="font-size: 14px; font-weight: 700; color: #0f172a;">Keterangan Warna / Jenis Rekognisi</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0; flex-wrap: wrap;">
+                            <span id="detailKategoriActiveCount"
+                                style="font-size: 11.5px; font-weight: 600; color: #006A71; background-color: #E0F4F5; padding: 3px 10px; border-radius: 9999px;">
+                                {{ $initialActiveCategories }} / {{ count($legendItems) }} kategori tampil
+                            </span>
+                            <span style="font-size: 12.5px; font-weight: 600; color: #475569;">
+                                Total: <strong id="modal-total-count" style="color: #006A71; font-size: 13.5px;">{{ $totalSemuaRekognisi }}</strong>
+                            </span>
+                            <svg class="grafik-collapsible-chevron" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </div>
+                    </button>
+
+                    <div id="panelDetailKategoriContent" class="grafik-collapsible-content">
+                        <div class="grafik-collapsible-inner">
+                            <div class="grafik-legend-columns">
+                                @foreach ([array_slice($legendItems, 0, 5), array_slice($legendItems, 5, 5)] as $colItems)
+                                    <div class="grafik-legend-col">
+                                        @foreach ($colItems as $item)
+                                            @php $isItemOn = ($item['count'] ?? 0) > 0; @endphp
+                                            <button type="button"
+                                                onclick="toggleDataset({{ $item['index'] }})"
+                                                id="legend-btn-{{ $item['index'] }}"
+                                                aria-pressed="{{ $isItemOn ? 'true' : 'false' }}"
+                                                title="Klik untuk sembunyikan / tampilkan {{ $item['name'] }}"
+                                                class="grafik-legend-item">
+                                                <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
+                                                    <span id="legend-color-{{ $item['index'] }}"
+                                                        style="width: 14px; height: 14px; min-width: 14px; border-radius: 9999px; background-color: {{ $item['color'] }}; transition: all 0.2s ease; display: inline-block; flex-shrink: 0;"></span>
+                                                    <span id="legend-text-{{ $item['index'] }}"
+                                                        style="font-size: 13.5px; font-weight: 500; color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: all 0.2s ease;">
+                                                        {{ $item['name'] }}
+                                                    </span>
+                                                </div>
+
+                                                <div style="display: flex; align-items: center; gap: 14px; flex-shrink: 0;">
+                                                    <span style="font-size: 13px; font-weight: 500; color: #334155; white-space: nowrap;">
+                                                        <span id="legend-count-{{ $item['index'] }}" style="font-weight: 600;">{{ $item['count'] }}</span> data
+                                                    </span>
+                                                    <div id="legend-switch-{{ $item['index'] }}"
+                                                        style="width: 42px; height: 24px; min-width: 42px; border-radius: 9999px; background-color: {{ $isItemOn ? '#006A71' : '#cbd5e1' }}; padding: 3px; display: flex; align-items: center; transition: background-color 0.2s ease;">
+                                                        <div id="legend-knob-{{ $item['index'] }}"
+                                                            style="width: 18px; height: 18px; border-radius: 9999px; background-color: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.22); transform: translateX({{ $isItemOn ? '18px' : '0px' }}); transition: transform 0.2s ease;"></div>
+                                                    </div>
+                                                </div>
+                                            </button>
+                                        @endforeach
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

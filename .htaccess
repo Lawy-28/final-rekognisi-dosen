@@ -1,0 +1,42 @@
+# Laravel Root Security & Redirect .htaccess
+# Melindungi file sensitif dan mengarahkan lalu lintas ke direktori /public
+# apabila DocumentRoot web server salah dikonfigurasi ke root proyek
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # 1. Blokir akses ke file/direktori .git dan .env (403 Forbidden)
+    RewriteRule ^(\.git|\.env) - [F,L,NC]
+
+    # 2. Blokir akses ke direktori internal Laravel
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage/logs|tests)/ - [F,L,NC]
+
+    # 3. Blokir akses langsung ke file cadangan, log, sql dump, dan environment
+    RewriteRule \.(bak|backup|old|log|sql|ini|conf|config|sh|inc|swp|dist|env.*)$ - [F,L,NC]
+
+    # 4. Arahkan semua request sah ke folder public/
+    RewriteRule ^$ public/ [L]
+    RewriteRule (.*) public/$1 [L]
+</IfModule>
+
+# Tolak akses ke file tersembunyi
+<FilesMatch "^\.">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order deny,allow
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Tolak akses ke file berekstensi sensitif (.sql, .log, .bak, dll)
+<FilesMatch "(^#.*#|\.(bak|backup|old|log|sql|ini|conf|config|sh|inc|swp|dist|env.*))$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order deny,allow
+        Deny from all
+    </IfModule>
+</FilesMatch>

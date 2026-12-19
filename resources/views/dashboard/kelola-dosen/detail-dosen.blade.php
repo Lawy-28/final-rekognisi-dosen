@@ -10,17 +10,6 @@
 
         <x-navbar title="Detail Dosen" description="Pantau dan kelola data dosen secara efisien" />
 
-        {{-- Tombol Kembali ke Halaman Sebelumnya --}}
-        <div class="mb-4">
-            <a href="{{ route('kelola.dosen') }}"
-                class="inline-flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-[#006A71] bg-white px-4 py-2 rounded-lg border border-gray-300 shadow-sm hover:bg-gray-50 transition duration-200">
-                <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                </svg>
-                <span>Kembali ke Kelola Dosen</span>
-            </a>
-        </div>
-
         <div class="bg-white w-full p-6 shadow-lg rounded">
             <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-4">
                 <div class="flex items-center justify-start gap-6">
@@ -41,13 +30,6 @@
                 <!-- Tombol Aksi Admin -->
                 @if (Auth::user()->role == 'admin')
                     <div class="flex items-center gap-3 w-full md:w-auto">
-                        <button type="button" onclick="confirmDeleteDosen('{{ $dosen?->user_id ?? $dosen?->id }}', '{{ addslashes($dosen?->nama_lengkap ?? 'Dosen ini') }}')"
-                            class="flex items-center justify-center gap-2 bg-[#EF4444] text-white px-4 py-2 rounded-lg hover:bg-[#DC2626] transition duration-300 w-full md:w-auto shadow-sm">
-                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
-                            </svg>
-                            Hapus Dosen
-                        </button>
                         <button type="button" onclick="addEdit()"
                             class="flex items-center justify-center gap-2 bg-[#48A6A7] text-white px-4 py-2 rounded-lg hover:bg-[#006A71] transition duration-300 w-full md:w-auto shadow-sm">
                             <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
@@ -82,9 +64,9 @@
                         @else
                             <div style="background-color: #CBD5E1; width: 200px; height: 200px;"
                                 class="rounded-full border-4 border-[#48A6A7] shadow-lg bg-[#CBD5E1] overflow-hidden flex items-center justify-center">
-                                <svg class="w-full h-full text-white" viewBox="0 0 24 24" fill="currentColor" style="width: 85%; height: 85%; margin-top: 18%;">
-                                    <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2.5c-3.33 0-10 1.67-10 5v2.5h20v-2.5c0-3.33-6.67-5-10-5z"/>
-                                </svg>
+                                <span style="font-size: 68px; font-weight: 700; line-height: 1; letter-spacing: 0.04em; color: #475569; user-select: none;">
+                                    {{ \App\Models\User::initialsFromName($dosen?->nama_lengkap) }}
+                                </span>
                             </div>
                         @endif
                     </div>
@@ -196,11 +178,12 @@
                                             disabled>
                                             <option value="dosen" {{ $currentRole === 'dosen' ? 'selected' : '' }}>Dosen</option>
                                             <option value="penanggung_jawab" {{ $currentRole === 'penanggung_jawab' ? 'selected' : '' }}>Penanggung Jawab</option>
+                                            <option value="tendik" {{ $currentRole === 'tendik' ? 'selected' : '' }}>Tenaga Kependidikan (Tendik)</option>
                                         </select>
                                     @else
                                         <input type="text" id="role"
                                             class="bg-gray-100 border border-gray-400 text-gray-900 text-sm rounded-lg block w-full p-2.5"
-                                            value="{{ $currentRole === 'penanggung_jawab' ? 'Penanggung Jawab' : 'Dosen' }}"
+                                            value="{{ match ($currentRole) { 'penanggung_jawab' => 'Penanggung Jawab', 'tendik' => 'Tenaga Kependidikan (Tendik)', default => 'Dosen' } }}"
                                             disabled readonly />
                                     @endif
                                 </div>
@@ -228,24 +211,8 @@
             </div>
 
             @if (Auth::user()->role == 'admin')
-                <div class="mt-8 flex flex-col md:flex-row justify-between mb-4 gap-4">
-                    <div>
-                        <button type="button" onclick="confirmDeleteDosen('{{ $dosen?->user_id ?? $dosen?->id }}', '{{ addslashes($dosen?->nama_lengkap ?? 'Dosen ini') }}')"
-                            class="flex items-center justify-center gap-2 bg-[#EF4444] text-white px-4 py-2 rounded-lg hover:bg-white hover:text-[#DC2626] border-2 border-[#DC2626] transition duration-300 w-full md:w-auto shadow-sm">
-                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
-                            </svg>
-                            Hapus Dosen
-                        </button>
-                    </div>
+                <div class="mt-8 flex flex-col md:flex-row justify-end mb-4 gap-4">
                     <div class="flex flex-col sm:flex-row gap-4">
-                        <a href="{{ route('kelola.dosen') }}"
-                            class="flex items-center justify-center gap-2 bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-white hover:text-gray-700 border-2 border-gray-600 transition duration-300 w-full md:w-auto">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                            </svg>
-                            Kembali
-                        </a>
                         <button id="update" type="button" onclick="updateDosen()" disabled
                             class="flex items-center justify-center gap-2 cursor-not-allowed opacity-50 bg-[#5F9AB8] text-white px-4 py-2 rounded-lg hover:bg-white hover:text-[#457B9D] border-2 border-[#457B9D] transition duration-300 w-full md:w-auto">
                             Simpan Perubahan
@@ -255,16 +222,6 @@
                             Batal Perubahan
                         </button>
                     </div>
-                </div>
-            @else
-                <div class="mt-8 flex justify-end mb-4">
-                    <a href="{{ route('kelola.dosen') }}"
-                        class="flex items-center gap-2 bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-white hover:text-gray-700 border-2 border-gray-600 transition duration-300 w-full md:w-auto">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                        </svg>
-                        Kembali
-                    </a>
                 </div>
             @endif
 
@@ -285,7 +242,9 @@
 
                     form_data.append("_token", "{{ csrf_token() }}");
                     form_data.append("id", id);
-                    form_data.append("foto", file);
+                    if (file) {
+                        form_data.append("foto", file);
+                    }
                     form_data.append("namaLengkap", namaLengkap);
                     form_data.append("fakultas", fakultas);
                     form_data.append("prodi", prodi);
@@ -362,8 +321,11 @@
                             });
 
                             $.ajax({
-                                type: "GET",
+                                type: "DELETE",
                                 url: `/delete-dosen/${userId}`,
+                                headers: {
+                                    'X-CSRF-TOKEN': "{{ csrf_token() }}"
+                                },
                                 data: {
                                     _token: "{{ csrf_token() }}"
                                 },

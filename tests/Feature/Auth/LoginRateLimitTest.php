@@ -78,7 +78,7 @@ class LoginRateLimitTest extends TestCase
             $mock->shouldReceive('authenticate')->never();
         });
 
-        User::create([
+        User::forceCreate([
             'email' => 'admin.uji@example.test',
             'password' => 'password-uji-benar',
             'role' => 'admin',
@@ -154,7 +154,7 @@ class LoginRateLimitTest extends TestCase
             $mock->shouldReceive('authenticate')->never();
         });
 
-        User::create([
+        User::forceCreate([
             'email' => 'admin.uji@example.test',
             'password' => 'password-uji-benar',
             'role' => 'admin',

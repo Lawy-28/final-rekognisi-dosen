@@ -28,7 +28,7 @@ class TriDharmaXssOutputEncodingTest extends TestCase
 
     private function buatUserDanDosen(): Dosen
     {
-        $user = User::create([
+        $user = User::forceCreate([
             'email' => 'dosen.tridharma@example.test',
             'password' => Hash::make('password'),
             'role' => 'dosen',

@@ -1,5 +1,4 @@
-test
-<x-header></x-header>
+<x-header :with-chart="true"></x-header>
 
 <body class="bg-gray-100" x-data="{ sidebarOpen: localStorage.getItem('sidebarOpen') !== 'false' }">
 

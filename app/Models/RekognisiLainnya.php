@@ -27,5 +27,10 @@ class RekognisiLainnya extends Model
     {
         return $this->belongsTo(Dosen::class);
     }
+
+    public function dynamicFieldValues()
+    {
+        return $this->morphMany(DynamicFieldValue::class, 'entity');
+    }
 }
 
