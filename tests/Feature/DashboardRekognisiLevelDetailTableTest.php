@@ -655,7 +655,7 @@ class DashboardRekognisiLevelDetailTableTest extends TestCase
             ->assertSee('id="filterTahunPersentaseLevel"', false)
             ->assertSee('id="filterTahunDetailLevel"', false)
             ->assertSee('Semua Tahun')
-            ->assertSee('<option value="2099">2099</option>', false)
+            ->assertSee('<option value="2031">2031</option>', false)
             ->assertSee('<option value="2000">2000</option>', false)
             ->assertSeeInOrder([
                 'id="detailLevelFilterToolbar"',

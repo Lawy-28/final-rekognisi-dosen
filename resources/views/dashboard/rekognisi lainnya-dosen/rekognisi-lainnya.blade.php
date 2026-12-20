@@ -360,8 +360,26 @@
 
     <x-sidebar></x-sidebar>
 
+    <style>
+        @media (min-width: 768px) {
+            .rekognisi-lainnya-main.has-cs-dock {
+                padding-right: 104px !important;
+                padding-bottom: 104px !important;
+            }
+        }
+        @media (max-width: 767.98px) {
+            .rekognisi-lainnya-main.has-cs-dock {
+                padding-bottom: 112px !important;
+            }
+        }
+    </style>
+
+    @php
+        $hasFloatingCsDock = Auth::check() && \App\Services\FeedbackReportService::canSubmit(Auth::user());
+    @endphp
+
     <main :class="sidebarOpen ? 'sm:ml-56' : 'sm:ml-16'"
-        class="transition-all duration-300 p-8 bg-gray-100 min-h-screen">
+        class="rekognisi-lainnya-main {{ $hasFloatingCsDock ? 'has-cs-dock' : '' }} transition-all duration-300 p-8 bg-gray-100 min-h-screen">
 
         <x-navbar title="Rekognisi Lainnya"
             description="Pusat rekapitulasi dan pengelolaan seluruh data rekognisi lainnya secara terpadu" />

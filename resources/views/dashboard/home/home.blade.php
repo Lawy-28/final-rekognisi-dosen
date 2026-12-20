@@ -1018,9 +1018,27 @@
 
     <x-sidebar></x-sidebar>
 
+    <style>
+        @media (min-width: 768px) {
+            .dashboard-home-main.has-cs-dock {
+                padding-right: 104px !important;
+                padding-bottom: 104px !important;
+            }
+        }
+        @media (max-width: 767.98px) {
+            .dashboard-home-main.has-cs-dock {
+                padding-bottom: 112px !important;
+            }
+        }
+    </style>
+
+    @php
+        $hasFloatingCsDock = Auth::check() && \App\Services\FeedbackReportService::canSubmit(Auth::user());
+    @endphp
+
     <!-- Konten utama -->
     <main :class="sidebarOpen ? 'sm:ml-56' : 'sm:ml-16'"
-        class="transition-all duration-300 p-8 bg-gray-100 min-h-screen" x-data="dashboardWidgets()">
+        class="dashboard-home-main {{ $hasFloatingCsDock ? 'has-cs-dock' : '' }} transition-all duration-300 p-8 bg-gray-100 min-h-screen" x-data="dashboardWidgets()">
 
         <x-navbar :title="$uiConfig['page_title']" :description="$uiConfig['page_description']" />
 
@@ -1952,7 +1970,7 @@
                     ];
                     $compactByYearJs = $rekognisiLevelStats['by_year'] ?? [];
                     $compactAvailableYears = array_values(array_unique(array_merge(
-                        range(2000, 2099),
+                        range(2000, 2031),
                         $rekognisiLevelStats['available_years'] ?? []
                     )));
                     rsort($compactAvailableYears);
@@ -2229,7 +2247,7 @@
                     $detailFullPctFormatted = ((int) round($rekognisiLevelDetail['total_percentage'])) . '%';
                     $detailLevelMetaJs = array_values($rekognisiLevelStats['levels'] ?? []);
                     $detailAvailableYears = array_values(array_unique(array_merge(
-                        range(2000, 2099),
+                        range(2000, 2031),
                         $rekognisiLevelDetail['available_years'] ?? []
                     )));
                     rsort($detailAvailableYears);

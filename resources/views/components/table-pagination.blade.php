@@ -5,7 +5,27 @@
     'sortType' => 'date',
 ])
 
+@php
+    $paginationNeedsCsClearance = Auth::check() && \App\Services\FeedbackReportService::canSubmit(Auth::user());
+@endphp
+
+@once
+    <style>
+        @media (min-width: 640px) {
+            main:not(.has-cs-dock) .table-pagination-bar.with-cs-clearance {
+                padding-right: 72px;
+            }
+        }
+        @media (max-width: 639.98px) {
+            .table-pagination-bar.with-cs-clearance {
+                padding-bottom: 56px;
+            }
+        }
+    </style>
+@endonce
+
 <div id="pagination-{{ $tbodyId }}"
+    class="table-pagination-bar {{ $paginationNeedsCsClearance ? 'with-cs-clearance' : '' }}"
     style="display: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; padding-top: 14px; border-top: 1px solid #e5e7eb;">
     <div id="pagination-info-{{ $tbodyId }}" style="font-size: 13px; color: #475569; font-weight: 500;">
         Menampilkan 1–10 dari 0 data

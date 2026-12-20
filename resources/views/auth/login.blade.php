@@ -6,6 +6,239 @@
         display: none;
     }
 
+    body.login-page-body {
+        margin: 0;
+        min-height: 100vh;
+        background-color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+
+    .login-card {
+        width: 100%;
+        max-width: 460px;
+        min-height: 580px;
+        background-color: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        box-shadow: 0 16px 40px -14px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+        padding: 44px 40px 48px 40px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .login-logo-wrap {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 34px;
+    }
+
+    .login-logo-img {
+        height: 82px;
+        width: auto;
+        max-width: 100%;
+        object-fit: contain;
+        display: block;
+        user-select: none;
+        -webkit-user-drag: none;
+    }
+
+    .login-heading {
+        text-align: center;
+        font-size: 24px;
+        font-weight: 700;
+        color: #1e293b;
+        line-height: 1.35;
+        letter-spacing: -0.015em;
+        margin: 0 0 10px 0;
+    }
+
+    .login-subtitle {
+        text-align: center;
+        font-size: 14px;
+        color: #64748b;
+        line-height: 1.5;
+        margin: 0 0 24px 0;
+    }
+
+    .login-error-alert {
+        display: none;
+        width: 100%;
+        box-sizing: border-box;
+        background-color: #FADBD8;
+        border: 1px solid #F5C2C7;
+        color: #842029;
+        font-size: 13.5px;
+        font-weight: 500;
+        line-height: 1.45;
+        padding: 13px 16px;
+        border-radius: 7px;
+        margin: 0 0 22px 0;
+        text-align: left;
+    }
+
+    @keyframes loginErrorReveal {
+        0% {
+            opacity: 0;
+            transform: translateY(-4px);
+        }
+        100% {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .login-error-alert.is-visible {
+        display: block;
+        animation: loginErrorReveal 0.22s ease-out;
+    }
+
+    .login-input.is-invalid {
+        border-color: #f87171;
+    }
+
+    .login-form {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .login-label {
+        display: block;
+        margin-bottom: 7px;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #334155;
+    }
+
+    .login-input {
+        width: 100%;
+        box-sizing: border-box;
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+        padding: 12px 14px;
+        font-size: 14px;
+        color: #0f172a;
+        outline: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .login-input::placeholder {
+        color: #94a3b8;
+    }
+
+    .login-input:focus {
+        border-color: #48A6A7;
+        box-shadow: 0 0 0 3px rgba(72, 166, 167, 0.16);
+    }
+
+    .login-input-password {
+        padding-right: 40px;
+    }
+
+    .login-password-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .login-toggle-password {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: 0;
+        width: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        border: none;
+        color: #64748b;
+        cursor: pointer;
+        padding: 0;
+        transition: color 0.15s ease;
+    }
+
+    .login-toggle-password:hover {
+        color: #006A71;
+    }
+
+    .login-help {
+        font-size: 12px;
+        color: #ef4444;
+        margin: 5px 0 0 0;
+    }
+
+    .login-help:empty {
+        display: none;
+    }
+
+    .login-forgot-row {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: -2px;
+    }
+
+    .login-forgot-link {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #006A71;
+        text-decoration: none;
+        transition: color 0.15s ease;
+    }
+
+    .login-forgot-link:hover {
+        color: #48A6A7;
+        text-decoration: underline;
+    }
+
+    .login-submit-btn {
+        width: 100%;
+        height: 46px;
+        margin-top: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 7px;
+        background-color: #48A6A7;
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+        transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .login-submit-btn:hover {
+        background-color: #3d8c8d;
+    }
+
+    .login-submit-btn:active {
+        background-color: #006A71;
+    }
+
+    .login-submit-btn:disabled {
+        opacity: 0.75;
+        cursor: not-allowed;
+    }
+
+    @media (max-width: 480px) {
+        .login-card {
+            min-height: auto;
+            padding: 32px 22px 28px 22px;
+            border-radius: 12px;
+        }
+        .login-logo-wrap {
+            margin-bottom: 28px;
+        }
+    }
+
     @keyframes loadingDots {
         0% { content: ''; }
         25% { content: '.'; }
@@ -133,112 +366,132 @@
             animation: none !important;
         }
     }
-
-    /* Khusus Mobile (< 768px): Opsi 2 - Banner hijau ringkas di atas form, tanpa gambar */
-    @media (max-width: 767.98px) {
-        .login-banner {
-            order: -1;
-            padding: 1.25rem 1.5rem !important;
-        }
-        .login-banner-title-wrap {
-            padding-top: 0 !important;
-        }
-        .login-banner-title {
-            font-size: 1.15rem !important;
-            line-height: 1.4 !important;
-        }
-        .login-banner-img {
-            display: none !important;
-        }
-        .login-form-panel {
-            padding: 1.5rem !important;
-        }
-    }
 </style>
 
-<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
-    <!-- Kontainer Card Dua Kolom di Tengah Layar -->
-    <div class="w-full max-w-4xl bg-white rounded-3xl shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-2">
-        
-        <!-- Sisi Kiri: Form Login -->
-        <div class="login-form-panel p-8 sm:p-12 flex flex-col justify-center bg-white">
-            <!-- Judul Form dengan Ikon Profil -->
-            <div class="flex items-center space-x-3 mb-6">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-gray-800 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M16 12h4m-2 2v-4M4 18v-1a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Zm8-10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                </svg>
-                <h1 class="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight leading-normal">Masuk dengan akun anda</h1>
+<body class="login-page-body" style="background-color: #ffffff;">
+    <!-- Card Login Ringkas di Tengah Layar -->
+    <div class="login-card">
+        <!-- Logo Universitas YARSI -->
+        <div class="login-logo-wrap">
+            <img src="{{ asset('assets/images/logo-yarsi.jpg') }}" alt="Universitas YARSI" class="login-logo-img">
+        </div>
+
+        <!-- Judul & Subjudul -->
+        <h1 class="login-heading">
+            Selamat Datang di<br>Rekognisi Dosen YARSI
+        </h1>
+        <p class="login-subtitle">
+            Masukkan detail akun Anda untuk masuk
+        </p>
+
+        <!-- Peringatan Login Gagal Inline -->
+        <div id="loginErrorAlert" class="login-error-alert" role="alert" aria-live="polite"></div>
+
+        <!-- Form Login -->
+        <form class="login-form" method="POST" onsubmit="event.preventDefault(); login();">
+            @csrf
+            <div>
+                <label for="email" class="login-label">Username</label>
+                <input type="text" name="email" id="email" autocomplete="username"
+                    oninput="hideLoginError()"
+                    class="login-input"
+                    placeholder="Masukkan username atau email">
+                <p id="helpEmail" class="help is-hidden login-help"></p>
             </div>
 
-            <!-- Form -->
-            <form class="space-y-4" method="POST" onsubmit="event.preventDefault(); login();">
-                @csrf
-                <div>
-                    <label for="email" class="block mb-1.5 text-sm font-semibold text-gray-700">Username</label>
-                    <input type="text" name="email" id="email"
-                        class="w-full bg-gray-100 border border-gray-300 text-gray-900 text-sm rounded-lg px-4 py-3 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#48A6A7] focus:bg-white transition"
-                        placeholder="masukan email atau username anda">
-                    <p id="helpEmail" class="help is-hidden text-xs mt-1 text-red-500"></p>
-                </div>
-
-                <div>
-                    <label for="password" class="block mb-1.5 text-sm font-semibold text-gray-700">Password</label>
-                    <div class="relative flex items-center">
-                        <input type="password" name="password" id="password"
-                            placeholder="masukan password anda"
-                            oninput="handlePasswordInput(this)"
-                            onfocus="handlePasswordInput(this)"
-                            class="w-full bg-gray-100 border border-gray-300 text-gray-900 text-sm rounded-lg px-4 py-3 pr-10 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#48A6A7] focus:bg-white transition">
-                        <button type="button" id="togglePasswordBtn" onclick="togglePasswordVisibility()"
-                            class="hidden absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer text-gray-400 hover:text-gray-600 focus:outline-none"
-                            aria-label="Toggle password visibility">
-                            <!-- Eye Open -->
-                            <svg id="eyeIconOpen" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 14c2.5-5 5.5-7.5 9-7.5s6.5 2.5 9 7.5"></path>
-                                <circle cx="12" cy="13.5" r="2.5" fill="currentColor"></circle>
-                            </svg>
-                            <!-- Eye Closed / Slash -->
-                            <svg id="eyeIconClosed" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 14c2.5-5 5.5-7.5 9-7.5s6.5 2.5 9 7.5"></path>
-                                <circle cx="12" cy="13.5" r="2.5" stroke="currentColor"></circle>
-                                <line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></line>
-                            </svg>
-                        </button>
-                    </div>
-                    <p id="helpPassword" class="help is-hidden text-xs mt-1 text-red-500"></p>
-                </div>
-
-                <div class="pt-2">
-                    <button type="submit" id="btnLogin"
-                        class="w-full flex items-center justify-center text-white bg-[#48A6A7] hover:bg-[#3d8c8d] active:bg-[#347879] font-bold rounded-xl text-base py-3 px-4 shadow-sm transition duration-200 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed">
-                        <span id="btnLoginText">Login</span>
+            <div>
+                <label for="password" class="login-label">Password</label>
+                <div class="login-password-wrap">
+                    <input type="password" name="password" id="password" autocomplete="current-password"
+                        placeholder="Masukkan password"
+                        oninput="handlePasswordInput(this); hideLoginError();"
+                        class="login-input login-input-password">
+                    <button type="button" id="togglePasswordBtn" onclick="togglePasswordVisibility()"
+                        class="login-toggle-password"
+                        aria-label="Tampilkan atau sembunyikan password">
+                        <!-- Eye Open -->
+                        <svg id="eyeIconOpen" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            <circle cx="12" cy="12" r="3" stroke="currentColor"></circle>
+                        </svg>
+                        <!-- Eye Closed / Slash -->
+                        <svg id="eyeIconClosed" width="18" height="18" class="hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.584 10.587a2 2 0 002.828 2.826"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.363 5.365A9.466 9.466 0 0112 5c4.478 0 8.268 2.943 9.542 7a10.05 10.05 0 01-1.557 2.888M6.228 6.228A10.45 10.45 0 002.458 12c1.274 4.057 5.064 7 9.542 7 1.482 0 2.893-.306 4.172-.858"></path>
+                        </svg>
                     </button>
                 </div>
-            </form>
-        </div>
-
-        <!-- Sisi Kanan: Banner & Gambar -->
-        <div class="login-banner bg-[#48A6A7] text-white p-8 sm:p-10 flex flex-col justify-between items-center text-left">
-            <div class="login-banner-title-wrap w-full pt-4">
-                <h2 class="login-banner-title text-2xl sm:text-3xl font-bold leading-snug tracking-normal text-white">
-                    Kelola Data Rekognisi Dosen Secara Mudah &amp; Efisien
-                </h2>
+                <p id="helpPassword" class="help is-hidden login-help"></p>
             </div>
-            <div class="login-banner-img w-full flex justify-center items-end mt-8">
-                <img src="{{ asset('assets/images/hero.png') }}" alt="Hero" class="w-full h-auto object-cover max-w-xs sm:max-w-sm">
-            </div>
-        </div>
 
+            <div class="login-forgot-row">
+                <a href="https://www.yarsi.ac.id/ganti-password-akun-yarsi"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="login-forgot-link">
+                    Lupa password?
+                </a>
+            </div>
+
+            <button type="submit" id="btnLogin" class="login-submit-btn">
+                <span id="btnLoginText">Login</span>
+            </button>
+        </form>
     </div>
 
     <script>
+        const LOGIN_ERROR_FLASH_KEY = "rekognisi_login_error_flash";
+
+        function showLoginError(message) {
+            const alertBox = document.getElementById("loginErrorAlert");
+            if (!alertBox) return;
+            alertBox.textContent = message;
+            alertBox.classList.add("is-visible");
+            const passwordEl = document.getElementById("password");
+            if (passwordEl) {
+                passwordEl.classList.add("is-invalid");
+            }
+        }
+
+        function hideLoginError() {
+            const alertBox = document.getElementById("loginErrorAlert");
+            if (alertBox) {
+                alertBox.textContent = "";
+                alertBox.classList.remove("is-visible");
+            }
+            const passwordEl = document.getElementById("password");
+            if (passwordEl) {
+                passwordEl.classList.remove("is-invalid");
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            try {
+                const rawFlash = sessionStorage.getItem(LOGIN_ERROR_FLASH_KEY);
+                if (rawFlash) {
+                    sessionStorage.removeItem(LOGIN_ERROR_FLASH_KEY);
+                    const flash = JSON.parse(rawFlash);
+                    if (flash && flash.email) {
+                        const emailEl = document.getElementById("email");
+                        if (emailEl) {
+                            emailEl.value = flash.email;
+                        }
+                    }
+                    if (flash && flash.message) {
+                        showLoginError(flash.message);
+                    }
+                    const passwordEl = document.getElementById("password");
+                    if (passwordEl) {
+                        passwordEl.value = "";
+                        passwordEl.focus();
+                    }
+                }
+            } catch (e) {}
+        });
+
         function handlePasswordInput(input) {
-            const btn = document.getElementById("togglePasswordBtn");
-            if (input.value.length > 0) {
-                btn.classList.remove("hidden");
-            } else {
-                btn.classList.add("hidden");
+            if (input.value.length === 0) {
                 input.type = "password";
                 document.getElementById("eyeIconOpen").classList.remove("hidden");
                 document.getElementById("eyeIconClosed").classList.add("hidden");
@@ -287,9 +540,11 @@
                 $("#helpPassword").text("").removeClass("is-safe").addClass("is-danger");
             }
 
+            hideLoginError();
+
             // Ubah tombol jadi Loading... dengan animasi titik bergerak
             const $btnLogin = $("#btnLogin");
-            $btnLogin.prop("disabled", true).addClass("opacity-75 cursor-not-allowed");
+            $btnLogin.prop("disabled", true);
             $btnLogin.html(`<span>Loading<span class="loading-dots"></span></span>`);
 
             $.ajax({
@@ -342,10 +597,6 @@
                     });
                 },
                 error: function(xhr) {
-                    // Kembalikan tombol ke semula jika login gagal
-                    $btnLogin.prop("disabled", false).removeClass("opacity-75 cursor-not-allowed");
-                    $btnLogin.html("Login");
-
                     var errorResponse = {};
                     try {
                         errorResponse = JSON.parse(xhr.responseText);
@@ -361,13 +612,20 @@
                         }
                     }
 
-                    Swal.fire({
-                        icon: "error",
-                        title: "Login Gagal!",
-                        text: errorMessage,
-                        confirmButtonText: "Coba Lagi",
-                        confirmButtonColor: "#48A6A7",
-                    });
+                    try {
+                        sessionStorage.setItem(LOGIN_ERROR_FLASH_KEY, JSON.stringify({
+                            email: email,
+                            message: errorMessage,
+                        }));
+                        window.location.reload();
+                        return;
+                    } catch (e) {
+                        // Fallback jika sessionStorage tidak tersedia
+                        $btnLogin.prop("disabled", false);
+                        $btnLogin.html("Login");
+                        showLoginError(errorMessage);
+                        $("#password").val("").focus();
+                    }
                 }
             });
         }
