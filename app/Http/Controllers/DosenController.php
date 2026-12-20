@@ -312,6 +312,7 @@ class DosenController extends Controller
         $dosenId = null;
         $buktiPath = null;
         $fotoPath = null;
+        $feedbackPhotosToClean = [];
 
         try {
             DB::beginTransaction();
@@ -323,6 +324,9 @@ class DosenController extends Controller
             $dosenId = $dosen?->id;
             $buktiPath = $dosen?->dataKepegawaian?->bukti_path;
             $fotoPath = $dosen?->dataKepegawaian?->foto_path;
+
+            // N-01: Ambil metadata foto Customer Service sebelum DB cascade agar dapat dibersihkan setelah commit
+            $feedbackPhotosToClean = \App\Services\FeedbackReportService::collectPhotoSnapshotsForUser($userId);
 
             if ($dosen) {
                 $dosen->delete();
@@ -376,6 +380,11 @@ class DosenController extends Controller
                     ]);
                 }
             }
+        }
+
+        // N-01: Bersihkan file foto laporan Customer Service milik user SETELAH DB::commit()
+        if (!empty($feedbackPhotosToClean)) {
+            \App\Services\FeedbackReportService::cleanupPhotoSnapshots($feedbackPhotosToClean);
         }
 
         return response()->json(['message' => 'Data dosen berhasil dihapus.'], 200);

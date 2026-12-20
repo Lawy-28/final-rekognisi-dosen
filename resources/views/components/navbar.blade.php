@@ -477,3 +477,5 @@
         </div>
     </div>
 </div>
+@include('components.welcome-toast')
+@include('components.customer-service-floating')

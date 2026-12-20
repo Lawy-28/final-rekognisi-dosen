@@ -414,17 +414,19 @@ class DashboardDynamicChartIntegrationTest extends TestCase
         $resAdmin->assertDontSee('Nonaktif Rej');
         $resAdmin->assertSee('width: 40%', false);
         // Badge total = 3 pada kedua lokasi (header widget & tombol tampilkan kembali)
-        $this->assertGreaterThanOrEqual(2, substr_count($html, '>3<') + substr_count($html, ">\n                                    3\n                                <"));
+        $this->assertGreaterThanOrEqual(2, preg_match_all('/<span\b[^>]*>\s*3\s*<\/span>/s', $html));
     }
 
     public function test_rejected_widget_pagination_scales_dynamically_for_10_11_15_and_16_categories(): void
     {
         [$admin] = $this->createUserWithDosen('admin', 'admin.rejpage@yarsi.ac.id', 'Admin FTI', '198001012010015001');
+        $normalizeWs = fn (string $content): string => preg_replace('/\s+/', ' ', $content) ?? $content;
 
         // 0 kategori Dynamic -> 10 kategori Legacy, 2 halaman
         $res10 = $this->actingAs($admin)->get(route('home'));
         $res10->assertOk();
-        $res10->assertSee('Menampilkan 1–5 dari 10', false);
+        $html10 = $normalizeWs($res10->getContent());
+        $this->assertStringContainsString('Menampilkan 1–5 dari 10', $html10);
         $res10->assertSee('>1/2<', false);
         $res10->assertSee('if (ditolakPage < 1) ditolakPage++', false);
 
@@ -432,7 +434,8 @@ class DashboardDynamicChartIntegrationTest extends TestCase
         $this->createDynamicCategory('dyn-page-1', 'Dyn Page 1', true, false, '#006A71');
         $res11 = $this->actingAs($admin)->get(route('home'));
         $res11->assertOk();
-        $res11->assertSee('Menampilkan 1–5 dari 11', false);
+        $html11 = $normalizeWs($res11->getContent());
+        $this->assertStringContainsString('Menampilkan 1–5 dari 11', $html11);
         $res11->assertSee('>1/3<', false);
         $res11->assertSee('if (ditolakPage < 2) ditolakPage++', false);
         $res11->assertSee('data-rejected-category-key="dynamic_dyn-page-1"', false);
@@ -443,7 +446,8 @@ class DashboardDynamicChartIntegrationTest extends TestCase
         }
         $res15 = $this->actingAs($admin)->get(route('home'));
         $res15->assertOk();
-        $res15->assertSee('Menampilkan 1–5 dari 15', false);
+        $html15 = $normalizeWs($res15->getContent());
+        $this->assertStringContainsString('Menampilkan 1–5 dari 15', $html15);
         $res15->assertSee('>1/3<', false);
         $res15->assertSee('if (ditolakPage < 2) ditolakPage++', false);
 
@@ -451,7 +455,8 @@ class DashboardDynamicChartIntegrationTest extends TestCase
         $this->createDynamicCategory('dyn-page-6', 'Dyn Page 6', true, false, '#006A71');
         $res16 = $this->actingAs($admin)->get(route('home'));
         $res16->assertOk();
-        $res16->assertSee('Menampilkan 1–5 dari 16', false);
+        $html16 = $normalizeWs($res16->getContent());
+        $this->assertStringContainsString('Menampilkan 1–5 dari 16', $html16);
         $res16->assertSee('>1/4<', false);
         $res16->assertSee('if (ditolakPage < 3) ditolakPage++', false);
         $res16->assertSee('data-rejected-category-key="dynamic_dyn-page-6"', false);

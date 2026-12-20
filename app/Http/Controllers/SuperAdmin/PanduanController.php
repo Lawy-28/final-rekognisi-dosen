@@ -3,11 +3,24 @@
 namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Models\GuideBookDocument;
+use App\Models\GuideBookSection;
+use App\Services\GuideBookService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PanduanController extends Controller
 {
-    public function index(): View
+    public function __construct(private readonly GuideBookService $guideBookService)
+    {
+    }
+
+    public function index(Request $request): View
     {
         $steps = self::informasiPanduanSteps();
         $totalSteps = count($steps);
@@ -23,12 +36,258 @@ class PanduanController extends Controller
             ];
         }
 
+        $activeGuideRole = GuideBookService::normalizeRole($request->query('role', 'dosen'));
+        $guideSections = $this->guideBookService->getSectionsForManagement($activeGuideRole, Auth::id());
+        $guidePreview = $this->guideBookService->getForUserRole($activeGuideRole);
+        $rawDoc = $this->guideBookService->getDocumentForRole($activeGuideRole);
+        $guideDocument = null;
+        if ($rawDoc) {
+            $formattedDoc = $this->guideBookService->formatDocumentForUi($rawDoc);
+            $guideDocument = array_merge($formattedDoc, [
+                'preview_url' => ! empty($formattedDoc['is_previewable'])
+                    ? route('super-admin.panduan.document.preview', ['role' => $activeGuideRole])
+                    : null,
+                'download_url' => route('super-admin.panduan.document.download', ['role' => $activeGuideRole]),
+            ]);
+        }
+
         return view('super-admin.panduan.index', [
             'panduanSteps' => $formattedSteps,
             'panduanTotalSteps' => $totalSteps,
             'panduanCardDesc' => "Ringkasan {$totalSteps} langkah cara kerja Mode Super Admin: perpindahan mode, dashboard, manajemen sidebar, konfigurasi UI, warna background, form builder, hingga kategori dinamis.",
             'interactiveTours' => self::interactiveTours(),
+            'activeGuideRole' => $activeGuideRole,
+            'guideRoles' => GuideBookService::ALLOWED_ROLES,
+            'guideIcons' => GuideBookService::ALLOWED_ICONS,
+            'guideSections' => $guideSections,
+            'guidePreview' => $guidePreview,
+            'guideDocument' => $guideDocument,
         ]);
+    }
+
+    public function storeSection(Request $request): RedirectResponse
+    {
+        $validated = $this->validateSectionRequest($request);
+        $role = $validated['target_role'];
+
+        $this->guideBookService->createSection($role, $validated, (int) Auth::id());
+
+        return redirect()
+            ->route('super-admin.panduan.index', ['role' => $role])
+            ->with('success', 'Bab Buku Panduan baru berhasil ditambahkan.');
+    }
+
+    public function updateSection(Request $request, GuideBookSection $section): RedirectResponse
+    {
+        $validated = $this->validateSectionRequest($request, $section->target_role);
+
+        $this->guideBookService->updateSection($section, $validated, (int) Auth::id());
+
+        return redirect()
+            ->route('super-admin.panduan.index', ['role' => $section->target_role])
+            ->with('success', 'Bab Buku Panduan berhasil diperbarui.');
+    }
+
+    public function destroySection(GuideBookSection $section): RedirectResponse
+    {
+        $role = $section->target_role;
+        $this->guideBookService->deleteSection($section);
+
+        return redirect()
+            ->route('super-admin.panduan.index', ['role' => $role])
+            ->with('success', 'Bab Buku Panduan berhasil dihapus.');
+    }
+
+    public function toggleSection(GuideBookSection $section): RedirectResponse
+    {
+        $updated = $this->guideBookService->toggleSection($section, (int) Auth::id());
+        $label = $updated->is_active ? 'diaktifkan' : 'dinonaktifkan';
+
+        return redirect()
+            ->route('super-admin.panduan.index', ['role' => $section->target_role])
+            ->with('success', "Bab \"{$updated->title}\" berhasil {$label}.");
+    }
+
+    public function moveSection(Request $request, GuideBookSection $section): RedirectResponse
+    {
+        $validated = $request->validate([
+            'direction' => ['required', Rule::in(['up', 'down'])],
+        ]);
+
+        $this->guideBookService->moveSection($section, $validated['direction'], (int) Auth::id());
+
+        return redirect()
+            ->route('super-admin.panduan.index', ['role' => $section->target_role])
+            ->with('success', 'Urutan bab Buku Panduan berhasil diperbarui.');
+    }
+
+    public function resetDefault(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'target_role' => ['required', Rule::in(array_keys(GuideBookService::ALLOWED_ROLES))],
+        ]);
+
+        $role = $validated['target_role'];
+        $this->guideBookService->resetRoleToDefault($role, (int) Auth::id());
+
+        return redirect()
+            ->route('super-admin.panduan.index', ['role' => $role])
+            ->with('success', 'Konten Buku Panduan untuk peran ' . GuideBookService::ALLOWED_ROLES[$role] . ' berhasil dikembalikan ke bawaan sistem.');
+    }
+
+    public function uploadDocument(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'target_role' => ['required', Rule::in(array_keys(GuideBookService::ALLOWED_ROLES))],
+            'document_title' => ['nullable', 'string', 'max:180', function (string $attr, mixed $val, \Closure $fail): void {
+                if (is_string($val) && GuideBookService::containsUnsafeMarkup($val)) {
+                    $fail('Judul dokumen tidak boleh mengandung HTML atau skrip berbahaya.');
+                }
+            }],
+            'document_file' => ['required', 'file', 'max:' . GuideBookService::MAX_DOCUMENT_SIZE_KB],
+        ], [
+            'document_file.required' => 'Silakan pilih file dokumen Buku Panduan (PDF, DOC, atau DOCX).',
+            'document_file.file' => 'Berkas dokumen tidak valid.',
+            'document_file.max' => 'Ukuran dokumen maksimal 5 MB.',
+        ]);
+
+        $role = $validated['target_role'];
+        $this->guideBookService->uploadDocument(
+            $role,
+            $request->file('document_file'),
+            $validated['document_title'] ?? null,
+            (int) Auth::id()
+        );
+
+        return redirect()
+            ->route('super-admin.panduan.index', ['role' => $role])
+            ->with('success', 'Dokumen Buku Panduan untuk peran ' . GuideBookService::ALLOWED_ROLES[$role] . ' berhasil diunggah.');
+    }
+
+    public function destroyDocument(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'target_role' => ['required', Rule::in(array_keys(GuideBookService::ALLOWED_ROLES))],
+        ]);
+
+        $role = $validated['target_role'];
+        $deleted = $this->guideBookService->deleteDocument($role);
+
+        return redirect()
+            ->route('super-admin.panduan.index', ['role' => $role])
+            ->with($deleted ? 'success' : 'error', $deleted
+                ? 'Dokumen Buku Panduan berhasil dihapus.'
+                : 'Tidak ada dokumen Buku Panduan yang ditemukan untuk peran tersebut.');
+    }
+
+    public function previewDocument(string $role): StreamedResponse|\Illuminate\Http\Response
+    {
+        if (! GuideBookService::isValidRole($role)) {
+            abort(404);
+        }
+
+        if (! $this->guideBookService->canDownloadDocument(Auth::user(), $role)) {
+            abort(403, 'Anda tidak memiliki izin untuk melihat pratinjau dokumen Buku Panduan peran ini.');
+        }
+
+        $doc = GuideBookDocument::where('target_role', $role)->first();
+        if (! $doc) {
+            abort(404, 'Dokumen Buku Panduan belum tersedia.');
+        }
+
+        $ext = strtolower(pathinfo((string) $doc->nama_file, PATHINFO_EXTENSION));
+        if ($ext !== 'pdf' && $doc->mime_type !== 'application/pdf') {
+            return response('Pratinjau langsung hanya tersedia untuk dokumen PDF. Silakan gunakan tombol Download.', 415);
+        }
+
+        $disk = $doc->disk ?: GuideBookService::PRIVATE_DISK;
+        if (! Storage::disk($disk)->exists($doc->file_path)) {
+            abort(404, 'Berkas dokumen Buku Panduan tidak ditemukan.');
+        }
+
+        $safeInlineName = str_replace(['"', "\r", "\n"], '', (string) $doc->nama_file);
+
+        return Storage::disk($disk)->response($doc->file_path, $safeInlineName, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . $safeInlineName . '"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
+    }
+
+    public function downloadDocument(string $role): StreamedResponse
+    {
+        if (! GuideBookService::isValidRole($role)) {
+            abort(404);
+        }
+
+        if (! $this->guideBookService->canDownloadDocument(Auth::user(), $role)) {
+            abort(403, 'Anda tidak memiliki izin untuk mengunduh dokumen Buku Panduan peran ini.');
+        }
+
+        $doc = GuideBookDocument::where('target_role', $role)->first();
+        if (! $doc) {
+            abort(404, 'Dokumen Buku Panduan belum tersedia.');
+        }
+
+        $disk = $doc->disk ?: GuideBookService::PRIVATE_DISK;
+        if (! Storage::disk($disk)->exists($doc->file_path)) {
+            abort(404, 'Berkas dokumen Buku Panduan tidak ditemukan.');
+        }
+
+        return Storage::disk($disk)->download($doc->file_path, $doc->nama_file, [
+            'Content-Type' => $doc->mime_type ?: 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ]);
+    }
+
+    /**
+     * Validasi input bab & subpoin dengan perlindungan XSS dan whitelist ikon.
+     *
+     * @return array<string, mixed>
+     */
+    private function validateSectionRequest(Request $request, ?string $fixedRole = null): array
+    {
+        $safeTextRule = function (string $attr, mixed $value, \Closure $fail): void {
+            if (is_string($value) && GuideBookService::containsUnsafeMarkup($value)) {
+                $fail('Input tidak boleh mengandung tag HTML atau skrip berbahaya.');
+            }
+        };
+
+        $rules = [
+            'tag' => ['required', 'string', 'max:80', $safeTextRule],
+            'title' => ['required', 'string', 'max:180', $safeTextRule],
+            'description' => ['required', 'string', 'max:1000', $safeTextRule],
+            'icon' => ['required', 'string', Rule::in(array_keys(GuideBookService::ALLOWED_ICONS))],
+            'is_active' => ['nullable', 'boolean'],
+            'items' => ['required', 'array', 'min:1', 'max:12'],
+            'items.*.icon' => ['required', 'string', Rule::in(array_keys(GuideBookService::ALLOWED_ICONS))],
+            'items.*.title' => ['required', 'string', 'max:140', $safeTextRule],
+            'items.*.desc' => ['required', 'string', 'max:600', $safeTextRule],
+        ];
+
+        if ($fixedRole === null) {
+            $rules['target_role'] = ['required', Rule::in(array_keys(GuideBookService::ALLOWED_ROLES))];
+        }
+
+        $validated = $request->validate($rules, [
+            'tag.required' => 'Tag/label bab wajib diisi.',
+            'title.required' => 'Judul bab wajib diisi.',
+            'description.required' => 'Deskripsi bab wajib diisi.',
+            'items.required' => 'Minimal harus ada 1 subpoin panduan.',
+            'items.min' => 'Minimal harus ada 1 subpoin panduan.',
+            'items.*.title.required' => 'Judul subpoin wajib diisi.',
+            'items.*.desc.required' => 'Deskripsi subpoin wajib diisi.',
+        ]);
+
+        if ($fixedRole !== null) {
+            $validated['target_role'] = $fixedRole;
+        }
+
+        $validated['is_active'] = $request->boolean('is_active', true);
+
+        return $validated;
     }
 
     /**

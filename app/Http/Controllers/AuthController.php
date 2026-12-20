@@ -208,6 +208,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
         $request->session()->put('login_time', now()->timestamp);
         $request->session()->put('active_mode', 'admin');
+        $request->session()->flash('welcome_login_toast', true);
 
         // Session Limit (Single Active Session):
         // Simpan ID sesi aktif terbaru dan putuskan sesi lain di browser/perangkat berbeda.

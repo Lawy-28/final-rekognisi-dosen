@@ -412,6 +412,9 @@
                     </div>
                 </div>
             </div>
+
+            {{-- Panel Kelola Buku Panduan Pengguna (Terpisah dari Panduan Interaktif) --}}
+            @include('super-admin.panduan.partials.guide-book-manager')
         </div>
     </main>
 

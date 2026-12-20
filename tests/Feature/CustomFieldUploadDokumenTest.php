@@ -240,12 +240,17 @@ class CustomFieldUploadDokumenTest extends TestCase
         $publikasiDef = FormDefinition::where('slug', 'publikasi')->firstOrFail();
         $legacySection = FormSection::where('form_definition_id', $publikasiDef->id)->firstOrFail();
 
-        // 1. Kategori Legacy TIDAK boleh menampilkan atau menerima field_type = 'file'
-        $this->actingAs($superAdmin)
+        // 1. Kategori Legacy TIDAK boleh menampilkan opsi field_type = 'file' pada Form Builder maupun menerimanya di backend
+        $legacyBuilderRes = $this->actingAs($superAdmin)
             ->withSession(['active_mode' => 'super_admin'])
             ->get(route('super-admin.form-builder.publikasi'))
-            ->assertStatus(200)
-            ->assertDontSee('Upload Dokumen');
+            ->assertStatus(200);
+
+        $legacyHtml = $legacyBuilderRes->getContent();
+        $this->assertMatchesRegularExpression('/<select[^>]*id="fType"[^>]*>.*?<\/select>/s', $legacyHtml);
+        preg_match('/<select[^>]*id="fType"[^>]*>(.*?)<\/select>/s', $legacyHtml, $selectMatch);
+        $this->assertStringNotContainsString('value="file"', $selectMatch[1] ?? '');
+        $this->assertStringNotContainsString('Upload Dokumen', $selectMatch[1] ?? '');
 
         $this->actingAs($superAdmin)
             ->withSession(['active_mode' => 'super_admin'])

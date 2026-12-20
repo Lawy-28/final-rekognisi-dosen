@@ -74,7 +74,12 @@ class DynamicRekognitionFoundationTest extends TestCase
         ]));
         $this->assertTrue(Schema::hasColumn('form_fields', 'show_in_table'));
 
-        Artisan::call('migrate:rollback', ['--step' => 2]);
+        Artisan::call('migrate:rollback', [
+            '--path' => [
+                'database/migrations/2026_12_12_000001_extend_form_definitions_and_fields_for_dynamic_categories.php',
+                'database/migrations/2026_12_12_000002_create_dynamic_rekognisi_tables.php',
+            ],
+        ]);
 
         $this->assertFalse(Schema::hasTable('dynamic_rekognisi_submissions'));
         $this->assertFalse(Schema::hasTable('dynamic_rekognisi_files'));

@@ -14,6 +14,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\DosenController;
 use App\Http\Controllers\DataKepegawaianController;
 use App\Http\Controllers\DynamicRekognisiController;
+use App\Http\Controllers\FeedbackReportController;
 use App\Http\Controllers\KolaboratorClaimController;
 use App\Http\Controllers\ProfileAvatarController;
 use App\Http\Controllers\VisiMisiController;
@@ -187,8 +188,18 @@ Route::prefix('super-admin')
         Route::delete('/form-builder/{category}/fields/{formField}', [SuperAdminFormBuilderController::class, 'archiveField'])->name('form-builder.fields.archive');
         Route::post('/form-builder/{category}/fields/{id}/restore', [SuperAdminFormBuilderController::class, 'restoreField'])->name('form-builder.fields.restore');
 
-        // Panduan Khusus Mode Super Admin
+        // Panduan Khusus Mode Super Admin & Kelola Buku Panduan Pengguna
         Route::get('/panduan', [SuperAdminPanduanController::class, 'index'])->name('panduan.index');
+        Route::post('/panduan/sections', [SuperAdminPanduanController::class, 'storeSection'])->name('panduan.sections.store');
+        Route::put('/panduan/sections/{section}', [SuperAdminPanduanController::class, 'updateSection'])->whereNumber('section')->name('panduan.sections.update');
+        Route::delete('/panduan/sections/{section}', [SuperAdminPanduanController::class, 'destroySection'])->whereNumber('section')->name('panduan.sections.destroy');
+        Route::patch('/panduan/sections/{section}/toggle', [SuperAdminPanduanController::class, 'toggleSection'])->whereNumber('section')->name('panduan.sections.toggle');
+        Route::patch('/panduan/sections/{section}/move', [SuperAdminPanduanController::class, 'moveSection'])->whereNumber('section')->name('panduan.sections.move');
+        Route::post('/panduan/reset', [SuperAdminPanduanController::class, 'resetDefault'])->name('panduan.reset');
+        Route::post('/panduan/document', [SuperAdminPanduanController::class, 'uploadDocument'])->name('panduan.document.upload');
+        Route::delete('/panduan/document', [SuperAdminPanduanController::class, 'destroyDocument'])->name('panduan.document.destroy');
+        Route::get('/panduan/document/{role}/preview', [SuperAdminPanduanController::class, 'previewDocument'])->name('panduan.document.preview');
+        Route::get('/panduan/document/{role}/download', [SuperAdminPanduanController::class, 'downloadDocument'])->name('panduan.document.download');
     });
 
 Route::middleware(['auth'])->group(function () {
@@ -508,6 +519,8 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth'])->group(function () {
     Route::controller(SumberDayaController::class)->group(function () {
         Route::get('sumber-daya', 'viewPageSumberDaya')->name('sumber.daya');
+        Route::get('buku-panduan/dokumen/{role}/preview', [SuperAdminPanduanController::class, 'previewDocument'])->name('guide-book.document.preview');
+        Route::get('buku-panduan/dokumen/{role}', [SuperAdminPanduanController::class, 'downloadDocument'])->name('guide-book.document.download');
         Route::get('download-sumber-daya/{file_id}', 'downloadSumberDaya')->name('download.sumber.daya');
         Route::get('preview-sumber-daya/{file_id}', 'previewSumberDaya')->name('preview.sumber.daya');
         Route::get('preview-sumber-daya/{file_id}/file', 'streamPreviewSumberDaya')->name('preview.sumber.daya.file');
@@ -530,6 +543,23 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
         Route::post('add-misi', 'addDataMisi')->name('add.misi');
         Route::get('delete-misi/{misi_id}', 'deleteMisi')->name('delete.misi');
+    });
+});
+
+// Fitur Customer Service / Laporan & Saran
+Route::middleware(['auth', 'role:admin,dosen,penanggung_jawab,tendik', 'throttle:10,1'])->group(function () {
+    Route::post('laporan-saran', [FeedbackReportController::class, 'store'])->name('feedback-reports.store');
+});
+
+Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::controller(FeedbackReportController::class)->group(function () {
+        Route::get('laporan-saran', 'index')->name('feedback-reports.index');
+        Route::get('laporan-saran/{report}', 'show')->whereNumber('report')->name('feedback-reports.show');
+        Route::delete('laporan-saran/{report}', 'destroy')->whereNumber('report')->name('feedback-reports.destroy');
+        Route::get('laporan-saran/{report}/foto/{photo}', 'previewPhoto')
+            ->whereNumber('report')
+            ->whereNumber('photo')
+            ->name('feedback-reports.photo.preview');
     });
 });
 

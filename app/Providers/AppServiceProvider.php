@@ -35,7 +35,17 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('components.navbar', function ($view) {
             if (Auth::check()) {
-                $notifikasi = Notifikasi::where('user_id', Auth::user()->id)
+                $notifikasiQuery = Notifikasi::where('user_id', Auth::user()->id);
+
+                // Dalam mode Super Admin, sembunyikan notifikasi Laporan & Saran tanpa mengubah status/menghapusnya
+                if (Auth::user()->isInSuperAdminMode()) {
+                    $notifikasiQuery->where(function ($q) {
+                        $q->whereNull('url')
+                            ->orWhere('url', 'not like', 'laporan-saran%');
+                    });
+                }
+
+                $notifikasi = $notifikasiQuery
                     ->orderByDesc('created_at')
                     ->orderByDesc('id')
                     ->get();

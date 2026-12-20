@@ -277,6 +277,7 @@ class ExcelFormulaInjectionTest extends TestCase
                 [
                     'jenis_label' => "\t=1+1",
                     'level_label' => '@Nasional',
+                    'tahun' => 2025,
                     'count' => 3,
                     'percentage_formatted' => '60%',
                 ],
@@ -298,19 +299,24 @@ class ExcelFormulaInjectionTest extends TestCase
         $this->assertStringContainsString("' =SUM(A1)", (string) $rows[1][0]);
         $this->assertStringContainsString("' =HYPERLINK(\"http://evil.test\")", (string) $rows[1][0]);
 
+        // Header kolom menyertakan TAHUN pada indeks 4
+        $this->assertSame(['NO', 'NAMA LENGKAP', 'JENIS REKOGNISI', 'LEVEL', 'TAHUN', 'JUMLAH', 'PERSENTASE'], $rows[3]);
+
         // Data row 1
         $this->assertSame(1, $rows[4][0]);
         $this->assertSame("' =SUM(A1)", $rows[4][1]);
         $this->assertSame("'\t=1+1", $rows[4][2]);
         $this->assertSame("'@Nasional", $rows[4][3]);
-        $this->assertSame(3, $rows[4][4]);
-        $this->assertSame('60%', $rows[4][5]);
+        $this->assertSame(2025, $rows[4][4]);
+        $this->assertSame(3, $rows[4][5]);
+        $this->assertSame('60%', $rows[4][6]);
 
         // Data row 2
         $this->assertSame(2, $rows[5][0]);
         $this->assertSame("'+SUM(A1)", $rows[5][2]);
         $this->assertSame("'\x00=cmd", $rows[5][3]);
-        $this->assertSame(2, $rows[5][4]);
-        $this->assertSame('40%', $rows[5][5]);
+        $this->assertSame('-', $rows[5][4]);
+        $this->assertSame(2, $rows[5][5]);
+        $this->assertSame('40%', $rows[5][6]);
     }
 }

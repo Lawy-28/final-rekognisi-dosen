@@ -429,19 +429,14 @@
             ],
         ];
 
-        $panduanActive = $panduanByRole[$panduanRole] ?? $panduanByRole['dosen'];
-        $panduanStepsData = [];
-        $panduanTotalSteps = count($panduanActive['steps']);
-        foreach ($panduanActive['steps'] as $idx => $s) {
-            $panduanStepsData[] = [
-                'badge' => 'Langkah ' . ($idx + 1) . ' dari ' . $panduanTotalSteps . ' • ' . $s['tag'],
-                'title' => $s['title'],
-                'description' => $s['description'],
-                'icon' => $s['icon'],
-                'items' => $s['items'],
-            ];
-        }
-        $panduanCardDesc = $panduanActive['card_desc'];
+        $resolvedGuideBook = is_array($guideBookData ?? null)
+            ? $guideBookData
+            : app(\App\Services\GuideBookService::class)->getForUserRole($panduanRole);
+
+        $panduanStepsData = $resolvedGuideBook['steps'] ?? [];
+        $panduanTotalSteps = (int) ($resolvedGuideBook['total_steps'] ?? count($panduanStepsData));
+        $panduanCardDesc = (string) ($resolvedGuideBook['card_desc'] ?? '');
+        $panduanDocument = $resolvedGuideBook['document'] ?? null;
     @endphp
 
     let currentPanduanStep = 0;
@@ -489,9 +484,24 @@
         return `<svg style="width: ${sizePx}px; height: ${sizePx}px; display: block;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${path}</svg>`;
     }
 
+    function escapeGuideHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     const panduanSteps = @json($panduanStepsData);
 
     function renderPanduanStep(index) {
+        if (!Array.isArray(panduanSteps) || panduanSteps.length === 0) {
+            $('#panduanContentArea').html('<div style="padding: 40px 20px; text-align: center; color: #64748B; font-size: 14px;">Belum ada bab Buku Panduan aktif untuk peran Anda.</div>');
+            $('#panduanStepIndicator').text('0 bab');
+            $('#panduanDots').empty();
+            return;
+        }
         currentPanduanStep = Math.max(0, Math.min(index, panduanSteps.length - 1));
         const step = panduanSteps[currentPanduanStep];
 
@@ -506,20 +516,20 @@
                     <!-- Teks Informasi Langkah -->
                     <div style="flex: 1; min-width: 0;">
                         <span style="display: inline-block; background-color: #E6F4F4; color: #006A71; font-weight: 600; font-size: 11px; padding: 3px 11px; border-radius: 9999px; margin-bottom: 6px; border: 1px solid rgba(0, 106, 113, 0.2); font-family: 'Inter', sans-serif;">
-                            ${step.badge}
+                            ${escapeGuideHtml(step.badge)}
                         </span>
                         <h3 style="font-family: 'Montserrat', sans-serif; font-size: 19px; font-weight: 700; color: #0F172A; margin: 0 0 5px 0; line-height: 1.3;">
-                            ${step.title}
+                            ${escapeGuideHtml(step.title)}
                         </h3>
                         <p style="font-family: 'Inter', sans-serif; font-size: 13px; color: #64748B; margin: 0; line-height: 1.5;">
-                            ${step.description}
+                            ${escapeGuideHtml(step.description)}
                         </p>
                     </div>
                 </div>
 
                 <!-- 4 Kotak Fitur / Poin Panduan (Grid Responsif 2 Kolom Desktop, 1 Kolom Mobile) -->
                 <div class="panduan-items-grid">
-                    ${step.items.map(item => `
+                    ${(step.items || []).map(item => `
                         <div style="display: flex; flex-direction: row; align-items: flex-start; gap: 14px; padding: 16px 18px; background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 14px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03); min-height: 88px; transition: all 0.2s ease;"
                             onmouseover="this.style.borderColor='#48A6A7'; this.style.backgroundColor='#FAFCFD'; this.style.boxShadow='0 4px 12px rgba(72,166,167,0.12)'; this.style.transform='translateY(-2px)';"
                             onmouseout="this.style.borderColor='#E2E8F0'; this.style.backgroundColor='#FFFFFF'; this.style.boxShadow='0 1px 3px rgba(0, 0, 0, 0.03)'; this.style.transform='translateY(0)';"
@@ -531,10 +541,10 @@
                             <!-- Konten: Judul & Subjudul -->
                             <div style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
                                 <h4 style="font-family: 'Montserrat', sans-serif; font-size: 14px; font-weight: 700; color: #1E293B; margin: 0 0 4px 0; line-height: 1.35; display: block;">
-                                    ${item.title}
+                                    ${escapeGuideHtml(item.title)}
                                 </h4>
                                 <p style="font-family: 'Inter', sans-serif; font-size: 12px; color: #64748B; margin: 0; line-height: 1.5; display: block;">
-                                    ${item.desc}
+                                    ${escapeGuideHtml(item.desc)}
                                 </p>
                             </div>
                         </div>
@@ -1633,9 +1643,121 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 14px;
         }
+        .panduan-modal-footer {
+            background-color: #F8FAFC;
+            border-top: 1px solid rgba(226, 232, 240, 0.85);
+            padding: 14px 28px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .panduan-stepper-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #E2E8F0;
+        }
+        .panduan-nav-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .panduan-doc-actions {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .panduan-doc-download-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 9px 14px;
+            border-radius: 12px;
+            background-color: #E6F4F4;
+            border: 1.5px solid rgba(0, 106, 113, 0.28);
+            color: #006A71;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            line-height: 1.25;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+        .panduan-doc-download-btn:hover {
+            background-color: #006A71;
+            border-color: #006A71;
+            color: #FFFFFF;
+        }
+        .panduan-doc-preview-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 9px 14px;
+            border-radius: 12px;
+            background-color: #FFFFFF;
+            border: 1.5px solid #CBD5E1;
+            color: #0F172A;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.25;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+        .panduan-doc-preview-btn:hover {
+            background-color: #F0F9FA;
+            border-color: #48A6A7;
+            color: #006A71;
+        }
+        .panduan-doc-empty-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: 10px;
+            background-color: #F1F5F9;
+            border: 1px dashed #CBD5E1;
+            color: #64748B;
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1.3;
+        }
+        .panduan-step-nav-group {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-left: auto;
+        }
         @media (max-width: 640px) {
             .panduan-items-grid {
                 grid-template-columns: minmax(0, 1fr);
+            }
+            .panduan-modal-footer {
+                padding: 14px 16px 16px;
+            }
+            .panduan-nav-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .panduan-doc-actions {
+                width: 100%;
+                justify-content: flex-start;
+            }
+            .panduan-step-nav-group {
+                width: 100%;
+                margin-left: 0;
+                justify-content: flex-end;
             }
         }
     </style>
@@ -1650,54 +1772,198 @@
                     <!-- Disuntikkan via renderPanduanStep() -->
                 </div>
 
-                <!-- Footer Modal (Indikator Dots & Tombol Sebelumnya - Lewati - Selanjutnya) -->
-                <div class="bg-[#F8FAFC] border-t border-gray-200/80 px-6 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
-                    <!-- Dots Indikator -->
-                    <div class="flex items-center gap-2.5 flex-wrap">
-                        <div id="panduanDots" class="flex items-center gap-1.5 flex-wrap">
-                            <!-- Dots digenerate via JS -->
+                <!-- Footer Modal: Baris Indikator Langkah + Baris Navigasi (Kiri: Download & Preview, Kanan: Lewati - Sebelumnya - Selanjutnya) -->
+                <div class="panduan-modal-footer">
+                    <!-- Baris 1: Stepper Dots & Indikator Langkah -->
+                    <div class="panduan-stepper-row">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <div id="panduanDots" class="flex items-center gap-1.5 flex-wrap">
+                                <!-- Dots digenerate via JS -->
+                            </div>
+                            <span id="panduanStepIndicator" class="text-xs font-semibold text-gray-600 ml-1">
+                                Langkah 1 dari {{ $panduanTotalSteps }}
+                            </span>
                         </div>
-                        <span id="panduanStepIndicator" class="text-xs font-semibold text-gray-600 ml-2">
-                            Langkah 1 dari {{ $panduanTotalSteps }}
-                        </span>
                     </div>
 
-                    <!-- Tombol Navigasi: Sebelumnya - Lewati - Selanjutnya/Selesai -->
-                    <div style="display: flex; align-items: center; gap: 10px; margin-left: auto;">
-                        <!-- Tombol Lewati -->
-                        <button type="button" id="btnSkipPanduan" onclick="closePanduanModal()"
-                            style="display: inline-flex; align-items: center; justify-content: center; background-color: transparent; border: none; color: #64748B; font-family: 'Inter', sans-serif; font-size: 13.5px; font-weight: 600; padding: 9px 16px; border-radius: 12px; cursor: pointer; transition: all 0.15s ease;"
-                            onmouseover="this.style.color='#0F172A'; this.style.backgroundColor='#E2E8F0';"
-                            onmouseout="this.style.color='#64748B'; this.style.backgroundColor='transparent';">
-                            Lewati
-                        </button>
+                    <!-- Baris 2: Area Navigasi Sejajar (Kiri: Download & Preview Dokumen, Kanan: Lewati - Sebelumnya - Selanjutnya/Selesai) -->
+                    <div id="panduanNavigationBar" class="panduan-nav-bar">
+                        <!-- Sisi Kiri: Aksi Dokumen Buku Panduan (Download & Preview) atau Status Kosong -->
+                        <div class="panduan-doc-actions">
+                            @if (!empty($panduanDocument))
+                                <a id="btnDownloadGuideBookDocument"
+                                    href="{{ $panduanDocument['download_url'] }}"
+                                    title="Download {{ $panduanDocument['nama_file'] }} ({{ $panduanDocument['size_formatted'] }})"
+                                    class="panduan-doc-download-btn">
+                                    <svg style="width: 14px; height: 14px; flex-shrink: 0;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                    </svg>
+                                    <span>Download {{ $panduanDocument['extension'] }} ({{ $panduanDocument['size_formatted'] }})</span>
+                                </a>
+                                <button type="button"
+                                    id="btnPreviewGuideBookDocument"
+                                    onclick="openGuideBookDocumentPreview()"
+                                    title="Pratinjau {{ $panduanDocument['nama_file'] }}"
+                                    class="panduan-doc-preview-btn">
+                                    <svg style="width: 14px; height: 14px; flex-shrink: 0;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                    <span>Preview</span>
+                                </button>
+                            @else
+                                <span id="guideBookDocumentEmptyState" class="panduan-doc-empty-pill">
+                                    <svg style="width: 14px; height: 14px; flex-shrink: 0;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                    <span>Dokumen Buku Panduan belum tersedia.</span>
+                                </span>
+                            @endif
+                        </div>
 
-                        <!-- Tombol Sebelumnya -->
-                        <button type="button" id="btnPrevPanduan" onclick="prevPanduanStep()"
-                            style="display: none; align-items: center; gap: 7px; background-color: #FFFFFF; border: 1.5px solid #CBD5E1; color: #334155; font-family: 'Inter', sans-serif; font-size: 13.5px; font-weight: 600; padding: 9px 18px; border-radius: 12px; cursor: pointer; transition: all 0.15s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.04);"
-                            onmouseover="this.style.backgroundColor='#F8FAFC'; this.style.borderColor='#94A3B8'; this.style.color='#0F172A';"
-                            onmouseout="this.style.backgroundColor='#FFFFFF'; this.style.borderColor='#CBD5E1'; this.style.color='#334155';">
-                            <svg style="width: 15px; height: 15px; display: block;" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
-                            </svg>
-                            <span>Sebelumnya</span>
-                        </button>
+                        <!-- Sisi Kanan: Tombol Navigasi (Lewati - Sebelumnya - Selanjutnya/Selesai) -->
+                        <div class="panduan-step-nav-group">
+                            <!-- Tombol Lewati -->
+                            <button type="button" id="btnSkipPanduan" onclick="closePanduanModal()"
+                                style="display: inline-flex; align-items: center; justify-content: center; background-color: transparent; border: none; color: #64748B; font-family: 'Inter', sans-serif; font-size: 13.5px; font-weight: 600; padding: 9px 16px; border-radius: 12px; cursor: pointer; transition: all 0.15s ease;"
+                                onmouseover="this.style.color='#0F172A'; this.style.backgroundColor='#E2E8F0';"
+                                onmouseout="this.style.color='#64748B'; this.style.backgroundColor='transparent';">
+                                Lewati
+                            </button>
 
-                        <!-- Tombol Selanjutnya / Selesai (Tanpa Centang) -->
-                        <button type="button" id="btnNextPanduan" onclick="nextPanduanStep()"
-                            style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, #48A6A7 0%, #006A71 100%); border: none; color: #FFFFFF; font-family: 'Inter', sans-serif; font-size: 13.5px; font-weight: 600; padding: 9.5px 22px; border-radius: 12px; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 3px 10px rgba(0, 106, 113, 0.28);"
-                            onmouseover="this.style.boxShadow='0 5px 14px rgba(0, 106, 113, 0.38)'; this.style.transform='translateY(-1px)';"
-                            onmouseout="this.style.boxShadow='0 3px 10px rgba(0, 106, 113, 0.28)'; this.style.transform='translateY(0)';">
-                            <span id="btnNextPanduanText">Selanjutnya</span>
-                            <svg id="btnNextPanduanIcon" style="width: 15px; height: 15px; display: block;" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
-                            </svg>
-                        </button>
+                            <!-- Tombol Sebelumnya -->
+                            <button type="button" id="btnPrevPanduan" onclick="prevPanduanStep()"
+                                style="display: none; align-items: center; gap: 7px; background-color: #FFFFFF; border: 1.5px solid #CBD5E1; color: #334155; font-family: 'Inter', sans-serif; font-size: 13.5px; font-weight: 600; padding: 9px 18px; border-radius: 12px; cursor: pointer; transition: all 0.15s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.04);"
+                                onmouseover="this.style.backgroundColor='#F8FAFC'; this.style.borderColor='#94A3B8'; this.style.color='#0F172A';"
+                                onmouseout="this.style.backgroundColor='#FFFFFF'; this.style.borderColor='#CBD5E1'; this.style.color='#334155';">
+                                <svg style="width: 15px; height: 15px; display: block;" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+                                </svg>
+                                <span>Sebelumnya</span>
+                            </button>
+
+                            <!-- Tombol Selanjutnya / Selesai (Tanpa Centang) -->
+                            <button type="button" id="btnNextPanduan" onclick="nextPanduanStep()"
+                                style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, #48A6A7 0%, #006A71 100%); border: none; color: #FFFFFF; font-family: 'Inter', sans-serif; font-size: 13.5px; font-weight: 600; padding: 9.5px 22px; border-radius: 12px; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 3px 10px rgba(0, 106, 113, 0.28);"
+                                onmouseover="this.style.boxShadow='0 5px 14px rgba(0, 106, 113, 0.38)'; this.style.transform='translateY(-1px)';"
+                                onmouseout="this.style.boxShadow='0 3px 10px rgba(0, 106, 113, 0.28)'; this.style.transform='translateY(0)';">
+                                <span id="btnNextPanduanText">Selanjutnya</span>
+                                <svg id="btnNextPanduanIcon" style="width: 15px; height: 15px; display: block;" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+                                </svg>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+
+    @if (!empty($panduanDocument))
+        <!-- Modal Preview Dokumen Buku Panduan (Terproteksi per Role) -->
+        <div id="guideBookDocPreviewModal" tabindex="-1" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="guideBookDocPreviewTitle"
+            onclick="if (event.target === this) closeGuideBookDocumentPreview();"
+            style="background-color: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 60;"
+            class="hidden fixed inset-0 justify-center items-center w-full h-full p-3 sm:p-6 overflow-y-auto">
+            <div style="max-width: 56rem; max-height: 90vh;" class="relative w-full my-auto bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden flex flex-col">
+                <div style="background: linear-gradient(135deg, #F0F9FA 0%, #FFFFFF 100%);" class="px-5 py-4 border-b border-gray-200 flex items-center justify-between gap-3 flex-wrap">
+                    <div class="min-w-0 flex-1">
+                        <h3 id="guideBookDocPreviewTitle" class="text-base font-bold text-[#006A71] truncate" style="margin: 0;">
+                            {{ $panduanDocument['title'] }}
+                        </h3>
+                        <p id="guideBookDocPreviewMeta" class="text-xs text-gray-500 truncate" style="margin: 2px 0 0;">
+                            {{ $panduanDocument['nama_file'] }} • {{ $panduanDocument['extension'] }} • {{ $panduanDocument['size_formatted'] }}
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <a id="guideBookDocPreviewDownloadBtn"
+                            href="{{ $panduanDocument['download_url'] }}"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#E6F4F4] text-[#006A71] hover:bg-[#006A71] hover:text-white transition"
+                            style="text-decoration: none;">
+                            <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            <span>Download</span>
+                        </a>
+                        <button type="button" id="btnCloseGuideBookDocPreview" onclick="closeGuideBookDocumentPreview()"
+                            aria-label="Tutup pratinjau dokumen Buku Panduan"
+                            class="w-9 h-9 rounded-full border border-gray-200 bg-white text-gray-500 hover:bg-gray-100 hover:text-gray-900 inline-flex items-center justify-center transition cursor-pointer">
+                            <svg style="width: 16px; height: 16px;" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-4 sm:p-5 bg-[#F8FAFC] flex-1 overflow-y-auto">
+                    @if (!empty($panduanDocument['is_previewable']) && !empty($panduanDocument['preview_url']))
+                        <iframe id="guideBookDocPdfFrame"
+                            data-preview-src="{{ $panduanDocument['preview_url'] }}#view=FitH"
+                            src="about:blank"
+                            title="Pratinjau {{ $panduanDocument['nama_file'] }}"
+                            style="width: 100%; height: 68vh; min-height: 400px; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF; display: block;">
+                        </iframe>
+                    @else
+                        <div id="guideBookDocNonPreviewableNotice"
+                            style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 48px 24px; background: #FFFFFF; border: 1px dashed #CBD5E1; border-radius: 14px; gap: 14px;">
+                            <div style="width: 58px; height: 58px; border-radius: 9999px; background: #EFF6FF; color: #1D4ED8; display: flex; align-items: center; justify-content: center;">
+                                <svg style="width: 28px; height: 28px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <h4 class="text-base font-bold text-gray-900" style="margin: 0 0 6px;">
+                                    Pratinjau Langsung Tidak Tersedia untuk Format {{ $panduanDocument['extension'] }}
+                                </h4>
+                                <p class="text-sm text-gray-600 max-w-md mx-auto" style="margin: 0; line-height: 1.55;">
+                                    Format dokumen <strong>{{ $panduanDocument['extension'] }}</strong> tidak mendukung pratinjau langsung di browser. Silakan unduh dokumen di bawah ini untuk membukanya pada perangkat Anda.
+                                </p>
+                            </div>
+                            <a id="guideBookDocNonPreviewableDownloadBtn"
+                                href="{{ $panduanDocument['download_url'] }}"
+                                style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 12px; background: linear-gradient(135deg, #48A6A7 0%, #006A71 100%); color: #FFFFFF; font-size: 13.5px; font-weight: 600; text-decoration: none; box-shadow: 0 4px 12px rgba(0, 106, 113, 0.25);">
+                                <svg style="width: 16px; height: 16px;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                </svg>
+                                <span>Download Dokumen ({{ $panduanDocument['extension'] }})</span>
+                            </a>
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+    @endif
+
+    <script>
+        function openGuideBookDocumentPreview() {
+            const modal = document.getElementById('guideBookDocPreviewModal');
+            if (!modal) return;
+
+            const iframe = document.getElementById('guideBookDocPdfFrame');
+            if (iframe) {
+                const targetSrc = iframe.getAttribute('data-preview-src');
+                if (targetSrc && iframe.getAttribute('src') !== targetSrc) {
+                    iframe.setAttribute('src', targetSrc);
+                }
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeGuideBookDocumentPreview() {
+            const modal = document.getElementById('guideBookDocPreviewModal');
+            if (!modal) return;
+
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+
+            const iframe = document.getElementById('guideBookDocPdfFrame');
+            if (iframe) {
+                iframe.setAttribute('src', 'about:blank');
+            }
+        }
+    </script>
 
     <!--Modal Tambah Sumber Daya-->
     <!--Modal Unggah Sumber Daya-->
@@ -2449,6 +2715,11 @@
 
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
+                const guideDocModal = document.getElementById('guideBookDocPreviewModal');
+                if (guideDocModal && !guideDocModal.classList.contains('hidden')) {
+                    closeGuideBookDocumentPreview();
+                    return;
+                }
                 const modal = document.getElementById('previewSumberDayaModal');
                 if (modal && modal.classList.contains('is-open')) {
                     closePreviewSumberDaya();

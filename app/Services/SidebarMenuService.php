@@ -153,6 +153,7 @@ class SidebarMenuService
             'layers' => 'Kategori / Grup Menu',
             'star' => 'Bintang / Unggulan',
             'shield' => 'Keamanan / Validasi',
+            'chat-bubble' => 'Laporan & Saran',
             'link' => 'Tautan Internal',
         ];
     }
@@ -261,6 +262,11 @@ class SidebarMenuService
                 'label' => 'Visi Misi (/visi-misi)',
                 'url' => '/visi-misi',
                 'patterns' => ['visi.misi', 'visi-misi*'],
+            ],
+            'feedback-reports.index' => [
+                'label' => 'Laporan & Saran (/laporan-saran)',
+                'url' => '/laporan-saran',
+                'patterns' => ['feedback-reports.*', 'laporan-saran*'],
             ],
             'kepegawaian.index' => [
                 'label' => 'Data Kepegawaian (/kepegawaian)',
@@ -374,7 +380,7 @@ class SidebarMenuService
                     ->get();
             });
 
-            return $allParents
+            $visible = $allParents
                 ->filter(fn (SidebarMenu $menu) => $menu->isVisibleForRole($role))
                 ->map(function (SidebarMenu $menu) use ($role) {
                     $visibleChildren = $menu->activeChildren
@@ -395,13 +401,66 @@ class SidebarMenuService
                     return true;
                 })
                 ->values();
+
+            return self::injectAdminFeedbackMenu($visible, $role, $user->isInSuperAdminMode());
         } catch (\Throwable $e) {
             Log::warning('Gagal memuat konfigurasi sidebar dinamis dari database, menggunakan fallback bawaan.', [
                 'error' => $e->getMessage(),
             ]);
 
-            return self::fallbackMenusForRole($role);
+            return self::injectAdminFeedbackMenu(self::fallbackMenusForRole($role), $role, $user->isInSuperAdminMode());
         }
+    }
+
+    /**
+     * Sisipkan menu sistem "Laporan & Saran" tepat di bawah "Visi Misi" khusus Admin FTI operasional
+     * tanpa mengubah atau mereset data konfigurasi sidebar dinamis yang sudah ada di database.
+     */
+    private static function injectAdminFeedbackMenu(Collection $menus, ?string $role, bool $isSuperAdminMode): Collection
+    {
+        if ($role !== 'admin' || $isSuperAdminMode) {
+            return $menus;
+        }
+
+        $alreadyExists = $menus->contains(function (SidebarMenu $menu): bool {
+            return $menu->slug === 'laporan-saran' || $menu->route_name === 'feedback-reports.index';
+        });
+
+        if ($alreadyExists) {
+            return $menus;
+        }
+
+        $feedbackMenu = new SidebarMenu();
+        $feedbackMenu->forceFill([
+            'slug' => 'laporan-saran',
+            'label' => 'Laporan & Saran',
+            'icon' => 'chat-bubble',
+            'route_name' => 'feedback-reports.index',
+            'url' => '/laporan-saran',
+            'active_patterns' => ['feedback-reports.*', 'laporan-saran*'],
+            'roles' => ['admin'],
+            'sort_order' => 8,
+            'is_active' => true,
+            'is_system' => true,
+        ]);
+        $feedbackMenu->setRelation('activeChildren', collect());
+
+        $result = collect();
+        $inserted = false;
+
+        foreach ($menus as $menu) {
+            $result->push($menu);
+            if (! $inserted && ($menu->slug === 'visi-misi' || $menu->route_name === 'visi.misi')) {
+                $result->push($feedbackMenu);
+                $inserted = true;
+            }
+        }
+
+        if (! $inserted) {
+            $result->push($feedbackMenu);
+        }
+
+        return $result->values();
     }
 
     /**

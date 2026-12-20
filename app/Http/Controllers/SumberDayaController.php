@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\SumberDaya;
 use App\Services\DocxPreviewService;
 use App\Services\FileSizeService;
+use App\Services\GuideBookService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 
 class SumberDayaController extends Controller
@@ -13,9 +15,10 @@ class SumberDayaController extends Controller
 
     public function viewPageSumberDaya()
     {
-        $fileSumberDaya = SumberDaya::all();   
+        $fileSumberDaya = SumberDaya::all();
+        $guideBookData = app(GuideBookService::class)->getForUserRole(Auth::user()?->role ?? 'dosen');
 
-        return view('dashboard.sumber-daya.sumber-daya', compact('fileSumberDaya'));
+        return view('dashboard.sumber-daya.sumber-daya', compact('fileSumberDaya', 'guideBookData'));
     }
 
     public function uploadSumberDaya(Request $request)

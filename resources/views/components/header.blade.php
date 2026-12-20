@@ -120,4 +120,27 @@
             }
         </style>
     @endif
+    <style id="yarsi-main-scrollbar-style">
+        @media (hover: hover) and (pointer: fine) {
+            html {
+                scrollbar-width: thin;
+                scrollbar-color: #CBD5E1 #FFFFFF;
+            }
+            html::-webkit-scrollbar {
+                width: 10px;
+                height: 10px;
+            }
+            html::-webkit-scrollbar-track {
+                background-color: #FFFFFF;
+            }
+            html::-webkit-scrollbar-thumb {
+                background-color: #CBD5E1;
+                border-radius: 9999px;
+                border: 2px solid #FFFFFF;
+            }
+            html::-webkit-scrollbar-thumb:hover {
+                background-color: #94A3B8;
+            }
+        }
+    </style>
 </head>
