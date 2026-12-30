@@ -66,7 +66,10 @@ class RekognisiLainnyaController extends Controller
      ═══════════════════════════════════════════════════════ */
     public function show($id)
     {
-        $rekognisiLainnya = RekognisiLainnya::with('dosen')->findOrFail($id);
+        $rekognisiLainnya = RekognisiLainnya::with('dosen')->find($id);
+        if (!$rekognisiLainnya) {
+            return redirect('/home')->with('error', 'Data rekognisi sudah dihapus atau tidak lagi tersedia.');
+        }
 
         $komentar = KomentarRekognisiLainnya::where('rekognisi_lainnya_id', $id)
             ->orderBy('created_at')
@@ -514,20 +517,37 @@ class RekognisiLainnyaController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki izin untuk menghapus data rekognisi ini.'], 403);
         }
 
-        if ($data->bukti_rekognisi && Storage::disk('public')->exists($data->bukti_rekognisi)) {
-            Storage::disk('public')->delete($data->bukti_rekognisi);
+        $buktiPath = $data->bukti_rekognisi;
+
+        DB::beginTransaction();
+        try {
+            // Hapus notifikasi terkait
+            Notifikasi::where('url', 'rekognisi-lainnya/' . $id)->delete();
+
+            // Hapus sinkronisasi dari tabel utama rekognisi
+            Rekognisi::where('kategori', 'Rekognisi Lainnya')
+                ->where('dosen_id', $data->dosen_id)
+                ->where('bentuk_rekognisi', $data->judul_rekognisi)
+                ->delete();
+
+            $data->delete();
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            Log::error('Gagal menghapus data Rekognisi Lainnya: ' . $e->getMessage(), [
+                'rekognisi_lainnya_id' => $id,
+            ]);
+            return response()->json(['message' => 'Gagal menghapus data rekognisi. Silakan coba lagi.'], 500);
         }
 
-        // Hapus notifikasi terkait
-        Notifikasi::where('url', 'rekognisi-lainnya/' . $id)->delete();
-
-        // Hapus sinkronisasi dari tabel utama rekognisi
-        Rekognisi::where('kategori', 'Rekognisi Lainnya')
-            ->where('dosen_id', $data->dosen_id)
-            ->where('bentuk_rekognisi', $data->judul_rekognisi)
-            ->delete();
-
-        $data->delete();
+        if ($buktiPath && Storage::disk('public')->exists($buktiPath)) {
+            if (!Storage::disk('public')->delete($buktiPath)) {
+                Log::warning('Data Rekognisi Lainnya terhapus, namun file bukti gagal dihapus dari storage.', [
+                    'rekognisi_lainnya_id' => $id,
+                    'bukti_path' => $buktiPath,
+                ]);
+            }
+        }
 
         return response()->json(['message' => 'Data berhasil dihapus!'], 200);
     }

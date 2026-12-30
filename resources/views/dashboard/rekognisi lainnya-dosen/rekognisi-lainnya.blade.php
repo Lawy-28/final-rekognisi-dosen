@@ -210,8 +210,9 @@
             if (result.isConfirmed) {
                 let cleanId = encodeURIComponent(id);
                 $.ajax({
-                    type: "GET",
+                    type: "DELETE",
                     url: `/rekognisi-lainnya/${cleanId}/hapus`,
+                    headers: { 'X-CSRF-TOKEN': "{{ csrf_token() }}" },
                     data: { _token: "{{ csrf_token() }}" },
                     success: function () {
                         Swal.fire({ title: 'Berhasil', text: 'Data berhasil dihapus!', icon: 'success', confirmButtonText: 'Oke' })

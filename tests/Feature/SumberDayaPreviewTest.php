@@ -253,7 +253,7 @@ class SumberDayaPreviewTest extends TestCase
 
         // Delete tetap berjalan untuk admin dan mengembalikan nama file spesifik
         $this->actingAs($this->adminUser)
-            ->get(route('delete.sumber.daya', $pdf->id))
+            ->delete(route('delete.sumber.daya', $pdf->id))
             ->assertStatus(200)
             ->assertJsonPath('nama_file', 'dokumen-uji.pdf')
             ->assertJsonPath('success', 'File "dokumen-uji.pdf" berhasil dihapus!');
@@ -261,7 +261,7 @@ class SumberDayaPreviewTest extends TestCase
 
         // Hapus file yang sudah tidak ada mengembalikan 404 dengan pesan error
         $this->actingAs($this->adminUser)
-            ->get(route('delete.sumber.daya', $pdf->id))
+            ->delete(route('delete.sumber.daya', $pdf->id))
             ->assertStatus(404)
             ->assertJsonPath('error', 'File tidak ditemukan atau telah dihapus.');
     }

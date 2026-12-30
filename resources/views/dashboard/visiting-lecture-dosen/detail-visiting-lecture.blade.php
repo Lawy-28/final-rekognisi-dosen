@@ -304,8 +304,9 @@
 
     function hapusFileVisitingLectureProses(file_id) {
         $.ajax({
-            type: "GET",
+            type: "DELETE",
             url: `/delete-file-visiting-lecture/${file_id}`,
+            headers: { 'X-CSRF-TOKEN': "{{ csrf_token() }}" },
             data: { _token: "{{ csrf_token() }}" },
             success: function() {
                 Swal.fire({

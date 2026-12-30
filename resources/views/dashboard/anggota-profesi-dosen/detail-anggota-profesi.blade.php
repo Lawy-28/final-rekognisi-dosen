@@ -302,8 +302,9 @@
         konfirmasiHapus('Apakah Anda yakin ingin menghapus file bukti ini?').then(function(ok) {
             if (ok) {
                 $.ajax({
-                    type: "GET",
+                    type: "DELETE",
                     url: `/delete-file-anggota-profesi/${file_id}`,
+                    headers: { 'X-CSRF-TOKEN': "{{ csrf_token() }}" },
                     data: { _token: "{{ csrf_token() }}" },
                     success: function() {
                         Swal.fire({

@@ -319,8 +319,11 @@
 
     function hapusFilePengabdianProses(file_id) {
         $.ajax({
-            type: "GET",
+            type: "DELETE",
             url: `/delete-file-pengabdian/${file_id}`,
+            headers: {
+                'X-CSRF-TOKEN': "{{ csrf_token() }}"
+            },
             data: {
                 _token: "{{ csrf_token() }}"
             },

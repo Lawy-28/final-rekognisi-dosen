@@ -131,7 +131,7 @@ class PublikasiController extends Controller
             ],
             'penerbit' => 'required|string',
             'tahun' => self::RULE_TAHUN_REQUIRED,
-            'link_publikasi' => 'nullable|url|max:500',
+            'link_publikasi' => 'nullable|url:http,https|max:500',
             'status' => 'nullable|string',
         ], [
             'tingkat_rekognisi.required' => 'Tingkat rekognisi wajib dipilih.',
@@ -290,8 +290,8 @@ class PublikasiController extends Controller
             : ['Internasional', 'Nasional', 'Regional', 'Lokal'];
         $linkField = $coreFields['link_publikasi'] ?? null;
         $linkRule = ($linkField && $linkField->is_active && $linkField->is_visible && $linkField->is_required)
-            ? 'required|url|max:500'
-            : 'nullable|url|max:500';
+            ? 'required|url:http,https|max:500'
+            : 'nullable|url:http,https|max:500';
         $validationMessages = [
             'tingkat_rekognisi.required' => 'Tingkat rekognisi wajib dipilih.',
             'tingkat_rekognisi.in' => 'Pilihan tingkat rekognisi tidak valid.',
@@ -523,28 +523,25 @@ class PublikasiController extends Controller
 
     function deleteFilePublikasi($id)
     {
-        $file_publikasi = FilePublikasi::find($id);
-        $filePath = public_path($file_publikasi->file_path);
-        if ($file_publikasi) {
-            if (file_exists($filePath)) {
-                unlink($filePath);
-            }
-            $file_publikasi->delete();
-        }
-        return response()->json(['success' => 'File publikasi berhasil dihapus.'], 200);
+        return $this->hapusBuktiAman(
+            $id,
+            FilePublikasi::class,
+            Publikasi::class,
+            'publikasi_id',
+            KolaboratorPublikasi::class,
+            'File publikasi berhasil dihapus.'
+        );
     }
 
     public function downloadFilePublikasi($id)
     {
-        $file_publikasi = FilePublikasi::findOrFail($id);
-
-        $filePath = public_path($file_publikasi->file_path);
-
-        if (file_exists($filePath)) {
-            return response()->download($filePath, basename($filePath));
-        } else {
-            return response()->json(['error' => 'File tidak ditemukan.'], 404);
-        }
+        return $this->downloadBuktiAman(
+            $id,
+            FilePublikasi::class,
+            Publikasi::class,
+            'publikasi_id',
+            KolaboratorPublikasi::class
+        );
     }
 
     public function addKomentarPublikasi(Request $request)

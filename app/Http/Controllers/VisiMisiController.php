@@ -47,13 +47,23 @@ class VisiMisiController extends Controller
 
     public function deleteVisi($id)
     {
-        Visi::where('id', $id)->delete();
+        $visi = Visi::find($id);
+        if (!$visi) {
+            return response()->json(['error' => 'Data visi tidak ditemukan.'], 404);
+        }
+
+        $visi->delete();
         return response()->json(['message' => 'Data visi berhasil dihapus.'], 200);
     }
 
     public function deleteMisi($id)
     {
-        Misi::where('id', $id)->delete();
+        $misi = Misi::find($id);
+        if (!$misi) {
+            return response()->json(['error' => 'Data misi tidak ditemukan.'], 404);
+        }
+
+        $misi->delete();
         return response()->json(['message' => 'Data misi berhasil dihapus.'], 200);
     }
 }

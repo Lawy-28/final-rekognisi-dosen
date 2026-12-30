@@ -326,8 +326,11 @@
 
     function hapusFilePenelitianProses(file_id) {
         $.ajax({
-            type: "GET",
+            type: "DELETE",
             url: `/delete-file-penelitian/${file_id}`,
+            headers: {
+                'X-CSRF-TOKEN': "{{ csrf_token() }}"
+            },
             data: {
                 _token: "{{ csrf_token() }}"
             },

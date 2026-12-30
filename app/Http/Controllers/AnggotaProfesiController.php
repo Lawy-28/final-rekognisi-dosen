@@ -433,30 +433,25 @@ class AnggotaProfesiController extends Controller
 
     public function downloadFileAnggotaProfesi($id)
     {
-        $file = FileAnggotaProfesi::findOrFail($id);
-        $p    = public_path($file->file_path);
-
-        if (!file_exists($p)) {
-            return response()->json(['error' => 'File tidak ditemukan di server.'], 404);
-        }
-
-        return response()->download($p, $file->nama_file);
+        return $this->downloadBuktiAman(
+            $id,
+            FileAnggotaProfesi::class,
+            AnggotaProfesi::class,
+            'anggota_profesi_id',
+            \App\Models\KolaboratorAnggotaProfesi::class
+        );
     }
 
     public function deleteFileAnggotaProfesi($id)
     {
-        $file = FileAnggotaProfesi::find($id);
-        if (!$file) {
-            return response()->json(['error' => 'File tidak ditemukan.'], 404);
-        }
-
-        $p = public_path($file->file_path);
-        if (file_exists($p)) {
-            unlink($p);
-        }
-        $file->delete();
-
-        return response()->json(['message' => 'File berhasil dihapus.'], 200);
+        return $this->hapusBuktiAman(
+            $id,
+            FileAnggotaProfesi::class,
+            AnggotaProfesi::class,
+            'anggota_profesi_id',
+            \App\Models\KolaboratorAnggotaProfesi::class,
+            'File berhasil dihapus.'
+        );
     }
 
     /* ═══════════════════════════════════════════════════════

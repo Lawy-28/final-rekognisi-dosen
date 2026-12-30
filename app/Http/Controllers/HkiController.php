@@ -442,28 +442,25 @@ class HkiController extends Controller
     }
     function deleteFileHki($id)
     {
-        $file_hki = FileHki::find($id);
-        $filePath = public_path($file_hki->file_path);
-        if ($file_hki) {
-            if (file_exists($filePath)) {
-                unlink($filePath);
-            }
-            $file_hki->delete();
-        }
-        return response()->json(['success' => 'File hki berhasil dihapus.'], 200);
+        return $this->hapusBuktiAman(
+            $id,
+            FileHki::class,
+            Hki::class,
+            'hki_id',
+            KolaboratorHki::class,
+            'File hki berhasil dihapus.'
+        );
     }
 
     public function downloadFileHki($id)
     {
-        $file_hki = FileHki::findOrFail($id);
-
-        $filePath = public_path($file_hki->file_path);
-
-        if (file_exists($filePath)) {
-            return response()->download($filePath, basename($filePath));
-        } else {
-            return response()->json(['error' => 'File tidak ditemukan.'], 404);
-        }
+        return $this->downloadBuktiAman(
+            $id,
+            FileHki::class,
+            Hki::class,
+            'hki_id',
+            KolaboratorHki::class
+        );
     }
 
     public function addKomentarHki(Request $request)

@@ -117,6 +117,7 @@ class RekognisiController extends Controller
                 'created_at' => $r->created_at,
                 'detail_url' => url('/detail-rekognisi/' . $r->id),
                 'delete_url' => url('/delete-rekognisi/' . $r->id),
+                'delete_method' => 'DELETE',
             ]);
         }
 
@@ -234,6 +235,7 @@ class RekognisiController extends Controller
                 'created_at' => $r->created_at,
                 'detail_url' => url('/rekognisi-lainnya/' . $r->id),
                 'delete_url' => url('/rekognisi-lainnya/' . $r->id . '/hapus'),
+                'delete_method' => 'DELETE',
             ]);
         }
 
@@ -1018,28 +1020,25 @@ class RekognisiController extends Controller
 
     function deleteFileRekognisi($id)
     {
-        $file_rekognisi = FileRekognisi::find($id);
-        $filePath = public_path($file_rekognisi->file_path);
-        if ($file_rekognisi) {
-            if (file_exists($filePath)) {
-                unlink($filePath);
-            }
-            $file_rekognisi->delete();
-        }
-        return response()->json(['success' => 'File rekognisi berhasil dihapus.'], 200);
+        return $this->hapusBuktiAman(
+            $id,
+            FileRekognisi::class,
+            Rekognisi::class,
+            'rekognisi_id',
+            KolaboratorRekognisi::class,
+            'File rekognisi berhasil dihapus.'
+        );
     }
 
     public function downloadFileRekognisi($id)
     {
-        $file_rekognisi = FileRekognisi::findOrFail($id);
-
-        $filePath = public_path($file_rekognisi->file_path);
-
-        if (file_exists($filePath)) {
-            return response()->download($filePath, basename($filePath));
-        } else {
-            return response()->json(['error' => 'File tidak ditemukan.'], 404);
-        }
+        return $this->downloadBuktiAman(
+            $id,
+            FileRekognisi::class,
+            Rekognisi::class,
+            'rekognisi_id',
+            KolaboratorRekognisi::class
+        );
     }
 
     public function addKomentarRekognisi(Request $request)

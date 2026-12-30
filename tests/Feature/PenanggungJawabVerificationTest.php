@@ -337,7 +337,7 @@ class PenanggungJawabVerificationTest extends TestCase
 
         // 5. PJ tidak boleh menghapus rekognisi milik dosen lain
         $this->actingAs($this->pjTiUser)
-            ->getJson(route('delete.rekognisi', $pengajuanDosenLain->id))
+            ->deleteJson(route('delete.rekognisi', $pengajuanDosenLain->id))
             ->assertStatus(403);
 
         $this->assertDatabaseHas('rekognisi', [
@@ -346,7 +346,7 @@ class PenanggungJawabVerificationTest extends TestCase
 
         // 6. PJ boleh menghapus rekognisi miliknya sendiri
         $this->actingAs($this->pjTiUser)
-            ->getJson(route('delete.rekognisi', $rekognisiPj->id))
+            ->deleteJson(route('delete.rekognisi', $rekognisiPj->id))
             ->assertStatus(200);
 
         $this->assertDatabaseMissing('rekognisi', [

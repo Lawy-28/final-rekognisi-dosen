@@ -196,7 +196,7 @@ class FileSizeDisplayTest extends TestCase
 
         // Fitur unduh & hapus tetap berjalan
         $this->actingAs($this->dosenUser)->get(route('download.sumber.daya', $recKb->id))->assertStatus(200);
-        $this->actingAs($this->adminUser)->get(route('delete.sumber.daya', $recKb->id))->assertStatus(200);
+        $this->actingAs($this->adminUser)->delete(route('delete.sumber.daya', $recKb->id))->assertStatus(200);
         $this->assertDatabaseMissing('sumber_daya', ['id' => $recKb->id]);
         $this->assertFileDoesNotExist(public_path($recKb->file_path));
     }

@@ -401,6 +401,11 @@ class DosenController extends Controller
             return response()->json(['error' => 'Notifikasi tidak ditemukan'], 404);
         }
 
+        if ((int) $notifikasi->user_id !== (int) Auth::id()) {
+            \App\Services\SecurityAuditService::logAccessDenied($request, Auth::user(), ['owner']);
+            return response()->json(['error' => 'Anda tidak memiliki akses untuk mengubah notifikasi ini.'], 403);
+        }
+
         $notifikasi->status = "read";
         $notifikasi->update();
 

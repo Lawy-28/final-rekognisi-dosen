@@ -19,6 +19,7 @@
             }).then(() => {
                 window.location.reload();
             });
+            return;
         }
 
         $.ajax({
@@ -76,6 +77,7 @@
             }).then(() => {
                 window.location.reload();
             });
+            return;
         }
 
         $.ajax({
@@ -318,8 +320,11 @@
 
     function hapusFileRekognisiProses(file_id) {
         $.ajax({
-            type: "GET",
+            type: "DELETE",
             url: `/delete-file-rekognisi/${file_id}`,
+            headers: {
+                'X-CSRF-TOKEN': "{{ csrf_token() }}"
+            },
             data: {
                 _token: "{{ csrf_token() }}"
             },
@@ -932,7 +937,10 @@
     function deleteKolaborasiProses(kolaborasi_id) {
                                         $.ajax({
                                             url: `/delete-kolaborasi-rekognisi/${kolaborasi_id}`,
-                                            type: 'GET',
+                                            type: 'DELETE',
+                                            headers: {
+                                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                                            },
                                             data: {
                                                 _token: '{{ csrf_token() }}'
                                             },

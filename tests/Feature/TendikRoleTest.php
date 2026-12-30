@@ -342,19 +342,19 @@ class TendikRoleTest extends TestCase
         ]);
 
         // Tendik menghapus rekognisi buatan admin -> 200
-        $this->actingAs($this->tendikUser)->get('/delete-rekognisi/' . $rekognisiAdmin->id)->assertStatus(200);
+        $this->actingAs($this->tendikUser)->delete('/delete-rekognisi/' . $rekognisiAdmin->id)->assertStatus(200);
         $this->assertDatabaseMissing('rekognisi', ['id' => $rekognisiAdmin->id]);
 
         // Tendik menghapus rekognisi buatan dosen -> 200
-        $this->actingAs($this->tendikUser)->get('/delete-rekognisi/' . $rekognisiDosen->id)->assertStatus(200);
+        $this->actingAs($this->tendikUser)->delete('/delete-rekognisi/' . $rekognisiDosen->id)->assertStatus(200);
         $this->assertDatabaseMissing('rekognisi', ['id' => $rekognisiDosen->id]);
 
         // Tendik menghapus rekognisi buatan tendik sendiri -> 200
-        $this->actingAs($this->tendikUser)->get('/delete-rekognisi/' . $rekognisiTendik->id)->assertStatus(200);
+        $this->actingAs($this->tendikUser)->delete('/delete-rekognisi/' . $rekognisiTendik->id)->assertStatus(200);
         $this->assertDatabaseMissing('rekognisi', ['id' => $rekognisiTendik->id]);
 
         // Tendik menghapus rekognisi berstatus ditolak -> 200
-        $this->actingAs($this->tendikUser)->get('/delete-rekognisi/' . $rekognisiDitolak->id)->assertStatus(200);
+        $this->actingAs($this->tendikUser)->delete('/delete-rekognisi/' . $rekognisiDitolak->id)->assertStatus(200);
         $this->assertDatabaseMissing('rekognisi', ['id' => $rekognisiDitolak->id]);
     }
 
@@ -789,11 +789,11 @@ class TendikRoleTest extends TestCase
         ])->assertStatus(403);
 
         // Tendik dapat menghapus rekognisi lainnya milik admin -> 200
-        $this->actingAs($this->tendikUser)->getJson('/rekognisi-lainnya/' . $rlAdmin->id . '/hapus')->assertStatus(200);
+        $this->actingAs($this->tendikUser)->deleteJson('/rekognisi-lainnya/' . $rlAdmin->id . '/hapus')->assertStatus(200);
         $this->assertDatabaseMissing('rekognisi_lainnyas', ['id' => $rlAdmin->id]);
 
         // Tendik dapat menghapus rekognisi lainnya milik sendiri -> 200
-        $this->actingAs($this->tendikUser)->getJson('/rekognisi-lainnya/' . $rlTendik->id . '/hapus')->assertStatus(200);
+        $this->actingAs($this->tendikUser)->deleteJson('/rekognisi-lainnya/' . $rlTendik->id . '/hapus')->assertStatus(200);
         $this->assertDatabaseMissing('rekognisi_lainnyas', ['id' => $rlTendik->id]);
     }
 
@@ -939,7 +939,7 @@ class TendikRoleTest extends TestCase
         ])->assertStatus(403);
 
         // Tendik dilarang menghapus sumber daya -> 403
-        $this->actingAs($this->tendikUser)->get('/delete-sumber-daya/' . $sumberDaya->id)->assertStatus(403);
+        $this->actingAs($this->tendikUser)->delete('/delete-sumber-daya/' . $sumberDaya->id)->assertStatus(403);
     }
 
     public function test_hak_akses_admin_dan_dosen_tetap_berfungsi_seperti_sebelumnya(): void

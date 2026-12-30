@@ -384,28 +384,25 @@ class VisitingLectureController extends Controller
 
     public function downloadFileVisitingLecture($id)
     {
-        $fileModel = FileVisitingLecture::findOrFail($id);
-        $filePath  = public_path($fileModel->file_path);
-
-        if (file_exists($filePath)) {
-            return response()->download($filePath, basename($filePath));
-        }
-
-        return response()->json(['error' => 'File tidak ditemukan.'], 404);
+        return $this->downloadBuktiAman(
+            $id,
+            FileVisitingLecture::class,
+            VisitingLecture::class,
+            'visiting_lecture_id',
+            \App\Models\KolaboratorVisitingLecture::class
+        );
     }
 
     public function deleteFileVisitingLecture($id)
     {
-        $fileModel = FileVisitingLecture::find($id);
-        if ($fileModel) {
-            $filePath = public_path($fileModel->file_path);
-            if (file_exists($filePath)) {
-                unlink($filePath);
-            }
-            $fileModel->delete();
-        }
-
-        return response()->json(['success' => 'Bukti visiting lecture berhasil dihapus.'], 200);
+        return $this->hapusBuktiAman(
+            $id,
+            FileVisitingLecture::class,
+            VisitingLecture::class,
+            'visiting_lecture_id',
+            \App\Models\KolaboratorVisitingLecture::class,
+            'Bukti visiting lecture berhasil dihapus.'
+        );
     }
 
     /* ═══════════════════════════════════════════════════════

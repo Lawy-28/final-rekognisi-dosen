@@ -443,28 +443,25 @@ class PengabdianController extends Controller
 
     function deleteFilePengabdian($id)
     {
-        $file_pengabdian = FilePengabdian::find($id);
-        $filePath = public_path($file_pengabdian->file_path);
-        if ($file_pengabdian) {
-            if (file_exists($filePath)) {
-                unlink($filePath);
-            }
-            $file_pengabdian->delete();
-        }
-        return response()->json(['success' => 'File pengabdian berhasil dihapus.'], 200);
+        return $this->hapusBuktiAman(
+            $id,
+            FilePengabdian::class,
+            Pengabdian::class,
+            'pengabdian_id',
+            \App\Models\KolaboratorPengabdian::class,
+            'File pengabdian berhasil dihapus.'
+        );
     }
 
     public function downloadFilePengabdian($id)
     {
-        $file_pengabdian = FilePengabdian::findOrFail($id);
-
-        $filePath = public_path($file_pengabdian->file_path);
-
-        if (file_exists($filePath)) {
-            return response()->download($filePath, basename($filePath));
-        } else {
-            return response()->json(['error' => 'File tidak ditemukan.'], 404);
-        }
+        return $this->downloadBuktiAman(
+            $id,
+            FilePengabdian::class,
+            Pengabdian::class,
+            'pengabdian_id',
+            \App\Models\KolaboratorPengabdian::class
+        );
     }
 
     public function addKomentarPengabdian(Request $request)

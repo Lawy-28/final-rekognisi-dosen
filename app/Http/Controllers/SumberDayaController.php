@@ -149,19 +149,38 @@ class SumberDayaController extends Controller
     function deleteSumberDaya($id)
     {
         $file_rekognisi = SumberDaya::find($id);
-        if ($file_rekognisi) {
-            $deletedName = $file_rekognisi->nama_file;
-            $filePath = public_path($file_rekognisi->file_path);
-            if (file_exists($filePath)) {
-                unlink($filePath);
-            }
-            $file_rekognisi->delete();
-            return response()->json([
-                'success' => 'File "' . $deletedName . '" berhasil dihapus!',
-                'nama_file' => $deletedName,
-            ], 200);
+        if (!$file_rekognisi) {
+            return response()->json(['error' => 'File tidak ditemukan atau telah dihapus.'], 404);
         }
-        return response()->json(['error' => 'File tidak ditemukan atau telah dihapus.'], 404);
+
+        $deletedName = $file_rekognisi->nama_file;
+        $filePath = !empty($file_rekognisi->file_path) ? public_path($file_rekognisi->file_path) : null;
+
+        \Illuminate\Support\Facades\DB::beginTransaction();
+        try {
+            $file_rekognisi->delete();
+            \Illuminate\Support\Facades\DB::commit();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\DB::rollBack();
+            \Illuminate\Support\Facades\Log::error('Gagal menghapus data Sumber Daya: ' . $e->getMessage(), [
+                'sumber_daya_id' => $id,
+            ]);
+            return response()->json(['error' => 'Gagal menghapus file. Silakan coba lagi.'], 500);
+        }
+
+        if ($filePath && is_file($filePath)) {
+            if (!@unlink($filePath)) {
+                \Illuminate\Support\Facades\Log::warning('Metadata Sumber Daya terhapus, namun gagal menghapus file fisik.', [
+                    'sumber_daya_id' => $id,
+                    'file_path' => $file_rekognisi->file_path,
+                ]);
+            }
+        }
+
+        return response()->json([
+            'success' => 'File "' . $deletedName . '" berhasil dihapus!',
+            'nama_file' => $deletedName,
+        ], 200);
     }
 
     public function downloadSumberDaya($id)

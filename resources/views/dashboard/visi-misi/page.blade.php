@@ -85,8 +85,11 @@
 
     function deleteVisiProses(visiId) {
         $.ajax({
-            type: "GET",
+            type: "DELETE",
             url: `/delete-visi/${visiId}`,
+            headers: {
+                'X-CSRF-TOKEN': "{{ csrf_token() }}"
+            },
             data: {
                 _token: "{{ csrf_token() }}"
             },
@@ -121,8 +124,11 @@
 
     function deleteMisiProses(misiId) {
         $.ajax({
-            type: "GET",
+            type: "DELETE",
             url: `/delete-misi/${misiId}`,
+            headers: {
+                'X-CSRF-TOKEN': "{{ csrf_token() }}"
+            },
             data: {
                 _token: "{{ csrf_token() }}"
             },

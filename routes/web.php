@@ -263,17 +263,17 @@ Route::middleware(['auth'])->group(function () {
         Route::get('search-rekognisi-hub', 'searchDataRekognisiHub')->name('search.rekognisi.hub');
         Route::get('download-rekognisi', 'downloadDataRekognisi')->name('download.rekognisi');
         Route::get('download-rekognisi-hub', 'downloadDataRekognisiDosen')->name('download.rekognisi.hub');
-        Route::get('delete-rekognisi/{rekognisi_id}', 'deleteDataRekognisi')->name('delete.rekognisi');
+        Route::delete('delete-rekognisi/{rekognisi_id}', 'deleteDataRekognisi')->name('delete.rekognisi');
 
         Route::post('upload-file-rekognisi', 'uploadFileRekognisi')->name('upload.file.rekognisi');
         Route::get('download-file-rekognisi/{file_id}', 'downloadFileRekognisi')->name('download.file.rekognisi');
-        Route::get('delete-file-rekognisi/{file_id}', 'deleteFileRekognisi')->name('delete.file.rekognisi');
+        Route::delete('delete-file-rekognisi/{file_id}', 'deleteFileRekognisi')->name('delete.file.rekognisi');
 
         Route::post('add-komentar-rekognisi', 'addKomentarRekognisi')->name('add.komentar.rekognisi');
         Route::get('delete-komentar-rekognisi/{komentar_id}', 'deleteKomentarRekognisi')->name('delete.komentar.rekognisi');
 
         Route::post('add-kolaborasi-rekognisi', 'addKolaborasiRekognisi')->name('add.kolaborasi.rekognisi');
-        Route::get('delete-kolaborasi-rekognisi/{kolaborasi_id}', 'deleteKolaborasiRekognisi')->name('delete.kolaborasi.rekognisi');
+        Route::delete('delete-kolaborasi-rekognisi/{kolaborasi_id}', 'deleteKolaborasiRekognisi')->name('delete.kolaborasi.rekognisi');
     });
 
     Route::controller(RekognisiLainnyaController::class)->group(function () {
@@ -288,7 +288,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('rekognisi-lainnya/{id}/update',        'update'         )->name('rekognisi-lainnya.update');
         Route::post('rekognisi-lainnya/{id}/bukti',         'uploadBukti'    )->name('rekognisi-lainnya.bukti.upload');
         Route::delete('rekognisi-lainnya/{id}/bukti',       'deleteBukti'    )->name('rekognisi-lainnya.bukti.delete');
-        Route::get ('rekognisi-lainnya/{id}/hapus',         'destroy'        )->name('rekognisi-lainnya.destroy');
+        Route::delete('rekognisi-lainnya/{id}/hapus',       'destroy'        )->name('rekognisi-lainnya.destroy');
         // Komentar
         Route::post('rekognisi-lainnya/{id}/komentar',      'addKomentar'    )->name('rekognisi-lainnya.komentar.add');
         Route::get ('rekognisi-lainnya/komentar/{kid}/hapus','deleteKomentar' )->name('rekognisi-lainnya.komentar.delete');
@@ -309,7 +309,7 @@ Route::middleware(['auth'])->group(function () {
 
         Route::post('upload-file-visiting-lecture',        'uploadFileVisitingLecture'  )->name('upload.file.visiting-lecture');
         Route::get('download-file-visiting-lecture/{id}',   'downloadFileVisitingLecture')->name('download.file.visiting-lecture');
-        Route::get('delete-file-visiting-lecture/{id}',     'deleteFileVisitingLecture'  )->name('delete.file.visiting-lecture');
+        Route::delete('delete-file-visiting-lecture/{id}',  'deleteFileVisitingLecture'  )->name('delete.file.visiting-lecture');
 
         Route::post('add-komentar-visiting-lecture',       'addKomentarVisitingLecture' )->name('add.komentar.visiting-lecture');
         Route::get('delete-komentar-visiting-lecture/{id}','deleteKomentarVisitingLecture')->name('delete.komentar.visiting-lecture');
@@ -330,7 +330,7 @@ Route::middleware(['auth'])->group(function () {
 
         Route::post('upload-file-penghargaan',             'uploadFilePenghargaan'     )->name('upload.file.penghargaan');
         Route::get('download-file-penghargaan/{id}',       'downloadFilePenghargaan'   )->name('download.file.penghargaan');
-        Route::get('delete-file-penghargaan/{id}',         'deleteFilePenghargaan'     )->name('delete.file.penghargaan');
+        Route::delete('delete-file-penghargaan/{id}',       'deleteFilePenghargaan'     )->name('delete.file.penghargaan');
 
         Route::post('add-komentar-penghargaan',            'addKomentarPenghargaan'    )->name('add.komentar.penghargaan');
         Route::get('delete-komentar-penghargaan/{id}',     'deleteKomentarPenghargaan' )->name('delete.komentar.penghargaan');
@@ -351,7 +351,7 @@ Route::middleware(['auth'])->group(function () {
 
         Route::post('upload-file-sertifikasi',             'uploadFileSertifikasi'     )->name('upload.file.sertifikasi');
         Route::get('download-file-sertifikasi/{id}',       'downloadFileSertifikasi'   )->name('download.file.sertifikasi');
-        Route::get('delete-file-sertifikasi/{id}',         'deleteFileSertifikasi'     )->name('delete.file.sertifikasi');
+        Route::delete('delete-file-sertifikasi/{id}',       'deleteFileSertifikasi'     )->name('delete.file.sertifikasi');
 
         Route::post('add-komentar-sertifikasi',            'addKomentarSertifikasi'    )->name('add.komentar.sertifikasi');
         Route::get('delete-komentar-sertifikasi/{id}',     'deleteKomentarSertifikasi' )->name('delete.komentar.sertifikasi');
@@ -372,7 +372,7 @@ Route::middleware(['auth'])->group(function () {
 
         Route::post('upload-file-anggota-profesi',             'uploadFileAnggotaProfesi'  )->name('upload.file.anggota-profesi');
         Route::get('download-file-anggota-profesi/{id}',       'downloadFileAnggotaProfesi')->name('download.file.anggota-profesi');
-        Route::get('delete-file-anggota-profesi/{id}',         'deleteFileAnggotaProfesi'  )->name('delete.file.anggota-profesi');
+        Route::delete('delete-file-anggota-profesi/{id}',   'deleteFileAnggotaProfesi'  )->name('delete.file.anggota-profesi');
 
         Route::post('add-komentar-anggota-profesi',            'addKomentarAnggotaProfesi' )->name('add.komentar.anggota-profesi');
         Route::get('delete-komentar-anggota-profesi/{id}',     'deleteKomentarAnggotaProfesi')->name('delete.komentar.anggota-profesi');
@@ -432,7 +432,7 @@ Route::middleware(['auth'])->group(function () {
 
         Route::post('upload-file-penelitian', 'uploadFilePenelitian')->name('upload.file.penelitian');
         Route::get('download-file-penelitian/{file_id}', 'downloadFilePenelitian')->name('download.file.penelitian');
-        Route::get('delete-file-penelitian/{file_id}', 'deleteFilePenelitian')->name('delete.file.penelitian');
+        Route::delete('delete-file-penelitian/{file_id}', 'deleteFilePenelitian')->name('delete.file.penelitian');
 
         Route::post('add-komentar-penelitian', 'addKomentarPenelitian')->name('add.komentar.penelitian');
         Route::get('delete-komentar-penelitian/{komentar_id}', 'deleteKomentarPenelitian')->name('delete.komentar.penelitian');
@@ -454,7 +454,7 @@ Route::middleware(['auth'])->group(function () {
 
         Route::post('upload-file-publikasi', 'uploadFilePublikasi')->name('upload.file.publikasi');
         Route::get('download-file-publikasi/{file_id}', 'downloadFilePublikasi')->name('download.file.publikasi');
-        Route::get('delete-file-publikasi/{file_id}', 'deleteFilePublikasi')->name('delete.file.publikasi');
+        Route::delete('delete-file-publikasi/{file_id}', 'deleteFilePublikasi')->name('delete.file.publikasi');
 
         Route::post('add-komentar-publikasi', 'addKomentarPublikasi')->name('add.komentar.publikasi');
         Route::get('delete-komentar-publikasi/{komentar_id}', 'deleteKomentarPublikasi')->name('delete.komentar.publikasi');
@@ -476,7 +476,7 @@ Route::middleware(['auth'])->group(function () {
 
         Route::post('upload-file-hki', 'uploadFileHki')->name('upload.file.hki');
         Route::get('download-file-hki/{file_id}', 'downloadFileHki')->name('download.file.hki');
-        Route::get('delete-file-hki/{file_id}', 'deleteFileHki')->name('delete.file.hki');
+        Route::delete('delete-file-hki/{file_id}', 'deleteFileHki')->name('delete.file.hki');
 
         Route::post('add-komentar-hki', 'addKomentarHki')->name('add.komentar.hki');
         Route::get('delete-komentar-hki/{komentar_id}', 'deleteKomentarHki')->name('delete.komentar.hki');
@@ -498,7 +498,7 @@ Route::middleware(['auth'])->group(function () {
 
         Route::post('upload-file-pengabdian', 'uploadFilePengabdian')->name('upload.file.pengabdian');
         Route::get('download-file-pengabdian/{file_id}', 'downloadFilePengabdian')->name('download.file.pengabdian');
-        Route::get('delete-file-pengabdian/{file_id}', 'deleteFilePengabdian')->name('delete.file.pengabdian');
+        Route::delete('delete-file-pengabdian/{file_id}', 'deleteFilePengabdian')->name('delete.file.pengabdian');
 
         Route::post('add-komentar-pengabdian', 'addKomentarPengabdian')->name('add.komentar.pengabdian');
         Route::get('delete-komentar-pengabdian/{komentar_id}', 'deleteKomentarPengabdian')->name('delete.komentar.pengabdian');
@@ -531,7 +531,7 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::controller(SumberDayaController::class)->group(function () {
         Route::post('upload-sumber-daya', 'uploadSumberDaya')->name('upload.sumber.daya');
-        Route::get('delete-sumber-daya/{file_id}', 'deleteSumberDaya')->name('delete.sumber.daya');
+        Route::delete('delete-sumber-daya/{file_id}', 'deleteSumberDaya')->name('delete.sumber.daya');
     });
 });
 
@@ -539,10 +539,10 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::controller(VisiMisiController::class)->group(function () {
         Route::get('visi-misi', 'viewPageVisiMisi')->name('visi.misi');
         Route::post('add-visi', 'addDataVisi')->name('add.visi');
-        Route::get('delete-visi/{visi_id}', 'deleteVisi')->name('delete.visi');
+        Route::delete('delete-visi/{visi_id}', 'deleteVisi')->name('delete.visi');
 
         Route::post('add-misi', 'addDataMisi')->name('add.misi');
-        Route::get('delete-misi/{misi_id}', 'deleteMisi')->name('delete.misi');
+        Route::delete('delete-misi/{misi_id}', 'deleteMisi')->name('delete.misi');
     });
 });
 
@@ -563,14 +563,16 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     });
 });
 
-// Rute Pengujian Keamanan & Error 500 (Simulasi Penanganan Error Terpusat Mode A)
-Route::get('/test-500-error', function () {
-    throw new \Exception('Simulasi unhandled server error untuk pengujian keamanan penanganan error terpusat.');
-})->name('test.500');
+// Rute Pengujian Keamanan & Error 500 — hanya aktif pada environment local/testing
+if (app()->environment(['local', 'testing'])) {
+    Route::get('/test-500-error', function () {
+        throw new \Exception('Simulasi unhandled server error untuk pengujian keamanan penanganan error terpusat.');
+    })->name('test.500');
 
-Route::get('/preview-500-error', function () {
-    return response()->view('errors.500', [
-        'incidentId' => 'INC-' . date('Ymd') . '-EXAMPLE',
-        'message' => 'Terjadi kesalahan internal pada sistem. Silakan coba beberapa saat lagi.',
-    ], 500);
-})->name('preview.500');
+    Route::get('/preview-500-error', function () {
+        return response()->view('errors.500', [
+            'incidentId' => 'INC-' . date('Ymd') . '-EXAMPLE',
+            'message' => 'Terjadi kesalahan internal pada sistem. Silakan coba beberapa saat lagi.',
+        ], 500);
+    })->name('preview.500');
+}

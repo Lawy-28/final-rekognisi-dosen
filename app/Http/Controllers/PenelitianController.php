@@ -445,28 +445,25 @@ class PenelitianController extends Controller
 
     function deleteFilePenelitian($id)
     {
-        $file_penelitian = FilePenelitian::find($id);
-        $filePath = public_path($file_penelitian->file_path);
-        if ($file_penelitian) {
-            if (file_exists($filePath)) {
-                unlink($filePath);
-            }
-            $file_penelitian->delete();
-        }
-        return response()->json(['success' => 'File penelitian berhasil dihapus.'], 200);
+        return $this->hapusBuktiAman(
+            $id,
+            FilePenelitian::class,
+            Penelitian::class,
+            'penelitian_id',
+            KolaboratorPenelitian::class,
+            'File penelitian berhasil dihapus.'
+        );
     }
 
     public function downloadFilePenelitian($id)
     {
-        $file_penelitian = FilePenelitian::findOrFail($id);
-
-        $filePath = public_path($file_penelitian->file_path);
-
-        if (file_exists($filePath)) {
-            return response()->download($filePath, basename($filePath));
-        } else {
-            return response()->json(['error' => 'File tidak ditemukan.'], 404);
-        }
+        return $this->downloadBuktiAman(
+            $id,
+            FilePenelitian::class,
+            Penelitian::class,
+            'penelitian_id',
+            KolaboratorPenelitian::class
+        );
     }
 
     public function addKomentarPenelitian(Request $request)

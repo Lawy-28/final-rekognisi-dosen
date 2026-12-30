@@ -94,7 +94,7 @@ class ErrorMessageSecurityTest extends TestCase
         DB::shouldReceive('beginTransaction')->andThrow(new \Exception('SQLSTATE[42S02]: Base table or view not found in C:\secret\app\Models\Rekognisi.php line 42'));
         DB::shouldReceive('rollBack')->andReturnNull();
 
-        $response = $this->actingAs($admin)->getJson(route('delete.rekognisi', ['rekognisi_id' => 9999]));
+        $response = $this->actingAs($admin)->deleteJson(route('delete.rekognisi', ['rekognisi_id' => 9999]));
 
         $response->assertStatus(500);
         $content = $response->getContent();

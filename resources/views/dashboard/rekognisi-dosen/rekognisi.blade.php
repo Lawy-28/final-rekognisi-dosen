@@ -231,8 +231,11 @@
 
     function deleteDataRekognisiProses(id) {
         $.ajax({
-            type: "GET",
+            type: "DELETE",
             url: `/delete-rekognisi/${id}`,
+            headers: {
+                'X-CSRF-TOKEN': "{{ csrf_token() }}"
+            },
             data: {
                 _token: "{{ csrf_token() }}"
             },

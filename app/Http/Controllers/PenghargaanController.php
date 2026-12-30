@@ -439,30 +439,25 @@ class PenghargaanController extends Controller
 
     public function downloadFilePenghargaan($id)
     {
-        $file = FilePenghargaan::findOrFail($id);
-        $p    = public_path($file->file_path);
-
-        if (!file_exists($p)) {
-            return response()->json(['error' => 'File tidak ditemukan di server.'], 404);
-        }
-
-        return response()->download($p, $file->nama_file);
+        return $this->downloadBuktiAman(
+            $id,
+            FilePenghargaan::class,
+            Penghargaan::class,
+            'penghargaan_id',
+            \App\Models\KolaboratorPenghargaan::class
+        );
     }
 
     public function deleteFilePenghargaan($id)
     {
-        $file = FilePenghargaan::find($id);
-        if (!$file) {
-            return response()->json(['error' => 'File tidak ditemukan.'], 404);
-        }
-
-        $p = public_path($file->file_path);
-        if (file_exists($p)) {
-            unlink($p);
-        }
-        $file->delete();
-
-        return response()->json(['message' => 'File berhasil dihapus.'], 200);
+        return $this->hapusBuktiAman(
+            $id,
+            FilePenghargaan::class,
+            Penghargaan::class,
+            'penghargaan_id',
+            \App\Models\KolaboratorPenghargaan::class,
+            'File berhasil dihapus.'
+        );
     }
 
     /* ═══════════════════════════════════════════════════════

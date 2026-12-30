@@ -950,8 +950,11 @@
             }
 
             $.ajax({
-                type: "GET",
+                type: "DELETE",
                 url: `/delete-sumber-daya/${encodeURIComponent(file_id)}`,
+                headers: {
+                    'X-CSRF-TOKEN': "{{ csrf_token() }}"
+                },
                 data: {
                     _token: "{{ csrf_token() }}"
                 },

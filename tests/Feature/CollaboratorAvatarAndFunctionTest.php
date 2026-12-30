@@ -120,7 +120,7 @@ class CollaboratorAvatarAndFunctionTest extends TestCase
 
         // Hapus kolaborator oleh Admin berhasil
         $kol = KolaboratorRekognisi::where('rekognisi_id', $rek->id)->firstOrFail();
-        $this->actingAs($this->adminUser)->getJson(route('delete.kolaborasi.rekognisi', $kol->id))->assertStatus(200);
+        $this->actingAs($this->adminUser)->deleteJson(route('delete.kolaborasi.rekognisi', $kol->id))->assertStatus(200);
         $this->assertDatabaseMissing('kolaborator_rekognisi', ['id' => $kol->id]);
     }
 
