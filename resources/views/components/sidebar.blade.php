@@ -496,6 +496,7 @@
                                         <div style="display: flex; align-items: center;">
                                             @if ($href !== '#')
                                                 <a href="{{ $href }}"
+                                                    data-menu-slug="{{ $menu->slug }}"
                                                     title="{{ $menu->label }}"
                                                     style="flex: 1; min-width: 0;"
                                                     class="sidebar-link group {{ $isMenuActive ? 'sidebar-active' : '' }}">
@@ -514,6 +515,7 @@
                                                 </button>
                                             @else
                                                 <button type="button" @click="subOpen = !subOpen"
+                                                    data-menu-slug="{{ $menu->slug }}"
                                                     :aria-expanded="subOpen ? 'true' : 'false'"
                                                     title="{{ $menu->label }}"
                                                     class="sidebar-link group {{ $hasActiveChild ? 'sidebar-active' : '' }}"
@@ -550,6 +552,7 @@
                                 @else
                                     <li>
                                         <a href="{{ $href }}"
+                                            data-menu-slug="{{ $menu->slug }}"
                                             title="{{ $menu->label }}"
                                             class="sidebar-link group {{ $isMenuActive ? 'sidebar-active' : '' }}">
                                             <span class="nav-icon-wrap">

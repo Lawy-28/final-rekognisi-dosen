@@ -208,7 +208,13 @@ class AuthController extends Controller
         $request->session()->regenerate();
         $request->session()->put('login_time', now()->timestamp);
         $request->session()->put('active_mode', 'admin');
-        $request->session()->flash('welcome_login_toast', true);
+
+        if ($user->needsAutoInteractiveTutorial()) {
+            $request->session()->put('auto_interactive_tutorial_pending', true);
+        } else {
+            $request->session()->forget('auto_interactive_tutorial_pending');
+        }
+        $request->session()->forget(User::ONBOARDING_SESSION_MARKER);
 
         // Session Limit (Single Active Session):
         // Simpan ID sesi aktif terbaru dan putuskan sesi lain di browser/perangkat berbeda.
@@ -254,6 +260,9 @@ class AuthController extends Controller
         if ($userId && Cache::get('active_session_user_' . $userId) === $currentSessionId) {
             Cache::forget('active_session_user_' . $userId);
         }
+
+        $request->session()->forget('auto_interactive_tutorial_pending');
+        $request->session()->forget(User::ONBOARDING_SESSION_MARKER);
 
         Auth::logout();
 

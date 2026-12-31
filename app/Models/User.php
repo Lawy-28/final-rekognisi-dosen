@@ -6,11 +6,19 @@ namespace App\Models;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Facades\Schema;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable;
+
+    public const INTERACTIVE_TUTORIAL_STATUS_COMPLETED = 'completed';
+    public const INTERACTIVE_TUTORIAL_STATUS_SKIPPED = 'skipped';
+    public const AUTO_INTERACTIVE_TUTORIAL_ROLES = ['dosen', 'tendik', 'penanggung_jawab'];
+    public const ONBOARDING_SESSION_MARKER = 'onboarding_tutorial_active_user_id';
+
+    private static ?bool $interactiveTutorialColumnsExist = null;
 
     /**
      * The attributes that are mass assignable.
@@ -54,7 +62,63 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'can_access_super_admin' => 'boolean',
+            'interactive_tutorial_completed_at' => 'datetime',
         ];
+    }
+
+    public static function hasInteractiveTutorialColumns(): bool
+    {
+        if (!app()->runningUnitTests() && self::$interactiveTutorialColumnsExist !== null) {
+            return self::$interactiveTutorialColumnsExist;
+        }
+
+        try {
+            $exists = Schema::hasTable('users')
+                && Schema::hasColumn('users', 'interactive_tutorial_status')
+                && Schema::hasColumn('users', 'interactive_tutorial_completed_at');
+        } catch (\Throwable $e) {
+            $exists = false;
+        }
+
+        self::$interactiveTutorialColumnsExist = $exists;
+
+        return $exists;
+    }
+
+    public static function resetInteractiveTutorialSchemaCache(): void
+    {
+        self::$interactiveTutorialColumnsExist = null;
+    }
+
+    public function isEligibleForAutoInteractiveTutorial(): bool
+    {
+        return !$this->isInSuperAdminMode()
+            && in_array($this->role, self::AUTO_INTERACTIVE_TUTORIAL_ROLES, true);
+    }
+
+    public function needsAutoInteractiveTutorial(): bool
+    {
+        if (!self::hasInteractiveTutorialColumns()) {
+            return false;
+        }
+
+        return $this->isEligibleForAutoInteractiveTutorial()
+            && $this->interactive_tutorial_status === null;
+    }
+
+    public function markInteractiveTutorialStatus(string $status): void
+    {
+        if (!in_array($status, [self::INTERACTIVE_TUTORIAL_STATUS_COMPLETED, self::INTERACTIVE_TUTORIAL_STATUS_SKIPPED], true)) {
+            throw new \InvalidArgumentException('Status tutorial interaktif tidak valid.');
+        }
+
+        if (!self::hasInteractiveTutorialColumns()) {
+            throw new \RuntimeException('Kolom status tutorial interaktif belum tersedia di database.');
+        }
+
+        $this->interactive_tutorial_status = $status;
+        $this->interactive_tutorial_completed_at = now();
+        $this->save();
     }
 
     public function canAccessSuperAdmin(): bool

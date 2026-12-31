@@ -15,6 +15,7 @@ use App\Http\Controllers\DosenController;
 use App\Http\Controllers\DataKepegawaianController;
 use App\Http\Controllers\DynamicRekognisiController;
 use App\Http\Controllers\FeedbackReportController;
+use App\Http\Controllers\InteractiveTutorialController;
 use App\Http\Controllers\KolaboratorClaimController;
 use App\Http\Controllers\ProfileAvatarController;
 use App\Http\Controllers\VisiMisiController;
@@ -114,6 +115,8 @@ Route::controller(AuthController::class)->group(function () {
 Route::middleware(['auth'])->group(function () {
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
     Route::post('account/switch-mode', [AccountModeController::class, 'switchMode'])->name('account.switch-mode');
+    Route::post('interactive-tutorial/status', [InteractiveTutorialController::class, 'updateStatus'])
+        ->name('interactive-tutorial.status');
     Route::get('/profile', function () {
         if (!in_array(Auth::user()->role, ['dosen', 'penanggung_jawab', 'tendik'], true)) {
             return redirect()->route('home');

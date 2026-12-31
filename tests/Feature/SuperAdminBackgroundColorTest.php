@@ -76,11 +76,16 @@ class SuperAdminBackgroundColorTest extends TestCase
 
         $this->assertSame('#EEF7F7', UiSettingService::getPageBackgroundColor());
 
-        $this->actingAs($dosenUser)
-            ->get(route('home'))
-            ->assertStatus(200)
-            ->assertSee('id="sa-custom-page-bg"', false)
-            ->assertSee('background-color: #EEF7F7 !important;', false);
+        $homeResponse = $this->actingAs($dosenUser)
+            ->get(route('home'));
+
+        $homeResponse->assertStatus(200)
+            ->assertSee('id="sa-custom-page-bg"', false);
+
+        $this->assertMatchesRegularExpression(
+            '/<style\s+id="sa-custom-page-bg"[^>]*>.*?body\.bg-gray-100,\s*main\.bg-gray-100\s*\{\s*background-color:\s*#EEF7F7\s*!important;\s*\}.*?<\/style>/s',
+            $homeResponse->getContent()
+        );
 
         // Reset ke Default (#F3F4F6) -> override CSS hilang
         $this->actingAs($superAdmin)

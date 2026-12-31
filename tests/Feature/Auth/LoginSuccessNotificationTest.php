@@ -34,8 +34,9 @@ class LoginSuccessNotificationTest extends TestCase
         $response->assertSee('let hasRedirected = false;', false);
         $response->assertSee(route('home'), false);
 
-        // Pesan error login gagal tetap dipertahankan
-        $response->assertSee('Login Gagal!', false);
+        // Mekanisme error login gagal (inline alert) & pesan error tetap dipertahankan
+        $response->assertSee('id="loginErrorAlert"', false);
+        $response->assertSee('showLoginError(', false);
         $response->assertSee('Username atau password salah.', false);
     }
 

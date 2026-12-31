@@ -1,5 +1,77 @@
 @auth
 @if (session('active_mode') !== 'super_admin')
+@php
+    $gtAuthUser = Auth::user();
+    $gtCurrentUserId = $gtAuthUser ? (int) $gtAuthUser->id : null;
+    $gtUserDisplayName = $gtAuthUser ? trim((string) $gtAuthUser->displayName()) : 'Pengguna';
+    if ($gtAuthUser && $gtAuthUser->role === 'admin' && preg_match('/^admin\s+yarsi$/i', $gtUserDisplayName)) {
+        $gtUserDisplayName = 'Admin FTI';
+    }
+    if ($gtUserDisplayName === '') {
+        $gtUserDisplayName = 'Pengguna';
+    }
+    $gtIsHomePage = request()->routeIs('home');
+    $gtTutorialStatus = \App\Models\User::hasInteractiveTutorialColumns()
+        ? $gtAuthUser?->interactive_tutorial_status
+        : null;
+    $gtShouldAutoStart = false;
+
+    if (
+        $gtIsHomePage
+        && $gtAuthUser
+        && $gtAuthUser->needsAutoInteractiveTutorial()
+        && session()->pull('auto_interactive_tutorial_pending', false)
+    ) {
+        $gtShouldAutoStart = true;
+        session()->put(\App\Models\User::ONBOARDING_SESSION_MARKER, (int) $gtAuthUser->id);
+    }
+
+    $gtHasOnboardingSession = $gtAuthUser
+        && session(\App\Models\User::ONBOARDING_SESSION_MARKER) !== null
+        && (int) session(\App\Models\User::ONBOARDING_SESSION_MARKER) === (int) $gtAuthUser->id;
+
+    $gtVisibleMenus = $gtAuthUser
+        ? \App\Services\SidebarMenuService::getMenusForUser($gtAuthUser)
+        : collect();
+    $gtVisibleSlugs = $gtVisibleMenus->pluck('slug')->filter()->all();
+    $gtAllSidebarDescriptions = [
+        'dashboard' => [
+            'title' => 'Menu Dashboard',
+            'description' => 'Menampilkan halaman utama Dashboard berisi ringkasan statistik, grafik rekognisi per tahun, serta informasi perkembangan pengajuan Anda.',
+        ],
+        'dosen' => [
+            'title' => 'Menu Dosen',
+            'description' => 'Menampilkan daftar data dosen yang berada dalam cakupan pemantauan dan pengelolaan akun Anda.',
+        ],
+        'rekognisi-dosen' => [
+            'title' => 'Menu Rekognisi Dosen',
+            'description' => 'Pusat pengelolaan seluruh kategori rekognisi dosen, mulai dari pembuatan Draft, kelengkapan bukti, hingga proses pengajuan dan verifikasi.',
+        ],
+        'rekognisi-lainnya' => [
+            'title' => 'Menu Rekognisi Lainnya',
+            'description' => 'Menampilkan dan mengelola data rekognisi di luar kategori utama secara terpisah.',
+        ],
+        'data-kepegawaian' => [
+            'title' => 'Menu Data Kepegawaian',
+            'description' => 'Menampilkan dan mengelola informasi data kepegawaian dosen beserta dokumen pendukungnya.',
+        ],
+        'sumber-daya' => [
+            'title' => 'Menu Sumber Daya',
+            'description' => 'Berisi dokumen referensi, Buku Panduan pengguna, serta menu Panduan Pengguna untuk mengulang tutorial interaktif secara manual kapan saja.',
+        ],
+        'visi-misi' => [
+            'title' => 'Menu Visi Misi',
+            'description' => 'Menampilkan dan mengelola informasi Visi dan Misi Fakultas Teknologi Informasi.',
+        ],
+        'laporan-saran' => [
+            'title' => 'Menu Laporan & Saran',
+            'description' => 'Menampilkan daftar laporan kendala dan saran yang dikirimkan oleh pengguna.',
+        ],
+    ];
+    $gtSidebarDescriptionsForUser = array_intersect_key($gtAllSidebarDescriptions, array_flip($gtVisibleSlugs));
+    $gtSumberDayaMenu = $gtVisibleMenus->firstWhere('slug', 'sumber-daya');
+    $gtGuideMenuLabel = $gtSumberDayaMenu ? ('menu ' . trim((string) $gtSumberDayaMenu->label)) : 'halaman Panduan';
+@endphp
 <style>
     #gt-highlight-box {
         position: fixed;
@@ -118,6 +190,321 @@
             border-radius: 14px;
         }
     }
+
+    /* Onboarding Landscape Modals (Tahap 1, 4, 6) & Skip Confirmation (z-index > 9999) */
+    .gt-ob-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        background-color: rgba(15, 23, 42, 0.48);
+        backdrop-filter: blur(2.5px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .gt-ob-backdrop.is-open {
+        display: flex;
+    }
+
+    .gt-ob-dialog {
+        width: min(92vw, 660px);
+        max-height: 90vh;
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 20px;
+        box-shadow: 0 24px 54px -12px rgba(15, 23, 42, 0.28), 0 6px 18px rgba(15, 23, 42, 0.08);
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 225px minmax(0, 1fr);
+        animation: gtObFadeIn 0.22s ease-out;
+    }
+
+    @keyframes gtObFadeIn {
+        from { opacity: 0; transform: translateY(8px) scale(0.985); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .gt-ob-side {
+        background: linear-gradient(155deg, #006A71 0%, #2C8A8B 58%, #48A6A7 100%);
+        color: #FFFFFF;
+        padding: 26px 22px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 18px;
+    }
+
+    .gt-ob-side-badge {
+        display: inline-flex;
+        align-items: center;
+        width: fit-content;
+        padding: 4px 10px;
+        border-radius: 9999px;
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.26);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        color: #F0FDFA;
+    }
+
+    .gt-ob-side-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 15px;
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #FFFFFF;
+    }
+
+    .gt-ob-roadmap {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        font-size: 12px;
+        color: rgba(240, 253, 250, 0.92);
+    }
+
+    .gt-ob-roadmap li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .gt-ob-roadmap-dot {
+        width: 18px;
+        height: 18px;
+        border-radius: 9999px;
+        background: rgba(255, 255, 255, 0.22);
+        font-size: 10.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .gt-ob-main {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-width: 0;
+        overflow-y: auto;
+    }
+
+    .gt-ob-body {
+        padding: 26px 26px 18px;
+    }
+
+    .gt-ob-title {
+        margin: 0 0 6px 0;
+        font-size: 21px;
+        font-weight: 800;
+        color: #0F172A;
+        line-height: 1.25;
+        letter-spacing: -0.01em;
+    }
+
+    .gt-ob-greeting {
+        margin: 0 0 12px 0;
+        font-size: 14.5px;
+        font-weight: 700;
+        color: #006A71;
+        line-height: 1.4;
+    }
+
+    .gt-ob-text {
+        margin: 0 0 10px 0;
+        font-size: 13.5px;
+        color: #475569;
+        line-height: 1.65;
+    }
+
+    .gt-ob-callout {
+        margin-top: 12px;
+        padding: 10px 13px;
+        border-radius: 11px;
+        background: #F0F9FA;
+        border: 1px solid #CCEAEA;
+        font-size: 12.5px;
+        color: #006A71;
+        line-height: 1.5;
+    }
+
+    .gt-ob-error {
+        margin-top: 12px;
+        padding: 10px 13px;
+        border-radius: 10px;
+        background: #FEF2F2;
+        border: 1px solid #FECACA;
+        color: #B91C1C;
+        font-size: 12.5px;
+        line-height: 1.5;
+        display: none;
+    }
+
+    .gt-ob-error.is-visible {
+        display: block;
+    }
+
+    .gt-ob-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 14px 26px;
+        background: #F8FAFC;
+        border-top: 1px solid #EEF2F6;
+    }
+
+    .gt-ob-footer-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-left: auto;
+    }
+
+    .gt-ob-btn-skip {
+        padding: 8px 13px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #64748B;
+        background: transparent;
+        border: none;
+        border-radius: 9px;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .gt-ob-btn-skip:hover {
+        background: #E2E8F0;
+        color: #0F172A;
+    }
+
+    .gt-ob-btn-secondary {
+        padding: 8px 15px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #334155;
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        border-radius: 9px;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .gt-ob-btn-secondary:hover {
+        background: #F1F5F9;
+        border-color: #94A3B8;
+    }
+
+    .gt-ob-btn-primary {
+        padding: 8.5px 18px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #FFFFFF;
+        background: linear-gradient(135deg, #48A6A7 0%, #006A71 100%);
+        border: none;
+        border-radius: 9px;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0, 106, 113, 0.24);
+        transition: box-shadow 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .gt-ob-btn-primary:hover:not(:disabled) {
+        box-shadow: 0 6px 16px rgba(0, 106, 113, 0.34);
+        transform: translateY(-1px);
+    }
+
+    .gt-ob-btn-primary:disabled,
+    .gt-ob-btn-danger:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .gt-ob-btn-danger {
+        padding: 8.5px 16px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #FFFFFF;
+        background: #DC2626;
+        border: none;
+        border-radius: 9px;
+        cursor: pointer;
+        box-shadow: 0 3px 10px rgba(220, 38, 38, 0.24);
+        transition: background-color 0.15s ease;
+    }
+
+    .gt-ob-btn-danger:hover:not(:disabled) {
+        background: #B91C1C;
+    }
+
+    /* Konfirmasi Skip: selalu di atas modal & popover tutorial (z-index 10010) */
+    .gt-skip-confirm-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 10010;
+        background-color: rgba(15, 23, 42, 0.56);
+        backdrop-filter: blur(2px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .gt-skip-confirm-backdrop.is-open {
+        display: flex;
+    }
+
+    .gt-skip-confirm-dialog {
+        width: min(92vw, 430px);
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 16px;
+        box-shadow: 0 24px 50px -12px rgba(15, 23, 42, 0.34);
+        overflow: hidden;
+        animation: gtObFadeIn 0.18s ease-out;
+    }
+
+    @media (max-width: 639.98px) {
+        .gt-ob-dialog {
+            grid-template-columns: minmax(0, 1fr);
+            width: min(94vw, 460px);
+            border-radius: 16px;
+        }
+        .gt-ob-side {
+            padding: 18px 20px;
+            gap: 10px;
+        }
+        .gt-ob-roadmap {
+            display: none;
+        }
+        .gt-ob-body {
+            padding: 20px 20px 14px;
+        }
+        .gt-ob-footer {
+            padding: 12px 20px;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .gt-ob-dialog,
+        .gt-skip-confirm-dialog {
+            animation: none !important;
+        }
+    }
 </style>
 
 <script>
@@ -125,12 +512,27 @@
     if (window.GuidedTutorial) return;
 
     const STORAGE_KEY = 'rekognisi_guided_tutorial_v1';
-    const USER_ROLE = @json(Auth::user()->role ?? '');
+    const CURRENT_USER_ID = @json($gtCurrentUserId);
+    const USER_ROLE = @json($gtAuthUser->role ?? '');
+    const USER_DISPLAY_NAME = @json($gtUserDisplayName);
+    const CSRF_TOKEN = @json(csrf_token());
+    const STATUS_ENDPOINT = @json(route('interactive-tutorial.status'));
+    const AUTO_START_TOUR_ID = 'pengisian-rekognisi';
+    const SHOULD_AUTO_START = @json($gtShouldAutoStart);
+    const HAS_ONBOARDING_SESSION = @json($gtHasOnboardingSession);
+    const GUIDE_MENU_LABEL = @json($gtGuideMenuLabel);
+    const SIDEBAR_MENU_DESCRIPTIONS = @json($gtSidebarDescriptionsForUser);
     const ROUTES = {
+        home: @json(route('home')),
         hub: @json(route('rekognisi.dosen.hub')),
         rekognisi: @json(route('rekognisi.dosen')),
         sumberDaya: @json(route('sumber.daya')),
     };
+    let persistedTutorialStatus = @json($gtTutorialStatus);
+    let statusSaveInFlight = false;
+    let autoStartScheduled = false;
+    let sidebarSavedOpenState = null;
+    let sidebarChangedByTutorial = false;
 
     function toPath(url) {
         try {
@@ -434,6 +836,156 @@
     let arrowSvg = null;
     let arrowLine = null;
     let popoverEl = null;
+    let onboardingModalEl = null;
+    let skipConfirmModalEl = null;
+
+    function getDashboardOnboardingSteps() {
+        const candidates = [
+            {
+                key: 'ob-dash-cards',
+                url: ROUTES.home,
+                selector: '#cardsContainer',
+                placement: 'bottom',
+                title: 'Kartu Statistik Rekognisi',
+                description: 'Kartu ini menampilkan ringkasan jumlah rekognisi dosen yang telah disetujui berdasarkan kategori.'
+            },
+            {
+                key: 'ob-dash-count',
+                url: ROUTES.home,
+                selector: '.badge-kategori-count',
+                placement: 'bottom',
+                title: 'Informasi Jumlah Kategori',
+                description: 'Bagian ini menunjukkan jumlah kategori rekognisi yang sedang ditampilkan dibandingkan dengan seluruh kategori yang tersedia.'
+            },
+            {
+                key: 'ob-dash-pager',
+                url: ROUTES.home,
+                selector: '#cardPagerControls',
+                placement: 'bottom',
+                optional: true,
+                title: 'Navigasi Halaman Kategori',
+                description: 'Gunakan tombol ini untuk berpindah halaman kartu statistik jika jumlah kategori melebihi kapasitas tampilan.'
+            },
+            {
+                key: 'ob-dash-pilih-kategori',
+                url: ROUTES.home,
+                selector: '#btnPilihKategoriCard',
+                placement: 'bottom',
+                optional: true,
+                title: 'Tombol Pilih Kategori',
+                description: 'Melalui tombol ini, Anda dapat mengatur kategori rekognisi yang ingin ditampilkan pada Dashboard.'
+            },
+            {
+                key: 'ob-dash-grafik',
+                url: ROUTES.home,
+                selector: '.grafik-panel-wrap',
+                placement: 'top',
+                title: 'Grafik Rekognisi',
+                description: 'Grafik ini memberikan gambaran jumlah rekognisi berdasarkan tahun sehingga perkembangan rekognisi dapat dipantau. Anda juga dapat menekan tombol perbesar di pojok kanan atas grafik untuk melihat detail periode dan kategori.'
+            },
+            {
+                key: 'ob-dash-level-dosen',
+                url: ROUTES.home,
+                selector: '#cardPersentaseLevelRekognisi',
+                placement: 'left',
+                roles: ['dosen'],
+                optional: true,
+                title: 'Persentase Level Rekognisi',
+                description: 'Bagian ini menampilkan persentase rekognisi yang telah disetujui berdasarkan tingkat rekognisi.'
+            },
+            {
+                key: 'ob-dash-level-eye-dosen',
+                url: ROUTES.home,
+                selector: '#cardPersentaseLevelRekognisi #btnShowPengajuanDitolak',
+                placement: 'left',
+                roles: ['dosen'],
+                optional: true,
+                title: 'Beralih Tampilan Panel',
+                description: 'Tombol ini digunakan untuk beralih melihat informasi pengajuan yang ditolak beserta detail persentase rekognisi.'
+            },
+            {
+                key: 'ob-dash-rejected-panel',
+                url: ROUTES.home,
+                selector: '#cardPengajuanDitolak',
+                placement: 'left',
+                roles: ['tendik', 'penanggung_jawab'],
+                optional: true,
+                title: 'Pengajuan Ditolak',
+                description: 'Bagian ini menampilkan ringkasan pengajuan rekognisi yang berstatus ditolak. Anda juga dapat menggunakan tombol ikon mata di kanan atas panel untuk menyembunyikan atau menampilkan panel ini.'
+            }
+        ];
+
+        return candidates.filter((step) => {
+            if (Array.isArray(step.roles) && step.roles.length > 0 && !step.roles.includes(USER_ROLE)) {
+                return false;
+            }
+            const el = document.querySelector(step.selector);
+            return Boolean(el && isElementVisible(el));
+        });
+    }
+
+    function getSidebarOnboardingSteps() {
+        const nodes = Array.from(document.querySelectorAll('#separator-sidebar [data-menu-slug]'));
+        const seen = new Set();
+        const steps = [];
+
+        nodes.forEach((node) => {
+            const slug = String(node.getAttribute('data-menu-slug') || '').trim();
+            if (!slug || seen.has(slug)) return;
+            seen.add(slug);
+
+            const label = String(node.getAttribute('title') || node.textContent || slug).trim();
+            const meta = SIDEBAR_MENU_DESCRIPTIONS[slug] || {
+                title: 'Menu ' + label,
+                description: 'Menu navigasi untuk mengakses halaman "' + label + '".'
+            };
+
+            steps.push({
+                key: 'ob-sidebar-' + slug,
+                url: ROUTES.home,
+                selector: '#separator-sidebar [data-menu-slug="' + slug.replace(/"/g, '\\"') + '"]',
+                placement: 'right',
+                optional: true,
+                title: meta.title,
+                description: meta.description
+            });
+        });
+
+        return steps;
+    }
+
+    function getBodyAlpineData() {
+        try {
+            if (window.Alpine && typeof window.Alpine.$data === 'function') {
+                return window.Alpine.$data(document.body);
+            }
+        } catch (e) {}
+        return null;
+    }
+
+    function ensureSidebarExpandedForOnboarding() {
+        const bodyData = getBodyAlpineData();
+        if (!bodyData || typeof bodyData.sidebarOpen === 'undefined') return false;
+        if (!sidebarChangedByTutorial) {
+            sidebarSavedOpenState = Boolean(bodyData.sidebarOpen);
+        }
+        if (!bodyData.sidebarOpen) {
+            bodyData.sidebarOpen = true;
+            sidebarChangedByTutorial = true;
+            return true;
+        }
+        return false;
+    }
+
+    function restoreSidebarIfNeeded() {
+        if (!sidebarChangedByTutorial) return;
+        const bodyData = getBodyAlpineData();
+        if (bodyData && typeof bodyData.sidebarOpen !== 'undefined' && sidebarSavedOpenState !== null) {
+            bodyData.sidebarOpen = sidebarSavedOpenState;
+        }
+        sidebarChangedByTutorial = false;
+        sidebarSavedOpenState = null;
+    }
 
     function saveState(nextState) {
         state = nextState;
@@ -451,11 +1003,72 @@
             const raw = sessionStorage.getItem(STORAGE_KEY);
             if (!raw) return null;
             const parsed = JSON.parse(raw);
-            if (!parsed || !parsed.active || !TOURS[parsed.tourId]) return null;
+            if (!parsed || !parsed.active) return null;
+            if (CURRENT_USER_ID === null || Number(parsed.userId) !== Number(CURRENT_USER_ID)) {
+                sessionStorage.removeItem(STORAGE_KEY);
+                return null;
+            }
+            if (parsed.isOnboarding && !HAS_ONBOARDING_SESSION) {
+                sessionStorage.removeItem(STORAGE_KEY);
+                return null;
+            }
+            if (!parsed.isOnboarding && !TOURS[parsed.tourId]) {
+                return null;
+            }
             return parsed;
         } catch (e) {
             return null;
         }
+    }
+
+    function persistTutorialStatus(status, tourId) {
+        if (status !== 'completed' && status !== 'skipped') {
+            return Promise.resolve({ ok: false, message: 'Status tutorial tidak valid.' });
+        }
+        if (CURRENT_USER_ID === null || !STATUS_ENDPOINT) {
+            return Promise.resolve({ ok: false, message: 'Sesi pengguna tidak valid.' });
+        }
+        if (!HAS_ONBOARDING_SESSION) {
+            return Promise.resolve({ ok: false, message: 'Sesi onboarding tidak aktif.' });
+        }
+        if (statusSaveInFlight) {
+            return Promise.resolve({ ok: false, inFlight: true, message: 'Penyimpanan sedang diproses.' });
+        }
+
+        statusSaveInFlight = true;
+        return fetch(STATUS_ENDPOINT, {
+            method: 'POST',
+            credentials: 'same-origin',
+            keepalive: true,
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': CSRF_TOKEN,
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({
+                status: status,
+                tour_id: tourId || 'onboarding',
+            }),
+        }).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (data) {
+                if (res.ok && data && data.success) {
+                    persistedTutorialStatus = status;
+                    return { ok: true, data: data };
+                }
+                const msg = (data && data.message)
+                    ? data.message
+                    : 'Gagal menyimpan status panduan. Silakan coba kembali.';
+                return { ok: false, status: res.status, message: msg };
+            });
+        }).catch(function () {
+            return {
+                ok: false,
+                message: 'Tidak dapat menghubungi server untuk menyimpan status panduan. Periksa koneksi lalu coba kembali.',
+            };
+        }).finally(function () {
+            statusSaveInFlight = false;
+        });
     }
 
     function getEligibleSteps(tourId, currentState) {
@@ -541,7 +1154,13 @@
             e.stopPropagation();
         });
 
-        popoverEl.querySelector('#gt-skip-btn').addEventListener('click', stop);
+        popoverEl.querySelector('#gt-skip-btn').addEventListener('click', function () {
+            if (state && state.isOnboarding) {
+                openSkipConfirmModal();
+            } else {
+                stop();
+            }
+        });
         popoverEl.querySelector('#gt-prev-btn').addEventListener('click', prev);
         popoverEl.querySelector('#gt-next-btn').addEventListener('click', next);
 
@@ -710,11 +1329,21 @@
 
     function scheduleReposition() {
         if (!state || !state.active) return;
+        if (state.isOnboarding && (state.onboardingPhase === 'welcome' || state.onboardingPhase === 'pre-practice' || state.onboardingPhase === 'completed')) {
+            return;
+        }
         if (rafId) cancelAnimationFrame(rafId);
         rafId = requestAnimationFrame(() => {
-            const steps = getEligibleSteps(state.tourId, state);
+            let steps;
+            if (state.isOnboarding && state.onboardingPhase === 'dashboard') {
+                steps = getDashboardOnboardingSteps();
+            } else if (state.isOnboarding && state.onboardingPhase === 'sidebar') {
+                steps = getSidebarOnboardingSteps();
+            } else {
+                steps = getEligibleSteps(state.tourId, state);
+            }
             const step = steps[state.stepIndex];
-            if (step) positionOverlay(activeTargetEl, step);
+            if (step && activeTargetEl) positionOverlay(activeTargetEl, step);
         });
     }
 
@@ -875,8 +1504,437 @@
         waitTimer = setTimeout(tryLocate, startDelay);
     }
 
-    function start(tourId) {
+    function ensureOnboardingModalsDom() {
+        if (!onboardingModalEl) {
+            onboardingModalEl = document.createElement('div');
+            onboardingModalEl.id = 'gt-onboarding-modal';
+            onboardingModalEl.className = 'gt-ob-backdrop';
+            onboardingModalEl.setAttribute('role', 'dialog');
+            onboardingModalEl.setAttribute('aria-modal', 'true');
+            onboardingModalEl.setAttribute('aria-labelledby', 'gt-ob-title');
+            onboardingModalEl.innerHTML = `
+                <div class="gt-ob-dialog" id="gt-ob-dialog">
+                    <div class="gt-ob-side">
+                        <div>
+                            <span id="gt-ob-side-badge" class="gt-ob-side-badge">Panduan Pengenalan</span>
+                            <div class="gt-ob-side-icon" id="gt-ob-side-icon" style="margin-top: 18px;" aria-hidden="true">
+                                <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                                </svg>
+                            </div>
+                        </div>
+                        <ul class="gt-ob-roadmap" id="gt-ob-roadmap">
+                            <li><span class="gt-ob-roadmap-dot">1</span><span>Kenali Dashboard</span></li>
+                            <li><span class="gt-ob-roadmap-dot">2</span><span>Kenali Navigasi Sidebar</span></li>
+                            <li><span class="gt-ob-roadmap-dot">3</span><span>Praktik Pengajuan Rekognisi</span></li>
+                        </ul>
+                    </div>
+                    <div class="gt-ob-main">
+                        <div class="gt-ob-body">
+                            <h3 id="gt-ob-title" class="gt-ob-title"></h3>
+                            <p id="gt-ob-greeting" class="gt-ob-greeting" style="display: none;"></p>
+                            <div id="gt-ob-paragraphs"></div>
+                            <div id="gt-ob-callout" class="gt-ob-callout" style="display: none;"></div>
+                            <div id="gt-ob-error" class="gt-ob-error" role="alert"></div>
+                        </div>
+                        <div class="gt-ob-footer">
+                            <button type="button" id="gt-ob-skip-btn" class="gt-ob-btn-skip">Lewati Tutorial</button>
+                            <div class="gt-ob-footer-right">
+                                <button type="button" id="gt-ob-prev-btn" class="gt-ob-btn-secondary" style="display: none;">Sebelumnya</button>
+                                <button type="button" id="gt-ob-close-fallback-btn" class="gt-ob-btn-secondary" style="display: none;">Tutup Sementara</button>
+                                <button type="button" id="gt-ob-primary-btn" class="gt-ob-btn-primary">Selanjutnya</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(onboardingModalEl);
+        }
+
+        if (!skipConfirmModalEl) {
+            skipConfirmModalEl = document.createElement('div');
+            skipConfirmModalEl.id = 'gt-skip-confirm-modal';
+            skipConfirmModalEl.className = 'gt-skip-confirm-backdrop';
+            skipConfirmModalEl.setAttribute('role', 'dialog');
+            skipConfirmModalEl.setAttribute('aria-modal', 'true');
+            skipConfirmModalEl.setAttribute('aria-labelledby', 'gt-skip-confirm-title');
+            skipConfirmModalEl.innerHTML = `
+                <div class="gt-skip-confirm-dialog">
+                    <div style="padding: 22px 22px 16px;">
+                        <div style="width: 44px; height: 44px; border-radius: 12px; background: #FEF2F2; color: #DC2626; display: flex; align-items: center; justify-content: center; margin-bottom: 14px;" aria-hidden="true">
+                            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.66 18h16.68a1 1 0 00.87-1.14l-7.5-13a1 1 0 00-1.74 0z" />
+                            </svg>
+                        </div>
+                        <h3 id="gt-skip-confirm-title" style="margin: 0 0 8px 0; font-size: 16.5px; font-weight: 700; color: #0F172A;">Lewati seluruh panduan pengenalan?</h3>
+                        <p id="gt-skip-confirm-desc" style="margin: 0; font-size: 13.5px; color: #475569; line-height: 1.6;">
+                            Anda tetap dapat membuka panduan secara manual kapan saja melalui ${GUIDE_MENU_LABEL}.
+                        </p>
+                        <div id="gt-skip-confirm-error" class="gt-ob-error" role="alert"></div>
+                    </div>
+                    <div style="display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 13px 22px; background: #F8FAFC; border-top: 1px solid #EEF2F6;">
+                        <button type="button" id="gt-skip-cancel-btn" class="gt-ob-btn-secondary">Lanjutkan Panduan</button>
+                        <button type="button" id="gt-skip-confirm-btn" class="gt-ob-btn-danger">Ya, Lewati</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(skipConfirmModalEl);
+
+            skipConfirmModalEl.querySelector('#gt-skip-cancel-btn').addEventListener('click', closeSkipConfirmModal);
+            skipConfirmModalEl.querySelector('#gt-skip-confirm-btn').addEventListener('click', confirmSkipOnboarding);
+        }
+    }
+
+    function hideOnboardingModal() {
+        if (onboardingModalEl) {
+            onboardingModalEl.classList.remove('is-open');
+        }
+    }
+
+    function isSkipConfirmOpen() {
+        return Boolean(skipConfirmModalEl && skipConfirmModalEl.classList.contains('is-open'));
+    }
+
+    function openSkipConfirmModal() {
+        ensureOnboardingModalsDom();
+        const errEl = skipConfirmModalEl.querySelector('#gt-skip-confirm-error');
+        const confirmBtn = skipConfirmModalEl.querySelector('#gt-skip-confirm-btn');
+        if (errEl) {
+            errEl.textContent = '';
+            errEl.classList.remove('is-visible');
+        }
+        if (confirmBtn) {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = 'Ya, Lewati';
+        }
+        skipConfirmModalEl.classList.add('is-open');
+        const cancelBtn = skipConfirmModalEl.querySelector('#gt-skip-cancel-btn');
+        if (cancelBtn) cancelBtn.focus();
+    }
+
+    function closeSkipConfirmModal() {
+        if (!skipConfirmModalEl) return;
+        skipConfirmModalEl.classList.remove('is-open');
+    }
+
+    function confirmSkipOnboarding() {
+        if (!skipConfirmModalEl) return;
+        const confirmBtn = skipConfirmModalEl.querySelector('#gt-skip-confirm-btn');
+        const cancelBtn = skipConfirmModalEl.querySelector('#gt-skip-cancel-btn');
+        const errEl = skipConfirmModalEl.querySelector('#gt-skip-confirm-error');
+
+        if (confirmBtn) {
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = 'Menyimpan...';
+        }
+        if (cancelBtn) cancelBtn.disabled = true;
+        if (errEl) {
+            errEl.textContent = '';
+            errEl.classList.remove('is-visible');
+        }
+
+        const tourId = (state && state.onboardingPhase === 'practice') ? AUTO_START_TOUR_ID : 'onboarding';
+        persistTutorialStatus('skipped', tourId).then(function (result) {
+            if (cancelBtn) cancelBtn.disabled = false;
+            if (result && result.ok) {
+                closeSkipConfirmModal();
+                hideOnboardingModal();
+                restoreSidebarIfNeeded();
+                saveState(null);
+                hideOverlay();
+                return;
+            }
+            if (confirmBtn) {
+                confirmBtn.disabled = false;
+                confirmBtn.textContent = 'Coba Lagi';
+            }
+            if (errEl) {
+                errEl.textContent = (result && result.message)
+                    ? result.message
+                    : 'Gagal menyimpan status lewati. Silakan coba kembali.';
+                errEl.classList.add('is-visible');
+            }
+        });
+    }
+
+    function renderOnboardingModalPhase(phase) {
+        ensureOnboardingModalsDom();
+        hideOverlay();
+
+        const badgeEl = onboardingModalEl.querySelector('#gt-ob-side-badge');
+        const titleEl = onboardingModalEl.querySelector('#gt-ob-title');
+        const greetingEl = onboardingModalEl.querySelector('#gt-ob-greeting');
+        const paragraphsEl = onboardingModalEl.querySelector('#gt-ob-paragraphs');
+        const calloutEl = onboardingModalEl.querySelector('#gt-ob-callout');
+        const errorEl = onboardingModalEl.querySelector('#gt-ob-error');
+        const skipBtn = onboardingModalEl.querySelector('#gt-ob-skip-btn');
+        const prevBtn = onboardingModalEl.querySelector('#gt-ob-prev-btn');
+        const fallbackCloseBtn = onboardingModalEl.querySelector('#gt-ob-close-fallback-btn');
+        const primaryBtn = onboardingModalEl.querySelector('#gt-ob-primary-btn');
+
+        errorEl.textContent = '';
+        errorEl.classList.remove('is-visible');
+        calloutEl.style.display = 'none';
+        greetingEl.style.display = 'none';
+        prevBtn.style.display = 'none';
+        fallbackCloseBtn.style.display = 'none';
+        skipBtn.style.display = 'inline-flex';
+        primaryBtn.disabled = false;
+
+        // Bersihkan handler lama dengan cloneNode agar tidak pernah menumpuk
+        const freshSkip = skipBtn.cloneNode(true);
+        const freshPrev = prevBtn.cloneNode(true);
+        const freshFallback = fallbackCloseBtn.cloneNode(true);
+        const freshPrimary = primaryBtn.cloneNode(true);
+        skipBtn.replaceWith(freshSkip);
+        prevBtn.replaceWith(freshPrev);
+        fallbackCloseBtn.replaceWith(freshFallback);
+        primaryBtn.replaceWith(freshPrimary);
+
+        freshSkip.addEventListener('click', openSkipConfirmModal);
+        freshFallback.addEventListener('click', function () {
+            hideOnboardingModal();
+            restoreSidebarIfNeeded();
+            hideOverlay();
+        });
+
+        paragraphsEl.innerHTML = '';
+        function addParagraph(text) {
+            const p = document.createElement('p');
+            p.className = 'gt-ob-text';
+            p.textContent = text;
+            paragraphsEl.appendChild(p);
+        }
+
+        if (phase === 'welcome') {
+            badgeEl.textContent = 'Tahap 1 • Selamat Datang';
+            titleEl.textContent = 'Selamat Datang!';
+            greetingEl.textContent = 'Halo, ' + USER_DISPLAY_NAME + '!';
+            greetingEl.style.display = 'block';
+            addParagraph('Selamat datang di Website Rekognisi Dosen Universitas YARSI.');
+            addParagraph('Melalui panduan singkat ini, Anda akan mengenal halaman Dashboard, menu navigasi, serta cara melakukan pengajuan rekognisi.');
+            freshPrimary.textContent = 'Selanjutnya';
+            freshPrimary.addEventListener('click', function () {
+                hideOnboardingModal();
+                enterOnboardingPhase('dashboard', 0);
+            });
+        } else if (phase === 'pre-practice') {
+            badgeEl.textContent = 'Tahap 4 • Persiapan Praktik';
+            titleEl.textContent = 'Saatnya Mencoba!';
+            addParagraph('Anda sudah mengenal halaman Dashboard dan menu navigasi Website Rekognisi Dosen.');
+            addParagraph('Selanjutnya, mari pelajari cara menambahkan data rekognisi, mengisi informasi yang diperlukan, serta mengajukan rekognisi.');
+            freshPrev.style.display = 'inline-flex';
+            freshPrev.addEventListener('click', function () {
+                hideOnboardingModal();
+                const sidebarSteps = getSidebarOnboardingSteps();
+                if (sidebarSteps.length > 0) {
+                    enterOnboardingPhase('sidebar', sidebarSteps.length - 1);
+                } else {
+                    const dashSteps = getDashboardOnboardingSteps();
+                    if (dashSteps.length > 0) {
+                        enterOnboardingPhase('dashboard', dashSteps.length - 1);
+                    } else {
+                        enterOnboardingPhase('welcome', 0);
+                    }
+                }
+            });
+            freshPrimary.textContent = 'Mulai Praktik';
+            freshPrimary.addEventListener('click', function () {
+                hideOnboardingModal();
+                enterOnboardingPhase('practice', 0);
+            });
+        } else if (phase === 'completed') {
+            badgeEl.textContent = 'Tahap 6 • Selesai';
+            titleEl.textContent = 'Tutorial Selesai!';
+            addParagraph('Selamat! Anda telah menyelesaikan panduan pengenalan Website Rekognisi Dosen.');
+            addParagraph('Sekarang Anda sudah mengenal Dashboard, menu navigasi, serta cara melakukan pengajuan rekognisi.');
+            addParagraph('Anda dapat mulai menggunakan fitur-fitur yang tersedia sesuai hak akses akun Anda.');
+            calloutEl.textContent = 'Jika membutuhkan panduan kembali, Anda dapat mengakses ' + GUIDE_MENU_LABEL + ' → Panduan Pengguna.';
+            calloutEl.style.display = 'block';
+            freshSkip.style.display = 'none';
+            freshPrimary.textContent = 'Selesai';
+            freshPrimary.addEventListener('click', function () {
+                freshPrimary.disabled = true;
+                freshPrimary.textContent = 'Menyimpan...';
+                errorEl.textContent = '';
+                errorEl.classList.remove('is-visible');
+
+                persistTutorialStatus('completed', AUTO_START_TOUR_ID).then(function (result) {
+                    if (result && result.ok) {
+                        hideOnboardingModal();
+                        restoreSidebarIfNeeded();
+                        saveState(null);
+                        hideOverlay();
+                        return;
+                    }
+                    freshPrimary.disabled = false;
+                    freshPrimary.textContent = 'Coba Lagi';
+                    freshFallback.style.display = 'inline-flex';
+                    errorEl.textContent = (result && result.message)
+                        ? result.message
+                        : 'Gagal menyimpan status selesai. Silakan coba kembali.';
+                    errorEl.classList.add('is-visible');
+                });
+            });
+        }
+
+        onboardingModalEl.classList.add('is-open');
+        freshPrimary.focus();
+    }
+
+    function enterOnboardingPhase(phase, stepIndex) {
+        if (!state || !state.active || !state.isOnboarding) return;
+
+        if (phase !== 'sidebar') {
+            restoreSidebarIfNeeded();
+        }
+
+        state.onboardingPhase = phase;
+        state.stepIndex = Math.max(0, Number(stepIndex) || 0);
+        saveState(state);
+
+        if (phase === 'welcome' || phase === 'pre-practice' || phase === 'completed') {
+            renderOnboardingModalPhase(phase);
+            return;
+        }
+
+        if (phase === 'dashboard') {
+            hideOnboardingModal();
+            const dashSteps = getDashboardOnboardingSteps();
+            if (dashSteps.length === 0) {
+                enterOnboardingPhase('sidebar', 0);
+                return;
+            }
+            if (state.stepIndex >= dashSteps.length) {
+                state.stepIndex = dashSteps.length - 1;
+                saveState(state);
+            }
+            renderOnboardingHighlightStep('dashboard', dashSteps);
+            return;
+        }
+
+        if (phase === 'sidebar') {
+            hideOnboardingModal();
+            const changed = ensureSidebarExpandedForOnboarding();
+            const runSidebar = function () {
+                const sidebarSteps = getSidebarOnboardingSteps();
+                if (sidebarSteps.length === 0) {
+                    restoreSidebarIfNeeded();
+                    enterOnboardingPhase('pre-practice', 0);
+                    return;
+                }
+                if (state.stepIndex >= sidebarSteps.length) {
+                    state.stepIndex = sidebarSteps.length - 1;
+                    saveState(state);
+                }
+                renderOnboardingHighlightStep('sidebar', sidebarSteps);
+            };
+            if (changed) {
+                window.setTimeout(runSidebar, 320);
+            } else {
+                runSidebar();
+            }
+            return;
+        }
+
+        if (phase === 'practice') {
+            hideOnboardingModal();
+            state.tourId = AUTO_START_TOUR_ID;
+            saveState(state);
+            renderCurrentStep();
+        }
+    }
+
+    function renderOnboardingHighlightStep(phase, steps) {
+        if (!state || !state.active || !state.isOnboarding) return;
+        const idx = Math.max(0, Math.min(state.stepIndex, steps.length - 1));
+        state.stepIndex = idx;
+        saveState(state);
+
+        const step = steps[idx];
+        const el = document.querySelector(step.selector);
+        if (!el || !isElementVisible(el)) {
+            if (idx < steps.length - 1) {
+                state.stepIndex = idx + 1;
+                saveState(state);
+                renderOnboardingHighlightStep(phase, steps);
+            } else if (phase === 'dashboard') {
+                enterOnboardingPhase('sidebar', 0);
+            } else {
+                restoreSidebarIfNeeded();
+                enterOnboardingPhase('pre-practice', 0);
+            }
+            return;
+        }
+
+        ensureOverlayDom();
+        const phaseLabel = phase === 'dashboard' ? 'Pengenalan Dashboard' : 'Pengenalan Sidebar';
+        const progressPct = Math.round(((idx + 1) / steps.length) * 100);
+        const progressFill = popoverEl.querySelector('#gt-progress-fill');
+        if (progressFill) progressFill.style.width = progressPct + '%';
+
+        popoverEl.querySelector('#gt-step-badge').textContent = `${phaseLabel} • ${idx + 1}/${steps.length}`;
+        popoverEl.querySelector('#gt-title').textContent = step.title;
+        popoverEl.querySelector('#gt-desc').textContent = step.description;
+
+        const prevBtn = popoverEl.querySelector('#gt-prev-btn');
+        const nextBtn = popoverEl.querySelector('#gt-next-btn');
+        const skipBtn = popoverEl.querySelector('#gt-skip-btn');
+
+        prevBtn.style.display = 'inline-flex';
+        skipBtn.style.display = 'inline-flex';
+        skipBtn.textContent = 'Lewati Tutorial';
+        nextBtn.textContent = 'Selanjutnya';
+
+        activeTargetEl = el;
+        try {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+        } catch (e) {}
+
+        positionOverlay(el, step);
+        window.setTimeout(() => positionOverlay(el, step), 260);
+
+        if (window.ResizeObserver) {
+            if (resizeObserver) resizeObserver.disconnect();
+            resizeObserver = new ResizeObserver(() => {
+                if (state && state.active && activeTargetEl) {
+                    positionOverlay(activeTargetEl, step);
+                }
+            });
+            resizeObserver.observe(el);
+        }
+    }
+
+    function startOnboarding() {
+        if (state && state.active) return;
+        if (CURRENT_USER_ID === null || !HAS_ONBOARDING_SESSION) return;
+
         const initialState = {
+            userId: CURRENT_USER_ID,
+            isOnboarding: true,
+            onboardingPhase: 'welcome',
+            tourId: AUTO_START_TOUR_ID,
+            stepIndex: 0,
+            active: true,
+            detailUrl: null,
+            pendingDraftSave: false,
+            pendingManualSubmit: false,
+            submittedConfirmed: false,
+            startedAt: Date.now()
+        };
+
+        saveState(initialState);
+        renderOnboardingModalPhase('welcome');
+    }
+
+    function start(tourId) {
+        if (state && state.active) return;
+        if (CURRENT_USER_ID === null) return;
+
+        const initialState = {
+            userId: CURRENT_USER_ID,
+            isOnboarding: false,
+            onboardingPhase: null,
             tourId: tourId,
             stepIndex: 0,
             active: true,
@@ -895,6 +1953,32 @@
 
     function next() {
         if (!state || !state.active) return;
+
+        if (state.isOnboarding && state.onboardingPhase === 'dashboard') {
+            const dashSteps = getDashboardOnboardingSteps();
+            if (state.stepIndex < dashSteps.length - 1) {
+                state.stepIndex += 1;
+                saveState(state);
+                renderOnboardingHighlightStep('dashboard', dashSteps);
+            } else {
+                enterOnboardingPhase('sidebar', 0);
+            }
+            return;
+        }
+
+        if (state.isOnboarding && state.onboardingPhase === 'sidebar') {
+            const sidebarSteps = getSidebarOnboardingSteps();
+            if (state.stepIndex < sidebarSteps.length - 1) {
+                state.stepIndex += 1;
+                saveState(state);
+                renderOnboardingHighlightStep('sidebar', sidebarSteps);
+            } else {
+                restoreSidebarIfNeeded();
+                enterOnboardingPhase('pre-practice', 0);
+            }
+            return;
+        }
+
         const steps = getEligibleSteps(state.tourId, state);
         const currentStep = steps[state.stepIndex];
 
@@ -917,6 +2001,8 @@
             state.stepIndex += 1;
             saveState(state);
             renderCurrentStep();
+        } else if (state.isOnboarding) {
+            enterOnboardingPhase('completed', 0);
         } else {
             stop();
         }
@@ -924,6 +2010,35 @@
 
     function prev() {
         if (!state || !state.active) return;
+
+        if (state.isOnboarding && state.onboardingPhase === 'dashboard') {
+            if (state.stepIndex > 0) {
+                state.stepIndex -= 1;
+                saveState(state);
+                renderOnboardingHighlightStep('dashboard', getDashboardOnboardingSteps());
+            } else {
+                enterOnboardingPhase('welcome', 0);
+            }
+            return;
+        }
+
+        if (state.isOnboarding && state.onboardingPhase === 'sidebar') {
+            if (state.stepIndex > 0) {
+                state.stepIndex -= 1;
+                saveState(state);
+                renderOnboardingHighlightStep('sidebar', getSidebarOnboardingSteps());
+            } else {
+                restoreSidebarIfNeeded();
+                const dashSteps = getDashboardOnboardingSteps();
+                if (dashSteps.length > 0) {
+                    enterOnboardingPhase('dashboard', dashSteps.length - 1);
+                } else {
+                    enterOnboardingPhase('welcome', 0);
+                }
+            }
+            return;
+        }
+
         if (state.stepIndex > 0) {
             state.stepIndex -= 1;
             saveState(state);
@@ -932,6 +2047,9 @@
     }
 
     function stop() {
+        restoreSidebarIfNeeded();
+        hideOnboardingModal();
+        closeSkipConfirmModal();
         saveState(null);
         hideOverlay();
     }
@@ -973,8 +2091,20 @@
     window.addEventListener('scroll', scheduleReposition, true);
     window.addEventListener('resize', scheduleReposition);
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && state && state.active) {
-            stop();
+        if (e.key !== 'Escape') return;
+        if (isSkipConfirmOpen()) {
+            e.preventDefault();
+            closeSkipConfirmModal();
+            return;
+        }
+        if (state && state.active) {
+            if (state.isOnboarding) {
+                if (state.onboardingPhase === 'completed') return;
+                e.preventDefault();
+                openSkipConfirmModal();
+            } else {
+                stop();
+            }
         }
     });
 
@@ -982,11 +2112,29 @@
         const saved = loadState();
         if (saved && saved.active) {
             state = saved;
-            renderCurrentStep();
+            if (state.isOnboarding) {
+                if (state.onboardingPhase === 'practice') {
+                    renderCurrentStep();
+                } else {
+                    enterOnboardingPhase(state.onboardingPhase || 'welcome', state.stepIndex || 0);
+                }
+            } else {
+                renderCurrentStep();
+            }
+            return;
+        }
+
+        if (SHOULD_AUTO_START && HAS_ONBOARDING_SESSION && !autoStartScheduled && toPath(window.location.href) === toPath(ROUTES.home)) {
+            autoStartScheduled = true;
+            window.setTimeout(function () {
+                if (state && state.active) return;
+                startOnboarding();
+            }, 400);
         }
     });
 
     window.GuidedTutorial = {
+        startOnboarding: startOnboarding,
         start: start,
         next: next,
         prev: prev,
