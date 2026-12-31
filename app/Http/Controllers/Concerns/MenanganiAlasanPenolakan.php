@@ -44,6 +44,7 @@ trait MenanganiAlasanPenolakan
 
         $model = new $komentarModelClass();
         $model->{$foreignKey} = $recordId;
+        $model->user_id = $auth->id;
         $model->nama_lengkap = $senderName;
         $model->foto_profile = $senderProfile;
         $model->komentar = $alasan;

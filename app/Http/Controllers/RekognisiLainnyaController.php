@@ -71,7 +71,8 @@ class RekognisiLainnyaController extends Controller
             return redirect('/home')->with('error', 'Data rekognisi sudah dihapus atau tidak lagi tersedia.');
         }
 
-        $komentar = KomentarRekognisiLainnya::where('rekognisi_lainnya_id', $id)
+        $komentar = KomentarRekognisiLainnya::with('user:id,role')
+            ->where('rekognisi_lainnya_id', $id)
             ->orderBy('created_at')
             ->get();
 
@@ -642,6 +643,7 @@ class RekognisiLainnyaController extends Controller
 
         KomentarRekognisiLainnya::create([
             'rekognisi_lainnya_id' => $id,
+            'user_id'              => $user->id,
             'komentar'             => $request->komentar,
             'nama_lengkap'         => $senderName,
             'foto_profile'         => $senderProfile,

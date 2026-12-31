@@ -81,7 +81,7 @@ class PenghargaanController extends Controller
         }
 
         $filePenghargaan     = FilePenghargaan::where('penghargaan_id', $penghargaan->id)->get();
-        $komentarPenghargaan = KomentarPenghargaan::where('penghargaan_id', $penghargaan->id)->get();
+        $komentarPenghargaan = KomentarPenghargaan::with('user:id,role')->where('penghargaan_id', $penghargaan->id)->get();
         $kolaborator         = KolaboratorPenghargaan::with('dosen')->where('penghargaan_id', $penghargaan->id)->get();
         $dosen               = Dosen::all();
 
@@ -540,6 +540,7 @@ class PenghargaanController extends Controller
 
         KomentarPenghargaan::create([
             'penghargaan_id' => $penghargaan->id,
+            'user_id'        => $auth->id,
             'foto_profile'   => $senderProfile,
             'nama_lengkap'   => $senderName,
             'komentar'       => $request->isi_komentar,

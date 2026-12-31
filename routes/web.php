@@ -17,6 +17,7 @@ use App\Http\Controllers\DynamicRekognisiController;
 use App\Http\Controllers\FeedbackReportController;
 use App\Http\Controllers\InteractiveTutorialController;
 use App\Http\Controllers\KolaboratorClaimController;
+use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\ProfileAvatarController;
 use App\Http\Controllers\VisiMisiController;
 use App\Http\Controllers\PublikasiController;
@@ -203,6 +204,12 @@ Route::prefix('super-admin')
         Route::delete('/panduan/document', [SuperAdminPanduanController::class, 'destroyDocument'])->name('panduan.document.destroy');
         Route::get('/panduan/document/{role}/preview', [SuperAdminPanduanController::class, 'previewDocument'])->name('panduan.document.preview');
         Route::get('/panduan/document/{role}/download', [SuperAdminPanduanController::class, 'downloadDocument'])->name('panduan.document.download');
+
+        // Halaman Daftar & Detail Notifikasi dalam Mode Super Admin
+        Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi.index');
+        Route::get('/notifikasi/{id}', [NotifikasiController::class, 'show'])->whereNumber('id')->name('notifikasi.show');
+        Route::post('/notifikasi/{id}/read', [NotifikasiController::class, 'markAsRead'])->whereNumber('id')->name('notifikasi.read');
+        Route::post('/notifikasi/read-all', [NotifikasiController::class, 'markAllAsRead'])->name('notifikasi.read-all');
     });
 
 Route::middleware(['auth'])->group(function () {
@@ -224,6 +231,13 @@ Route::middleware(['auth'])->group(function () {
         Route::get('download-dosen', 'downloadDataDosen')->name('download.dosen');
         Route::post('read-notifikasi', 'readNotifikasi')->name('read.notifikasi');
         Route::post('read-all-notifikasi', 'readAllNotifikasi')->name('read.all.notifikasi');
+    });
+
+    Route::controller(NotifikasiController::class)->group(function () {
+        Route::get('notifikasi', 'index')->name('notifikasi.index');
+        Route::get('notifikasi/{id}', 'show')->whereNumber('id')->name('notifikasi.show');
+        Route::post('notifikasi/{id}/read', 'markAsRead')->whereNumber('id')->name('notifikasi.read');
+        Route::post('notifikasi/read-all', 'markAllAsRead')->name('notifikasi.read-all');
     });
 });
 

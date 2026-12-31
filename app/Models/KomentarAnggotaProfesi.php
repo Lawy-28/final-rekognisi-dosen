@@ -13,6 +13,7 @@ class KomentarAnggotaProfesi extends Model
 
     protected $fillable = [
         'anggota_profesi_id',
+        'user_id',
         'foto_profile',
         'nama_lengkap',
         'komentar',
@@ -26,5 +27,10 @@ class KomentarAnggotaProfesi extends Model
     public function anggotaProfesi()
     {
         return $this->belongsTo(AnggotaProfesi::class, 'anggota_profesi_id');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 }

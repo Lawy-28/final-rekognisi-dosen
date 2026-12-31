@@ -555,6 +555,7 @@
                                             <div>
                                                 <div class="flex flex-wrap items-center gap-2">
                                                     <p class="text-sm font-semibold text-gray-800">{{ $km->nama_lengkap }}</p>
+                                                    <x-comment-role-badge :user="$km->user" />
                                                     @if ($km->is_alasan_penolakan)
                                                         <x-rejection-badge />
                                                     @endif

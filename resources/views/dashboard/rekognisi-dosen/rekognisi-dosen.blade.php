@@ -648,7 +648,7 @@
                         <option value="Rekognisi Lainnya" data-has-level="1">★ Rekognisi Lainnya</option>
                         <option value="Penghargaan" data-has-level="1">★ Penghargaan</option>
                         <option value="Sertifikasi" data-has-level="1">★ Sertifikasi</option>
-                        <option value="Anggota Profesi" data-has-level="1">★ Anggota Profesi</option>
+                        <option value="Anggota Profesi" data-has-level="0">Anggota Profesi</option>
                         @php
                             $hubFilterDynamicCategories = $filterDynamicCategories ?? $dynamicCategories ?? collect();
                         @endphp

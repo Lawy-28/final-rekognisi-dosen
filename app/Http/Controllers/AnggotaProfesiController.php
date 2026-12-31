@@ -81,7 +81,7 @@ class AnggotaProfesiController extends Controller
         }
 
         $fileAnggotaProfesi     = FileAnggotaProfesi::where('anggota_profesi_id', $anggotaProfesi->id)->get();
-        $komentarAnggotaProfesi = KomentarAnggotaProfesi::where('anggota_profesi_id', $anggotaProfesi->id)->get();
+        $komentarAnggotaProfesi = KomentarAnggotaProfesi::with('user:id,role')->where('anggota_profesi_id', $anggotaProfesi->id)->get();
         $kolaborator            = KolaboratorAnggotaProfesi::with('dosen')->where('anggota_profesi_id', $anggotaProfesi->id)->get();
         $dosen                  = Dosen::all();
 
@@ -534,6 +534,7 @@ class AnggotaProfesiController extends Controller
 
         KomentarAnggotaProfesi::create([
             'anggota_profesi_id' => $anggotaProfesi->id,
+            'user_id'            => $auth->id,
             'foto_profile'       => $senderProfile,
             'nama_lengkap'       => $senderName,
             'komentar'           => $request->isi_komentar,

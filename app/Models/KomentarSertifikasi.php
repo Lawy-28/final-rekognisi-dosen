@@ -13,6 +13,7 @@ class KomentarSertifikasi extends Model
 
     protected $fillable = [
         'sertifikasi_id',
+        'user_id',
         'foto_profile',
         'nama_lengkap',
         'komentar',
@@ -26,5 +27,10 @@ class KomentarSertifikasi extends Model
     public function sertifikasi()
     {
         return $this->belongsTo(Sertifikasi::class, 'sertifikasi_id');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 }

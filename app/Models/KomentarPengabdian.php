@@ -13,6 +13,7 @@ class KomentarPengabdian extends Model
 
     protected $fillable = [
         'pengabdian_id',
+        'user_id',
         'komentar',
         'nama_lengkap',
         'foto_profile',
@@ -28,5 +29,10 @@ class KomentarPengabdian extends Model
     public function pengabdian()
     {
         return $this->belongsTo(Pengabdian::class);
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 }

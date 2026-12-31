@@ -112,16 +112,16 @@ class RekognisiFilterJenisLevelTest extends TestCase
 
     public function test_ac1_hub_memfilter_berdasarkan_jenis_dan_level(): void
     {
-        // Filter jenis=Anggota Profesi + level=Nasional
+        // Filter jenis=Rekognisi Lainnya + level=Nasional (jenis yang mendukung Level)
         $response = $this->actingAs($this->dosenUser)->getJson(route('search.rekognisi.hub', [
-            'jenis' => 'Anggota Profesi',
+            'jenis' => 'Rekognisi Lainnya',
             'tingkat' => 'Nasional',
         ]));
 
         $response->assertStatus(200)
             ->assertJsonCount(1)
             ->assertJsonFragment([
-                'kategori' => 'Anggota Profesi',
+                'kategori' => 'Rekognisi Lainnya',
                 'tingkat' => 'Nasional',
             ]);
 
@@ -131,6 +131,148 @@ class RekognisiFilterJenisLevelTest extends TestCase
         ]));
 
         $responseIntl->assertStatus(200)->assertJsonCount(2);
+    }
+
+    public function test_anggota_profesi_diperlakukan_tanpa_level_pada_hub_dan_filter(): void
+    {
+        // Tambahkan Anggota Profesi dengan jenis_organisasi "Internasional" dan nilai bebas "a"
+        $apIntl = AnggotaProfesi::create([
+            'dosen_id' => $this->dosen->id,
+            'nama_dosen' => $this->dosen->nama_lengkap,
+            'nama_organisasi' => 'ACM International',
+            'jenis_organisasi' => 'Internasional',
+            'peran_jabatan' => 'Member',
+            'periode_keanggotaan' => '2025-2028',
+            'instansi_profesi' => 'ACM',
+            'status' => 'Disetujui',
+        ]);
+
+        $apBebas = AnggotaProfesi::create([
+            'dosen_id' => $this->dosen->id,
+            'nama_dosen' => $this->dosen->nama_lengkap,
+            'nama_organisasi' => 'Organisasi Uji',
+            'jenis_organisasi' => 'a',
+            'peran_jabatan' => 'Anggota',
+            'periode_keanggotaan' => '2025',
+            'instansi_profesi' => 'Instansi Uji',
+            'status' => 'Draft',
+        ]);
+
+        // 1. Filter jenis=Anggota Profesi mengembalikan seluruh data Anggota Profesi dengan tingkat=null (tampil "-")
+        $resJenis = $this->actingAs($this->dosenUser)->getJson(route('search.rekognisi.hub', [
+            'jenis' => 'Anggota Profesi',
+        ]));
+
+        $resJenis->assertStatus(200)->assertJsonCount(3);
+        foreach ($resJenis->json() as $row) {
+            $this->assertSame('Anggota Profesi', $row['kategori']);
+            $this->assertNull($row['tingkat']);
+        }
+
+        // 2. Kombinasi filter jenis=Anggota Profesi + status=Draft + tahun=2025 tetap bekerja
+        $this->actingAs($this->dosenUser)
+            ->getJson(route('search.rekognisi.hub', [
+                'jenis' => 'Anggota Profesi',
+                'status' => 'Draft',
+                'tahun' => '2025',
+            ]))
+            ->assertStatus(200)
+            ->assertJsonCount(1)
+            ->assertJsonFragment([
+                'kategori' => 'Anggota Profesi',
+                'tingkat' => null,
+                'status' => 'Draft',
+            ]);
+
+        // 3. Filter Level umum (Nasional, Internasional, a) TIDAK mencocokkan Anggota Profesi
+        $resNasional = $this->actingAs($this->dosenUser)->getJson(route('search.rekognisi.hub', [
+            'tingkat' => 'Nasional',
+        ]));
+        $resNasional->assertStatus(200)
+            ->assertJsonCount(1)
+            ->assertJsonFragment(['kategori' => 'Rekognisi Lainnya'])
+            ->assertJsonMissing(['kategori' => 'Anggota Profesi']);
+
+        $resIntl = $this->actingAs($this->dosenUser)->getJson(route('search.rekognisi.hub', [
+            'tingkat' => 'Internasional',
+        ]));
+        $resIntl->assertStatus(200)
+            ->assertJsonCount(2)
+            ->assertJsonMissing(['kategori' => 'Anggota Profesi']);
+
+        $this->actingAs($this->dosenUser)
+            ->getJson(route('search.rekognisi.hub', ['tingkat' => 'a']))
+            ->assertStatus(200)
+            ->assertJsonCount(0);
+
+        // 4. Filter jenis=Anggota Profesi + tingkat=Nasional mengembalikan 0 (konsisten dengan HKI/Penelitian/Pengabdian)
+        $this->actingAs($this->dosenUser)
+            ->getJson(route('search.rekognisi.hub', [
+                'jenis' => 'Anggota Profesi',
+                'tingkat' => 'Nasional',
+            ]))
+            ->assertStatus(200)
+            ->assertJsonCount(0);
+
+        // 5. Data asli jenis_organisasi pada database tetap utuh
+        $this->assertDatabaseHas('anggota_profesis', [
+            'id' => $apIntl->id,
+            'jenis_organisasi' => 'Internasional',
+        ]);
+        $this->assertDatabaseHas('anggota_profesis', [
+            'id' => $apBebas->id,
+            'jenis_organisasi' => 'a',
+        ]);
+    }
+
+    public function test_dropdown_hub_tanpa_badge_level_untuk_anggota_profesi_pada_semua_role(): void
+    {
+        $admin = User::forceCreate([
+            'email' => 'admin.hub.ap@yarsi.ac.id',
+            'password' => Hash::make('password'),
+            'role' => 'admin',
+            'auth_provider' => 'local',
+        ]);
+
+        $tendik = User::forceCreate([
+            'email' => 'tendik.hub.ap@yarsi.ac.id',
+            'password' => Hash::make('password'),
+            'role' => 'tendik',
+            'auth_provider' => 'local',
+        ]);
+
+        $pj = User::forceCreate([
+            'email' => 'pj.hub.ap@yarsi.ac.id',
+            'password' => Hash::make('password'),
+            'role' => 'penanggung_jawab',
+            'auth_provider' => 'local',
+        ]);
+        Dosen::create([
+            'user_id' => $pj->id,
+            'nama_lengkap' => 'PJ Teknik Informatika',
+            'nip' => '198801010002',
+            'fakultas' => 'Fakultas Teknologi Informasi',
+            'prodi' => 'Prodi Teknik Informatika',
+        ]);
+
+        foreach ([$admin, $tendik, $pj, $this->dosenUser] as $actor) {
+            $page = $this->actingAs($actor)->get(route('rekognisi.dosen.hub'));
+            $page->assertStatus(200)
+                ->assertSee('<option value="Anggota Profesi" data-has-level="0">Anggota Profesi</option>', false)
+                ->assertDontSee('<option value="Anggota Profesi" data-has-level="1">★ Anggota Profesi</option>', false)
+                ->assertSee('<option value="Rekognisi" data-has-level="1">★ Rekognisi</option>', false)
+                ->assertSee('<option value="Sertifikasi" data-has-level="1">★ Sertifikasi</option>', false);
+
+            $json = $this->actingAs($actor)->getJson(route('search.rekognisi.hub', [
+                'jenis' => 'Anggota Profesi',
+            ]));
+            $json->assertStatus(200)
+                ->assertJsonCount(1)
+                ->assertJsonFragment([
+                    'kategori' => 'Anggota Profesi',
+                    'tingkat' => null,
+                ]);
+        }
     }
 
     public function test_ac1_setiap_modul_berlevel_memfilter_berdasarkan_tingkat(): void

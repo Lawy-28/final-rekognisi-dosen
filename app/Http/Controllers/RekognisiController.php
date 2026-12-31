@@ -294,7 +294,7 @@ class RekognisiController extends Controller
                 'nama_dosen' => $r->nama_dosen,
                 'kategori' => 'Anggota Profesi',
                 'bentuk_rekognisi' => $r->nama_organisasi . ($r->peran_jabatan ? ' (' . $r->peran_jabatan . ')' : ''),
-                'tingkat' => $r->jenis_organisasi,
+                'tingkat' => null,
                 'tahun' => $th,
                 'status' => $r->status,
                 'created_at' => $r->created_at,
@@ -526,7 +526,7 @@ class RekognisiController extends Controller
         }
 
         $fileRekognisi = FileRekognisi::where('rekognisi_id', $rekognisi->id)->get();
-        $komentarRekognisi = KomentarRekognisi::where('rekognisi_id', $rekognisi->id)->get();
+        $komentarRekognisi = KomentarRekognisi::with('user:id,role')->where('rekognisi_id', $rekognisi->id)->get();
         $dosen = Dosen::all();
         $kolaborator = KolaboratorRekognisi::where('rekognisi_id', $rekognisi->id)->get();
 
@@ -1066,6 +1066,7 @@ class RekognisiController extends Controller
         $isi_komentar = $request->isi_komentar;
 
         $db_komentar = new KomentarRekognisi();
+        $db_komentar->user_id = $auth->id;
         $db_komentar->foto_profile = $senderProfile;
         $db_komentar->nama_lengkap = $senderName;
         $db_komentar->rekognisi_id = $rekognisi_id;

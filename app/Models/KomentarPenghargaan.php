@@ -13,6 +13,7 @@ class KomentarPenghargaan extends Model
 
     protected $fillable = [
         'penghargaan_id',
+        'user_id',
         'foto_profile',
         'nama_lengkap',
         'komentar',
@@ -26,5 +27,10 @@ class KomentarPenghargaan extends Model
     public function penghargaan()
     {
         return $this->belongsTo(Penghargaan::class, 'penghargaan_id');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 }

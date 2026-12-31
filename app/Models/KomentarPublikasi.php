@@ -13,6 +13,7 @@ class KomentarPublikasi extends Model
 
     protected $fillable = [
         'publikasi_id',
+        'user_id',
         'komentar',
         'nama_lengkap',
         'foto_profile',
@@ -28,5 +29,10 @@ class KomentarPublikasi extends Model
     public function publikasi()
     {
         return $this->belongsTo(Publikasi::class);
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 }

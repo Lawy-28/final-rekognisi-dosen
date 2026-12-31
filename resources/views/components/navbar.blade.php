@@ -55,8 +55,8 @@
                 if (badge) badge.textContent = '0';
 
                 if (btn) btn.style.display = 'none';
-                const footer = document.getElementById('markAllReadFooter');
-                if (footer) footer.style.display = 'none';
+                const markFooter = document.getElementById('markAllReadFooter');
+                if (markFooter) markFooter.style.display = 'none';
 
                 document.querySelectorAll('#notifDropdown li.notif-item').forEach(function (li) {
                     li.classList.add('bg-gray-100');
@@ -156,18 +156,35 @@
 
                 </ul>
 
-                @if ($unreadCount > 0)
-                    <div id="markAllReadFooter" class="border-t border-gray-200"
-                        style="padding: 10px 16px; display: flex; justify-content: flex-end; background-color: #ffffff; border-bottom-left-radius: 0.75rem; border-bottom-right-radius: 0.75rem;">
-                        <button type="button" id="markAllReadBtn"
-                            onmousedown="event.preventDefault(); markAllNotificationsRead();"
-                            style="font-size: 12px; font-weight: 600; color: #006A71; background: transparent; border: none; padding: 2px 0; cursor: pointer;"
-                            onmouseover="this.style.textDecoration='underline';"
-                            onmouseout="this.style.textDecoration='none';">
-                            Tandai sudah dibaca
-                        </button>
-                    </div>
-                @endif
+                @php
+                    $notifPageUrl = Auth::check() && Auth::user()->isInSuperAdminMode()
+                        ? route('super-admin.notifikasi.index')
+                        : route('notifikasi.index');
+                @endphp
+                <div id="notifDropdownFooter" class="border-t border-gray-200"
+                    style="padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; background-color: #ffffff; border-bottom-left-radius: 0.75rem; border-bottom-right-radius: 0.75rem;">
+                    @if ($unreadCount > 0)
+                        <div id="markAllReadFooter" style="display: flex; justify-content: flex-end;">
+                            <button type="button" id="markAllReadBtn"
+                                onmousedown="event.preventDefault(); markAllNotificationsRead();"
+                                style="font-size: 12px; font-weight: 600; color: #006A71; background: transparent; border: none; padding: 2px 0; cursor: pointer;"
+                                onmouseover="this.style.textDecoration='underline';"
+                                onmouseout="this.style.textDecoration='none';">
+                                Tandai sudah dibaca
+                            </button>
+                        </div>
+                    @endif
+                    <a href="{{ $notifPageUrl }}" id="viewAllNotificationsBtn"
+                        onmousedown="event.preventDefault(); window.location.href = this.href;"
+                        style="display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 8px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: #006A71; background-color: #E6F4F4; border: 1px solid #C5E4E5; text-decoration: none; transition: background-color 0.15s ease, color 0.15s ease;"
+                        onmouseover="this.style.backgroundColor='#006A71'; this.style.color='#FFFFFF';"
+                        onmouseout="this.style.backgroundColor='#E6F4F4'; this.style.color='#006A71';">
+                        <span>Lihat Semua Notifikasi</span>
+                        <svg style="width: 14px; height: 14px; flex-shrink: 0;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                        </svg>
+                    </a>
+                </div>
             </div>
         </div>
 

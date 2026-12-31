@@ -71,7 +71,7 @@ class PublikasiController extends Controller
         }
 
         $filePublikasi = FilePublikasi::where('publikasi_id', $publikasi->id)->get();
-        $komentarPublikasi = KomentarPublikasi::where('publikasi_id', $publikasi->id)->get();
+        $komentarPublikasi = KomentarPublikasi::with('user:id,role')->where('publikasi_id', $publikasi->id)->get();
         $dosen = Dosen::all();
         $kolaborator = KolaboratorPublikasi::where('publikasi_id', $publikasi->id)->get();
 
@@ -569,6 +569,7 @@ class PublikasiController extends Controller
         $isi_komentar = $request->isi_komentar;
 
         $db_komentar = new KomentarPublikasi();
+        $db_komentar->user_id = $auth->id;
         $db_komentar->foto_profile = $senderProfile;
         $db_komentar->nama_lengkap = $senderName;
         $db_komentar->publikasi_id = $publikasi_id;

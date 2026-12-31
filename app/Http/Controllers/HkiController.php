@@ -67,7 +67,7 @@ class HkiController extends Controller
             return redirect('/home')->with('error', 'Data HKI sudah dihapus atau tidak lagi tersedia.');
         }
         $fileHki = FileHki::where('hki_id', $hki->id)->get();
-        $komentarHki = KomentarHki::where('hki_id', $hki->id)->get();
+        $komentarHki = KomentarHki::with('user:id,role')->where('hki_id', $hki->id)->get();
         $dosen = Dosen::all();
         $kolaborator = KolaboratorHki::where('hki_id', $hki->id)->get();
 
@@ -488,6 +488,7 @@ class HkiController extends Controller
         $isi_komentar = $request->isi_komentar;
 
         $db_komentar = new KomentarHki();
+        $db_komentar->user_id = $auth->id;
         $db_komentar->foto_profile = $senderProfile;
         $db_komentar->nama_lengkap = $senderName;
         $db_komentar->hki_id = $hki_id;

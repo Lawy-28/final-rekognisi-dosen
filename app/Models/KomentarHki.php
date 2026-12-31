@@ -13,6 +13,7 @@ class KomentarHki extends Model
 
     protected $fillable = [
         'hki_id',
+        'user_id',
         'komentar',
         'nama_lengkap',
         'foto_profile',
@@ -28,5 +29,10 @@ class KomentarHki extends Model
     public function hki()
     {
         return $this->belongsTo(Hki::class);
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 }

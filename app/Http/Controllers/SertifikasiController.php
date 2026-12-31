@@ -81,7 +81,7 @@ class SertifikasiController extends Controller
         }
 
         $fileSertifikasi     = FileSertifikasi::where('sertifikasi_id', $sertifikasi->id)->get();
-        $komentarSertifikasi = KomentarSertifikasi::where('sertifikasi_id', $sertifikasi->id)->get();
+        $komentarSertifikasi = KomentarSertifikasi::with('user:id,role')->where('sertifikasi_id', $sertifikasi->id)->get();
         $kolaborator         = KolaboratorSertifikasi::with('dosen')->where('sertifikasi_id', $sertifikasi->id)->get();
         $dosen               = Dosen::all();
 
@@ -568,6 +568,7 @@ class SertifikasiController extends Controller
 
         KomentarSertifikasi::create([
             'sertifikasi_id' => $sertifikasi->id,
+            'user_id'        => $auth->id,
             'foto_profile'   => $senderProfile,
             'nama_lengkap'   => $senderName,
             'komentar'       => $request->isi_komentar,

@@ -66,7 +66,7 @@ class PenelitianController extends Controller
             return redirect('/home')->with('error', 'Data penelitian sudah dihapus atau tidak lagi tersedia.');
         }
         $filePenelitian = FilePenelitian::where('penelitian_id', $penelitian->id)->get();
-        $komentarPenelitian = KomentarPenelitian::where('penelitian_id', $penelitian->id)->get();
+        $komentarPenelitian = KomentarPenelitian::with('user:id,role')->where('penelitian_id', $penelitian->id)->get();
         $dosen = Dosen::all();
         $kolaborator = KolaboratorPenelitian::where('penelitian_id', $penelitian->id)->get();
 
@@ -491,6 +491,7 @@ class PenelitianController extends Controller
         $isi_komentar = $request->isi_komentar;
 
         $db_komentar = new KomentarPenelitian();
+        $db_komentar->user_id = $auth->id;
         $db_komentar->foto_profile = $senderProfile;
         $db_komentar->nama_lengkap = $senderName;
         $db_komentar->penelitian_id = $penelitian_id;

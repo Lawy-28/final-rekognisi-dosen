@@ -13,6 +13,7 @@ class KomentarRekognisiLainnya extends Model
 
     protected $fillable = [
         'rekognisi_lainnya_id',
+        'user_id',
         'komentar',
         'nama_lengkap',
         'foto_profile',
@@ -26,6 +27,11 @@ class KomentarRekognisiLainnya extends Model
     public function rekognisiLainnya()
     {
         return $this->belongsTo(RekognisiLainnya::class);
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 }
 

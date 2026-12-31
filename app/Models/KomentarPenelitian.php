@@ -13,6 +13,7 @@ class KomentarPenelitian extends Model
 
     protected $fillable = [
         'penelitian_id',
+        'user_id',
         'komentar',
         'nama_lengkap',
         'foto_profile',
@@ -28,5 +29,10 @@ class KomentarPenelitian extends Model
     public function penelitian()
     {
         return $this->belongsTo(Penelitian::class);
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 }

@@ -68,7 +68,7 @@ class PengabdianController extends Controller
             return redirect('/home')->with('error', 'Data pengabdian sudah dihapus atau tidak lagi tersedia.');
         }
         $filePengabdian = FilePengabdian::where('pengabdian_id', $pengabdian->id)->get();
-        $komentarPengabdian = KomentarPengabdian::where('pengabdian_id', $pengabdian->id)->get();
+        $komentarPengabdian = KomentarPengabdian::with('user:id,role')->where('pengabdian_id', $pengabdian->id)->get();
         $dosen = Dosen::all();
         $kolaborator = KolaboratorPengabdian::where('pengabdian_id', $pengabdian->id)->get();
 
@@ -489,6 +489,7 @@ class PengabdianController extends Controller
         $isi_komentar = $request->isi_komentar;
 
         $db_komentar = new KomentarPengabdian();
+        $db_komentar->user_id = $auth->id;
         $db_komentar->foto_profile = $senderProfile;
         $db_komentar->nama_lengkap = $senderName;
         $db_komentar->pengabdian_id = $pengabdian_id;

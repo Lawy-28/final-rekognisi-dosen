@@ -806,6 +806,7 @@
                                             <div>
                                                 <div class="flex flex-wrap items-center gap-2">
                                                     <p class="text-sm font-semibold text-gray-800">{{ $data->nama_lengkap }}</p>
+                                                    <x-comment-role-badge :user="$data->user" />
                                                     @if ($data->is_alasan_penolakan)
                                                         <x-rejection-badge />
                                                     @endif

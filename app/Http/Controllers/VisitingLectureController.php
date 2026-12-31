@@ -81,7 +81,7 @@ class VisitingLectureController extends Controller
         }
 
         $fileVisitingLecture     = FileVisitingLecture::where('visiting_lecture_id', $visitingLecture->id)->get();
-        $komentarVisitingLecture = KomentarVisitingLecture::where('visiting_lecture_id', $visitingLecture->id)->get();
+        $komentarVisitingLecture = KomentarVisitingLecture::with('user:id,role')->where('visiting_lecture_id', $visitingLecture->id)->get();
         $kolaborator             = KolaboratorVisitingLecture::with('dosen')->where('visiting_lecture_id', $visitingLecture->id)->get();
         $dosen                   = Dosen::all();
 
@@ -485,6 +485,7 @@ class VisitingLectureController extends Controller
 
         KomentarVisitingLecture::create([
             'visiting_lecture_id' => $request->visiting_lecture_id,
+            'user_id'             => $auth->id,
             'komentar'            => $request->isi_komentar,
             'nama_lengkap'        => $senderName,
             'foto_profile'        => $senderProfile,
